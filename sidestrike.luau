@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.3.0"
+local VERSION = "2.4.0"
 
 local CONFIG = {
 	enabled = true,
@@ -126,6 +126,13 @@ end
 
 function Stats.save()
 	pcall(function()
+		local cfg = {}
+		for k, v in pairs(CONFIG) do
+			if type(v) == "boolean" or type(v) == "number" or type(v) == "string" then
+				cfg[k] = v
+			end
+		end
+		Stats.data.config = cfg
 		if HttpService and type(writefile) == "function" then
 			writefile(STATS_FILE, HttpService:JSONEncode(Stats.data))
 		end
@@ -146,6 +153,13 @@ function Stats.init()
 					end
 					if type(dec.modes) == "table" then
 						Stats.data.modes = dec.modes
+					end
+					if type(dec.config) == "table" then
+						for k, v in pairs(dec.config) do
+							if k ~= "enabled" and CONFIG[k] ~= nil and type(CONFIG[k]) == type(v) then
+								CONFIG[k] = v
+							end
+						end
 					end
 				end
 			end
@@ -637,9 +651,12 @@ local function decide(now)
 		end
 		return 0, 0, false, false, false, false, false, "SUPPORT"
 	end
-	local plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending)
-	if not plan and defending then
-		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false)
+	local plan, stage = nil, nil
+	if CONFIG.aiBrain then
+		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending)
+		if not plan and defending then
+			plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false)
+		end
 	end
 
 	local sx, sy = 0, 0
@@ -1129,11 +1146,14 @@ local function makeUI()
 			return refresh
 		end
 
-		addToggle("autoPlay", "Auto Play")
-		addToggle("aiBrain", "AI Brain")
-		addToggle("autoKeeper", "Auto Keeper")
-		addToggle("aimPost", "Aim At Post")
-		addToggle("autoQueue", "Auto Queue")
+		local function persist()
+			pcall(Stats.save)
+		end
+		addToggle("autoPlay", "Auto Play", persist)
+		addToggle("aiBrain", "AI Brain", persist)
+		addToggle("autoKeeper", "Auto Keeper", persist)
+		addToggle("aimPost", "Aim At Post", persist)
+		addToggle("autoQueue", "Auto Queue", persist)
 
 		local function addSelector(label, values, getKey, setKey, display)
 			local row = addRow()
@@ -1191,6 +1211,7 @@ local function makeUI()
 				idx = ((idx - 1 + dir) % #values) + 1
 				CONFIG[setKey or getKey] = values[idx]
 				refreshSel()
+				pcall(Stats.save)
 				TweenService:Create(val, TweenInfo.new(0.12), { TextTransparency = 0.4 }):Play()
 				task.delay(0.13, function()
 					TweenService:Create(val, TweenInfo.new(0.12), { TextTransparency = 0 }):Play()
@@ -1281,6 +1302,9 @@ local function makeUI()
 			end)
 			UserInputService.InputEnded:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					if dragging then
+						pcall(Stats.save)
+					end
 					dragging = false
 					knob.Size = UDim2.new(0, 14, 0, 14)
 				end

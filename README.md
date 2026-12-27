@@ -1,4 +1,4 @@
-# Sidestrike Wraith v2.3.0
+# Sidestrike Wraith v2.4.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -12,6 +12,8 @@ Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
   rush, boost control, stall / flip reset with chains.
 - **Stats**: career panel with wins, losses, win %, streak, goals, saves, avg goals,
   best streak, games per mode and rank; saved to a local file and with a RESET button.
+- **Saved settings**: toggles, selectors and sliders are saved to the same local file
+  and loaded on start (when the executor has `writefile` / `readfile`).
 - **Ball prediction**: uses the game's own physics to see where the ball will go.
 - **Anticipation**: if an aerial chance is close but not ready yet, it sets up under the
   ball first (SETUP) and only then jumps and flips.
