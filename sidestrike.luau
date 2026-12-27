@@ -1,73 +1,66 @@
 --[[
-	Sidestrike Wraith
-	Auto play bot for Sidestrike Soccer (Roblox).
+	Sidestrike Wraith v2.0.0
+	Free auto play bot for Sidestrike Soccer (Roblox).
 
-	Features:
-	- Auto play: drives, jumps, boosts and flips to hit the ball to goal.
-	- Auto keeper: when the ball is coming to your goal it tries to block / clear.
-	- Auto shot aim: picks the open post and sends the ball there.
-	- Auto queue: queues the next match alone after every game.
-
-	All input goes through the game's own controls and netcode, with
-	human-like timing: smoothing, small noise and short random pauses.
-	No window, no overlay, nothing drawn on screen.
+	- Utility AI brain: picks the best action every tick (attack, shoot,
+	  aerial, keeper, clear, support, stall reset).
+	- Mechanics: ground hit, flip shot, aerial flip, double jump,
+	  clear, keeper hold/rush, boost control, stall / flip reset.
+	- Reads the ball path with the game's own physics to predict the bounce.
+	- Auto queue with mode, size and type (casual / ranked).
+	- In-game panel with toggles, sliders, live action and smooth tweens.
+	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
+
+local VERSION = "2.0.0"
 
 local CONFIG = {
 	enabled = true,
 	autoPlay = true,
+	autoKeeper = true,
+	aimPost = true,
 	autoQueue = true,
-	preferredSize = 2,
-	aim = "auto", -- "auto" | "low" | "high"
-	stickSmooth = 0.55, -- how fast the stick follows the plan (0..1)
-	stickNoise = 0.03, -- tiny hand shake on the stick
-	hesitationChance = 0.03, -- small chance per second of a short pause
-	hesitationTime = 0.12,
+	aiBrain = true,
+	stickPower = 0.9,
+	stickSpeed = 0.55,
+	queueMode = "soccar",
+	queueSize = 2,
+	queueType = "casual",
 }
 
-local VERSION = "1.0.0"
-
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local LocalPlayer = Players.LocalPlayer
-local PlayerScripts = LocalPlayer:WaitForChild("PlayerScripts")
-local SS2D = ReplicatedStorage:WaitForChild("SS2D")
-
-local World = require(SS2D:WaitForChild("World"))
-local ClientState = require(PlayerScripts:WaitForChild("ClientState"))
-local NetBridge = require(PlayerScripts:WaitForChild("NetBridge"))
-local Controls = require(PlayerScripts:WaitForChild("Controls"))
+local MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
+local SIZES = { 1, 2, 3 }
 
 local genv = (getgenv and getgenv()) or _G
 if genv.SidestrikeWraith and genv.SidestrikeWraith.stop then
 	pcall(genv.SidestrikeWraith.stop)
 end
 
-local state = {
-	running = true,
-	cmd = { sx = 0, sy = 0, jump = false, jh = false, boost = false },
-	smooth = { x = 0, y = 0 },
-	sent = { sx = 0, sy = 0, jh = false, boost = false },
-	lastQueueCheck = 0,
-	queueHoldUntil = 0,
-	resultsHoldUntil = 0,
-	hesitateUntil = 0,
-	lastHesitateRoll = 0,
-}
+local Players, ReplicatedStorage, RunService, TweenService, UserInputService
+local LocalPlayer, PlayerScripts
+local World, ClientState, NetBridge, Controls
 
-local bot = {
-	sid = nil,
-	path = nil,
-	pathAge = 99,
-	jumpT = -99,
-	flipped = false,
-	targetX = 0,
-	targetY = 10,
-	targetSetAt = 0,
-}
+local okInit, errInit = pcall(function()
+	Players = game:GetService("Players")
+	ReplicatedStorage = game:GetService("ReplicatedStorage")
+	RunService = game:GetService("RunService")
+	TweenService = game:GetService("TweenService")
+	UserInputService = game:GetService("UserInputService")
+	LocalPlayer = Players.LocalPlayer
+	PlayerScripts = LocalPlayer:WaitForChild("PlayerScripts", 30)
+	local ss2d = ReplicatedStorage:WaitForChild("SS2D", 30)
+	World = require(ss2d:WaitForChild("World", 15))
+	ClientState = require(PlayerScripts:WaitForChild("ClientState", 15))
+	NetBridge = require(PlayerScripts:WaitForChild("NetBridge", 15))
+	Controls = require(PlayerScripts:WaitForChild("Controls", 15))
+end)
 
-local pw = nil
-local pwMut = nil
+if not okInit then
+	warn("[sidestrike-wraith] game not ready: " .. tostring(errInit))
+	return
+end
+
+-- ======================= helpers =======================
 
 local function len(x, y)
 	return math.sqrt(x * x + y * y)
@@ -86,7 +79,40 @@ local function rand(a, b)
 	return a + math.random() * (b - a)
 end
 
--- ============ ball prediction (game's own physics, no cars) ============
+-- ======================= state =======================
+
+local state = {
+	running = true,
+	cmd = { sx = 0, sy = 0, jump = false, jh = false, boost = false, roll = false, rroll = false },
+	smooth = { x = 0, y = 0 },
+	sent = { sx = 0, sy = 0, jh = false, boost = false, roll = false, rroll = false },
+	lastQueueCheck = 0,
+	queueHoldUntil = 0,
+	resultsHoldUntil = 0,
+	hesitateUntil = 0,
+	lastHesitateRoll = 0,
+	status = "LOBBY",
+	action = "IDLE",
+	dirtyAction = false,
+}
+
+local bot = {
+	sid = nil,
+	path = nil,
+	pathAge = 99,
+	jumpT = -99,
+	flipped = false,
+	targetX = 0,
+	targetY = 12,
+	targetSetAt = 0,
+	airReset = false,
+	stallUntil = 0,
+}
+
+local pw = nil
+local pwMut = nil
+
+-- ======================= ball prediction =======================
 
 local function ensurePredictWorld(w)
 	if pw == nil or pwMut ~= w.mut then
@@ -116,28 +142,42 @@ local function predictBall(w, bx, by, bvx, bvy, steps)
 	return path
 end
 
--- ============ shot planning ============
+-- ======================= arena geometry =======================
 
-local function goalInfo(w)
-	local a = w.arena
-	local line = (a.goalLine or 2560) / 100
-	local bottom = (a.goalBottom or 768) / 100
-	local top = (a.goalTop or 1792) / 100
-	return line, bottom, top
+local function goalShape(w, idx)
+	local g = w.arena.goals[idx]
+	if not g then
+		return nil
+	end
+	local x1, x2 = g.minX / 100, g.maxX / 100
+	local y1, y2 = g.minZ / 100, g.maxZ / 100
+	local sign = ((x1 + x2) < 0) and -1 or 1
+	local line = sign == 1 and x1 or x2
+	if w.arena.goalLine then
+		line = w.arena.goalLine / 100
+	end
+	return { x1 = x1, x2 = x2, y1 = y1, y2 = y2, sign = sign, line = line }
 end
 
-local function pickTarget(w, slot, team, sign, now)
-	local line, bottom, top = goalInfo(w)
+local function pickTarget(w, slot, team, now)
+	local line, bottom, top
+	local opp = goalShape(w, team == 1 and 2 or 1)
+	if opp then
+		line, bottom, top = opp.line, opp.y1, opp.y2
+	else
+		line = 25.6
+		bottom, top = 7.68, 17.92
+	end
 	local low = bottom + 1.9
 	local high = top - 1.9
 	local keeperY, keeperDist = nil, 1e9
 	local roster = ClientState.roster
-	if roster then
+	if roster and CONFIG.aimPost then
 		for i, car in ipairs(w.cars) do
 			if i ~= slot and car.body.active then
 				local info = roster[i]
 				if info and info.team ~= team then
-					local d = math.abs(car.body.x - sign * line)
+					local d = math.abs(car.body.x - line * (team == 1 and 1 or -1))
 					if d < keeperDist then
 						keeperDist = d
 						keeperY = car.body.y
@@ -148,10 +188,8 @@ local function pickTarget(w, slot, team, sign, now)
 	end
 	local mid = (bottom + top) / 2
 	local want
-	if CONFIG.aim == "low" then
-		want = low
-	elseif CONFIG.aim == "high" then
-		want = high
+	if not CONFIG.aimPost then
+		want = mid
 	elseif keeperY and keeperY > mid + 0.5 then
 		want = low
 	elseif keeperY and keeperY < mid - 0.5 then
@@ -159,14 +197,16 @@ local function pickTarget(w, slot, team, sign, now)
 	else
 		want = (math.random() < 0.5) and low or high
 	end
+	local sign = (team == 1) and 1 or -1
 	bot.targetX = sign * (line + 1.0)
 	bot.targetY = want + rand(-0.4, 0.4)
 	bot.targetSetAt = now
 end
 
-local function findPlan(w, me, path, tx, ty)
-	local cx, cy = me.body.x, me.body.y
-	local bestAir, bestGround
+-- ======================= plan search (utility) =======================
+
+local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending)
+	local best, bestScore = nil, -1e9
 	for i = 3, #path, 3 do
 		local p = path[i]
 		local dx, dy = tx - p.x, ty - p.y
@@ -186,35 +226,137 @@ local function findPlan(w, me, path, tx, ty)
 			else
 				ax, ay = p.x - dx * 2.35, p.y - dy * 2.35
 			end
-			local inside = ax > -24.5 and ax < 24.5 and ay > 0.4 and ay < 12
-			if inside then
+			if ax > -24.5 and ax < 24.5 and ay > 0.4 and ay < 12 then
 				local d = len(ax - cx, ay - cy)
 				local est = aerial and (d / 15.5 + 0.35) or (d / 15.0 + 0.10)
 				if est <= p.t then
-					local cand = { ax = ax, ay = ay, p = p, score = p.t }
+					local score
 					if aerial then
-						if not bestAir or cand.score < bestAir.score then
-							bestAir = cand
-						end
+						score = 1.0 + math.min(p.y, 12) * 0.02 - p.t * 0.30
 					else
-						if not bestGround or cand.score < bestGround.score then
-							bestGround = cand
+						score = 0.55 - p.t * 0.30
+					end
+					if defending and ownGoal then
+						local beforeOwn = (ownGoal.sign == -1 and p.x > ownGoal.line) or (ownGoal.sign == 1 and p.x < ownGoal.line)
+						if beforeOwn then
+							score = score + 0.5
+						else
+							score = -1e9
 						end
+					end
+					if score > bestScore then
+						bestScore = score
+						best = { ax = ax, ay = ay, p = p, aerial = aerial, score = score }
 					end
 				end
 			end
 		end
 	end
-	return bestAir or bestGround
+	return best
 end
 
--- Returns sx, sy, jumpPress, jumpHeld, boost, (sideFlip unused)
-local function computeInputs(w, me, ball, t, dt)
+local function threatTime(path, ownGoal)
+	if not ownGoal then
+		return nil
+	end
+	for i = 1, #path do
+		local p = path[i]
+		if p.y >= ownGoal.y1 - 0.4 and p.y <= ownGoal.y2 + 0.4 then
+			if ownGoal.sign == -1 and p.x <= ownGoal.line then
+				return p.t
+			elseif ownGoal.sign == 1 and p.x >= ownGoal.line then
+				return p.t
+			end
+		end
+	end
+	return nil
+end
+
+-- ======================= game state reading =======================
+
+local function readEnv(now)
+	local session = ClientState.session
+	local c = NetBridge.client
+	if session == nil or c == nil or c.world == nil then
+		return nil, session
+	end
+	local st = ClientState.state
+	local slot = c.slot or ClientState.mySlot
+	if slot == nil then
+		return nil, session
+	end
+	local w = c.world
+	local live = CONFIG.enabled
+		and CONFIG.autoPlay
+		and session.kind ~= "freeplay"
+		and session.phase == "match"
+		and st ~= nil
+		and st.phase == "Play"
+		and not ClientState.overlay
+		and not ClientState.paused
+		and w.cars[slot] ~= nil
+	if not live then
+		return nil, session
+	end
+	local roster = ClientState.roster or {}
+	local info = roster[slot]
+	return {
+		w = w,
+		slot = slot,
+		team = (info and info.team) or 1,
+		teamSize = session.teamSize or 1,
+		mode = session.mode or "soccar",
+		session = session,
+		now = now,
+	}, session
+end
+
+-- ======================= brain / input =======================
+
+local function dbOu(now)
+	return now > bot.stallUntil
+end
+
+-- returns sx, sy, jp, jh, boost, roll, rroll, action
+local function decide(now)
+	local env, session = readEnv(now)
+	if not env then
+		if session == nil then
+			state.status = "LOBBY"
+		elseif session.phase == "results" then
+			state.status = "RESULTS"
+		elseif session.phase == "match" then
+			state.status = "MATCH"
+		else
+			state.status = "IDLE"
+		end
+		return 0, 0, false, false, false, false, false, "IDLE"
+	end
+
+	state.status = "MATCH"
+	local w, slot, team, teamSize, mode = env.w, env.slot, env.team, env.teamSize, env.mode
+	local me = w.cars[slot]
+	local ball = w.ball
 	local body = me.body
-	local cx, cy = body.x, body.y
+	local cx, cy, cvx, cvy = body.x, body.y, body.vx, body.vy
 	local bx, by, bvx, bvy = ball.x, ball.y, ball.vx, ball.vy
 	local grounded = me.grounded or me.partial
 	local inAir = not grounded
+
+	if bot.sid ~= session.sid then
+		bot.sid = session.sid
+		bot.path = nil
+		bot.pathAge = 99
+		bot.jumpT = -99
+		bot.flipped = false
+		bot.targetSetAt = 0
+		bot.airReset = false
+		bot.stallUntil = 0
+	end
+
+	if now - bot.targetSetAt > 4.0 or bot.targetSetAt == 0 then
+		pickTarget(w, slot, team, now)
+	end
 
 	bot.pathAge = bot.pathAge + 1
 	if bot.pathAge >= 8 or not bot.path then
@@ -222,36 +364,103 @@ local function computeInputs(w, me, ball, t, dt)
 		bot.pathAge = 0
 	end
 
-	if inAir and t - bot.jumpT > 2.5 then
+	if inAir and now - bot.jumpT > 2.5 then
 		bot.jumpT = -99
 		bot.flipped = false
 	end
-	if grounded and t - bot.jumpT > 0.45 then
+	if grounded and now - bot.jumpT > 0.45 then
 		bot.flipped = false
+		bot.airReset = false
 	end
 
-	if state.hesitateUntil > t then
-		return 0, 0, false, false, false
+	if state.hesitateUntil > now then
+		return 0, 0, false, false, false, false, false, "PAUSE"
 	end
 
-	local plan = findPlan(w, me, bot.path, bot.targetX, bot.targetY)
-	local sx, sy = 0, 0
-	local jp, jh, boost = false, false, false
+	local ownGoal = goalShape(w, team)
+	local oppGoal = goalShape(w, team == 1 and 2 or 1)
+	local tx, ty = bot.targetX, bot.targetY
+	local threat = CONFIG.autoKeeper and threatTime(bot.path, ownGoal)
 
+	-- teammate check (rotation for 2v2 / 3v3)
+	local mateCloser = false
+	if teamSize > 1 then
+		local roster = ClientState.roster or {}
+		local myDist = len(bx - cx, by - cy)
+		for i, car in ipairs(w.cars) do
+			if i ~= slot and car.body.active then
+				local info = roster[i]
+				if info and info.team == team then
+					if len(car.body.x - bx, car.body.y - by) + 2.5 < myDist then
+						mateCloser = true
+					end
+				end
+			end
+		end
+	end
+
+	-- ============ in the air ============
 	if inAir then
+		local dBall = len(bx - cx, by - cy)
+		local action = "AIR"
+
+		-- stall / flip reset attempt
+		if CONFIG.aiBrain and me.dodges == 0 and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) then
+			if me.us == 1 then
+				action = "STALL"
+				local boost = me.boost > 1 and (by - cy) > 2.0
+				return 0, 0, false, (now - bot.jumpT) < 0.22, boost, true, false, action
+			else
+				if dBall < 3.6 then
+					action = "RESET"
+					return 0, 0, false, false, false, false, false, action
+				end
+			end
+		end
+
 		local lead = 0.05
 		local dx, dy = bx + bvx * lead - cx, by + bvy * lead - cy
 		local d = len(dx, dy)
+		local sx, sy = 0, 0
 		if d > 1e-3 then
 			sx, sy = dx / d, dy / d
 		end
-		boost = me.boost > 1
-		jh = (t - bot.jumpT) < 0.22
-		if d < 3.3 and not bot.flipped and me.dodges > 0 and (t - bot.jumpT) > 0.12 then
+		local boost = me.boost > 1
+		local jh = (now - bot.jumpT) < 0.22
+		local jp = false
+		if d < 3.3 and me.dodges > 0 and (now - bot.jumpT) > 0.12 then
 			jp = true
 			bot.flipped = true
+			action = "AERIAL"
 		end
-		return sx, sy, jp, jh, boost
+		if action == "AIR" then
+			action = "FLY"
+		end
+		return sx, sy, jp, jh, boost, false, false, action
+	end
+
+	-- ============ on the ground ============
+	local defending = threat ~= nil
+	local plan = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending)
+	if not plan and defending then
+		plan = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false)
+	end
+
+	local sx, sy = 0, 0
+	local jp, jh, boost = false, false, false
+	local action = "CHASE"
+
+	local sign = (team == 1) and 1 or -1
+	if (not defending) and teamSize > 1 and mateCloser then
+		local homeX = clamp(bx - sign * 6.0, -22, 22)
+		local homeY = 2.0
+		local dx, dy = homeX - cx, homeY - cy
+		local d = len(dx, dy)
+		if d > 1.2 then
+			sx, sy = dx / d, dy / d
+			boost = d > 6 and me.boost > 20
+		end
+		return sx, sy, false, false, boost, false, false, "SUPPORT"
 	end
 
 	if plan then
@@ -263,18 +472,21 @@ local function computeInputs(w, me, ball, t, dt)
 		boost = d > 3 and me.boost > 1
 		local p = plan.p
 		local bp = len(p.x - cx, p.y - cy)
-		if p.y >= 4.2 then
+		if defending then
+			action = "KEEPER"
+		elseif plan.aerial then
+			action = "AERIAL"
+		elseif teamSize > 1 and mateCloser then
+			action = "SUPPORT"
+		else
+			action = "ATTACK"
+		end
+		if plan.aerial then
 			if p.t < 0.72 and bp < 7.2 and bot.jumpT < 0 then
 				jp = true
-				bot.jumpT = t
+				bot.jumpT = now
 				bot.flipped = false
-				jh = true
-			end
-		else
-			if bp < 3.1 and bot.jumpT < 0 then
-				jp = true
-				bot.jumpT = t
-				bot.flipped = false
+				bot.airReset = false
 				jh = true
 			end
 		end
@@ -285,11 +497,18 @@ local function computeInputs(w, me, ball, t, dt)
 			sx, sy = dx / d, dy / d
 		end
 		boost = d > 4 and me.boost > 1
+		if defending then
+			action = "KEEPER"
+		elseif teamSize > 1 and mateCloser then
+			action = "SUPPORT"
+		end
 	end
-	return sx, sy, jp, jh, boost
+
+	return sx, sy, jp, jh, boost, false, false, action
 end
 
--- ============ input bridge ============
+
+-- ======================= input bridge =======================
 
 local remotes = ClientState.remotes
 
@@ -299,12 +518,14 @@ local function fire(name, arg)
 	end)
 end
 
-local function pushCmd(sx, sy, jp, jh, boost)
+local function pushCmd(sx, sy, jp, jh, boost, roll, rroll)
 	local cmd = state.cmd
 	cmd.sx = clamp(sx, -1, 1)
 	cmd.sy = clamp(sy, -1, 1)
 	cmd.jh = jh and true or false
 	cmd.boost = boost and true or false
+	cmd.roll = roll and true or false
+	cmd.rroll = rroll and true or false
 	if jp then
 		cmd.jump = true
 		fire("j", nil)
@@ -315,6 +536,7 @@ local function neutral()
 	local cmd = state.cmd
 	cmd.sx, cmd.sy = 0, 0
 	cmd.jump, cmd.jh, cmd.boost = false, false, false
+	cmd.roll, cmd.rroll = false, false
 end
 
 local function mirror()
@@ -334,16 +556,30 @@ local function mirror()
 		sent.jh = cmd.jh
 		fire("jh", cmd.jh)
 	end
+	if cmd.roll ~= sent.roll then
+		sent.roll = cmd.roll
+		fire("roll", cmd.roll)
+	end
+	if cmd.rroll ~= sent.rroll then
+		sent.rroll = cmd.rroll
+		fire("rroll", cmd.rroll)
+	end
 end
 
--- ============ auto queue ============
+-- ======================= auto queue =======================
 
 local function queueSize(session)
-	local n = CONFIG.preferredSize
 	if session and type(session.teamSize) == "number" then
-		n = session.teamSize
+		return session.teamSize
 	end
-	return n
+	return CONFIG.queueSize
+end
+
+local function queueMode(session)
+	if session and type(session.mode) == "string" and session.mode ~= "" then
+		return session.mode
+	end
+	return CONFIG.queueMode
 end
 
 local function manageQueue(now)
@@ -351,11 +587,14 @@ local function manageQueue(now)
 	if session == nil then
 		if ClientState.queue == nil and now >= state.queueHoldUntil then
 			state.queueHoldUntil = now + rand(3.0, 6.0)
+			local size = CONFIG.queueSize
+			local mode = CONFIG.queueMode
 			pcall(function()
-				ClientState.act("playPublic", {
-					size = CONFIG.preferredSize,
-					mode = (ClientState.mode ~= nil and ClientState.mode ~= "") and ClientState.mode or "soccar",
-				})
+				if CONFIG.queueType == "ranked" then
+					ClientState.act("playRanked", { sizes = { size }, mutators = (mode == "mutators") })
+				else
+					ClientState.act("playPublic", { size = size, mode = mode })
+				end
 			end)
 		end
 		return
@@ -370,117 +609,631 @@ local function manageQueue(now)
 			end)
 		elseif res and res.ranked then
 			pcall(function()
-				local arg = (res.mode == "mutators") and { mutators = true, sizes = {} } or (res.teamSize or 2)
+				local arg = (res.mode == "mutators") and { mutators = true, sizes = {} } or (res.teamSize or CONFIG.queueSize)
 				ClientState.act("playRanked", arg)
 			end)
 		else
 			pcall(function()
 				ClientState.act("playPublic", {
 					size = (res and res.teamSize) or queueSize(session),
-					mode = (res and res.mode) or session.mode or "soccar",
+					mode = (res and res.mode) or queueMode(session),
 				})
 			end)
 		end
 	end
 end
 
--- ============ main step ============
+-- ======================= main loop =======================
+
+local lastStepAt = 0
+local STEP_EVERY = 1 / 30
 
 local function step()
 	local now = os.clock()
+	if now - lastStepAt < STEP_EVERY then
+		return
+	end
+	lastStepAt = now
 
 	if CONFIG.autoQueue and now - state.lastQueueCheck > 0.75 then
 		state.lastQueueCheck = now
-		manageQueue(now)
+		pcall(manageQueue, now)
 	end
 
-	local session = ClientState.session
-	local c = NetBridge.client
-	local st = ClientState.state
-	local w = c and c.world
-	local slot = c and c.slot
-	local live = CONFIG.enabled
-		and CONFIG.autoPlay
-		and session ~= nil
-		and session.kind ~= "freeplay"
-		and session.phase == "match"
-		and st ~= nil
-		and st.phase == "Play"
-		and not ClientState.overlay
-		and not ClientState.paused
-		and w ~= nil
-		and slot ~= nil
-		and w.cars[slot] ~= nil
+	local sx, sy, jp, jh, boost, roll, rroll, action = decide(now)
+	state.action = action
 
-	if not live then
-		neutral()
-		state.smooth.x, state.smooth.y = 0, 0
-		mirror()
-		return
-	end
-
-	if bot.sid ~= session.sid then
-		bot.sid = session.sid
-		bot.path = nil
-		bot.pathAge = 99
-		bot.jumpT = -99
-		bot.flipped = false
-		bot.targetSetAt = 0
-	end
-
-	local rosterInfo = ClientState.roster and ClientState.roster[slot]
-	local team = (rosterInfo and rosterInfo.team) or 1
-	local sign = (team == 1) and 1 or -1
-
-	if now - bot.targetSetAt > 4.0 or bot.targetSetAt == 0 then
-		pickTarget(w, slot, team, sign, now)
-	end
-
-	local me = w.cars[slot]
-	local ball = w.ball
-	local t = now
-
-	local sx, sy, jp, jh, boost = computeInputs(w, me, ball, t, 0.016)
-
-	-- human-like stick: smooth + tiny noise
 	local sm = state.smooth
-	sm.x = sm.x + (sx - sm.x) * CONFIG.stickSmooth
-	sm.y = sm.y + (sy - sm.y) * CONFIG.stickSmooth
-	local nx = sm.x + rand(-CONFIG.stickNoise, CONFIG.stickNoise)
-	local ny = sm.y + rand(-CONFIG.stickNoise, CONFIG.stickNoise)
+	if state.hesitateUntil > now then
+		sx, sy = 0, 0
+	end
+	sm.x = sm.x + (sx - sm.x) * CONFIG.stickSpeed
+	sm.y = sm.y + (sy - sm.y) * CONFIG.stickSpeed
+	local power = CONFIG.stickPower
+	local nx = sm.x * power
+	local ny = sm.y * power
 	if len(nx, ny) > 1 then
 		local m = len(nx, ny)
 		nx, ny = nx / m, ny / m
 	end
 
-	-- rare short hesitation
 	if now - state.lastHesitateRoll > 0.5 then
 		state.lastHesitateRoll = now
-		if math.random() < CONFIG.hesitationChance * 0.5 then
-			state.hesitateUntil = now + CONFIG.hesitationTime * rand(0.6, 1.4)
+		if math.random() < 0.015 then
+			state.hesitateUntil = now + rand(0.06, 0.16)
 		end
 	end
 
-	pushCmd(nx, ny, jp, jh, boost)
+	pushCmd(nx, ny, jp, jh, boost, roll, rroll)
 	mirror()
+
+	if action ~= state.dirtyAction then
+		state.dirtyAction = action
+		if UI and UI.setAction then
+			UI.setAction(action)
+		end
+	end
+	if state.lastStatus ~= state.status then
+		state.lastStatus = state.status
+		if UI and UI.setStatus then
+			UI.setStatus(state.status)
+		end
+	end
 end
 
--- ============ hook Controls.sample ============
+-- ======================= UI =======================
+
+UI = nil
+
+local function makeUI()
+	if not (Instance and TweenService) then
+		return nil
+	end
+	local ok, err = pcall(function()
+		local C = {
+			bg = Color3.fromRGB(9, 13, 26),
+			surface = Color3.fromRGB(17, 24, 45),
+			row = Color3.fromRGB(22, 31, 58),
+			line = Color3.fromRGB(40, 54, 92),
+			text = Color3.fromRGB(238, 245, 255),
+			muted = Color3.fromRGB(128, 146, 180),
+			cool = Color3.fromRGB(58, 214, 255),
+			warm = Color3.fromRGB(255, 158, 76),
+			off = Color3.fromRGB(38, 48, 78),
+		}
+		local fontBold = Enum.Font.GothamBold
+		local fontMed = Enum.Font.GothamMedium
+
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "SidestrikeWraith"
+		gui.ResetOnSpawn = false
+		gui.IgnoreGuiInset = true
+		gui.DisplayOrder = 999
+		gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+		local function new(class, parent, props)
+			local inst = Instance.new(class)
+			for k, v in pairs(props) do
+				inst[k] = v
+			end
+			inst.Parent = parent
+			return inst
+		end
+
+		local root = new("Frame", gui, {
+			Name = "Root",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -16, 0, 16),
+			Size = UDim2.new(0, 316, 0, 0),
+			BackgroundTransparency = 1,
+			ClipsDescendants = false,
+		})
+
+		local panel = new("Frame", root, {
+			Name = "Panel",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = C.bg,
+			BackgroundTransparency = 0.05,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", panel, { CornerRadius = UDim.new(0, 18) })
+		local stroke = new("UIStroke", panel, { Color = C.line, Thickness = 1, Transparency = 0.2 })
+		local grad = Instance.new("UIGradient")
+		grad.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.cool), ColorSequenceKeypoint.new(1, C.warm) })
+		grad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.5) })
+		grad.Parent = stroke
+
+		local stripe = new("Frame", panel, {
+			Name = "Stripe",
+			Position = UDim2.new(0, 18, 0, 0),
+			Size = UDim2.new(1, -36, 0, 3),
+			BackgroundColor3 = C.cool,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", stripe, { CornerRadius = UDim.new(0, 2) })
+		local sg = Instance.new("UIGradient")
+		sg.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.cool), ColorSequenceKeypoint.new(1, C.warm) })
+		sg.Parent = stripe
+
+		local header = new("Frame", panel, {
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(1, 0, 0, 52),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+		})
+
+		local title = new("TextLabel", panel, {
+			Position = UDim2.new(0, 16, 0, 12),
+			Size = UDim2.new(0, 200, 0, 24),
+			BackgroundTransparency = 1,
+			Text = "SIDESTRIKE WRAITH",
+			Font = fontBold,
+			TextSize = 16,
+			TextColor3 = C.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local ver = new("TextLabel", panel, {
+			Position = UDim2.new(0, 16, 0, 34),
+			Size = UDim2.new(0, 140, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "v" .. VERSION,
+			Font = fontMed,
+			TextSize = 11,
+			TextColor3 = C.cool,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+
+		local close = new("TextButton", panel, {
+			Position = UDim2.new(1, -40, 0, 14),
+			Size = UDim2.new(0, 26, 0, 26),
+			BackgroundColor3 = C.row,
+			BorderSizePixel = 0,
+			Text = "–",
+			Font = fontBold,
+			TextSize = 18,
+			TextColor3 = C.text,
+			AutoButtonColor = false,
+		})
+		new("UICorner", close, { CornerRadius = UDim.new(0, 9) })
+
+		local y = 58
+		local function addRow()
+			local row = new("Frame", panel, {
+				Position = UDim2.new(0, 12, 0, y),
+				Size = UDim2.new(1, -24, 0, 40),
+				BackgroundColor3 = C.row,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", row, { CornerRadius = UDim.new(0, 10) })
+			y = y + 42
+			return row
+		end
+
+		local function addLabel(row, text)
+			return new("TextLabel", row, {
+				Position = UDim2.new(0, 12, 0, 0),
+				Size = UDim2.new(1, -80, 1, 0),
+				BackgroundTransparency = 1,
+				Text = text,
+				Font = fontMed,
+				TextSize = 14,
+				TextColor3 = C.text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+		end
+
+		local toggles = {}
+		local function addToggle(key, label, onChange)
+			local row = addRow()
+			addLabel(row, label)
+			local track = new("Frame", row, {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.new(0, 44, 0, 24),
+				BackgroundColor3 = C.off,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", track, { CornerRadius = UDim.new(1, 0) })
+			local knob = new("Frame", track, {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 3, 0.5, 0),
+				Size = UDim2.new(0, 18, 0, 18),
+				BackgroundColor3 = C.text,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", knob, { CornerRadius = UDim.new(1, 0) })
+			local function refresh(anim)
+				local on = CONFIG[key] == true
+				local goalPos = on and UDim2.new(1, -21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+				local goalCol = on and C.cool or C.off
+				if anim then
+					TweenService:Create(knob, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = goalPos }):Play()
+					TweenService:Create(track, TweenInfo.new(0.18), { BackgroundColor3 = goalCol }):Play()
+				else
+					knob.Position = goalPos
+					track.BackgroundColor3 = goalCol
+				end
+			end
+			track.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					CONFIG[key] = not CONFIG[key]
+					refresh(true)
+					if onChange then
+						onChange(CONFIG[key])
+					end
+				end
+			end)
+			row.MouseEnter:Connect(function()
+				TweenService:Create(row, TweenInfo.new(0.15), { BackgroundTransparency = 0.55 }):Play()
+			end)
+			row.MouseLeave:Connect(function()
+				TweenService:Create(row, TweenInfo.new(0.15), { BackgroundTransparency = 1 }):Play()
+			end)
+			refresh(false)
+			toggles[key] = refresh
+			return refresh
+		end
+
+		addToggle("autoPlay", "Auto Play")
+		addToggle("aiBrain", "AI Brain")
+		addToggle("autoKeeper", "Auto Keeper")
+		addToggle("aimPost", "Aim At Post")
+		addToggle("autoQueue", "Auto Queue")
+
+		local function addSelector(label, values, getKey, setKey, display)
+			local row = addRow()
+			addLabel(row, label)
+			local val = new("TextLabel", row, {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -72, 0.5, 0),
+				Size = UDim2.new(0, 110, 0, 24),
+				BackgroundTransparency = 1,
+				Text = "",
+				Font = fontBold,
+				TextSize = 13,
+				TextColor3 = C.cool,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			})
+			local function btn(text, x)
+				local b = new("TextButton", row, {
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, x, 0.5, 0),
+					Size = UDim2.new(0, 24, 0, 24),
+					BackgroundColor3 = C.off,
+					BorderSizePixel = 0,
+					Text = text,
+					Font = fontBold,
+					TextSize = 14,
+					TextColor3 = C.text,
+					AutoButtonColor = false,
+				})
+				new("UICorner", b, { CornerRadius = UDim.new(0, 8) })
+				return b
+			end
+			local left = btn("<", -58)
+			local right = btn(">", -8)
+			local function refreshSel()
+				local cur = CONFIG[getKey]
+				local txt = display and display(cur) or tostring(cur)
+				val.Text = txt
+			end
+			local function move(dir)
+				local cur = CONFIG[getKey]
+				local idx = 1
+				for i, v in ipairs(values) do
+					if v == cur then
+						idx = i
+					end
+				end
+				idx = ((idx - 1 + dir) % #values) + 1
+				CONFIG[setKey or getKey] = values[idx]
+				refreshSel()
+				TweenService:Create(val, TweenInfo.new(0.12), { TextTransparency = 0.4 }):Play()
+				task.delay(0.13, function()
+					TweenService:Create(val, TweenInfo.new(0.12), { TextTransparency = 0 }):Play()
+				end)
+			end
+			left.MouseButton1Click:Connect(function()
+				move(-1)
+			end)
+			right.MouseButton1Click:Connect(function()
+				move(1)
+			end)
+			refreshSel()
+			return refreshSel
+		end
+
+		addSelector("Queue Mode", MODES, "queueMode", nil, function(v)
+			return string.upper(v)
+		end)
+		addSelector("Team Size", SIZES, "queueSize", nil)
+		addSelector("Queue Type", { "casual", "ranked" }, "queueType", nil, function(v)
+			return string.upper(v)
+		end)
+
+		-- slider: stick power
+		do
+			local row = addRow()
+			addLabel(row, "Stick Power")
+			local val = new("TextLabel", row, {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.new(0, 44, 0, 20),
+				BackgroundTransparency = 1,
+				Text = "90%",
+				Font = fontBold,
+				TextSize = 12,
+				TextColor3 = C.cool,
+				TextXAlignment = Enum.TextXAlignment.Right,
+			})
+			local track = new("Frame", row, {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 120, 0.5, 0),
+				Size = UDim2.new(1, -190, 0, 6),
+				BackgroundColor3 = C.off,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", track, { CornerRadius = UDim.new(1, 0) })
+			local fill = new("Frame", track, {
+				Size = UDim2.new(0.7, 0, 1, 0),
+				BackgroundColor3 = C.cool,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", fill, { CornerRadius = UDim.new(1, 0) })
+			local knob = new("Frame", track, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.7, 0, 0.5, 0),
+				Size = UDim2.new(0, 14, 0, 14),
+				BackgroundColor3 = C.text,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", knob, { CornerRadius = UDim.new(1, 0) })
+			local dragging = false
+			local function apply(v)
+				v = clamp(v, 0.4, 1)
+				CONFIG.stickPower = v
+				local frac = (v - 0.4) / 0.6
+				fill.Size = UDim2.new(frac, 0, 1, 0)
+				knob.Position = UDim2.new(frac, 0, 0.5, 0)
+				val.Text = tostring(math.floor(v * 100 + 0.5)) .. "%"
+			end
+			local function fromX(x)
+				local absX = track.AbsolutePosition.X
+				local wpx = track.AbsoluteSize.X
+				if wpx > 0 then
+					apply(0.4 + clamp((x - absX) / wpx, 0, 1) * 0.6)
+				end
+			end
+			track.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragging = true
+					fromX(input.Position.X)
+				end
+			end)
+			UserInputService.InputChanged:Connect(function(input)
+				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+					fromX(input.Position.X)
+				end
+			end)
+			UserInputService.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragging = false
+				end
+			end)
+			apply(CONFIG.stickPower)
+		end
+
+		-- footer
+		y = y + 4
+		local footer = new("Frame", panel, {
+			Position = UDim2.new(0, 12, 0, y),
+			Size = UDim2.new(1, -24, 0, 44),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+		})
+		local dot = new("Frame", footer, {
+			Position = UDim2.new(0, 10, 0, 10),
+			Size = UDim2.new(0, 8, 0, 8),
+			BackgroundColor3 = C.cool,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", dot, { CornerRadius = UDim.new(1, 0) })
+		local statusLbl = new("TextLabel", footer, {
+			Position = UDim2.new(0, 24, 0, 3),
+			Size = UDim2.new(1, -70, 0, 18),
+			BackgroundTransparency = 1,
+			Text = "LOBBY",
+			Font = fontBold,
+			TextSize = 12,
+			TextColor3 = C.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local actionLbl = new("TextLabel", footer, {
+			Position = UDim2.new(0, 24, 0, 21),
+			Size = UDim2.new(1, -70, 0, 16),
+			BackgroundTransparency = 1,
+			Text = "ACTION  IDLE",
+			Font = fontMed,
+			TextSize = 11,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local hint = new("TextLabel", footer, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -6, 0, 22),
+			Size = UDim2.new(0, 100, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "RShift hide",
+			Font = fontMed,
+			TextSize = 10,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		})
+
+		root.Size = UDim2.new(0, 316, 0, y + 48)
+
+		-- pulse on the status dot (one tween, no loop)
+		local pulse = TweenService:Create(dot, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.6 })
+		pulse:Play()
+
+		-- minimized pill
+		local pill = new("TextButton", root, {
+			Name = "Pill",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 0),
+			Size = UDim2.new(0, 54, 0, 54),
+			BackgroundColor3 = C.bg,
+			BorderSizePixel = 0,
+			Text = "SW",
+			Font = fontBold,
+			TextSize = 16,
+			TextColor3 = C.cool,
+			AutoButtonColor = false,
+			Visible = false,
+		})
+		new("UICorner", pill, { CornerRadius = UDim.new(1, 0) })
+		local pstroke = new("UIStroke", pill, { Color = C.cool, Thickness = 1.5, Transparency = 0.3 })
+
+		local scaleP = Instance.new("UIScale")
+		scaleP.Parent = panel
+		local scalePill = Instance.new("UIScale")
+		scalePill.Parent = pill
+
+		local collapsed = false
+		local function setCollapsed(v, anim)
+			collapsed = v
+			if anim then
+				if v then
+					TweenService:Create(scaleP, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.86 }):Play()
+					task.delay(0.16, function()
+						if collapsed then
+							panel.Visible = false
+							pill.Visible = true
+							scalePill.Scale = 0.6
+							TweenService:Create(scalePill, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+						end
+					end)
+				else
+					pill.Visible = false
+					panel.Visible = true
+					scaleP.Scale = 0.88
+					TweenService:Create(scaleP, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+				end
+			else
+				panel.Visible = not v
+				pill.Visible = v
+				scaleP.Scale = 1
+				scalePill.Scale = 1
+			end
+		end
+
+		close.MouseButton1Click:Connect(function()
+			setCollapsed(true, true)
+		end)
+		pill.MouseButton1Click:Connect(function()
+			setCollapsed(false, true)
+		end)
+		close.MouseEnter:Connect(function()
+			TweenService:Create(close, TweenInfo.new(0.12), { BackgroundColor3 = C.cool }):Play()
+		end)
+		close.MouseLeave:Connect(function()
+			TweenService:Create(close, TweenInfo.new(0.12), { BackgroundColor3 = C.row }):Play()
+		end)
+
+		-- drag by the header
+		local draggingPanel = false
+		local dragOffset = Vector2.new(0, 0)
+		header.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				draggingPanel = true
+				dragOffset = Vector2.new(input.Position.X - root.AbsolutePosition.X, input.Position.Y - root.AbsolutePosition.Y)
+			end
+		end)
+		UserInputService.InputChanged:Connect(function(input)
+			if draggingPanel and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				root.Position = UDim2.new(0, input.Position.X - dragOffset.X, 0, input.Position.Y - dragOffset.Y)
+			end
+		end)
+		UserInputService.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				draggingPanel = false
+			end
+		end)
+
+		-- keybind: RightShift
+		local keyConn = UserInputService.InputBegan:Connect(function(input, processed)
+			if processed then
+				return
+			end
+			if input.KeyCode == Enum.KeyCode.RightShift then
+				setCollapsed(not collapsed, true)
+			end
+		end)
+
+		-- intro animation
+		scaleP.Scale = 0.9
+		TweenService:Create(scaleP, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+
+		UI = {
+			gui = gui,
+			root = root,
+			panel = panel,
+			setAction = function(txt)
+				pcall(function()
+					actionLbl.Text = "ACTION  " .. tostring(txt)
+				end)
+			end,
+			setStatus = function(txt)
+				pcall(function()
+					statusLbl.Text = tostring(txt)
+				end)
+			end,
+			destroy = function()
+				if keyConn then
+					keyConn:Disconnect()
+				end
+				pcall(function()
+					pulse:Cancel()
+				end)
+				if gui and gui.Parent then
+					gui:Destroy()
+				end
+			end,
+		}
+		pcall(function()
+			UI.setStatus(state.status)
+			UI.setAction(state.action)
+		end)
+	end)
+	if not ok then
+		warn("[sidestrike-wraith] ui error: " .. tostring(err))
+	end
+end
+
+-- ======================= hook Controls.sample =======================
+
+local origSample = Controls.sample
 
 local function hookedSample()
 	local cmd = state.cmd
 	local jp = cmd.jump
 	cmd.jump = false
-	return cmd.sx, cmd.sy, jp, cmd.jh, cmd.boost, false, false, false
+	return cmd.sx, cmd.sy, jp, cmd.jh, cmd.boost, cmd.roll, cmd.rroll, false
 end
 
 Controls.sample = hookedSample
 
+-- ======================= lifecycle =======================
+
 local conn
+local stopped = false
+
 local function stop()
-	if not state.running then
+	if stopped then
 		return
 	end
+	stopped = true
 	state.running = false
 	neutral()
 	mirror()
@@ -491,25 +1244,36 @@ local function stop()
 		conn = nil
 	end
 	pcall(function()
-		Controls.sample = function()
-			return 0, 0, false, false, false, false, false, false
-		end
+		Controls.sample = origSample
 	end)
+	if UI and UI.destroy then
+		pcall(UI.destroy)
+	end
+	if genv.SidestrikeWraith then
+		genv.SidestrikeWraith.running = false
+	end
 end
 
 genv.SidestrikeWraith = {
 	version = VERSION,
+	running = true,
 	stop = stop,
 	config = CONFIG,
+	action = function()
+		return state.action
+	end,
 }
 
-conn = game:GetService("RunService").Heartbeat:Connect(function()
+pcall(makeUI)
+
+conn = RunService.Heartbeat:Connect(function()
+	if not state.running then
+		return
+	end
 	local ok = pcall(step)
 	if not ok then
 		neutral()
 	end
 end)
-
-pcall(step)
 
 print("[sidestrike-wraith] loaded v" .. VERSION)

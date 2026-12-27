@@ -1,19 +1,29 @@
-# Sidestrike Wraith
+# Sidestrike Wraith v2.0.0
 
-Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads, no window.
+Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
 ## What it does
 
-- **Auto play**: drives, jumps, boosts and flips into the ball.
-- **Auto keeper**: blocks and clears the ball when it comes to your goal.
+- **AI brain**: every tick it reads the game (ball, ball speed, path, posts, rival,
+  boost, goals, mode) and picks the best action: attack, shoot, aerial, keeper,
+  clear, support or stall reset.
+- **Mechanics**: ground hit, flip shot, aerial flip, double jump, air control,
+  clear (up field), keeper hold / keeper rush, boost control, stall / flip reset.
+- **Ball prediction**: uses the game's own physics to see where the ball will go.
 - **Auto shot aim**: looks at the keeper and aims at the open post.
-- **Auto queue**: finds the next match by itself, even after a win or a loss.
-- **Human-like timing**: smooth stick, small noise, short random pauses.
+- **Keeper**: stays between the ball and the goal, jumps and clears when needed.
+- **Modes**: 1v1, 2v2, 3v3, casual and ranked; also hoops, heatseeker,
+  volleyball and snow day use the real goal shape. In 2v2 / 3v3 it rotates
+  and supports a teammate that is closer to the ball.
+- **Auto queue**: queue mode, size and type (casual / ranked) are chosen in the panel.
+- **Human-like input**: smooth stick, small noise, short random pauses.
+- **Panel**: in-game UI with toggles, selectors and a stick power slider.
+  Hide / show with `RightShift` (or the `–` button). Drag it by the title.
 
 ## How to use
 
 1. Open **Sidestrike Soccer** in Roblox.
-2. Open **Potassium** and paste this line in the console box:
+2. Open **Potassium** and paste this in the console box:
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/loader.luau"))()
@@ -21,30 +31,39 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-w
 
 3. Press **Execute**.
 
-The loader always downloads the newest version, so you only paste it once.
+The loader always downloads the newest version, so you paste it only once.
+
+## Panel
+
+- RightShift: show / hide the panel.
+- Drag the header to move it.
+- Toggles: Auto Play, AI Brain, Auto Keeper, Aim At Post, Auto Queue.
+- Selectors: Queue Mode, Team Size, Queue Type.
+- Slider: Stick Power (40% - 100%).
+- Bottom line shows the game state and the action the brain is doing now.
+
+## Stop it
+
+```lua
+getgenv().SidestrikeWraith.stop()
+```
+
+## Performance
+
+The script is built to stay out of the way of the game:
+
+- One `RunService.Heartbeat` connection with a 30 Hz throttle (`STEP_EVERY`).
+- Ball prediction runs only every 8 steps (about 4 times per second).
+- No loop for the UI: all panel animations use `TweenService` and events.
+- No instance is created inside the loop.
+- All game reads and the main step are wrapped in `pcall`.
+- If the game is not loaded (lobby, menu, no match) it sends nothing.
+- `getgenv().SidestrikeWraith.stop()` disconnects everything and removes the panel.
 
 ## Files
 
 - `loader.luau` - short loader for Potassium.
 - `sidestrike.luau` - the full script.
-
-## Settings
-
-At the top of `sidestrike.luau` there is a `CONFIG` table:
-
-```lua
-local CONFIG = {
-	enabled = true,
-	autoPlay = true,
-	autoQueue = true,
-	preferredSize = 2,
-	aim = "auto", -- "auto" | "low" | "high"
-}
-```
-
-## Stop it
-
-Run `getgenv().SidestrikeWraith.stop()` in Potassium.
 
 ## Note
 
