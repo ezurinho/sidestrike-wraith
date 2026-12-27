@@ -237,7 +237,7 @@ def panel(img, d, x0, y0, page):
         slider(d, px + 12, py + 46, 424, "Stick Speed", 0.5, "50%")
         selector(d, px + 12, py + 82, 424, "Key Auto Play", "LEFTSHIFT")
         selector(d, px + 12, py + 118, 424, "Key Hide", "RIGHTSHIFT")
-        selector(d, px + 12, py + 154, 424, "Drill", "FREE")
+        selector(d, px + 12, py + 154, 424, "Drill", "DEFENSE")
         button(d, px + 12, py + 194, 208, 28, "EXPORT MODEL", CYAN)
         button(d, px + 228, py + 194, 208, 28, "IMPORT MODEL", CYAN)
         txt(d, px + 14, py + 234, "End unloads the script. Keys and drill are saved to disk.", "ui", 8, MUTED)
