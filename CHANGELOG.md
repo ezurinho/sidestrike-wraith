@@ -9,6 +9,12 @@
 - Sim: the parameter sweep also covers flip_bp and flip_align.
 - Sim: aerial sweep notes in docs/mechanics.md (jump_bp, jump_t, closing,
   flip_bp, flip_align).
+- Kickoff: the bot no longer picks the pancake kickoff. In the match
+  simulator (16 matches) pancake went 5-0-11 (2.62 for, 4.19 against), while
+  simple 14-0-2, fake 13-3-0 and gold 12-4-0. With mechanics on the bot now
+  picks FAKE (55%) or GOLD (45%).
+- Sim: kickoff strategies and kickoff first-touch tracking in match_sim; the
+  main table also prints 2v2 and 3v3 safe rows.
 
 ## 4.9.0
 - Defense: when the ball is within 7 m of our goal (and below 12 m) the bot

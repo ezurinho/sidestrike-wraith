@@ -1214,7 +1214,7 @@ local function decide(now)
 		bot.inKickoff = true
 		if (CONFIG.mechLevel or 0) >= 1 then
 			local r = math.random()
-			bot.kickStrat = r < 0.34 and "PANCAKE" or (r < 0.67 and "FAKE" or "GOLD")
+			bot.kickStrat = (r < 0.55) and "FAKE" or "GOLD"
 		else
 			bot.kickStrat = "SIMPLE"
 		end

@@ -56,6 +56,12 @@ class Car:
         self.out_of_pos = 0.0
         self.play_touched = False
         self.play_aerial = False
+        self.kick_strat = None
+        self.in_kickoff = False
+        self.pancake_until = 0.0
+        self.gold_until = 0.0
+        self.fake_until = 0.0
+        self.fake_armed = False
 
 
 def clamp(v, a, b):
@@ -230,6 +236,8 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
 
     if in_air:
         action = "AIR"
+        if now < car.pancake_until:
+            action = "PANCAKE KICKOFF"
         gdx, gdy = tx - bx, ty - by
         gl = length(gdx, gdy)
         ux, uy = (gdx / gl, gdy / gl) if gl > 1e-3 else (0.0, 0.0)
@@ -258,7 +266,12 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
         jh = (now - car.jumpT) < 0.22
         jp = False
         can_flip = car.dodges > 0 and (now - car.jumpT) > 0.12
-        if d < 3.3 and can_flip and n_align > cfg.get("flip_align", 0.85):
+        if now < car.gold_until and d < 3.3 and can_flip:
+            jp = True
+            sx, sy = -nx, -ny
+            car.gold_until = 0.0
+            action = "GOLD KICKOFF"
+        elif d < 3.3 and can_flip and n_align > cfg.get("flip_align", 0.85):
             jp = True
             action = "AERIAL"
         if action == "AIR":
@@ -289,6 +302,22 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
         sxk, syk = (dxk / dk, dyk / dk) if dk > 0.8 else (0.0, 0.0)
         boost = (high or dk > 4.0) and car.boost > 30
         return sxk, syk, jp, jh, boost, "KEEPER"
+    kickoff = abs(bx) < 0.9 and by < 2.6 and abs(bvx) < 0.4 and abs(bvy) < 0.4
+    if kickoff and not car.in_kickoff:
+        car.in_kickoff = True
+        car.kick_strat = cfg.get("kick_strat", "SIMPLE")
+        car.fake_armed = car.kick_strat == "FAKE"
+    elif not kickoff:
+        car.in_kickoff = False
+    if car.kick_strat == "FAKE" and car.fake_armed and length(bx - cx, by - cy) < 4.6:
+        car.fake_armed = False
+        car.fake_until = now + 0.5
+    if now < car.fake_until:
+        ax, ay = cx - bx, cy - by
+        al = length(ax, ay)
+        if al > 1e-3:
+            return ax / al, ay / al, False, False, False, "FAKE KICKOFF"
+        return 0.0, 0.0, False, False, False, "FAKE KICKOFF"
     if team_size > 1 and (not defending) and mates and cfg.get("support", True):
         my_d = length(bx - cx, by - cy)
         margin = 4.5 - 2.5 * cfg.get("aggro", 1.0)
@@ -320,6 +349,17 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
             sx, sy = dx / d, dy / d
         boost = defending and d > 3.5 and car.boost > 30
         bp = length(px - cx, py - cy)
+        if kickoff and car.kick_strat == "PANCAKE" and bp < 4.4 and car.jumpT < 0:
+            jp = True
+            jh = True
+            car.jumpT = now
+            car.pancake_until = now + 0.85
+            action = "PANCAKE KICKOFF"
+        elif kickoff and car.kick_strat == "GOLD" and bp < 3.2 and car.jumpT < 0:
+            jp = True
+            car.jumpT = now
+            car.gold_until = now + 0.6
+            action = "GOLD KICKOFF"
         gdx, gdy = tx - bx, ty - by
         gl = length(gdx, gdy)
         ux, uy = (gdx / gl, gdy / gl) if gl > 1e-3 else (0.0, 0.0)
@@ -668,6 +708,8 @@ CONFIGS = [
     ("ai brain, no keeper", {"ai_brain": True, "mech": 3, "keeper": False}),
     ("safe, no keeper", {"ai_brain": False, "mech": 0, "keeper": False}),
     ("ground only", {"ai_brain": True, "mech": 3, "keeper": True, "ground_only": True}),
+    ("2v2 safe", {"keeper": True, "team_size": 2}),
+    ("3v3 safe", {"keeper": True, "team_size": 3}),
 ]
 
 

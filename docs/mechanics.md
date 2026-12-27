@@ -278,3 +278,19 @@ hits; flip_bp 2.2 -> too many flips (11 tries, 3.12 / 1.50); flip_align 0.92
 flip_bp 2.8, flip_align 0.85.
 
 The simulator now runs 1v1, 2v2 and 3v3 (team_size in the config).
+
+## Kickoffs (v4.10)
+
+The match simulator now plays the kickoff strategies too (kick_strat in the
+config: SIMPLE, FAKE, GOLD, PANCAKE). 16 matches per strategy, AI Brain:
+
+| kickoff | W-D-L | goals for | goals against |
+|---|---|---|---|
+| SIMPLE (drive and hit) | 14-0-2 | 4.50 | 0.94 |
+| FAKE (drive in, back off) | 13-3-0 | 4.69 | 0.94 |
+| GOLD (jump, flip away) | 12-4-0 | 3.44 | 0.94 |
+| PANCAKE (jump on the ball) | 5-0-11 | 2.62 | 4.19 |
+
+Pancake loses the kickoff in the model (the bot is in the air when the rival
+hits the ball), so the bot no longer picks it: with mechanics on it picks FAKE
+(55%) or GOLD (45%).
