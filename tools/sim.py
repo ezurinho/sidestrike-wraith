@@ -8,6 +8,7 @@ Run: python tools/sim.py
 """
 import math
 import random
+import sys
 
 G = 9.81 * 0.9  # ball gravity scale
 R = 1.5
@@ -136,7 +137,24 @@ def conversion(speed, noise, n=220, aerial=False, target_mode="post", seed=7, el
     return 100.0 * ok / max(1, tries)
 
 
+def quick():
+    ok = True
+    if not scores(0, 6, 18.5, 9.7):
+        print("FAIL aerial sanity")
+        ok = False
+    if not scores(0, 1.5, 14, 16):
+        print("FAIL center sanity")
+        ok = False
+    if scores(0, 1.5, 13.1, 4.5):
+        print("FAIL ground sanity")
+        ok = False
+    print("SIM_QUICK", "OK" if ok else "FAILED")
+    return 0 if ok else 1
+
+
 def main():
+    if "--quick" in sys.argv:
+        sys.exit(quick())
     rng = random.Random(1)
     # sanity checks from the in-client physics logs
     print("check aerial flip (0,6) -> (18.5,9.7) scores:",

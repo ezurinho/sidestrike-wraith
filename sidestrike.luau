@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.7.0"
+local VERSION = "2.8.0"
 
 local CONFIG = {
 	enabled = true,
@@ -92,6 +92,8 @@ local STATS_FILE = "sidestrike-wraith-stats.json"
 local Stats = {
 	data = { v = 1, total = nil, modes = {} },
 	lastResult = nil,
+	sessionW = 0,
+	sessionL = 0,
 }
 
 local function blankStats()
@@ -195,6 +197,11 @@ function Stats.record(res, session)
 	if type(Stats.data.modes[key]) ~= "table" then
 		Stats.data.modes[key] = blankStats()
 	end
+	if win then
+		Stats.sessionW = (Stats.sessionW or 0) + 1
+	elseif lose then
+		Stats.sessionL = (Stats.sessionL or 0) + 1
+	end
 	addOne(Stats.data.total, goals, saves, assists, points, win, lose)
 	addOne(Stats.data.modes[key], goals, saves, assists, points, win, lose)
 	if type(Stats.data.history) ~= "table" then
@@ -262,7 +269,7 @@ function Stats.summary()
 		local tag = h.w == 1 and "W" or ((h.d == 1) and "D" or "L")
 		lastTxt = string.format("  |  LAST %s %d-%d", tag, h.my or 0, h.op or 0)
 	end
-	local all = string.format("ALL %d games  %dW %dL  %d goals%s", t.m or 0, t.w or 0, t.l or 0, t.g or 0, lastTxt)
+	local all = string.format("ALL %d games  %dW %dL  %d goals%s  |  S %dW %dL", t.m or 0, t.w or 0, t.l or 0, t.g or 0, lastTxt, Stats.sessionW or 0, Stats.sessionL or 0)
 	return {
 		vals = vals,
 		line = line,
@@ -676,6 +683,7 @@ local function decide(now)
 	-- ============ on the ground ============
 	local defending = threat ~= nil
 	local sign = (team == 1) and 1 or -1
+	local kickoff = math.abs(bx) < 0.9 and by < 2.6 and math.abs(bvx) < 0.4 and math.abs(bvy) < 0.4
 	if (not defending) and teamSize > 1 and mateCloser then
 		local homeX = clamp(bx - sign * 6.0, -22, 22)
 		local homeY = 2.0
@@ -711,6 +719,8 @@ local function decide(now)
 			action = "KEEPER"
 		elseif plan.aerial then
 			action = "AERIAL"
+		elseif kickoff then
+			action = "KICKOFF"
 		elseif teamSize > 1 and mateCloser then
 			action = "SUPPORT"
 		else
@@ -725,7 +735,7 @@ local function decide(now)
 				bot.stalls = 0
 				jh = true
 			end
-		elseif d > 9.5 and bot.jumpT < 0 and (now - bot.dashAt) > 1.2 then
+		elseif (d > 9.5 or (kickoff and d > 5.0)) and bot.jumpT < 0 and (now - bot.dashAt) > 1.2 then
 			jp = true
 			bot.jumpT = now
 			bot.dashAt = now
@@ -929,6 +939,15 @@ local function step()
 					state.statsSig = info.sig
 					UI.updateStats(info)
 				end
+				if UI.setPing then
+					local okp, rtt = pcall(function()
+						return ClientState.netRtt
+					end)
+					if okp and type(rtt) == "number" then
+						state.lastPing = math.floor(rtt * 1000 + 0.5)
+					end
+					UI.setPing(state.lastPing, state.fps)
+				end
 			end)
 		end
 	end
@@ -970,8 +989,9 @@ local function step()
 				return ClientState.netRtt
 			end)
 			if okp and type(rtt) == "number" then
-				UI.setPing(math.floor(rtt * 1000 + 0.5))
+				state.lastPing = math.floor(rtt * 1000 + 0.5)
 			end
+			UI.setPing(state.lastPing, state.fps)
 		end
 	end
 	if state.lastStatus ~= state.status then
@@ -1656,9 +1676,16 @@ local function makeUI()
 					actionLbl.Text = "ACTION  " .. tostring(txt)
 				end)
 			end,
-			setPing = function(ms)
+			setPing = function(ms, fps)
 				pcall(function()
-					pingLbl.Text = (ms and (tostring(ms) .. " ms")) or ""
+					local parts = {}
+					if fps then
+						table.insert(parts, tostring(fps) .. " FPS")
+					end
+					if ms then
+						table.insert(parts, tostring(ms) .. " ms")
+					end
+					pingLbl.Text = table.concat(parts, "  ")
 				end)
 			end,
 			notify = function(text, good)
@@ -1776,6 +1803,15 @@ pcall(makeUI)
 conn = RunService.Heartbeat:Connect(function()
 	if not state.running then
 		return
+	end
+	state.frameCount = (state.frameCount or 0) + 1
+	local nowT = os.clock()
+	if not state.fpsAt then
+		state.fpsAt = nowT
+	elseif nowT - state.fpsAt >= 1 then
+		state.fps = math.floor(state.frameCount / (nowT - state.fpsAt) + 0.5)
+		state.frameCount = 0
+		state.fpsAt = nowT
 	end
 	local ok = pcall(step)
 	if not ok then
