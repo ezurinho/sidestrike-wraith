@@ -354,3 +354,28 @@ Ground plan offset (how far behind the ball the bot aims before the hit),
 | 2.8 | 11-2-3 | 3.38 / 1.75 | 12-4-0 | 3.50 / 0.88 |
 
 2.35 stays the default: 1.9 scores less in safe and 2.8 loses the ball.
+
+## Spacing sweep (v4.15)
+
+2v2, 16 matches per row first, then 24 for the top two:
+
+| support_x | 16-match W-D-L | goals | 24-match W-D-L | goals |
+|---|---|---|---|---|
+| 4.0 (now) | 11-1-4 | 4.25 / 1.44 | 18-2-4 | 4.17 / 1.50 |
+| 7.0 (before) | 11-3-2 | 3.75 / 1.62 | 17-4-3 | 4.04 / 1.75 |
+| 10.0 | 12-1-3 | 3.75 / 1.75 | - | - |
+
+The support spot is closer to the ball now (4 m behind it instead of 7 m):
+the bot covers the middle earlier without leaving the play.
+
+## Aerial defense sweep (v4.15)
+
+Keeper jump margin (how early the keeper may jump), AI Brain, 16 matches:
+
+| keep_margin | W-D-L | goals for | goals against | keeper touches |
+|---|---|---|---|---|
+| 0.0 | 14-0-2 | 4.69 | 0.94 | 0.50 |
+| 0.05 (kept) | 14-0-2 | 4.50 | 0.94 | 0.50 |
+| 0.15 | 13-1-2 | 4.38 | 0.88 | 0.50 |
+
+No clear change; the margin stays at 0.05 s.

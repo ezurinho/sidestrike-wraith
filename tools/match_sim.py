@@ -333,7 +333,7 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
         high = cy_cross > 4.2
         jp = jh = False
         jt = jump_time_for_height(cy_cross) if high else None
-        if cfg.get("keeper_jump", True) and high and jt is not None and car.jumpT < 0 and cross_t is not None and cross_t <= jt + 0.05 and dk < 14.0 and car.boost > 30:
+        if cfg.get("keeper_jump", True) and high and jt is not None and car.jumpT < 0 and cross_t is not None and cross_t <= jt + cfg.get("keep_margin", 0.05) and dk < 14.0 and car.boost > 30:
             jp = True
             jh = True
             car.jumpT = now
@@ -365,12 +365,12 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
                 closer = True
                 break
         if closer:
-            home_x = bx - sign * 7.0
+            home_x = bx - sign * cfg.get("support_x", 7.0)
             if sign == 1:
                 home_x = clamp(home_x, -18.0, 4.0)
             else:
                 home_x = clamp(home_x, -4.0, 18.0)
-            hx, hy = home_x - cx, 2.0 - cy
+            hx, hy = home_x - cx, cfg.get("support_y", 2.0) - cy
             hd = length(hx, hy)
             if hd > 1.2:
                 return hx / hd, hy / hd, False, False, False, "SUPPORT"

@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.14.0
+	Sidestrike Wraith v4.15.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.14.0"
+local VERSION = "4.15.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1223,7 +1223,7 @@ local function decide(now)
 		bot.inKickoff = false
 	end
 	if (not defending) and (not CONFIG.training) and teamSize > 1 and mateCloser then
-		local homeX = bx - sign * 7.0
+		local homeX = bx - sign * 4.0
 		if sign == 1 then
 			homeX = clamp(homeX, -18, 4)
 		else

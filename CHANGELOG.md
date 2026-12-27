@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.15.0
+- Spacing: the SUPPORT spot in 2v2 / 3v3 is now 4 m behind the ball toward
+  our side (was 7 m). Sim 2v2, 24 matches: support_x 4 -> 18-2-4 (4.17 for,
+  1.50 against), support_x 7 -> 17-4-3 (4.04 / 1.75), support_x 10 -> 1.75
+  against in the first pass.
+- Sim: aerial defense sweep (keeper jump margin 0 / 0.05 / 0.15): no change,
+  0.05 stays.
+- Sim: `support_x`, `support_y` and `keep_margin` config keys; numbers in
+  docs/mechanics.md.
+
 ## 4.14.0
 - Learning: a small exploration jitter runs on the learned bonuses (+-0.05).
   Sim, 24 matches per run: explore 0 -> 16-4-4 (3.00 for, 1.29 against),
