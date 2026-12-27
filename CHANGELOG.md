@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.14.0
+- Learning: a small exploration jitter runs on the learned bonuses (+-0.05).
+  Sim, 24 matches per run: explore 0 -> 16-4-4 (3.00 for, 1.29 against),
+  explore 0.05 -> 22-1-1 (4.71 / 1.00); second seed set: 18-3-3 (4.04 / 1.29)
+  -> 20-4-0 (3.42 / 1.00). It costs a little scoring and stops more goals, so
+  it stays at 0.05.
+- Sim: extra 32 seeds with learning on: 24-4-4 (3.06 / 1.19) against 20-8-4
+  (2.69 / 1.47) with learning off.
+- Sim: `explore` config key for the jitter size.
+
 ## 4.13.0
 - Sim: the bandit learning now runs in the match simulator too (same 96
   buckets, reward 1.0 goal + 0.5 touch, -0.5 when the rival scores within

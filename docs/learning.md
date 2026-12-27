@@ -83,3 +83,16 @@ AI Brain, 24 matches, seeds 2000..2023:
 Blocks of 8 matches with learning on: 7-0-1 (29 cells), 8-0-0 (36 cells),
 7-0-1 (42 cells). The sim rival is simple, so the gain is small, but the
 bandit does not hurt and the table fills up the way the game script expects.
+
+## Exploration (v4.14)
+
+The learned bonus gets a small random jitter (+-0.05) so the bot still tries
+the other option now and then. 24 matches per run, AI Brain, learning on:
+
+| explore | seeds 3000.. | seeds 4000.. |
+|---|---|---|
+| 0 | 16-4-4 (3.00 / 1.29) | 18-3-3 (4.04 / 1.29) |
+| 0.05 | 22-1-1 (4.71 / 1.00) | 20-4-0 (3.42 / 1.00) |
+
+More seeds with learning on (32, 3000..3031): 24-4-4 (3.06 for, 1.19 against)
+against 20-8-4 (2.69 / 1.47) with learning off.

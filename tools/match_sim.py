@@ -385,6 +385,11 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
         ground_bonus = (gv - 0.5) * 0.8
         if av < 0.42 and gv > av:
             allow_air = False
+        eps = cfg.get("explore", 0.05)
+        rng = cfg.get("_rng")
+        if eps > 0 and rng is not None:
+            air_bonus += rng.uniform(-eps, eps)
+            ground_bonus += rng.uniform(-eps, eps)
     plan, stage = search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_bonus, ground_bonus)
 
     sx, sy, jp, jh, boost = 0.0, 0.0, False, False, False
@@ -585,6 +590,7 @@ def step_ball(ball, dt):
 
 def run_match(cfg, seed=1):
     rng = random.Random(seed)
+    cfg["_rng"] = rng
     team_size = int(cfg.get("team_size", 1))
     bot = Car(-12.0, CAR_Y, 1)
     bot.flipShotAt = -99.0

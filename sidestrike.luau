@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.13.0
+	Sidestrike Wraith v4.14.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.13.0"
+local VERSION = "4.14.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1286,8 +1286,8 @@ local function decide(now)
 		if CONFIG.aiBrain and CONFIG.learn then
 			local av = Learn.avg(bkey, "aerial") or 0.5
 			local gv = Learn.avg(bkey, "ground") or 0.5
-			airB = (av - 0.5) * 0.8
-			grB = (gv - 0.5) * 0.8
+			airB = (av - 0.5) * 0.8 + rand(-0.05, 0.05)
+			grB = (gv - 0.5) * 0.8 + rand(-0.05, 0.05)
 			if av < 0.42 and gv > av then
 				allowAir = false
 			end
