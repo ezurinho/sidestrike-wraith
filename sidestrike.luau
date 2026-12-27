@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.9.0
+	Sidestrike Wraith v4.10.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.9.0"
+local VERSION = "4.10.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1380,7 +1380,7 @@ local function decide(now)
 			bot.flipped = false
 			action = "GOLD KICKOFF"
 		elseif plan.aerial then
-			if p.t < 0.72 and bp < 7.2 and bot.jumpT < 0 and jumpGate(now) then
+			if p.t < 0.72 and bp < 9.0 and bot.jumpT < 0 and jumpGate(now) then
 				jp = true
 				bot.jumpT = now
 				bot.flipped = false

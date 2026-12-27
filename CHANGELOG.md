@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.10.0
+- Aerial attack: the bot now jumps for an aerial plan from up to 9.0 m from the
+  ball (was 7.2 m). In the match simulator (24 matches per config) AI Brain
+  goes from 16-5-3 (3.42 goals for, 1.29 against) to 18-4-2 (3.92 / 0.79).
+- Sim: match_sim now runs 3v3 too (two mates with the same brain and two
+  extra chasers) besides 1v1 and 2v2.
+- Sim: the parameter sweep also covers flip_bp and flip_align.
+- Sim: aerial sweep notes in docs/mechanics.md (jump_bp, jump_t, closing,
+  flip_bp, flip_align).
+
 ## 4.9.0
 - Defense: when the ball is within 7 m of our goal (and below 12 m) the bot
   plays keeper even if the ball path is not heading in yet.

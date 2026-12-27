@@ -259,3 +259,22 @@ Keeper sweep (8 matches per row, AI Brain):
 
 The defaults (7 m, 2.5 m) hold up: no other value was clearly better in this
 model.
+
+## Aerial attack sweep (v4.10)
+
+24 matches per row, AI Brain + mechanics 3 + keeper:
+
+| jump_bp | W-D-L | goals for | goals against | aerial tries | aerial hits |
+|---|---|---|---|---|---|
+| 7.2 (before) | 16-5-3 | 3.42 | 1.29 | 3.88 | 3.50 |
+| 9.0 (now) | 18-4-2 | 3.92 | 0.79 | 3.92 | 3.71 |
+| 11.0 | 18-4-2 | 3.92 | 0.79 | 3.92 | 3.71 |
+
+8-match sweep (AI Brain): jump_t 0.5 -> 15-1-0 with almost no aerials (it only
+jumps when the ball is very close in time), jump_t 0.9 -> 3.62 / 1.50;
+closing 8 -> fewer aerials (2.75 tries), closing 20 -> more tries but fewer
+hits; flip_bp 2.2 -> too many flips (11 tries, 3.12 / 1.50); flip_align 0.92
+-> 2.38 / 1.38 (too strict). Defaults kept: jump_t 0.72, closing 14,
+flip_bp 2.8, flip_align 0.85.
+
+The simulator now runs 1v1, 2v2 and 3v3 (team_size in the config).

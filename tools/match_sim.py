@@ -333,7 +333,7 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
         else:
             action = "ATTACK"
         if aerial:
-            if pt < cfg.get("jump_t", 0.72) and bp < cfg.get("jump_bp", 7.2) and car.jumpT < 0:
+            if pt < cfg.get("jump_t", 0.72) and bp < cfg.get("jump_bp", 9.0) and car.jumpT < 0:
                 jp = True
                 car.jumpT = now
                 jh = True
@@ -501,10 +501,18 @@ def run_match(cfg, seed=1):
     bot = Car(-12.0, CAR_Y, 1)
     bot.flipShotAt = -99.0
     rival = Car(12.0, CAR_Y, 2)
-    mate = Car(-8.0, CAR_Y, 1) if team_size >= 2 else None
-    if mate:
-        mate.flipShotAt = -99.0
-    rival_mate = Car(8.0, CAR_Y, 2) if team_size >= 2 else None
+    mates = []
+    rivals_extra = []
+    if team_size >= 2:
+        mates.append(Car(-8.0, CAR_Y, 1))
+    if team_size >= 3:
+        mates.append(Car(-4.0, CAR_Y, 1))
+    for mc in mates:
+        mc.flipShotAt = -99.0
+    if team_size >= 2:
+        rivals_extra.append(Car(8.0, CAR_Y, 2))
+    if team_size >= 3:
+        rivals_extra.append(Car(4.0, CAR_Y, 2))
     ball = (0.0, 1.5, 0.0, 0.0)
     goals_for = goals_against = 0
     path = None
@@ -518,7 +526,7 @@ def run_match(cfg, seed=1):
             path_age = 0
         path_age += 1
         # bot
-        sx, sy, jp, jh, boost, action = decide_bot(bot, ball, path, cfg, now, [mate] if mate else None, team_size)
+        sx, sy, jp, jh, boost, action = decide_bot(bot, ball, path, cfg, now, mates if mates else None, team_size)
         if cfg.get("ground_only"):
             jp = jh = boost = False
         # boost governor (token bucket)
@@ -550,17 +558,24 @@ def run_match(cfg, seed=1):
             bot.play_touched = False
         # rival
         rsx, rsy, rjp, rjh, rboost, _ = decide_rival(rival, ball, path, now, rng, cfg.get("rival_skill", 1.0))
-        if mate:
-            m_sx, m_sy, m_jp, m_jh, m_boost, m_act = decide_bot(mate, ball, path, cfg, now, [bot], team_size)
-            rm_sx, rm_sy, rm_jp, rm_jh, rm_boost, _ = decide_rival(rival_mate, ball, path, now, rng, cfg.get("rival_skill", 1.0))
+        mate_dec = []
+        for mi, mc in enumerate(mates):
+            others = [bot] + [o for oi, o in enumerate(mates) if oi != mi]
+            mate_dec.append(decide_bot(mc, ball, path, cfg, now, others, team_size))
+        rival_dec = []
+        for rc in rivals_extra:
+            rival_dec.append(decide_rival(rc, ball, path, now, rng, cfg.get("rival_skill", 1.0)))
         # physics substeps
         for _ in range(SUB):
             sdt = DT / SUB
             step_car(bot, sx, sy, jp if _ == 0 else False, jh, boost, now, sdt)
             step_car(rival, rsx, rsy, rjp if _ == 0 else False, rjh, rboost, now, sdt)
-            if mate:
-                step_car(mate, m_sx, m_sy, m_jp if _ == 0 else False, m_jh, m_boost, now, sdt)
-                step_car(rival_mate, rm_sx, rm_sy, rm_jp if _ == 0 else False, rm_jh, rm_boost, now, sdt)
+            for mi, mc in enumerate(mates):
+                md = mate_dec[mi]
+                step_car(mc, md[0], md[1], md[2] if _ == 0 else False, md[3], md[4], now, sdt)
+            for ri, rc in enumerate(rivals_extra):
+                rd = rival_dec[ri]
+                step_car(rc, rd[0], rd[1], rd[2] if _ == 0 else False, rd[3], rd[4], now, sdt)
             ball = step_ball(ball, sdt)
             ball, hit_b = hit_ball(bot, ball, now, rng, noise=cfg.get("noise", 1.5))
             if hit_b:
@@ -571,32 +586,42 @@ def run_match(cfg, seed=1):
                     bot.aerial_hits += 1
                 bot.play_touched = True
             ball, hit_r = hit_ball(rival, ball, now, rng, noise=3.0)
-            if mate:
-                ball, _ = hit_ball(mate, ball, now, rng, noise=2.0)
-                ball, _ = hit_ball(rival_mate, ball, now, rng, noise=3.0)
+            for mc in mates:
+                ball, _ = hit_ball(mc, ball, now, rng, noise=2.0)
+            for rc in rivals_extra:
+                ball, _ = hit_ball(rc, ball, now, rng, noise=3.0)
         bot.hit_cd = max(0.0, bot.hit_cd - DT)
         rival.hit_cd = max(0.0, rival.hit_cd - DT)
-        if mate:
-            mate.hit_cd = max(0.0, mate.hit_cd - DT)
-            rival_mate.hit_cd = max(0.0, rival_mate.hit_cd - DT)
+        for mc in mates:
+            mc.hit_cd = max(0.0, mc.hit_cd - DT)
+        for rc in rivals_extra:
+            rc.hit_cd = max(0.0, rc.hit_cd - DT)
         if action == "KEEPER" and abs(bot.x - (-GOAL_X)) > 12:
             bot.out_of_pos += DT
         # goals
         bx, by, bvx, bvy = ball
         if bx >= GOAL_X and GOAL_Y1 <= by <= GOAL_Y2:
             goals_for += 1
-            for car, px in ((bot, -12.0), (rival, 12.0), (mate, -8.0), (rival_mate, 8.0)):
-                if car:
-                    car.x, car.y, car.vx, car.vy = px, CAR_Y, 0.0, 0.0
-                    car.grounded, car.dodges, car.jumpT, car.boost = True, 1, -99.0, 100.0
+            reset_cars = [(bot, -12.0), (rival, 12.0)]
+            for i, mc in enumerate(mates):
+                reset_cars.append((mc, -8.0 + 4.0 * i))
+            for i, rc in enumerate(rivals_extra):
+                reset_cars.append((rc, 8.0 - 4.0 * i))
+            for car, px in reset_cars:
+                car.x, car.y, car.vx, car.vy = px, CAR_Y, 0.0, 0.0
+                car.grounded, car.dodges, car.jumpT, car.boost = True, 1, -99.0, 100.0
             ball = (0.0, 1.5, 0.0, 0.0)
             path = None
         elif bx <= -GOAL_X and GOAL_Y1 <= by <= GOAL_Y2:
             goals_against += 1
-            for car, px in ((bot, -12.0), (rival, 12.0), (mate, -8.0), (rival_mate, 8.0)):
-                if car:
-                    car.x, car.y, car.vx, car.vy = px, CAR_Y, 0.0, 0.0
-                    car.grounded, car.dodges, car.jumpT, car.boost = True, 1, -99.0, 100.0
+            reset_cars = [(bot, -12.0), (rival, 12.0)]
+            for i, mc in enumerate(mates):
+                reset_cars.append((mc, -8.0 + 4.0 * i))
+            for i, rc in enumerate(rivals_extra):
+                reset_cars.append((rc, 8.0 - 4.0 * i))
+            for car, px in reset_cars:
+                car.x, car.y, car.vx, car.vy = px, CAR_Y, 0.0, 0.0
+                car.grounded, car.dodges, car.jumpT, car.boost = True, 1, -99.0, 100.0
             ball = (0.0, 1.5, 0.0, 0.0)
             path = None
     return {
@@ -653,7 +678,7 @@ def main():
     if "--sweep" in sys.argv:
         base = {"ai_brain": True, "mech": 3, "keeper": True}
         rows = []
-        for key, vals in (("jump_t", [0.5, 0.6, 0.72, 0.85]), ("jump_bp", [5.5, 6.5, 7.2, 8.5]), ("closing", [8.0, 11.0, 14.0, 20.0])):
+        for key, vals in (("jump_t", [0.5, 0.6, 0.72, 0.85]), ("jump_bp", [5.5, 7.2, 9.0, 11.0]), ("closing", [8.0, 11.0, 14.0, 20.0]), ("flip_bp", [2.2, 2.8, 3.4]), ("flip_align", [0.7, 0.85, 0.92])):
             for v in vals:
                 cfg = dict(base)
                 cfg[key] = v
