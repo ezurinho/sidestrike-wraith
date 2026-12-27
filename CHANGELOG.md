@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.11.0
+- Kickoff GOLD: the bot now jumps at 2.4 m from the ball (was 3.2 m). Sim
+  16 matches per config: 14-0-2 with 4.50 goals for (was 12-4-0, 3.44).
+- Kickoff FAKE stays at 4.6 m / 0.5 s (13-3-0, 4.69; 3.4 m -> 3.38, 6.0 m ->
+  3.31, 0.3 s -> 3.19, 0.8 s -> 5.94 but 1.31 against).
+- Learning: if the learned value for aerial in the current bucket is under
+  0.42 and ground is better, the bot drops the aerial and plays ground.
+- Sim: kickoff parameters (gold_bp, gold_time, fake_d, fake_t) and a
+  one_keeper test in 2v2 / 3v3 (not adopted: goals against went up from 1.69
+  to 2.00 in 3v3 and 1.62 to 1.94 in 2v2).
+- Docs: kickoff sweep numbers in docs/mechanics.md.
+
 ## 4.10.0
 - Aerial attack: the bot now jumps for an aerial plan from up to 9.0 m from the
   ball (was 7.2 m). In the match simulator (24 matches per config) AI Brain

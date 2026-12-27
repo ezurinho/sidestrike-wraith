@@ -281,7 +281,14 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
     sign = 1 if car.team == 1 else -1
     allow_air = cfg.get("allow_air", cfg.get("ai_brain", False) and cfg.get("mech", 0) >= 1)
     flip_shot = cfg.get("flip_shot", cfg.get("mech", 0) >= 1)
-    if defending and cfg.get("keeper_block", True):
+    keeper_duty = True
+    if defending and team_size > 1 and mates and cfg.get("one_keeper", False):
+        my_goal_d = length(cx - own_line, cy - 12.8)
+        for m in mates:
+            if length(m.x - own_line, m.y - 12.8) < my_goal_d - 0.5:
+                keeper_duty = False
+                break
+    if defending and keeper_duty and cfg.get("keeper_block", True):
         gx = own_line + sign * cfg.get("block_depth", 2.5)
         cross_y, cross_t = None, None
         for px, py, pvx, pvy, pt in path:
@@ -309,9 +316,9 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
         car.fake_armed = car.kick_strat == "FAKE"
     elif not kickoff:
         car.in_kickoff = False
-    if car.kick_strat == "FAKE" and car.fake_armed and length(bx - cx, by - cy) < 4.6:
+    if car.kick_strat == "FAKE" and car.fake_armed and length(bx - cx, by - cy) < cfg.get("fake_d", 4.6):
         car.fake_armed = False
-        car.fake_until = now + 0.5
+        car.fake_until = now + cfg.get("fake_t", 0.5)
     if now < car.fake_until:
         ax, ay = cx - bx, cy - by
         al = length(ax, ay)
@@ -355,10 +362,10 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
             car.jumpT = now
             car.pancake_until = now + 0.85
             action = "PANCAKE KICKOFF"
-        elif kickoff and car.kick_strat == "GOLD" and bp < 3.2 and car.jumpT < 0:
+        elif kickoff and car.kick_strat == "GOLD" and bp < cfg.get("gold_bp", 2.4) and car.jumpT < 0:
             jp = True
             car.jumpT = now
-            car.gold_until = now + 0.6
+            car.gold_until = now + cfg.get("gold_time", 0.6)
             action = "GOLD KICKOFF"
         gdx, gdy = tx - bx, ty - by
         gl = length(gdx, gdy)

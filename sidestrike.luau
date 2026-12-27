@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.10.0
+	Sidestrike Wraith v4.11.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.10.0"
+local VERSION = "4.11.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1284,8 +1284,13 @@ local function decide(now)
 		bot.bucket = bkey
 		local airB, grB = 0, 0
 		if CONFIG.aiBrain and CONFIG.learn then
-			airB = ((Learn.avg(bkey, "aerial") or 0.5) - 0.5) * 0.8
-			grB = ((Learn.avg(bkey, "ground") or 0.5) - 0.5) * 0.8
+			local av = Learn.avg(bkey, "aerial") or 0.5
+			local gv = Learn.avg(bkey, "ground") or 0.5
+			airB = (av - 0.5) * 0.8
+			grB = (gv - 0.5) * 0.8
+			if av < 0.42 and gv > av then
+				allowAir = false
+			end
 		end
 		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending, opps, airB, grB, allowAir)
 		if not plan and defending then
@@ -1373,7 +1378,7 @@ local function decide(now)
 			bot.pancakeUntil = now + 0.85
 			jh = true
 			action = "PANCAKE KICKOFF"
-		elseif kickoff and bot.kickStrat == "GOLD" and bp < 3.2 and bot.jumpT < 0 and jumpGate(now) then
+		elseif kickoff and bot.kickStrat == "GOLD" and bp < 2.4 and bot.jumpT < 0 and jumpGate(now) then
 			jp = true
 			bot.jumpT = now
 			bot.goldUntil = now + 0.6

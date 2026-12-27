@@ -294,3 +294,36 @@ config: SIMPLE, FAKE, GOLD, PANCAKE). 16 matches per strategy, AI Brain:
 Pancake loses the kickoff in the model (the bot is in the air when the rival
 hits the ball), so the bot no longer picks it: with mechanics on it picks FAKE
 (55%) or GOLD (45%).
+
+## Kickoff sweep (v4.11)
+
+16 matches per row, AI Brain:
+
+| setting | W-D-L | goals for | goals against |
+|---|---|---|---|
+| GOLD gold_bp 2.4 (now) | 14-0-2 | 4.50 | 0.94 |
+| GOLD gold_bp 3.2 (before) | 12-4-0 | 3.44 | 0.94 |
+| GOLD gold_bp 4.0 | 7-4-5 | 1.81 | 1.25 |
+| FAKE fake_d 3.4 | 12-3-1 | 3.38 | 0.94 |
+| FAKE fake_d 4.6 (kept) | 13-3-0 | 4.69 | 0.94 |
+| FAKE fake_d 6.0 | 13-0-3 | 3.31 | 1.31 |
+| FAKE fake_t 0.3 | 8-3-5 | 3.19 | 1.31 |
+| FAKE fake_t 0.5 (kept) | 13-3-0 | 4.69 | 0.94 |
+| FAKE fake_t 0.8 | 14-1-1 | 5.94 | 1.31 |
+
+gold_time (0.4 / 0.6 / 0.9) does not change the result.
+
+## Team defense (v4.11)
+
+One keeper rule tested: in 2v2 and 3v3 only the teammate closest to our goal
+plays the keeper block. 16 matches per config:
+
+| config | W-D-L | goals for | goals against |
+|---|---|---|---|
+| 3v3 default | 14-1-1 | 4.38 | 1.69 |
+| 3v3 one keeper | 13-1-2 | 4.12 | 2.00 |
+| 2v2 default | 11-3-2 | 3.75 | 1.62 |
+| 2v2 one keeper | 9-3-4 | 2.81 | 1.94 |
+
+Not adopted: in this model two defenders near the ball stop more shots than
+one.
