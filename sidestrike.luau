@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.30.0
+	Sidestrike Wraith v4.30.1
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.30.0"
+local VERSION = "4.30.1"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4210,6 +4210,7 @@ stop = function()
 	if UI and UI.destroy then
 		pcall(UI.destroy)
 	end
+	pcall(Stats.save)
 	pcall(function()
 		local info = Stats.summary()
 		print("[sidestrike-wraith] " .. tostring(info.all or ""))

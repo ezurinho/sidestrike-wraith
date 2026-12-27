@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.30.1
+- Fixed: stopping the script (UNLOAD / End / stop()) now saves the stats and
+  the learned model before it closes. Before, a stop inside the 5 s save
+  window could lose the last plays.
+
 ## 4.30.0
 - Sim: team modes with AI Brain measured (12 matches per row):
   2v2 support on 12-0-0 (5.50 for, 0.92 against) vs support off 8-3-1
