@@ -1,4 +1,4 @@
-# Sidestrike Wraith v2.1.0
+# Sidestrike Wraith v2.2.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -11,6 +11,8 @@ Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
   speed flip / dash recovery, clear (up field), keeper hold / keeper rush,
   boost control, stall / flip reset.
 - **Ball prediction**: uses the game's own physics to see where the ball will go.
+- **Anticipation**: if an aerial chance is close but not ready yet, it sets up under the
+  ball first (SETUP) and only then jumps and flips.
 - **Auto shot aim**: looks at the keeper and aims at the open post.
 - **Keeper**: stays between the ball and the goal, jumps and clears when needed.
 - **Modes**: 1v1, 2v2, 3v3, casual and ranked; also hoops, heatseeker,

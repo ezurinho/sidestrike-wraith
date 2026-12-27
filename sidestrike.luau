@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.1.0"
+local VERSION = "2.2.0"
 
 local CONFIG = {
 	enabled = true,
@@ -211,6 +211,7 @@ end
 
 local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending)
 	local best, bestScore = nil, -1e9
+	local stage, stageDef = nil, 1e9
 	for i = 3, #path, 3 do
 		local p = path[i]
 		local dx, dy = tx - p.x, ty - p.y
@@ -252,11 +253,17 @@ local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending)
 						bestScore = score
 						best = { ax = ax, ay = ay, p = p, aerial = aerial, score = score }
 					end
+				elseif aerial and not defending then
+					local deficit = est - p.t
+					if deficit <= 0.75 and deficit < stageDef then
+						stageDef = deficit
+						stage = { ax = ax, ay = ay, p = p, aerial = true }
+					end
 				end
 			end
 		end
 	end
-	return best
+	return best, stage
 end
 
 local function threatTime(path, ownGoal)
@@ -461,9 +468,9 @@ local function decide(now)
 		end
 		return 0, 0, false, false, false, false, false, "SUPPORT"
 	end
-	local plan = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending)
+	local plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending)
 	if not plan and defending then
-		plan = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false)
+		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false)
 	end
 
 	local sx, sy = 0, 0
@@ -506,6 +513,14 @@ local function decide(now)
 			bot.flipped = true
 			action = "DASH"
 		end
+	elseif stage and not defending then
+		local dx, dy = stage.ax - cx, 0.8 - cy
+		local d = len(dx, dy)
+		if d > 1e-3 then
+			sx, sy = dx / d, dy / d
+		end
+		boost = d > 6 and me.boost > 25
+		action = "SETUP"
 	else
 		local dx, dy = bx - cx, by - cy
 		local d = len(dx, dy)
