@@ -19,9 +19,10 @@ Toggle **Humanizer** and the **Legit Level** selector (low / normal / high):
 
 - Stick tremor: small noise added to the stick while it is in use, values are
   never the same twice (0.018 - 0.045 depending on level). Idle stick stays 0.
-- Reaction delay per ground jump: 150 - 300 ms from the rank preset plus a
-  random 0 - 30 ms. The brain asks `jumpGate(now)` before it commits a jump, so
-  a blocked press never marks the jump as done.
+- Reaction delay per ground jump: the rank preset value (150 - 300 ms) with a
+  right skewed spread like real players: base + (-25 .. +50 ms), and 5% of the
+  trials add another 60 - 120 ms (slow trial). The brain asks `jumpGate(now)`
+  before it commits a jump, so a blocked press never marks the jump as done.
 - Flip presses in the air skip the reaction cooldown: the delay is for the
   first jump only, so the bot still flips at the ball.
 - Random failures: with `failRate` the bot drops the next ground jump

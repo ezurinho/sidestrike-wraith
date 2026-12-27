@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.21.0
+- Humanizer: the reaction delay is now right skewed like in real players
+  (base + -25..+50 ms, and 5% slow trials of +60..120 ms) instead of a flat
+  base + 0..30 ms.
+- tests: check that the rank presets go up in order (reaction and fail rate
+  down, precision and aggro up) from Unranked to Rush Legend.
+- Docs: humanizer.md reaction line updated.
+
 ## 4.20.1
 - Panel: RESET (both in STATS and the Home quick actions) asks for a second
   click within 3 seconds ("CLICK AGAIN TO RESET"), so one miss click does not

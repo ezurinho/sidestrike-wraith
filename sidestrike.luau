@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.20.1
+	Sidestrike Wraith v4.21.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.20.1"
+local VERSION = "4.21.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -608,7 +608,13 @@ local function jumpGate(now, isFlip)
 		if now < Human.jumpBlockedUntil then
 			return false
 		end
-		Human.jumpBlockedUntil = now + hp.react + rand(0, 0.03)
+		-- reaction time is right skewed in real players: mostly near the base
+		-- value, a little slower half the time, and an odd slow trial
+		local d = hp.react + rand(-0.025, 0.05)
+		if math.random() < 0.05 then
+			d = d + rand(0.06, 0.12)
+		end
+		Human.jumpBlockedUntil = now + math.max(0.09, d)
 	end
 	Human.lastJumpAt = now
 	if math.random() < hp.err then

@@ -70,6 +70,25 @@ def main():
         if 'rankPreset = "Safe"' not in body:
             ok = False
             print("default preset is not Safe")
+    # rank presets go up: reaction and failRate down, precision and aggro up
+    order = ["Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend"]
+    vals = {}
+    for name in order:
+        mm = re.search(r'\["%s"\] = \{([^}]*)\}' % re.escape(name), script)
+        if not mm:
+            ok = False
+            print("rank preset missing:", name)
+            continue
+        body = mm.group(1)
+        vals[name] = {k: float(v) for k, v in re.findall(r"(reaction|failRate|precision|aggro) = ([0-9.]+)", body)}
+    for i in range(1, len(order)):
+        a = vals.get(order[i - 1])
+        b = vals.get(order[i])
+        if not a or not b:
+            continue
+        if b["reaction"] > a["reaction"] or b["failRate"] > a["failRate"] or b["precision"] < a["precision"] or b["aggro"] < a["aggro"]:
+            ok = False
+            print("rank preset order:", order[i - 1], "->", order[i], a, b)
     # the connection helper must not be shadowed by the slider bar (v4.8.0 crash)
     if "keep(UserInputService." not in script or "track(UserInputService." in script:
         ok = False
