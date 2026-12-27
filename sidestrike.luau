@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "3.4.0"
+local VERSION = "3.6.0"
 
 local CONFIG = {
 	enabled = true,
@@ -937,13 +937,38 @@ local function decide(now)
 	local action = "CHASE"
 
 	if plan then
+		local p = plan.p
+		if not defending then
+			local beaten = false
+			for oi = 1, #opps do
+				local o = opps[oi]
+				if len(o.x - p.x, o.y - p.y) / 14.5 + 0.25 < p.t then
+					beaten = true
+					break
+				end
+			end
+			if beaten then
+				local gx = ownGoal and ownGoal.line or (-sign * 25.6)
+				local gy = ownGoal and ((ownGoal.y1 + ownGoal.y2) / 2) or 12.8
+				local vx2, vy2 = gx - p.x, gy - p.y
+				local vl = len(vx2, vy2)
+				if vl > 1e-3 then
+					local sxp = p.x + vx2 / vl * 6.0
+					local syp = math.max(0.8, p.y + vy2 / vl * 6.0)
+					local dxs, dys = sxp - cx, syp - cy
+					local dsl = len(dxs, dys)
+					if dsl > 1e-3 then
+						return dxs / dsl, dys / dsl, false, false, dsl > 5 and me.boost > 10, false, false, "SHADOW"
+					end
+				end
+			end
+		end
 		local dx, dy = plan.ax - cx, plan.ay - cy
 		local d = len(dx, dy)
 		if d > 1e-3 then
 			sx, sy = dx / d, dy / d
 		end
 		boost = d > 3.5 and me.boost > 4
-		local p = plan.p
 		local bp = len(p.x - cx, p.y - cy)
 		if defending then
 			action = "KEEPER"
@@ -1292,15 +1317,16 @@ local function makeUI()
 	end
 	local ok, err = pcall(function()
 		local C = {
-			bg = Color3.fromRGB(9, 13, 26),
-			surface = Color3.fromRGB(17, 24, 45),
-			row = Color3.fromRGB(22, 31, 58),
-			line = Color3.fromRGB(40, 54, 92),
-			text = Color3.fromRGB(238, 245, 255),
-			muted = Color3.fromRGB(128, 146, 180),
-			cool = Color3.fromRGB(58, 214, 255),
-			warm = Color3.fromRGB(255, 158, 76),
-			off = Color3.fromRGB(38, 48, 78),
+			bg = Color3.fromRGB(13, 15, 19),
+			surface = Color3.fromRGB(20, 24, 31),
+			row = Color3.fromRGB(20, 24, 31),
+			line = Color3.fromRGB(38, 45, 58),
+			text = Color3.fromRGB(240, 244, 248),
+			muted = Color3.fromRGB(133, 146, 164),
+			cool = Color3.fromRGB(242, 166, 90),
+			warm = Color3.fromRGB(255, 107, 107),
+			mint = Color3.fromRGB(125, 226, 184),
+			off = Color3.fromRGB(52, 61, 78),
 		}
 		local fontBold = Enum.Font.GothamBold
 		local fontMed = Enum.Font.GothamMedium
@@ -1374,33 +1400,48 @@ local function makeUI()
 			BorderSizePixel = 0,
 		})
 
+		local mark = new("Frame", panel, {
+			Position = UDim2.new(0, 16, 0, 16),
+			Size = UDim2.new(0, 26, 0, 26),
+			BackgroundColor3 = C.cool,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", mark, { CornerRadius = UDim.new(0, 8) })
+		local markTxt = new("TextLabel", mark, {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = "W",
+			Font = fontBold,
+			TextSize = 17,
+			TextColor3 = C.bg,
+		})
 		local titleA = new("TextLabel", panel, {
-			Position = UDim2.new(0, 16, 0, 12),
+			Position = UDim2.new(0, 50, 0, 12),
 			Size = UDim2.new(0, 100, 0, 24),
 			BackgroundTransparency = 1,
 			Text = "SIDESTRIKE",
 			Font = fontBold,
-			TextSize = 16,
+			TextSize = 15,
 			TextColor3 = C.text,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local titleB = new("TextLabel", panel, {
-			Position = UDim2.new(0, 112, 0, 12),
-			Size = UDim2.new(0, 90, 0, 24),
+			Position = UDim2.new(0, 50, 0, 29),
+			Size = UDim2.new(0, 160, 0, 14),
 			BackgroundTransparency = 1,
-			Text = "WRAITH",
-			Font = fontBold,
-			TextSize = 16,
+			Text = "WRAITH  v" .. VERSION,
+			Font = fontMed,
+			TextSize = 10,
 			TextColor3 = C.cool,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local ver = new("TextLabel", panel, {
 			Position = UDim2.new(0, 16, 0, 34),
-			Size = UDim2.new(0, 140, 0, 14),
+			Size = UDim2.new(0, 1, 0, 1),
 			BackgroundTransparency = 1,
-			Text = "v" .. VERSION,
+			Text = "",
 			Font = fontMed,
-			TextSize = 11,
+			TextSize = 10,
 			TextColor3 = C.cool,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
@@ -1445,6 +1486,38 @@ local function makeUI()
 			})
 		end
 
+		local function addSection(text)
+			local cap = new("TextLabel", panel, {
+				Position = UDim2.new(0, 18, 0, y),
+				Size = UDim2.new(0, 200, 0, 14),
+				BackgroundTransparency = 1,
+				Text = text,
+				Font = fontBold,
+				TextSize = 10,
+				TextColor3 = C.muted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+			local ln = new("Frame", panel, {
+				Position = UDim2.new(0, 18, 0, y + 15),
+				Size = UDim2.new(1, -36, 0, 1),
+				BackgroundColor3 = C.line,
+				BackgroundTransparency = 0.2,
+				BorderSizePixel = 0,
+			})
+			y = y + 24
+		end
+
+		local setTip = nil
+		local TIPS = {
+			autoPlay = "Plays the game for you",
+			aiBrain = "Planner: shots, keeper, rotation",
+			autoKeeper = "Defends when the ball comes to our goal",
+			aimPost = "Aims at the open post",
+			autoQueue = "Queues the next match",
+			humanizer = "Human input: delay, tremor, misses",
+			sound = "Sound on alerts",
+			training = "No queue, no keeper: just shoot",
+		}
 		local toggles = {}
 		local function addToggle(key, label, onChange)
 			local row = addRow()
@@ -1488,9 +1561,15 @@ local function makeUI()
 			end)
 			row.MouseEnter:Connect(function()
 				TweenService:Create(row, TweenInfo.new(0.15), { BackgroundTransparency = 0.55 }):Play()
+				if setTip then
+					setTip(TIPS[key] or label)
+				end
 			end)
 			row.MouseLeave:Connect(function()
 				TweenService:Create(row, TweenInfo.new(0.15), { BackgroundTransparency = 1 }):Play()
+				if setTip then
+					setTip("RShift hide  ·  LShift auto play")
+				end
 			end)
 			refresh(false)
 			toggles[key] = refresh
@@ -1500,6 +1579,7 @@ local function makeUI()
 		local function persist()
 			pcall(Stats.save)
 		end
+		addSection("AUTOPILOT")
 		addToggle("autoPlay", "Auto Play", persist)
 		addToggle("aiBrain", "AI Brain", persist)
 		addToggle("autoKeeper", "Auto Keeper", persist)
@@ -1584,6 +1664,7 @@ local function makeUI()
 			return refreshSel
 		end
 
+		addSection("QUEUE & RANK")
 		addSelector("Queue Mode", MODES, "queueMode", nil, function(v)
 			return string.upper(v)
 		end)
@@ -1685,6 +1766,7 @@ local function makeUI()
 			sliders[key] = apply
 		end
 
+		addSection("TUNING")
 		addSlider("Stick Power", "stickPower", 0.4, 1, function(v)
 			return tostring(math.floor(v * 100 + 0.5)) .. "%"
 		end)
@@ -1836,14 +1918,17 @@ local function makeUI()
 		local hint = new("TextLabel", footer, {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -6, 0, 22),
-			Size = UDim2.new(0, 100, 0, 14),
+			Size = UDim2.new(0, 150, 0, 14),
 			BackgroundTransparency = 1,
-			Text = "RShift hide",
+			Text = "RShift hide  ·  LShift auto play",
 			Font = fontMed,
-			TextSize = 10,
+			TextSize = 9,
 			TextColor3 = C.muted,
 			TextXAlignment = Enum.TextXAlignment.Right,
 		})
+		setTip = function(text)
+			hint.Text = tostring(text)
+		end
 		local pingLbl = new("TextLabel", footer, {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -6, 0, 3),
@@ -2124,6 +2209,10 @@ local function stop()
 	if genv.SidestrikeWraith then
 		genv.SidestrikeWraith.running = false
 	end
+	pcall(function()
+		local info = Stats.summary()
+		print("[sidestrike-wraith] " .. tostring(info.all or ""))
+	end)
 end
 
 genv.SidestrikeWraith = {

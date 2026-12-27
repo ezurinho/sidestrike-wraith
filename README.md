@@ -1,4 +1,4 @@
-# Sidestrike Wraith v3.4.0
+# Sidestrike Wraith v3.6.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -35,6 +35,17 @@ Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
   Legit Level, Rank Preset) and sliders (Stick Power, Stick Speed).
   Hide / show with `RightShift` (or the `–` button). Drag it by the title.
 - **Low power**: if FPS drops below 28 the loop slows down and predicts less often.
+
+## Look
+
+Graphite deck with amber accent, mint for wins and coral for losses. The header has
+a small hand-made "W" mark, sections are cut by thin lines, toggles slide, sliders
+are custom and the stats card shows the last 8 results as small bars.
+
+![panel](docs/renders/ui-v1-panel.png)
+![stats](docs/renders/ui-v1-stats.png)
+![states](docs/renders/ui-v1-states.png)
+![minimized](docs/renders/ui-v1-minimized.png)
 
 ## How to use
 
@@ -103,6 +114,8 @@ python tools/sim.py     # offline shot conversion table
 - `docs/humanizer.md` - humanizer and rank preset values with sources.
 - `docs/research.md` - update notes and ranked meta used by the AI.
 - `tools/sim.py` - small ballistic simulator for shot tests.
+- `tools/render_ui.py` - renders the panel mockups to PNG.
+- `docs/renders/` - panel preview images.
 - `tests/check.py` - local parse and feature checks (needs `pip install luaparser`).
 
 ## Note

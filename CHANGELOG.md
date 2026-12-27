@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.6.0
+- New panel look: graphite + amber identity, mint/coral states, "W" mark,
+  section captions with thin dividers, custom toggles and sliders.
+- PNG previews rendered with tools/render_ui.py (docs/renders).
+- SHADOW defense (don't challenge when a rival gets there first), row tooltips,
+  stop() prints a short stats line.
+
 ## 3.4.0
 - AI tuned with the ranked meta: one challenger + support player (support stays
   in our half, goal never empty), boost only when the plan needs it, aerial
