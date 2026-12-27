@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.0.0
+- Dark glass look approved by Esteban: near black glass surfaces, crimson
+  #FF2E45 accent, mint and cyan states, thin light borders.
+
 ## 3.7.1
 - Live score + match clock inside the HUD v3 status card.
 

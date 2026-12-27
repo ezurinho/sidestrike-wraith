@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "3.7.1"
+local VERSION = "4.0.0"
 
 local CONFIG = {
 	enabled = true,
@@ -1333,14 +1333,15 @@ local function makeUI()
 	end
 	local ok, err = pcall(function()
 		local C = {
-			ink = Color3.fromRGB(20, 20, 20),
-			cream = Color3.fromRGB(255, 246, 229),
-			paper = Color3.fromRGB(255, 235, 208),
-			lime = Color3.fromRGB(184, 255, 60),
-			pink = Color3.fromRGB(255, 77, 141),
-			cyan = Color3.fromRGB(76, 214, 255),
-			violet = Color3.fromRGB(138, 107, 255),
-			dim = Color3.fromRGB(217, 199, 172),
+			ink = Color3.fromRGB(237, 239, 244),
+			cream = Color3.fromRGB(7, 7, 11),
+			paper = Color3.fromRGB(23, 24, 32),
+			lime = Color3.fromRGB(255, 46, 69),
+			pink = Color3.fromRGB(255, 46, 69),
+			cyan = Color3.fromRGB(76, 201, 255),
+			violet = Color3.fromRGB(122, 91, 255),
+			dim = Color3.fromRGB(42, 44, 56),
+			mint = Color3.fromRGB(59, 229, 138),
 		}
 		local fTitle = Enum.Font.Bangers
 		local fUI = Enum.Font.GothamBold
@@ -1396,7 +1397,7 @@ local function makeUI()
 		local header = new("Frame", panel, {
 			Position = UDim2.new(0, 0, 0, 0),
 			Size = UDim2.new(1, 0, 0, 58),
-			BackgroundColor3 = C.lime,
+			BackgroundColor3 = C.paper,
 			BorderSizePixel = 0,
 			ClipsDescendants = true,
 		})
@@ -1406,8 +1407,8 @@ local function makeUI()
 			local st = new("Frame", header, {
 				Position = UDim2.new(0, -20 + k * 42, 0, -14),
 				Size = UDim2.new(0, 12, 0, 86),
-				BackgroundColor3 = C.cream,
-				BackgroundTransparency = 0.55,
+				BackgroundColor3 = C.lime,
+				BackgroundTransparency = 0.75,
 				BorderSizePixel = 0,
 				Rotation = 24,
 			})
