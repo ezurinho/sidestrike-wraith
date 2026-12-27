@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "3.3.0"
+local VERSION = "3.4.0"
 
 local CONFIG = {
 	enabled = true,
@@ -822,7 +822,7 @@ local function decide(now)
 		if d > 1e-3 then
 			sx, sy = dx / d, dy / d
 		end
-		local boost = me.boost > 1
+		local boost = me.boost > 1 and ((now - bot.jumpT) > 0.12 or d > 2.5)
 		local jh = (now - bot.jumpT) < 0.22
 		local jp = false
 		local canFlip = me.dodges > 0 and (now - bot.jumpT) > 0.12
@@ -876,7 +876,12 @@ local function decide(now)
 		bot.inKickoff = false
 	end
 	if (not defending) and (not CONFIG.training) and teamSize > 1 and mateCloser then
-		local homeX = clamp(bx - sign * 6.0, -22, 22)
+		local homeX = bx - sign * 7.0
+		if sign == 1 then
+			homeX = clamp(homeX, -18, 4)
+		else
+			homeX = clamp(homeX, -4, 18)
+		end
 		local homeY = 2.0
 		local hdx, hdy = homeX - cx, homeY - cy
 		local hd = len(hdx, hdy)
@@ -937,7 +942,7 @@ local function decide(now)
 		if d > 1e-3 then
 			sx, sy = dx / d, dy / d
 		end
-		boost = d > 3 and me.boost > 1
+		boost = d > 3.5 and me.boost > 4
 		local p = plan.p
 		local bp = len(p.x - cx, p.y - cy)
 		if defending then

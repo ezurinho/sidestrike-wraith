@@ -1,4 +1,4 @@
-# Sidestrike Wraith v3.3.0
+# Sidestrike Wraith v3.4.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -101,6 +101,7 @@ python tools/sim.py     # offline shot conversion table
 - `docs/mechanics.md` - notes on Sideswipe / Sidestrike mechanics and sources.
 - `docs/sim-results.md` - offline shot simulator results table.
 - `docs/humanizer.md` - humanizer and rank preset values with sources.
+- `docs/research.md` - update notes and ranked meta used by the AI.
 - `tools/sim.py` - small ballistic simulator for shot tests.
 - `tests/check.py` - local parse and feature checks (needs `pip install luaparser`).
 

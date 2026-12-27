@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.4.0
+- AI tuned with the ranked meta: one challenger + support player (support stays
+  in our half, goal never empty), boost only when the plan needs it, aerial
+  timing first then boost. Docs: research.md (updates + wiki meta).
+
 ## 3.3.0
 - Fast stall priority: no extra stall chain when the ball is closer than 3 m
   (fewest ticks to shoot). Stall time measured (~210-230 ms).
