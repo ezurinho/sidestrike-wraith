@@ -61,6 +61,7 @@ Auto Play and Auto Keeper are on.
 | Last 8 | Result bars: green win, cyan draw, red loss. |
 | Reset | Clear stats, brain, rival model, history, highlights, arenas and rank history. |
 | Copy Last Clip | Copy the last three goals / saves / results with their times. |
+| Copy Stats | Copy the all-time line, rank, rank history and maps line to the clipboard. |
 | Heat row | 6 cells: where the bot touched the ball in the last match (left to right). |
 
 ## Profiles

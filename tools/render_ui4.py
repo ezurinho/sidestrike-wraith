@@ -260,6 +260,7 @@ def panel(img, d, x0, y0, page):
             rr(d, px + 12 + i * 26, py + 250, 22, 12, 4, fill=col)
         button(d, px + 12, py + 268, 100, 26, "RESET", WHITE, 8)
         button(d, px + 120, py + 268, 100, 26, "COPY LAST CLIP", CYAN, 8)
+        button(d, px + 228, py + 268, 208, 26, "COPY STATS", MINT, 8)
         txt(d, px + 12, py + 298, "LAST  Sidestrike Wraith clip: GOAL 2-1 (soccar)", "mono", 7, MUTED)
         for i in range(6):
             rr(d, px + 12 + i * 35, py + 330, 31, 12, 4, fill=(RED if i == 2 else (MINT if i == 4 else DIM)))

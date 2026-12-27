@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.28.0
+	Sidestrike Wraith v4.29.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.28.0"
+local VERSION = "4.29.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3488,6 +3488,32 @@ local function makeUI()
 				if type(setclipboard) == "function" then
 					setclipboard(txt)
 					UI.notify("CLIP COPIED", true)
+				else
+					UI.notify("NO CLIPBOARD", false)
+				end
+			end)
+		end)
+		local statsBtn = new("TextButton", pS, {
+			Position = UDim2.new(0, 228, 0, 268),
+			Size = UDim2.new(0, 208, 0, 26),
+			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.2,
+			BorderSizePixel = 0,
+			Text = "COPY STATS",
+			Font = fUI,
+			TextSize = 8,
+			TextColor3 = C.mint,
+			AutoButtonColor = false,
+		})
+		new("UICorner", statsBtn, { CornerRadius = UDim.new(0, 8) })
+		new("UIStroke", statsBtn, { Color = C.mint, Transparency = 0.5, Thickness = 1 })
+		statsBtn.MouseButton1Click:Connect(function()
+			pcall(function()
+				local info = Stats.summary()
+				local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMAPS  " .. tostring(info.maps or "")
+				if type(setclipboard) == "function" then
+					setclipboard(txt)
+					UI.notify("STATS COPIED", true)
 				else
 					UI.notify("NO CLIPBOARD", false)
 				end

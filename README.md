@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.28.0
+# Sidestrike Wraith v4.29.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -61,7 +61,7 @@ The loader always downloads the newest version, so you paste it only once.
 - **Stats**: wins, losses, win %, streak, goals, saves, avg goals, best streak,
   games per mode, today line, last 8 results, rank and last rank change,
   rank history line (last 5 ranks), maps line (wins and losses per arena)
-  and the learned cells count.
+  and the learned cells count. **COPY STATS** copies the whole summary.
 - **Rival card**: shows the rival name and what the bot learned about them.
 - **Export / Import model**: copy the learned model to the clipboard or load
   one from the clipboard.
@@ -109,7 +109,7 @@ The panel scales down on small screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.28)
+## Status (v4.29)
 
 Everything below is checked offline: the Lua parser, the panel mount in a
 mock Roblox sandbox, and a 90 s 1v1 / 2v2 / 3v3 match simulator

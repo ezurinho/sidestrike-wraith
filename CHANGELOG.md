@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.29.0
+- STATS: new COPY STATS button next to RESET and COPY LAST CLIP. It copies
+  the all-time line, the rank, the rank history and the maps line as text.
+- Renderer and docs updated.
+
 ## 4.28.0
 - Two new training drills: attack (the bot never defends, it only pushes to
   score) and defense (it always plays keeper). STATS shows the drill score
