@@ -39,3 +39,26 @@ Collected notes from the game updates, the wiki and player guides. Simple Englis
 - Sidestrike updates (30 Nov 2026, New Year 26 Dec 2026)
 - RLSideSwipe Flip Reset wiki: https://rlsideswipe.fandom.com/wiki/Flip_Reset
 - RLSideSwipe guides (Aoeah, gamerjournalist, learnrl) linked in mechanics.md
+
+## Forum and wiki ideas (v4.25)
+
+Sources read: Sidestrike Soccer wiki guides "1v1: Solo Match Tips", "Kickoff
+Guide", "Ball Control" (sidestrikesoccer.wiki, Nov 2026) and RLSideSwipe tips
+threads on Reddit (boost management, kickoff, recovery).
+
+Ideas that match what the bot already does:
+- boost reserve: never spend the whole tank on one challenge (we keep 30%).
+- keeper: time the jump, boost only if the ball is reachable (keeper block).
+- clear to the side, not the middle (clear direction from our goal).
+- after a miss, recover first (fast fall).
+
+Two ideas tested in the match simulator (24 matches each, AI Brain):
+
+| idea | W-D-L | goals for | goals against |
+|---|---|---|---|
+| baseline | 20-3-1 | 4.50 | 0.79 |
+| score aware tempo (lead 2 -> defend from 10 m, trail 2 -> 5 m) | 20-3-1 | 3.58 | 1.12 |
+| aim at the post on the kickoff | 22-2-0 | 4.29 | 1.21 |
+
+Both were kept out: the tempo rule scored less, the kickoff post aim won more
+games but let in more goals.

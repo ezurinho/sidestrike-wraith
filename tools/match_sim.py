@@ -262,11 +262,19 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
     tx, ty = opp_line, 12.8
     if cfg.get("aim_post"):
         ty = GOAL_BOTTOM + 1.9 if (bx + by) % 2 < 1 else GOAL_TOP - 1.9
+    if cfg.get("kick_aim") and abs(bx) < 0.9 and by < 2.6 and abs(bvx) < 0.4 and abs(bvy) < 0.4:
+        ty = GOAL_BOTTOM + 1.9 if (car.team % 2 == 1) else GOAL_TOP - 1.9
     opps = cfg.get("_opps") or []
     threat = threat_time(path, own_line) if cfg.get("keeper", True) else None
     defending = threat is not None
     if not defending and cfg.get("keeper", True):
-        if abs(bx - own_line) < cfg.get("near_goal", 7.0) and by < 12.0:
+        ng = cfg.get("near_goal", 7.0)
+        if cfg.get("tempo", False):
+            if cfg.get("_lead", 0) >= 2:
+                ng = cfg.get("near_goal_lead", 10.0)
+            elif cfg.get("_lead", 0) <= -2:
+                ng = cfg.get("near_goal_chase", 5.0)
+        if abs(bx - own_line) < ng and by < 12.0:
             defending = True
 
     if in_air:
@@ -661,6 +669,7 @@ def run_match(cfg, seed=1):
     for tick in range(TICKS):
         now = tick * DT
         cfg["_opps"] = [(rival.x, rival.y)]
+        cfg["_lead"] = goals_for - goals_against
         if path_age >= 2 or path is None:
             path = predict_ball(*ball)
             path_age = 0

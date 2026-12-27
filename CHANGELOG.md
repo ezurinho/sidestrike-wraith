@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.25.0
+- Research: read the Sidestrike Soccer wiki guides (1v1, kickoff, boost) and
+  RLSideSwipe threads for tips. Two ideas were tested in the sim:
+  - score aware tempo (defend earlier when leading by 2, push when trailing):
+    24 matches 20-3-1 (3.58 for, 1.12 against) against 20-3-1 (4.50 / 0.79)
+    without it -> not added.
+  - aim at the post on the kickoff: 22-2-0 (4.29 / 1.21) against 20-3-1 (4.50
+    / 0.79) -> more wins, more goals against, not added.
+- Sim: `tempo`, `near_goal_lead`, `near_goal_chase` and `kick_aim` config keys
+  for these tests.
+- Docs: ideas and numbers in docs/research.md.
+
 ## 4.24.0
 - Training drills now change the play (before the selector was only a label):
   keeper = the bot always plays keeper; aerial = it always allows aerials and
