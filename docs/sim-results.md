@@ -86,3 +86,16 @@ real in-game tests once Esteban agrees.
 - The keeper block is simple: only checks the crossing point of the ball.
 - This is not the game's physics engine; it is a fast test to compare aiming and
   shot types. Real numbers must be checked in game when Esteban allows it.
+
+## Per-play simulator (tools/play_sim.py)
+
+300 plays per row, keeper modeled, ball model from tools/sim.py.
+
+| play type | touches | goals | saved | boost per play |
+|---|---|---|---|---|
+| GROUND | 100% | 82% | 6% | 0 |
+| AERIAL | 100% | 83% | 3% | 30 |
+| AERIAL no boost | 100% | 46% | 1% | 0 |
+
+Boost governor in the script: AERIAL / KEEPER only, max 30 units per play
+(0.75 s), 30% reserve always inside. Ground plays use zero boost.

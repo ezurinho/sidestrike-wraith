@@ -114,6 +114,7 @@ python tools/sim.py     # offline shot conversion table
 - `docs/research.md` - update notes and ranked meta used by the AI.
 - `tools/sim.py` - small ballistic simulator for shot tests.
 - `tools/render_ui.py` - renders the panel mockups to PNG.
+- `tools/play_sim.py` - per-play simulator (touches, goals, saves, boost).
 - `docs/renders/` - panel preview images.
 - `tests/check.py` - local parse and feature checks (needs `pip install luaparser`).
 
