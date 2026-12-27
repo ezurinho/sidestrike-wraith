@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.18.0
+# Sidestrike Wraith v4.19.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -46,12 +46,15 @@ The loader always downloads the newest version, so you paste it only once.
 - **Profiles** (one click): Safe, Aggro, Defense, Farm.
 - **Rank Presets**: Safe, Unranked, Hyperdrive II, Hyperdrive III, Apex I,
   Apex II, Apex III, Rush Legend.
-- **Coach**: after every match the panel shows a short report: boost spent,
-  aerials hit, touches and time out of position.
+- **Coach**: after every match the panel shows a report with the result and
+  score, goals, saves, aerials hit, touches, time out of position and boost
+  spent, plus one tip (stay near the goal, skip aerials, run sooner, save
+  boost, keep going).
 - **Heat row**: 6 cells in STATS show where the bot touched the ball in the
   last match.
 - **Highlights**: goals, saves and results are saved with time and score.
-  **COPY LAST CLIP** copies a line with the timestamp for recording.
+  **COPY LAST CLIP** copies the last three clips with their timestamps so you
+  know where to cut the recording.
 - **Stats**: wins, losses, win %, streak, goals, saves, avg goals, best streak,
   games per mode, today line, last 8 results, rank and last rank change.
 - **Rival card**: shows the rival name and what the bot learned about them.

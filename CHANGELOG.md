@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.19.0
+- COACH with detail: after a match the panel shows "COACH W 3-1 goals 2 saves 1
+  | aerials 2/3 | touches 9 | out of pos 2s | boost 18" and a second line
+  "TIP ..." that picks the most useful advice from the match (stay nearer your
+  goal, skip aerials, run to the ball sooner, save boost, nice goals).
+- Highlights: COPY LAST CLIP now copies the last three clips with their
+  timestamps (before only the last one); a single clip keeps the old format.
+- README: coach and highlights text updated.
+
 ## 4.18.0
 - Sim: rival styles (`rival_style`): chaser (default), aerial (jumps for high
   balls 85% of the time) and keeper (waits in front of its goal and blocks).

@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.18.0
+	Sidestrike Wraith v4.19.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.18.0"
+local VERSION = "4.19.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -308,15 +308,24 @@ function Stats.lastHighlight()
 	return list[#list]
 end
 
-function Stats.clipText()
-	local h = Stats.lastHighlight()
-	if not h then
+function Stats.clipText(n)
+	local list = Stats.data.highlights
+	if type(list) ~= "table" or #list == 0 then
 		return nil
 	end
-	local ok, stamp = pcall(function()
-		return os.date("%H:%M:%S", h.t)
-	end)
-	return string.format("Sidestrike Wraith clip: %s %s (%s) at %s", tostring(h.k), tostring(h.s), tostring(h.m), (ok and stamp) or "?")
+	n = tonumber(n) or 1
+	local parts = {}
+	for i = math.max(1, #list - n + 1), #list do
+		local h = list[i]
+		local ok, stamp = pcall(function()
+			return os.date("%H:%M:%S", h.t)
+		end)
+		parts[#parts + 1] = string.format("%s %s (%s) at %s", tostring(h.k), tostring(h.s), tostring(h.m), (ok and stamp) or "?")
+	end
+	if #parts == 1 then
+		return "Sidestrike Wraith clip: " .. parts[1]
+	end
+	return "Sidestrike Wraith clips: " .. table.concat(parts, " | ")
 end
 
 function Stats.init()
@@ -1626,10 +1635,25 @@ local function step()
 				if UI and UI.notify then
 					UI.notify((draw and "DRAW " or (win and "WIN " or "LOSS ")) .. sc, win)
 				end
-				-- coach: short report of the match
+				-- coach: match report with detail and a tip
 				local m = state.match
 				if m and UI and UI.setCoach then
-					local txt = string.format("COACH  boost %d  |  aerials %d/%d  |  touches %d  |  out of pos %.0fs", math.floor(m.boost or 0), m.aerialHits or 0, m.aerials or 0, m.touches or 0, m.outOfPos or 0)
+					local resTxt = draw and "D" or (win and "W" or "L")
+					local tryRate = (m.aerials or 0) > 0 and ((m.aerialHits or 0) / (m.aerials or 1)) or 1
+					local tip = "keep this preset"
+					if (m.outOfPos or 0) > 4 then
+						tip = "stay nearer your goal"
+					elseif (m.aerials or 0) >= 3 and tryRate < 0.5 then
+						tip = "skip aerials, play ground"
+					elseif (m.touches or 0) < 4 then
+						tip = "run to the ball sooner"
+					elseif (m.boost or 0) > 60 then
+						tip = "save boost for shots"
+					elseif (m.goals or 0) >= 2 then
+						tip = "nice goals, keep going"
+					end
+					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d  |  touches %d  |  out of pos %.0fs  |  boost %d
+TIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, m.touches or 0, m.outOfPos or 0, math.floor(m.boost or 0), tip)
 					UI.setCoach(txt)
 					print("[sidestrike-wraith] " .. txt)
 				end
@@ -3324,7 +3348,7 @@ local function makeUI()
 		new("UIStroke", clipBtn, { Color = C.cyan, Transparency = 0.5, Thickness = 1 })
 		clipBtn.MouseButton1Click:Connect(function()
 			pcall(function()
-				local txt = Stats.clipText()
+				local txt = Stats.clipText(3)
 				if not txt then
 					UI.notify("NO CLIPS YET", false)
 					return
