@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.2.0"
+local VERSION = "4.5.0"
 
 local CONFIG = {
 	enabled = true,
@@ -23,6 +23,7 @@ local CONFIG = {
 	aiBrain = true,
 	humanizer = true,
 	humanizerLevel = "normal",
+	groundOnly = false,
 	reaction = 0.155,
 	failRate = 0.01,
 	precision = 1.0,
@@ -114,6 +115,70 @@ local function rand(a, b)
 	return a + math.random() * (b - a)
 end
 
+
+
+-- ======================= online learning (bandit) =======================
+
+local Learn = {}
+
+local function brainTable()
+	if type(Stats.data.brain) ~= "table" then
+		Stats.data.brain = {}
+	end
+	return Stats.data.brain
+end
+
+function Learn.avg(key, action)
+	local t = brainTable()[key]
+	local a = t and t[action]
+	if type(a) ~= "table" then
+		return nil
+	end
+	return (a.s + 0.5) / (a.n + 1)
+end
+
+function Learn.record(key, action, reward)
+	local t = brainTable()
+	if type(t[key]) ~= "table" then
+		t[key] = {}
+	end
+	local a = t[key][action]
+	if type(a) ~= "table" then
+		a = { n = 0, s = 0 }
+		t[key][action] = a
+	end
+	a.n = a.n + 1
+	a.s = a.s + reward
+	pcall(Stats.save)
+end
+
+function Learn.count()
+	local t = brainTable()
+	local states, cells, seen = 0, 0, 0
+	for _, row in pairs(t) do
+		if type(row) == "table" then
+			states = states + 1
+			for _, a in pairs(row) do
+				if type(a) == "table" then
+					cells = cells + 1
+					if (a.n or 0) > 0 then
+						seen = seen + 1
+					end
+				end
+			end
+		end
+	end
+	return seen, states
+end
+
+function Learn.reset()
+	Stats.data.brain = {}
+	pcall(Stats.save)
+end
+
+local function featureKey(zone, heightB, distB, rivalNear)
+	return string.format("%d%d%d%s", zone, heightB, distB, rivalNear and "R" or "N")
+end
 
 -- ======================= stats =======================
 
@@ -298,13 +363,14 @@ function Stats.summary()
 		string.format("%.1f", avg),
 		tostring(t.best or 0),
 	}
+	local seenL, statesL = Learn.count()
 	local lastTxt = ""
 	if type(Stats.data.history) == "table" and #Stats.data.history > 0 then
 		local h = Stats.data.history[#Stats.data.history]
 		local tag = h.w == 1 and "W" or ((h.d == 1) and "D" or "L")
 		lastTxt = string.format("  |  LAST %s %d-%d", tag, h.my or 0, h.op or 0)
 	end
-	local all = string.format("ALL %d games  %dW %dL  %d goals%s  |  S %dW %dL", t.m or 0, t.w or 0, t.l or 0, t.g or 0, lastTxt, Stats.sessionW or 0, Stats.sessionL or 0)
+	local all = string.format("ALL %d games  %dW %dL  %d goals%s  |  S %dW %dL  |  LEARNED %d/%d", t.m or 0, t.w or 0, t.l or 0, t.g or 0, lastTxt, Stats.sessionW or 0, Stats.sessionL or 0, seenL, statesL * 2)
 	local hist = {}
 	for i = 1, 8 do
 		hist[i] = 3
@@ -528,7 +594,7 @@ end
 
 -- ======================= plan search (utility) =======================
 
-local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps)
+local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps, airBonus, groundBonus)
 	local best, bestScore = nil, -1e9
 	local stage, stageDef = nil, 1e9
 	for i = 3, #path, 3 do
@@ -556,9 +622,9 @@ local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps)
 				if est <= p.t then
 					local score
 					if aerial then
-						score = 1.0 + math.min(p.y, 12) * 0.02 - p.t * 0.30
+						score = 1.0 + math.min(p.y, 12) * 0.02 - p.t * 0.30 + (airBonus or 0)
 					else
-						score = 0.55 - p.t * 0.30
+						score = 0.55 - p.t * 0.30 + (groundBonus or 0)
 					end
 					if defending and ownGoal then
 						local beforeOwn = (ownGoal.sign == -1 and p.x > ownGoal.line) or (ownGoal.sign == 1 and p.x < ownGoal.line)
@@ -927,9 +993,16 @@ local function decide(now)
 
 	local plan, stage = nil, nil
 	if CONFIG.aiBrain then
-		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending, opps)
+		local zone = (bx * sign < -2) and 0 or ((bx * sign > 2) and 2 or 1)
+		local heightB = by >= 4.2 and 1 or 0
+		local distB = len(bx - cx, by - cy) > 10 and 1 or 0
+		local bkey = featureKey(zone, heightB, distB, oppNearBall)
+		bot.bucket = bkey
+		local airB = (Learn.avg(bkey, "aerial") or 0.5) - 0.5
+		local grB = (Learn.avg(bkey, "ground") or 0.5) - 0.5
+		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending, opps, airB * 0.8, grB * 0.8)
 		if not plan and defending then
-			plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false, opps)
+			plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false, opps, airB * 0.8, grB * 0.8)
 		end
 	end
 
@@ -1246,6 +1319,14 @@ local function step()
 						end
 					end)
 				end
+				if UI.setBoost then
+					pcall(function()
+						local c = NetBridge.client
+						local slot = c and (c.slot or ClientState.mySlot)
+						local car = c and c.world and slot and c.world.cars[slot]
+						UI.setBoost(state.boostSpent or 0, car and car.boost)
+					end)
+				end
 				if UI.setPing then
 					local okp, rtt = pcall(function()
 						return ClientState.netRtt
@@ -1273,6 +1354,13 @@ local function step()
 	end
 
 	local sx, sy, jp, jh, boost, roll, rroll, action = decide(now)
+	if CONFIG.groundOnly then
+		jp = false
+		jh = false
+		boost = false
+		roll = false
+		rroll = false
+	end
 	state.action = action
 
 	-- ===== state machine: GROUND / AERIAL / KEEPER / ROTATE =====
@@ -1291,6 +1379,89 @@ local function step()
 	end
 	state.brainState = brainState
 
+	-- opponent model: remember the last ball height and rival near ball
+	pcall(function()
+		local c = NetBridge.client
+		local w = c and c.world
+		if w then
+			local bb = w.ball
+			state.lastBallHigh = bb.y > 5.0
+			local roster = ClientState.roster or {}
+			local teamNow = 1
+			local info = roster[ClientState.mySlot or 0]
+			teamNow = (info and info.team) or 1
+			local bestD, bestId = 1e9, nil
+			for i, car in ipairs(w.cars) do
+				local inf = roster[i]
+				if car.body.active and inf and inf.team ~= teamNow then
+					local d = len(car.body.x - bb.x, car.body.y - bb.y)
+					if d < bestD then
+						bestD = d
+						bestId = inf.userId or i
+					end
+				end
+			end
+			state.rivalId = bestId
+			local stn = ClientState.state
+			local my = stn and ((teamNow == 1 and stn.s1 or stn.s2) or 0) or 0
+			local op = stn and ((teamNow == 1 and stn.s2 or stn.s1) or 0) or 0
+			if state.lastOpScore and op > state.lastOpScore and bestId then
+				local d2 = Stats.data
+				if type(d2.opp) ~= "table" then d2.opp = {} end
+				local rec = d2.opp[tostring(bestId)]
+				if type(rec) ~= "table" then rec = { g = 0, high = 0 }; d2.opp[tostring(bestId)] = rec end
+				rec.g = (rec.g or 0) + 1
+				if state.lastBallHigh then rec.high = (rec.high or 0) + 1 end
+				Stats.save()
+			end
+			state.lastOpScore = op
+		end
+	end)
+
+	-- learning: record the play (action + outcome) for the bandit
+	if jp and CONFIG.aiBrain then
+		local teamNow = 1
+		pcall(function()
+			local roster = ClientState.roster or {}
+			local info = roster[ClientState.mySlot or 0]
+			teamNow = (info and info.team) or 1
+		end)
+		local stNow = ClientState.state
+		state.play = {
+			key = bot.bucket or "000N",
+			action = (brainState == "AERIAL") and "aerial" or "ground",
+			at = now,
+			touched = false,
+			goal = false,
+			team = teamNow,
+			score0 = (stNow and (teamNow == 1 and stNow.s1 or stNow.s2)) or 0,
+		}
+	end
+	if state.play then
+		pcall(function()
+			local c = NetBridge.client
+			local w = c and c.world
+			local slot = c and (c.slot or ClientState.mySlot)
+			if w and slot and w.cars[slot] then
+				local meB = w.cars[slot].body
+				local bb = w.ball
+				if len(meB.x - bb.x, meB.y - bb.y) < 3.2 then
+					state.play.touched = true
+				end
+				local stn = ClientState.state
+				local sc = stn and ((state.play.team == 1 and stn.s1 or stn.s2) or 0) or 0
+				if sc > (state.play.score0 or 0) then
+					state.play.goal = true
+				end
+			end
+			if now - state.play.at > 1.3 then
+				local pl = state.play
+				state.play = nil
+				Learn.record(pl.key, pl.action, (pl.goal and 1.0 or 0) + (pl.touched and 0.5 or 0))
+			end
+		end)
+	end
+
 	-- boost governor: only AERIAL / KEEPER, max 30% per play, keep 30% inside
 	if boost then
 		local okb, meCar = pcall(function()
@@ -1303,6 +1474,9 @@ local function step()
 		if not allow then
 			boost = false
 		end
+	end
+	if boost then
+		state.boostSpent = (state.boostSpent or 0) + 40 * (1 / 30)
 	end
 
 	local sm = state.smooth
@@ -1561,6 +1735,16 @@ local function makeUI()
 			TextSize = 10,
 			TextColor3 = C.ink,
 			TextXAlignment = Enum.TextXAlignment.Right,
+		})
+		local boostLbl = new("TextLabel", statusCard, {
+			Position = UDim2.new(0, 92, 0, 20),
+			Size = UDim2.new(1, -180, 0, 16),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fMono,
+			TextSize = 10,
+			TextColor3 = C.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local clockLbl = new("TextLabel", statusCard, {
 			AnchorPoint = Vector2.new(1, 0),
@@ -1840,6 +2024,7 @@ local function makeUI()
 		addToggle(pA, 5, "humanizer", "Humanizer")
 		addToggle(pA, 6, "sound", "Sounds")
 		addToggle(pA, 7, "training", "Training")
+		addToggle(pA, 8, "groundOnly", "Ground Only")
 
 		-- QUEUE page
 		local pQ = pages["QUEUE"]
@@ -2237,6 +2422,22 @@ local function makeUI()
 					clockLbl.Text = tostring(txt or "")
 				end)
 			end,
+			setRival = function(txt)
+				pcall(function()
+					allLbl.Text = tostring(allLbl.Text) .. "  |  " .. tostring(txt)
+				end)
+			end,
+			setBoost = function(used, cur)
+				pcall(function()
+					if cur ~= nil and cur < 30 then
+						boostLbl.Text = "LOW BOOST " .. tostring(math.floor(cur))
+						boostLbl.TextColor3 = C.lime
+					else
+						boostLbl.Text = "BOOST USED " .. tostring(math.floor(used or 0))
+						boostLbl.TextColor3 = C.ink
+					end
+				end)
+			end,
 			notify = function(text, good)
 				pcall(function()
 					toastLbl.Text = tostring(text)
@@ -2374,6 +2575,19 @@ conn = RunService.Heartbeat:Connect(function()
 	local ok = pcall(step)
 	if not ok then
 		neutral()
+	end
+end)
+
+-- load the trained policy (bandit table) if the file has no brain yet
+pcall(function()
+	if type(HttpService) ~= "nil" and HttpService and type(Stats.data.brain) ~= "table" or next(Stats.data.brain or {}) == nil then
+		local raw = game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/trained/policy.json?v=" .. tostring(math.floor(os.time())))
+		if type(raw) == "string" and #raw > 10 then
+			local dec = HttpService:JSONDecode(raw)
+			if type(dec) == "table" and type(dec.brain) == "table" then
+				Stats.data.brain = dec.brain
+			end
+		end
 	end
 end)
 

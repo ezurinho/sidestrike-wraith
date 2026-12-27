@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.5.0
+- Online learning: bandit table by ball zone/height/distance/rival, epsilon-greedy,
+  saved in stats JSON; opponent model (rival goals high/low); imitation bucket
+  weights; trained policy loaded from trained/policy.json; docs/learning.md.
+- Ground Only toggle, boost spent counter + LOW BOOST warning, boost governor.
+
 ## 4.2.0
 - Brain states GROUND / AERIAL / KEEPER / ROTATE with a boost governor:
   boost only in AERIAL / KEEPER, max 30% per play, 30% reserve inside.
