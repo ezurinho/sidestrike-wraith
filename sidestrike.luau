@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.23.0
+	Sidestrike Wraith v4.24.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.23.0"
+local VERSION = "4.24.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1055,9 +1055,14 @@ local function decide(now)
 	local ownGoal = goalShape(w, team)
 	local oppGoal = goalShape(w, team == 1 and 2 or 1)
 	local tx, ty = bot.targetX, bot.targetY
-	local threat = CONFIG.autoKeeper and (not CONFIG.training) and threatTime(bot.path, ownGoal)
+	local drill = CONFIG.training and CONFIG.drill or "free"
+	local keeperDrill = drill == "keeper"
+	local keeperOn = (CONFIG.autoKeeper and (not CONFIG.training)) or keeperDrill
+	local threat = keeperOn and threatTime(bot.path, ownGoal)
 	local defending = threat ~= nil
-	if (not defending) and CONFIG.autoKeeper and (not CONFIG.training) and ownGoal then
+	if keeperDrill and ownGoal then
+		defending = true
+	elseif (not defending) and keeperOn and ownGoal then
 		if math.abs(bx - ownGoal.line) < 7.0 and by < 12.0 then
 			defending = true
 		end
@@ -1113,7 +1118,8 @@ local function decide(now)
 		-- stall / flip reset chain (max 3 per jump); if the ball is very close
 		-- skip the extra chain so the shot goes out in the fewest ticks
 		local urgentStall = dBall < 3.0
-		if CONFIG.aiBrain and (CONFIG.mechLevel or 0) >= 2 and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 and not (urgentStall and (bot.stalls or 0) >= 1) then
+		local stallDrill = CONFIG.training and CONFIG.drill == "stall"
+		if ((CONFIG.aiBrain and (CONFIG.mechLevel or 0) >= 2) or stallDrill) and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 and not (urgentStall and (bot.stalls or 0) >= 1) then
 			local canChain = me.dodges > 0 and (bot.stalls or 0) >= 1 and (bot.stalls or 0) < 3
 			local catchTxt = (bvy < -0.5) and "PURPLE CATCH" or nil
 			if (me.dodges == 0 or canChain) and not oppNearBall then
@@ -1342,6 +1348,9 @@ local function decide(now)
 
 	-- Basic ground plan always runs. Aerials need AI Brain + mechanics.
 	local allowAir = CONFIG.aiBrain and (CONFIG.mechLevel or 0) >= 1 and not CONFIG.groundOnly
+	if CONFIG.training and CONFIG.drill == "aerial" then
+		allowAir = true
+	end
 	local plan, stage = nil, nil
 	do
 		local zone = (bx * sign < -2) and 0 or ((bx * sign > 2) and 2 or 1)
@@ -1352,6 +1361,9 @@ local function decide(now)
 		local bkey = featureKey(zone, heightB, distB, oppNearBall, fastB, deepDef)
 		bot.bucket = bkey
 		local airB, grB = 0, 0
+		if CONFIG.training and CONFIG.drill == "aerial" then
+			airB = airB + 0.4
+		end
 		if CONFIG.aiBrain and CONFIG.learn then
 			local av = Learn.avg(bkey, "aerial") or 0.5
 			local gv = Learn.avg(bkey, "ground") or 0.5

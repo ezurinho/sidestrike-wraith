@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.24.0
+- Training drills now change the play (before the selector was only a label):
+  keeper = the bot always plays keeper; aerial = it always allows aerials and
+  gives them a score bonus; stall = it always tries the stall and reset chain.
+  Drill "free" is normal play. See docs/toggles.md.
+- Docs: toggles.md drill row and README Training line updated.
+
 ## 4.23.0
 - Fast fall: in the air, when the ball is more than 3 m below the car, the car
   is falling and we are not about to reach it (4 m+ away), the stick goes

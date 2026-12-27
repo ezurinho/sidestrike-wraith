@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.23.0
+# Sidestrike Wraith v4.24.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -40,7 +40,8 @@ The loader always downloads the newest version, so you paste it only once.
 - **Ground Only** (off): never jumps or boosts.
 - **Defense Only** (off): stays in front of your goal and only defends.
 - **Sounds** (off): panel alert sounds.
-- **Training** (off): no keeper, no auto queue; shows a drill score.
+- **Training** (off): no keeper, no auto queue; shows a drill score. The
+  Drill selector picks what to practice: free, aerial, keeper or stall.
 - **Auto Queue** (off): queues the next match with the chosen mode, size and
   type. Backs off when the queue does not start.
 - **Profiles** (one click): Safe, Aggro, Defense, Farm.
