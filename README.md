@@ -95,10 +95,11 @@ Dark glass window with an icon sidebar on the left:
 - **Queue**: Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset, Profile.
 - **Tune**: Stick Power, Stick Speed, Key Auto Play, Key Hide, Drill,
   Export Model, Import Model.
-- **Stats**: win bar, 8 stat cards, rank, all time line, last 8 results,
-  Reset, Copy Last Clip, last clip, heat row, rival card, coach line and the
-  reaction time card.
-- **About**: version, update check, loader line, repo link and Unload.
+- **Stats**: win bar, 8 stat cards, rank, rank history line, all time line,
+  maps line, learned cells, last 8 results, Reset, Copy Last Clip, last clip,
+  heat row, rival card, coach line and the reaction time card.
+- **About**: version, update check, loader line, repo link, Copy loader,
+  Copy repo link and Unload.
 
 Keys: the Auto Play key (default `LeftShift`), the Hide key (default
 `RightShift`) and `End` to unload the script. Drag the header to move the panel.
@@ -179,7 +180,7 @@ Or press the red **UNLOAD** button in the header, or press `End`.
 `BOUNCE SHOT`, `BACKBOARD`, `WALL PINCH`, `CEILING PINCH`, `GROUND PINCH`,
 `FLY`, `DASH`, `KEEPER`, `STALL`, `PURPLE CATCH`, `RESET`, `LADDER STALL`,
 `360 STALL`, `GOLD SHOT`, `WHITE SHOT`, `PURPLE SHOT`, `PANCAKE KICKOFF`,
-`FAKE KICKOFF`, `GOLD KICKOFF`, `PAUSE`.
+`FAKE KICKOFF`, `GOLD KICKOFF`, `FAST FALL`, `PURPLE BOUNCE`, `PAUSE`.
 
 ## Tests (local, no game)
 
