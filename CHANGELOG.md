@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.0
+- Brain states GROUND / AERIAL / KEEPER / ROTATE with a boost governor:
+  boost only in AERIAL / KEEPER, max 30% per play, 30% reserve inside.
+- Auto inject: queue_on_teleport loader + JobId watch that reloads the script.
+- Dark glass hero card with a red gradient.
+
 ## 4.1.0
 - UNLOAD button (red, header) + End key: full teardown (restores Controls.sample,
   disconnects all, deletes the GUI, clears getgenv().SidestrikeWraith).

@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.1.0"
+local VERSION = "4.2.0"
 
 local CONFIG = {
 	enabled = true,
@@ -1275,6 +1275,36 @@ local function step()
 	local sx, sy, jp, jh, boost, roll, rroll, action = decide(now)
 	state.action = action
 
+	-- ===== state machine: GROUND / AERIAL / KEEPER / ROTATE =====
+	if now > (bot.playUntil or -1) then
+		bot.playUntil = now + 2.2
+		bot.boostUntil = now + 0.75
+	end
+	local brainState = "GROUND"
+	local a = tostring(action)
+	if a == "KEEPER" then
+		brainState = "KEEPER"
+	elseif a == "SUPPORT" or a == "SHADOW" or a == "ROTATE" or a == "SETUP" then
+		brainState = "ROTATE"
+	elseif a == "AERIAL" or a == "FLY" or a == "STALL" or a == "RESET" or a == "LADDER STALL" or a == "360 STALL" or a == "GOLD SHOT" or a == "WHITE SHOT" or a == "PURPLE SHOT" or a == "PURPLE CATCH" or a == "GOLD KICKOFF" or a == "CEILING SHOT" or a == "CEILING PINCH" or a == "GROUND PINCH" or a == "BOUNCE SHOT" or a == "BACKBOARD" or a == "PANCAKE KICKOFF" then
+		brainState = "AERIAL"
+	end
+	state.brainState = brainState
+
+	-- boost governor: only AERIAL / KEEPER, max 30% per play, keep 30% inside
+	if boost then
+		local okb, meCar = pcall(function()
+			local c = NetBridge.client
+			local slot = c and (c.slot or ClientState.mySlot)
+			return c and c.world and c.world.cars[slot] or nil
+		end)
+		local bval = (okb and meCar and meCar.boost) or 0
+		local allow = (brainState == "AERIAL" or brainState == "KEEPER") and bval > 30 and now < (bot.boostUntil or -1)
+		if not allow then
+			boost = false
+		end
+	end
+
 	local sm = state.smooth
 	if state.hesitateUntil > now then
 		sx, sy = 0, 0
@@ -1490,6 +1520,11 @@ local function makeUI()
 		})
 		new("UICorner", statusCard, { CornerRadius = UDim.new(0, 10) })
 		new("UIStroke", statusCard, { Color = C.ink, Thickness = 2.5 })
+		local heroGrad = Instance.new("UIGradient")
+		heroGrad.Color = ColorSequence.new(Color3.fromRGB(255, 46, 69), Color3.fromRGB(110, 14, 30))
+		heroGrad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 0.85) })
+		heroGrad.Rotation = 20
+		heroGrad.Parent = statusCard
 		local statBadge = new("Frame", statusCard, {
 			Position = UDim2.new(0, 10, 0, 9),
 			Size = UDim2.new(0, 74, 0, 22),
@@ -2339,6 +2374,35 @@ conn = RunService.Heartbeat:Connect(function()
 	local ok = pcall(step)
 	if not ok then
 		neutral()
+	end
+end)
+
+-- auto inject on teleport / server change
+local LOADER_CMD = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/loader.luau"))()'
+pcall(function()
+	if type(queue_on_teleport) == "function" then
+		queue_on_teleport(LOADER_CMD)
+	end
+end)
+local jobId = game.JobId
+task.spawn(function()
+	while state.running do
+		task.wait(1.5)
+		pcall(function()
+			if game.JobId ~= jobId then
+				jobId = game.JobId
+				if type(loadstring) == "function" then
+					local src = game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/sidestrike.luau?v=" .. tostring(math.floor(os.time())))
+					if type(src) == "string" and #src > 500 then
+						local fn = loadstring(src, "sidestrike-wraith")
+						if fn then
+							stop()
+							fn()
+						end
+					end
+				end
+			end
+		end)
 	end
 end)
 
