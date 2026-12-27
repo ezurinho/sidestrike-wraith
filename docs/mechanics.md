@@ -223,3 +223,39 @@ What the simulator showed (before -> after the v4.7 fixes):
   against, 0.8 keeper touches), ai brain 7-1-0 (3.88 for, 1.12 against),
   ground only 4-1-3 (2.75 / 2.00). The keeper block now touches the ball
   (0.8 - 1.8 per match; before 0).
+
+## 2v2 in the match simulator (v4.9)
+
+`tools/match_sim.py` now runs 2v2 too (`team_size: 2` in a config): a teammate
+uses the same brain and a second rival chases. The support rotation is the
+same rule as the game: if a teammate is closer to the ball by more than the
+margin `4.5 - 2.5 * aggro`, the bot goes to a home spot behind the ball
+(x = ball - 7 toward our side, y = 2) and shows SUPPORT.
+
+16 matches per config:
+
+| config | W-D-L | goals for | goals against | touches |
+|---|---|---|---|---|
+| 2v2 support on | 11-3-2 | 3.75 | 1.62 | 11.0 |
+| 2v2 support off | 11-3-2 | 4.31 | 1.69 | 9.6 |
+| 2v2 brain on | 6-1-1 | 4.38 | 1.38 | 17.6 |
+| 2v2 brain off | 6-2-0 | 4.88 | 1.25 | 16.2 |
+
+Rotation costs a little scoring in this model (the bot leaves the ball) and
+saves a little defense; the late-join rule stays on because in 3v3 and 2v2 the
+game needs the cover, but it is tuned to keep the bot near the play.
+
+Keeper sweep (8 matches per row, AI Brain):
+
+| setting | W-D-L | goals for | goals against | keeper touches |
+|---|---|---|---|---|
+| near_goal 0 (off) | 7-0-1 | 4.00 | 1.25 | 0.0 |
+| near_goal 4 | 6-2-0 | 3.38 | 1.00 | 0.2 |
+| near_goal 7 (default) | 7-1-0 | 3.88 | 1.12 | 0.0 |
+| near_goal 10 | 6-2-0 | 3.50 | 1.38 | 0.4 |
+| block_depth 1.5 | 6-1-1 | 3.88 | 1.62 | 0.6 |
+| block_depth 2.5 (default) | 7-1-0 | 3.88 | 1.12 | 0.0 |
+| block_depth 3.5 | 4-2-2 | 3.12 | 1.25 | 0.5 |
+
+The defaults (7 m, 2.5 m) hold up: no other value was clearly better in this
+model.

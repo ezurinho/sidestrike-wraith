@@ -17,6 +17,11 @@
   alignment gate: `special` also covers `|ball x| > 21`, so WALL PINCH jumps
   flip into the ball instead of just nudging it.
 - STATS: new line with the number of learned cells (LEARNED x of y cells).
+- Sim: match_sim now runs 2v2 too (teammate with the same brain, second
+  rival). Support rotation tested: 16 matches 11-3-2 with and without it,
+  goals against 1.62 vs 1.69, goals for 3.75 vs 4.31.
+- Sim: keeper sweep (near-goal distance and block depth); defaults 7 m and
+  2.5 m stay.
 - Docs: clear direction and near-goal defense in docs/mechanics.md; 96
   buckets in docs/learning.md.
 

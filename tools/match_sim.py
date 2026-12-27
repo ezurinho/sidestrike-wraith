@@ -210,8 +210,8 @@ def jump_time_for_height(y):
     return t1 + (-v1 + math.sqrt(disc)) / a2
 
 
-def decide_bot(car, ball, path, cfg, now):
-    """Port of the Lua decide() for 1v1. Returns sx, sy, jp, jh, boost, action."""
+def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
+    """Port of the Lua decide() for 1v1 / 2v2. Returns sx, sy, jp, jh, boost, action."""
     cx, cy, cvx, cvy = car.x, car.y, car.vx, car.vy
     bx, by, bvx, bvy = ball
     grounded = car.grounded
@@ -289,6 +289,25 @@ def decide_bot(car, ball, path, cfg, now):
         sxk, syk = (dxk / dk, dyk / dk) if dk > 0.8 else (0.0, 0.0)
         boost = (high or dk > 4.0) and car.boost > 30
         return sxk, syk, jp, jh, boost, "KEEPER"
+    if team_size > 1 and (not defending) and mates and cfg.get("support", True):
+        my_d = length(bx - cx, by - cy)
+        margin = 4.5 - 2.5 * cfg.get("aggro", 1.0)
+        closer = False
+        for m in mates:
+            if length(m.x - bx, m.y - by) + margin < my_d:
+                closer = True
+                break
+        if closer:
+            home_x = bx - sign * 7.0
+            if sign == 1:
+                home_x = clamp(home_x, -18.0, 4.0)
+            else:
+                home_x = clamp(home_x, -4.0, 18.0)
+            hx, hy = home_x - cx, 2.0 - cy
+            hd = length(hx, hy)
+            if hd > 1.2:
+                return hx / hd, hy / hd, False, False, False, "SUPPORT"
+            return 0.0, 0.0, False, False, False, "SUPPORT"
     plan, stage = search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air)
 
     sx, sy, jp, jh, boost = 0.0, 0.0, False, False, False
@@ -478,9 +497,14 @@ def step_ball(ball, dt):
 
 def run_match(cfg, seed=1):
     rng = random.Random(seed)
+    team_size = int(cfg.get("team_size", 1))
     bot = Car(-12.0, CAR_Y, 1)
     bot.flipShotAt = -99.0
     rival = Car(12.0, CAR_Y, 2)
+    mate = Car(-8.0, CAR_Y, 1) if team_size >= 2 else None
+    if mate:
+        mate.flipShotAt = -99.0
+    rival_mate = Car(8.0, CAR_Y, 2) if team_size >= 2 else None
     ball = (0.0, 1.5, 0.0, 0.0)
     goals_for = goals_against = 0
     path = None
@@ -494,7 +518,7 @@ def run_match(cfg, seed=1):
             path_age = 0
         path_age += 1
         # bot
-        sx, sy, jp, jh, boost, action = decide_bot(bot, ball, path, cfg, now)
+        sx, sy, jp, jh, boost, action = decide_bot(bot, ball, path, cfg, now, [mate] if mate else None, team_size)
         if cfg.get("ground_only"):
             jp = jh = boost = False
         # boost governor (token bucket)
@@ -526,11 +550,17 @@ def run_match(cfg, seed=1):
             bot.play_touched = False
         # rival
         rsx, rsy, rjp, rjh, rboost, _ = decide_rival(rival, ball, path, now, rng, cfg.get("rival_skill", 1.0))
+        if mate:
+            m_sx, m_sy, m_jp, m_jh, m_boost, m_act = decide_bot(mate, ball, path, cfg, now, [bot], team_size)
+            rm_sx, rm_sy, rm_jp, rm_jh, rm_boost, _ = decide_rival(rival_mate, ball, path, now, rng, cfg.get("rival_skill", 1.0))
         # physics substeps
         for _ in range(SUB):
             sdt = DT / SUB
             step_car(bot, sx, sy, jp if _ == 0 else False, jh, boost, now, sdt)
             step_car(rival, rsx, rsy, rjp if _ == 0 else False, rjh, rboost, now, sdt)
+            if mate:
+                step_car(mate, m_sx, m_sy, m_jp if _ == 0 else False, m_jh, m_boost, now, sdt)
+                step_car(rival_mate, rm_sx, rm_sy, rm_jp if _ == 0 else False, rm_jh, rm_boost, now, sdt)
             ball = step_ball(ball, sdt)
             ball, hit_b = hit_ball(bot, ball, now, rng, noise=cfg.get("noise", 1.5))
             if hit_b:
@@ -541,26 +571,32 @@ def run_match(cfg, seed=1):
                     bot.aerial_hits += 1
                 bot.play_touched = True
             ball, hit_r = hit_ball(rival, ball, now, rng, noise=3.0)
+            if mate:
+                ball, _ = hit_ball(mate, ball, now, rng, noise=2.0)
+                ball, _ = hit_ball(rival_mate, ball, now, rng, noise=3.0)
         bot.hit_cd = max(0.0, bot.hit_cd - DT)
         rival.hit_cd = max(0.0, rival.hit_cd - DT)
+        if mate:
+            mate.hit_cd = max(0.0, mate.hit_cd - DT)
+            rival_mate.hit_cd = max(0.0, rival_mate.hit_cd - DT)
         if action == "KEEPER" and abs(bot.x - (-GOAL_X)) > 12:
             bot.out_of_pos += DT
         # goals
         bx, by, bvx, bvy = ball
         if bx >= GOAL_X and GOAL_Y1 <= by <= GOAL_Y2:
             goals_for += 1
-            bot.x, bot.y, bot.vx, bot.vy = -12.0, CAR_Y, 0.0, 0.0
-            bot.grounded, bot.dodges, bot.jumpT, bot.boost = True, 1, -99.0, 100.0
-            rival.x, rival.y, rival.vx, rival.vy = 12.0, CAR_Y, 0.0, 0.0
-            rival.grounded, rival.dodges, rival.jumpT, rival.boost = True, 1, -99.0, 100.0
+            for car, px in ((bot, -12.0), (rival, 12.0), (mate, -8.0), (rival_mate, 8.0)):
+                if car:
+                    car.x, car.y, car.vx, car.vy = px, CAR_Y, 0.0, 0.0
+                    car.grounded, car.dodges, car.jumpT, car.boost = True, 1, -99.0, 100.0
             ball = (0.0, 1.5, 0.0, 0.0)
             path = None
         elif bx <= -GOAL_X and GOAL_Y1 <= by <= GOAL_Y2:
             goals_against += 1
-            bot.x, bot.y, bot.vx, bot.vy = -12.0, CAR_Y, 0.0, 0.0
-            bot.grounded, bot.dodges, bot.jumpT, bot.boost = True, 1, -99.0, 100.0
-            rival.x, rival.y, rival.vx, rival.vy = 12.0, CAR_Y, 0.0, 0.0
-            rival.grounded, rival.dodges, rival.jumpT, rival.boost = True, 1, -99.0, 100.0
+            for car, px in ((bot, -12.0), (rival, 12.0), (mate, -8.0), (rival_mate, 8.0)):
+                if car:
+                    car.x, car.y, car.vx, car.vy = px, CAR_Y, 0.0, 0.0
+                    car.grounded, car.dodges, car.jumpT, car.boost = True, 1, -99.0, 100.0
             ball = (0.0, 1.5, 0.0, 0.0)
             path = None
     return {
