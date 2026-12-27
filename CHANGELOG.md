@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.26.0
+- Humanizer levels now scale the reaction time and fail rate as well as the
+  tremor: low 0.9x reaction / 0.8x fail rate, normal 1.0x, high 1.1x / 1.2x.
+- Home hero line shows the humanizer level when Humanizer is on ("SAFE ·
+  BRAIN OFF · HUMANIZER HIGH") and updates when the toggle or the Legit
+  Level changes.
+- Docs: humanizer.md level table.
+
 ## 4.25.0
 - Research: read the Sidestrike Soccer wiki guides (1v1, kickoff, boost) and
   RLSideSwipe threads for tips. Two ideas were tested in the sim:

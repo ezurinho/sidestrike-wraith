@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.25.0
+# Sidestrike Wraith v4.26.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -107,7 +107,7 @@ The panel scales down on small screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.25)
+## Status (v4.26)
 
 Everything below is checked offline: the Lua parser, the panel mount in a
 mock Roblox sandbox, and a 90 s 1v1 / 2v2 / 3v3 match simulator

@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.25.0
+	Sidestrike Wraith v4.26.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.25.0"
+local VERSION = "4.26.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -585,14 +585,23 @@ local function humanizerParams()
 	local lvl = CONFIG.humanizerLevel
 	local jitter = 0.03
 	local pauseMin, pauseMax = 28, 60
+	local reactScale, errScale = 1.0, 1.0
 	if lvl == "high" then
 		jitter = 0.045
 		pauseMin, pauseMax = 14, 30
+		reactScale, errScale = 1.1, 1.2
 	elseif lvl == "low" then
 		jitter = 0.018
 		pauseMin, pauseMax = 60, 120
+		reactScale, errScale = 0.9, 0.8
 	end
-	return { react = CONFIG.reaction or 0.19, err = CONFIG.failRate or 0.05, pauseMin = pauseMin, pauseMax = pauseMax, jitter = jitter }
+	return {
+		react = (CONFIG.reaction or 0.19) * reactScale,
+		err = math.min(0.6, (CONFIG.failRate or 0.05) * errScale),
+		pauseMin = pauseMin,
+		pauseMax = pauseMax,
+		jitter = jitter,
+	}
 end
 
 -- Jump gate: reaction delay + occasional miss for ground jumps.
@@ -2561,7 +2570,11 @@ local function makeUI()
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local function heroCfgText()
-			return string.upper(tostring(CONFIG.profile or "Safe")) .. "  ·  BRAIN " .. (CONFIG.aiBrain and "ON" or "OFF") .. "  ·  KEEPER " .. (CONFIG.autoKeeper and "ON" or "OFF")
+			local base = string.upper(tostring(CONFIG.profile or "Safe")) .. "  ·  BRAIN " .. (CONFIG.aiBrain and "ON" or "OFF")
+			if CONFIG.humanizer then
+				return base .. "  ·  HUMANIZER " .. string.upper(tostring(CONFIG.humanizerLevel or "normal"))
+			end
+			return base .. "  ·  KEEPER " .. (CONFIG.autoKeeper and "ON" or "OFF")
 		end
 		local cfgLbl = new("TextLabel", hero, {
 			Position = UDim2.new(0, 70, 0, 52),
@@ -2964,7 +2977,7 @@ local function makeUI()
 					knobStroke.Transparency = strokeTr
 					trackGrad.Transparency = gradSeq
 				end
-				if (key == "aiBrain" or key == "autoKeeper") and cfgLbl then
+				if (key == "aiBrain" or key == "autoKeeper" or key == "humanizer") and cfgLbl then
 					cfgLbl.Text = heroCfgText()
 				end
 			end
@@ -3215,6 +3228,10 @@ local function makeUI()
 		end)
 		addSelector(pQ, 12, 154, 424, "Legit Level", { "low", "normal", "high" }, "humanizerLevel", function(v)
 			return string.upper(v)
+		end, function(v)
+			if cfgLbl then
+				cfgLbl.Text = heroCfgText()
+			end
 		end)
 		addSelector(pQ, 12, 190, 424, "Rank Preset", RANKS, "rankPreset", function(v)
 			return string.upper(v)
