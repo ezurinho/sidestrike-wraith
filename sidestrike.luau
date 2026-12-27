@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.0.0"
+local VERSION = "2.0.1"
 
 local CONFIG = {
 	enabled = true,
@@ -107,6 +107,10 @@ local bot = {
 	targetSetAt = 0,
 	airReset = false,
 	stallUntil = 0,
+	dashAt = -99,
+	dashUntil = 0,
+	dashX = 0,
+	dashY = 0,
 }
 
 local pw = nil
@@ -322,7 +326,7 @@ local function decide(now)
 	local env, session = readEnv(now)
 	if not env then
 		if session == nil then
-			state.status = "LOBBY"
+			state.status = (ClientState.queue ~= nil) and "QUEUE" or "LOBBY"
 		elseif session.phase == "results" then
 			state.status = "RESULTS"
 		elseif session.phase == "match" then
@@ -418,6 +422,11 @@ local function decide(now)
 			end
 		end
 
+		if now < bot.dashUntil and me.dodges > 0 and (now - bot.jumpT) > 0.08 then
+			bot.dashUntil = 0
+			return bot.dashX, bot.dashY, true, false, true, false, false, "DASH"
+		end
+
 		local lead = 0.05
 		local dx, dy = bx + bvx * lead - cx, by + bvy * lead - cy
 		local d = len(dx, dy)
@@ -441,6 +450,17 @@ local function decide(now)
 
 	-- ============ on the ground ============
 	local defending = threat ~= nil
+	local sign = (team == 1) and 1 or -1
+	if (not defending) and teamSize > 1 and mateCloser then
+		local homeX = clamp(bx - sign * 6.0, -22, 22)
+		local homeY = 2.0
+		local hdx, hdy = homeX - cx, homeY - cy
+		local hd = len(hdx, hdy)
+		if hd > 1.2 then
+			return hdx / hd, hdy / hd, false, false, hd > 6 and me.boost > 20, false, false, "SUPPORT"
+		end
+		return 0, 0, false, false, false, false, false, "SUPPORT"
+	end
 	local plan = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending)
 	if not plan and defending then
 		plan = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false)
@@ -449,19 +469,6 @@ local function decide(now)
 	local sx, sy = 0, 0
 	local jp, jh, boost = false, false, false
 	local action = "CHASE"
-
-	local sign = (team == 1) and 1 or -1
-	if (not defending) and teamSize > 1 and mateCloser then
-		local homeX = clamp(bx - sign * 6.0, -22, 22)
-		local homeY = 2.0
-		local dx, dy = homeX - cx, homeY - cy
-		local d = len(dx, dy)
-		if d > 1.2 then
-			sx, sy = dx / d, dy / d
-			boost = d > 6 and me.boost > 20
-		end
-		return sx, sy, false, false, boost, false, false, "SUPPORT"
-	end
 
 	if plan then
 		local dx, dy = plan.ax - cx, plan.ay - cy
@@ -489,6 +496,15 @@ local function decide(now)
 				bot.airReset = false
 				jh = true
 			end
+		elseif d > 9.5 and bot.jumpT < 0 and (now - bot.dashAt) > 1.2 then
+			jp = true
+			bot.jumpT = now
+			bot.dashAt = now
+			bot.dashUntil = now + 0.5
+			bot.dashX = dx / d
+			bot.dashY = dy / d
+			bot.flipped = true
+			action = "DASH"
 		end
 	else
 		local dx, dy = bx - cx, by - cy
@@ -755,6 +771,11 @@ local function makeUI()
 		sg.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.cool), ColorSequenceKeypoint.new(1, C.warm) })
 		sg.Parent = stripe
 
+		local pgrad = Instance.new("UIGradient")
+		pgrad.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(12, 18, 36)), ColorSequenceKeypoint.new(1, Color3.fromRGB(13, 15, 28)) })
+		pgrad.Rotation = 90
+		pgrad.Parent = panel
+
 		local header = new("Frame", panel, {
 			Position = UDim2.new(0, 0, 0, 0),
 			Size = UDim2.new(1, 0, 0, 52),
@@ -762,14 +783,24 @@ local function makeUI()
 			BorderSizePixel = 0,
 		})
 
-		local title = new("TextLabel", panel, {
+		local titleA = new("TextLabel", panel, {
 			Position = UDim2.new(0, 16, 0, 12),
-			Size = UDim2.new(0, 200, 0, 24),
+			Size = UDim2.new(0, 100, 0, 24),
 			BackgroundTransparency = 1,
-			Text = "SIDESTRIKE WRAITH",
+			Text = "SIDESTRIKE",
 			Font = fontBold,
 			TextSize = 16,
 			TextColor3 = C.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local titleB = new("TextLabel", panel, {
+			Position = UDim2.new(0, 112, 0, 12),
+			Size = UDim2.new(0, 90, 0, 24),
+			BackgroundTransparency = 1,
+			Text = "WRAITH",
+			Font = fontBold,
+			TextSize = 16,
+			TextColor3 = C.cool,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local ver = new("TextLabel", panel, {
