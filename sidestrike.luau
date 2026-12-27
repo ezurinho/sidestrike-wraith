@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.0.0"
+local VERSION = "4.1.0"
 
 local CONFIG = {
 	enabled = true,
@@ -822,7 +822,8 @@ local function decide(now)
 		if d > 1e-3 then
 			sx, sy = dx / d, dy / d
 		end
-		local boost = me.boost > 1 and ((now - bot.jumpT) > 0.12 or d > 2.5)
+		local reserve = (d < 6) and 10 or 30
+		local boost = me.boost > reserve and d > 1.5 and ((now - bot.jumpT) > 0.12 or d > 2.5)
 		local jh = (now - bot.jumpT) < 0.22
 		local jp = false
 		local canFlip = me.dodges > 0 and (now - bot.jumpT) > 0.12
@@ -1040,7 +1041,7 @@ local function decide(now)
 		if d > 1e-3 then
 			sx, sy = dx / d, dy / d
 		end
-		boost = d > 6 and me.boost > 25
+		boost = false
 		action = "SETUP"
 	else
 		local dx, dy = bx - cx, by - cy
@@ -1048,7 +1049,7 @@ local function decide(now)
 		if d > 1e-3 then
 			sx, sy = dx / d, dy / d
 		end
-		boost = d > 4 and me.boost > 1
+		boost = defending and me.boost > 30
 		if defending then
 			action = "KEEPER"
 		elseif teamSize > 1 and mateCloser then
@@ -1459,6 +1460,25 @@ local function makeUI()
 		})
 		new("UICorner", close, { CornerRadius = UDim.new(0, 10) })
 		new("UIStroke", close, { Color = C.ink, Thickness = 2.5 })
+		local unload = new("TextButton", header, {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -46, 0.5, 0),
+			Size = UDim2.new(0, 64, 0, 30),
+			BackgroundColor3 = C.lime,
+			BorderSizePixel = 0,
+			Text = "UNLOAD",
+			Font = fTitle,
+			TextSize = 15,
+			TextColor3 = C.ink,
+			AutoButtonColor = false,
+		})
+		new("UICorner", unload, { CornerRadius = UDim.new(0, 10) })
+		new("UIStroke", unload, { Color = C.ink, Thickness = 2 })
+		unload.MouseButton1Click:Connect(function()
+			pcall(function()
+				stop()
+			end)
+		end)
 
 		-- status card (skewed sticker)
 		local statusCard = new("Frame", panel, {
@@ -2130,6 +2150,12 @@ local function makeUI()
 			if processed then
 				return
 			end
+			if input.KeyCode == Enum.KeyCode.End then
+				pcall(function()
+					stop()
+				end)
+				return
+			end
 			if input.KeyCode == Enum.KeyCode.RightShift then
 				setCollapsed(not collapsed)
 			elseif input.KeyCode == Enum.KeyCode.LeftShift then
@@ -2278,13 +2304,11 @@ local function stop()
 	if UI and UI.destroy then
 		pcall(UI.destroy)
 	end
-	if genv.SidestrikeWraith then
-		genv.SidestrikeWraith.running = false
-	end
 	pcall(function()
 		local info = Stats.summary()
 		print("[sidestrike-wraith] " .. tostring(info.all or ""))
 	end)
+	genv.SidestrikeWraith = nil
 end
 
 genv.SidestrikeWraith = {

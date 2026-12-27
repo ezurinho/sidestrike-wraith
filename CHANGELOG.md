@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.1.0
+- UNLOAD button (red, header) + End key: full teardown (restores Controls.sample,
+  disconnects all, deletes the GUI, clears getgenv().SidestrikeWraith).
+- Boost saved: ground boost only while defending, air boost only when close and
+  aligned, always keeps a reserve (~30%).
+
 ## 4.0.0
 - Dark glass look approved by Esteban: near black glass surfaces, crimson
   #FF2E45 accent, mint and cyan states, thin light borders.
