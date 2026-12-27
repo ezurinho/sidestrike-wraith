@@ -274,6 +274,22 @@ ok(ws:find("shots 8/14", 1, true) ~= nil, "warmup summary shots")
 ok(ws:find("goals 2", 1, true) ~= nil, "warmup summary goals")
 ok(ws:find("stalls 5 (best chain x2)", 1, true) ~= nil, "warmup summary stalls")
 ok(warmupSummaryText(nil, 0):find("0m00s", 1, true) ~= nil, "warmup summary empty")
+-- rank from MMR thresholds and placement labels
+ok(rankFromMmr(1700) == "Rush Legend", "mmr rush legend")
+ok(rankFromMmr(1699) == "Apex III", "mmr apex 3 edge")
+ok(rankFromMmr(1560) == "Apex III", "mmr apex 3")
+ok(rankFromMmr(1440) == "Apex II", "mmr apex 2")
+ok(rankFromMmr(1320) == "Apex I", "mmr apex 1")
+ok(rankFromMmr(1220) == "Hyperdrive III", "mmr hyperdrive 3")
+ok(rankFromMmr(1120) == "Hyperdrive II", "mmr hyperdrive 2")
+ok(rankFromMmr(900) == "Unranked", "mmr unranked")
+ok(rankFromMmr(nil) == nil, "mmr nil")
+ok(ladderIndex("3/5") == 0, "ladder placements label")
+ok(ladderIndex("Apex II 3/5") == 5, "ladder label with placements")
+-- next shot in the catalog wraps around
+ok(nextShotName("FLIP SHOT") == "PURPLE SHOT", "next shot flip")
+ok(nextShotName("DASH") == "FLIP SHOT", "next shot wraps")
+ok(nextShotName("NO SUCH SHOT") == "FLIP SHOT", "next shot unknown")
 
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")

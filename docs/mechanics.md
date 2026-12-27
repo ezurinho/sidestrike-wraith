@@ -575,3 +575,20 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   is tiers climbed from the start rank to the goal, or MMR current / goal
   when the goal MMR is known from rank history (entries now store mmr). The
   goal, start rank and start MMR are saved in Stats.data.rankGoal.
+
+## Multi-user, real FPS and ping, UI redesign (v4.35)
+
+- Multi-user: the local player is read from Players.LocalPlayer (DisplayName
+  or Name). Stats are saved per player in sidestrike-wraith-stats-<UserId>.json;
+  an old single file is moved to the first player that loads it.
+- FPS: RenderStepped counts frames every second; the average is state.fps and
+  the worst of the last 5 seconds is state.fpsMin.
+- Ping: Stats.Network.ServerStatsItem["Data Ping"]:GetValue() (the game's own
+  network stat), with ClientState.netRtt as fallback.
+- Rank name: the game rank label, then LocData.rankLabel({games, mmr,
+  placed}), then the MMR thresholds (1120 Hyperdrive II, 1220 Hyperdrive III,
+  1320 Apex I, 1440 Apex II, 1560 Apex III, 1700 Rush Legend). Placement
+  labels like "3/5" are ignored.
+- UI: "Night Signal" palette: deep navy glass, lime accent, cyan secondary,
+  mint / gold / coral states, lime hero with dark text, GothamBlack titles
+  with fallback, line strokes, sidebar indicator bar.

@@ -19,25 +19,30 @@ def _ver():
 
 VERSION = _ver()
 
-INK = (237, 239, 244)
-CREAM = (7, 7, 11)
-PAPER = (23, 24, 32)
-GLASS = (18, 19, 25)
-RED = (255, 46, 69)
-RED2 = (255, 106, 94)
-CYAN = (76, 201, 255)
-VIOLET = (122, 91, 255)
-DIM = (42, 44, 56)
-MINT = (59, 229, 138)
-MUTED = (138, 143, 160)
-SOFT = (255, 184, 176)
+INK = (238, 243, 252)
+CREAM = (6, 9, 18)
+PAPER = (17, 26, 43)
+GLASS = (11, 18, 32)
+LINE = (30, 43, 66)
+RED = (201, 255, 61)
+RED2 = (155, 255, 92)
+CYAN = (90, 215, 255)
+VIOLET = (143, 123, 255)
+DIM = (27, 38, 56)
+MINT = (60, 227, 160)
+MUTED = (127, 140, 163)
+SOFT = (214, 247, 168)
 WHITE = (255, 255, 255)
+DEEP = (8, 14, 26)
+ONHERO = (8, 16, 26)
+GOLD = (255, 200, 87)
+PINK = (255, 91, 58)
 
 
 def F(name, size):
     paths = {
-        "title": "C:/Windows/Fonts/impact.ttf",
-        "ui": "C:/Windows/Fonts/segoeuib.ttf",
+        "title": "C:/Windows/Fonts/segoeuib.ttf",
+        "ui": "C:/Windows/Fonts/segoeui.ttf",
         "mono": "C:/Windows/Fonts/consolab.ttf",
     }
     try:
@@ -94,11 +99,11 @@ def card(img, d, x, y, w, h, r=12, accent=None):
         grad(img, x, y, w, h, accent, WHITE, r=r, alpha=54, alpha2=6)
         rr(d, x, y, w, h, r, outline=accent, width=1)
     else:
-        rr(d, x, y, w, h, r, outline=(60, 62, 74), width=1)
+        rr(d, x, y, w, h, r, outline=LINE, width=1)
 
 
 def toggle(d, x, y, on):
-    rr(d, x, y, 42, 22, 11, fill=(RED if on else DIM), outline=(RED if on else (70, 72, 86)), width=1)
+    rr(d, x, y, 42, 22, 11, fill=(RED if on else DIM), outline=(RED if on else LINE), width=1)
     kx = x + 22 if on else x + 2
     rr(d, kx, y + 2, 18, 18, 9, fill=(WHITE if on else (91, 96, 112)))
 
@@ -107,9 +112,9 @@ def selector(d, x, y, w, label, value):
     card(None, d, x, y, w, 30, r=11)
     txt(d, x + 12, y + 8, label, "ui", 10, INK)
     txt(d, x + w - 64 - 55, y + 8, value, "ui", 10, INK, anchor="ma")
-    rr(d, x + w - 36 - 22, y + 4, 22, 22, 7, fill=PAPER, outline=(70, 72, 86), width=1)
+    rr(d, x + w - 36 - 22, y + 4, 22, 22, 7, fill=PAPER, outline=LINE, width=1)
     txt(d, x + w - 36 - 11, y + 6, "<", "ui", 11, MUTED, anchor="ma")
-    rr(d, x + w - 8 - 22, y + 4, 22, 22, 7, fill=PAPER, outline=(70, 72, 86), width=1)
+    rr(d, x + w - 8 - 22, y + 4, 22, 22, 7, fill=PAPER, outline=LINE, width=1)
     txt(d, x + w - 8 - 11, y + 6, ">", "ui", 11, MUTED, anchor="ma")
 
 
@@ -118,7 +123,7 @@ def slider(d, x, y, w, label, frac, val):
     txt(d, x + 12, y + 8, label, "ui", 10, INK)
     tx = x + 124
     tw = w - 190
-    rr(d, tx, y + 12, tw, 6, 3, fill=DIM, outline=(70, 72, 86), width=1)
+    rr(d, tx, y + 12, tw, 6, 3, fill=DIM, outline=LINE, width=1)
     rr(d, tx, y + 12, max(4, tw * frac), 6, 3, fill=RED)
     kx = tx + tw * frac
     rr(d, kx - 7, y + 8, 14, 14, 7, fill=WHITE, outline=RED, width=2)
@@ -132,7 +137,7 @@ def button(d, x, y, w, h, label, accent, size=9):
 
 def data_card(img, d, x, y, title, rows):
     card(img, d, x, y, 208, 128, r=12)
-    txt(d, x + 12, y + 9, title, "ui", 11, INK)
+    txt(d, x + 12, y + 9, title.upper(), "title", 9, CYAN)
     for i, (k, v) in enumerate(rows):
         ry = y + 30 + i * 19
         txt(d, x + 12, ry, k, "ui", 8, MUTED)
@@ -142,25 +147,26 @@ def data_card(img, d, x, y, title, rows):
 def panel(img, d, x0, y0, page):
     # shadow + window
     rr(d, x0 + 10, y0 + 12, W - 8, H - 8, 18, fill=(0, 0, 0))
-    rr(d, x0, y0, W - 8, H - 8, 16, fill=GLASS, outline=(52, 54, 66), width=1)
-    grad(img, x0, y0, W - 8, H - 8, (24, 24, 31), (11, 11, 15), r=16, vertical=True)
+    rr(d, x0, y0, W - 8, H - 8, 18, fill=GLASS, outline=LINE, width=1)
+    grad(img, x0, y0, W - 8, H - 8, (19, 29, 48), (8, 13, 24), r=18, vertical=True)
     w = W - 8
     # top edge glow
     rr(d, x0 + 60, y0, 220, 1, 0, fill=RED)
     # header
-    rr(d, x0 + 12, y0 + 8, 18, 18, 6, fill=RED)
-    txt(d, x0 + 21, y0 + 10, "W", "title", 11, WHITE, anchor="ma")
-    txt(d, x0 + 36, y0 + 10, "Sidestrike Wraith", "ui", 11, INK)
-    rr(d, x0 + 150, y0 + 8, 74, 18, 9, fill=PAPER, outline=(60, 62, 74), width=1)
-    txt(d, x0 + 187, y0 + 11, page.capitalize(), "ui", 8, MUTED, anchor="ma")
-    button(d, x0 + w - 64 - 58, y0 + 7, 58, 20, "UNLOAD", WHITE, 8)
-    rr(d, x0 + w - 36 - 22, y0 + 6, 22, 22, 7, fill=PAPER, outline=(60, 62, 74), width=1)
+    rr(d, x0 + 12, y0 + 7, 20, 20, 7, fill=RED)
+    txt(d, x0 + 22, y0 + 10, "W", "title", 11, ONHERO, anchor="ma")
+    txt(d, x0 + 38, y0 + 10, "SIDESTRIKE WRAITH", "title", 10, INK)
+    rr(d, x0 + 186, y0 + 9, 76, 16, 8, fill=PAPER, outline=CYAN, width=1)
+    txt(d, x0 + 224, y0 + 11, page.upper(), "title", 8, CYAN, anchor="ma")
+    rr(d, x0 + w - 64 - 60, y0 + 7, 60, 20, 8, fill=RED)
+    txt(d, x0 + w - 64 - 30, y0 + 16, "UNLOAD", "ui", 8, ONHERO, anchor="mm")
+    rr(d, x0 + w - 36 - 22, y0 + 6, 22, 22, 7, fill=PAPER, outline=LINE, width=1)
     txt(d, x0 + w - 36 - 11, y0 + 8, "-", "ui", 11, MUTED, anchor="ma")
-    rr(d, x0 + w - 10 - 22, y0 + 6, 22, 22, 7, fill=PAPER, outline=(60, 62, 74), width=1)
+    rr(d, x0 + w - 10 - 22, y0 + 6, 22, 22, 7, fill=PAPER, outline=LINE, width=1)
     txt(d, x0 + w - 10 - 11, y0 + 8, "x", "ui", 11, MUTED, anchor="ma")
     rr(d, x0, y0 + 33, w, 1, 0, fill=(44, 46, 58))
     # sidebar
-    rr(d, x0, y0 + 34, 112, H - 8 - 34, 14, fill=(17, 18, 24), outline=(40, 42, 54), width=1)
+    rr(d, x0, y0 + 34, 112, H - 8 - 34, 14, fill=DEEP, outline=LINE, width=1)
     names = [("H", "Home"), ("T", "Toggles"), ("Q", "Queue"), ("W", "Tune"), ("D", "Train"), ("S", "Stats"), ("A", "About")]
     ny = y0 + 44
     for i, (ic, label) in enumerate(names):
@@ -169,8 +175,9 @@ def panel(img, d, x0, y0, page):
             ny += 18
         on = label.lower() == page
         if on:
-            rr(d, x0 + 8, ny, 96, 28, 8, fill=(30, 31, 40))
-        rr(d, x0 + 14, ny + 5, 18, 18, 5, fill=PAPER, outline=(RED if on else (70, 72, 86)), width=1)
+            rr(d, x0 + 8, ny, 96, 28, 8, fill=(22, 33, 54))
+            rr(d, x0 + 8, ny + 6, 3, 16, 1, fill=RED)
+        rr(d, x0 + 14, ny + 5, 18, 18, 5, fill=PAPER, outline=(RED if on else LINE), width=1)
         txt(d, x0 + 23, ny + 7, ic, "title", 10, RED if on else MUTED, anchor="ma")
         txt(d, x0 + 38, ny + 8, label, "ui", 9, INK if on else MUTED)
         ny += 32
@@ -181,28 +188,30 @@ def panel(img, d, x0, y0, page):
     py = y0 + 34
     pw = w - 112
     if page == "home":
-        grad(img, px + 12, py + 10, pw - 24, 84, RED, RED2, r=14, alpha=120, alpha2=70)
-        rr(d, px + 12, py + 10, pw - 24, 84, 14, outline=RED, width=1)
-        rr(d, px + 26, py + 30, 44, 44, 22, fill=CREAM, outline=RED, width=2)
-        txt(d, px + 48, py + 40, "S", "title", 20, INK, anchor="ma")
-        txt(d, px + 82, py + 26, "Hi, stbn", "ui", 15, INK)
-        txt(d, px + 82, py + 48, "MATCH  2 - 1  1:12", "ui", 9, SOFT)
-        txt(d, px + 82, py + 66, "SAFE  ·  BRAIN OFF  ·  KEEPER ON", "mono", 7, SOFT)
-        txt(d, px + pw - 26, py + 22, "60FPS 42ms", "mono", 8, SOFT, anchor="ra")
-        txt(d, px + pw - 26, py + 38, "ATTACK", "ui", 10, MINT, anchor="ra")
-        button(d, px + pw - 14 - 88, py + 58, 88, 24, "Copy loader", WHITE, 8)
-        button(d, px + pw - 108 - 88, py + 58, 88, 24, "GitHub", WHITE, 8)
+        grad(img, px + 12, py + 10, pw - 24, 86, RED, RED2, r=16, alpha=255, alpha2=255)
+        rr(d, px + 12, py + 10, pw - 24, 86, 16, outline=INK, width=1)
+        rr(d, px + 26, py + 30, 46, 46, 23, fill=DEEP, outline=INK, width=1)
+        txt(d, px + 49, py + 40, "S", "title", 20, RED, anchor="ma")
+        txt(d, px + 84, py + 24, "Hi, player", "title", 15, ONHERO)
+        txt(d, px + 84, py + 48, "MATCH  2 - 1  1:12", "ui", 9, ONHERO)
+        txt(d, px + 84, py + 66, "SAFE  ·  BRAIN OFF  ·  KEEPER ON", "mono", 7, ONHERO)
+        txt(d, px + pw - 26, py + 22, "60 FPS  42 ms", "mono", 8, ONHERO, anchor="ra")
+        txt(d, px + pw - 26, py + 38, "ATTACK", "title", 10, ONHERO, anchor="ra")
+        rr(d, px + pw - 14 - 88, py + 60, 88, 24, 12, fill=DEEP, outline=INK, width=1)
+        txt(d, px + pw - 14 - 44, py + 71, "Copy loader", "ui", 8, RED, anchor="mm")
+        rr(d, px + pw - 108 - 88, py + 60, 88, 24, 12, fill=DEEP, outline=INK, width=1)
+        txt(d, px + pw - 108 - 44, py + 71, "GitHub", "ui", 8, RED, anchor="mm")
         data_card(img, d, px + 12, py + 104, "Server", [("Players", "22"), ("Ping", "40 ms"), ("FPS", "60"), ("Boost used", "18"), ("Running for", "12m 04s")])
         data_card(img, d, px + 228, py + 104, "You", [("Executor", "Potassium"), ("Device", "PC"), ("Version", "v" + VERSION), ("Matches", "48"), ("Mode", "SOCCAR")])
         card(img, d, px + 12, py + 240, 208, 112, r=12)
-        txt(d, px + 24, py + 249, "Quick actions", "ui", 11, INK)
+        txt(d, px + 24, py + 249, "QUICK ACTIONS", "title", 9, CYAN)
         for i, label in enumerate(["Copy loader", "Hide panel", "Reset stats", "Unload"]):
             bx = px + 24 + (i % 2) * 96
             by = py + 270 + (i // 2) * 36
             button(d, bx, by, 90, 30, label, INK, 8)
         card(img, d, px + 228, py + 240, 208, 112, r=12)
-        txt(d, px + 240, py + 249, "Modes we support", "ui", 11, INK)
-        modes = [("SOC", "soccar", RED), ("HOO", "hoops", (255, 150, 60)), ("HEA", "heatseeker", CYAN), ("VOL", "volleyball", MINT), ("SNO", "snowday", VIOLET)]
+        txt(d, px + 240, py + 249, "MODES WE SUPPORT", "title", 9, CYAN)
+        modes = [("SOC", "soccar", RED), ("HOO", "hoops", (255, 143, 66)), ("HEA", "heatseeker", CYAN), ("VOL", "volleyball", MINT), ("SNO", "snowday", VIOLET)]
         for i, (m, full, col) in enumerate(modes):
             tx = px + 240 + (i % 4) * 47
             ty = py + 270 + (i // 4) * 40
@@ -212,7 +221,7 @@ def panel(img, d, x0, y0, page):
         txt(d, px + pw - 12, py + H - 34 - 12, "60 fps   40 ms", "mono", 8, MUTED, anchor="ra")
     elif page == "toggles":
         rows = [("Auto Play", 1), ("Auto Keeper", 1), ("AI Brain", 0), ("Aim At Post", 0), ("Learning", 0),
-                ("Humanizer", 0), ("Ground Only", 0), ("Defense Only", 0), ("Sounds", 0), ("Training", 0)]
+                ("Humanizer", 0), ("Ground Only", 0), ("Defense Only", 0), ("Sounds", 0), ("Training", 0), ("Shot Auto Next", 0)]
         for i, (label, on) in enumerate(rows):
             col = i % 2
             row = i // 2
@@ -221,7 +230,7 @@ def panel(img, d, x0, y0, page):
             card(None, d, rx, ry, 200, 30, r=11)
             txt(d, rx + 12, ry + 8, label, "ui", 10, INK)
             toggle(d, rx + 200 - 8 - 42, ry + 4, on)
-        txt(d, px + 14, py + 200, "Safe defaults: only Auto Play and Auto Keeper are on.", "ui", 8, MUTED)
+        txt(d, px + 14, py + 230, "Safe defaults: only Auto Play and Auto Keeper are on.", "ui", 8, MUTED)
     elif page == "queue":
         card(None, d, px + 12, py + 10, 424, 30, r=11)
         txt(d, px + 24, py + 18, "Auto Queue", "ui", 10, INK)
@@ -268,10 +277,10 @@ def panel(img, d, x0, y0, page):
             by = py + 218 + row * 21
             on = (i == 0)
             rr(d, bx, by, 210, 19, 7, fill=(RED if on else PAPER), outline=(RED if on else (70, 72, 86)), width=1)
-            txt(d, bx + 8, by + 4, name, "ui", 8, INK if on else MUTED)
+            txt(d, bx + 8, by + 4, name, "ui", 8, ONHERO if on else MUTED)
             txt(d, bx + 202, by + 5, prog[i], "mono", 7, MUTED, anchor="ra")
     elif page == "stats":
-        rr(d, px + 12, py + 10, 208, 20, 10, fill=DIM, outline=(70, 72, 86), width=1)
+        rr(d, px + 12, py + 10, 208, 20, 10, fill=DIM, outline=LINE, width=1)
         rr(d, px + 12, py + 10, 140, 20, 10, fill=MINT)
         txt(d, px + 116, py + 14, "WIN 67%", "ui", 9, INK, anchor="ma")
         stats = [("WINS", "32", MINT), ("LOSSES", "16", (255, 139, 132)), ("STREAK", "3", CYAN), ("BEST", "7", CYAN),
@@ -298,8 +307,8 @@ def panel(img, d, x0, y0, page):
         txt(d, px + 210, py + 353, "APEX II", "ui", 8, CYAN, anchor="ra")
         rr(d, px + 22, py + 367, 188, 5, 2, fill=DIM)
         rr(d, px + 22, py + 367, 94, 5, 2, fill=CYAN)
-        txt(d, px + 22, py + 375, "NOW APEX I 1320  |  1 of 2 tiers", "mono", 7, MUTED)
-        txt(d, px + 228, py + 10, "RIVAL  stbn  3 goals (2 high)", "ui", 8, CYAN)
+        txt(d, px + 22, py + 375, "NOW APEX I 1320  |  1 of 2 tiers  |  4g", "mono", 7, MUTED)
+        txt(d, px + 228, py + 10, "RIVAL  rival  3 goals (2 high)", "ui", 8, CYAN)
         wrap(d, px + 228, py + 28, "COACH  W 3-1  goals 2  saves 1  |  aerials 2/3  |  stalls 3 (best x2)  |  shots 5  |  boost 18", "mono", 7, MINT, 208, 10)
         card(img, d, px + 228, py + 74, 208, 58, r=10, accent=CYAN)
         txt(d, px + 238, py + 81, "Reaction time", "ui", 9, INK)
@@ -332,6 +341,7 @@ def panel(img, d, x0, y0, page):
         button(d, px + 14, py + 250, 140, 28, "COPY LOADER", CYAN)
         button(d, px + 164, py + 250, 140, 28, "COPY REPO LINK", CYAN)
         button(d, px + 314, py + 250, 120, 28, "UNLOAD", RED)
+        button(d, px + 14, py + 284, 424, 28, "COPY DIAG", CYAN)
 
 
 def main():

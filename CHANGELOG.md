@@ -1,5 +1,36 @@
 # Changelog
 
+## 4.35.0
+- Visual redesign: new "Night Signal" look. Deep navy glass (11, 18, 32)
+  with a blue-black gradient, lime (201, 255, 61) accent, cyan (90, 215, 255)
+  secondary, mint, gold and coral states. Lime hero card with dark text,
+  GothamBlack titles (with fallback), uppercase cyan section titles, line
+  strokes instead of white, lime active indicator bar in the sidebar, lime
+  UNLOAD button with dark text, hover glow on rows and nav items.
+- Multi-user: the script greets the local player by DisplayName (or Name).
+  Stats, rank, MMR, reaction log, shots, session and warmup are saved per
+  player in sidestrike-wraith-stats-<UserId>.json. An old single stats file
+  is moved to the first player that loads it.
+- Real FPS and ping: FPS is measured from RenderStepped every second (average
+  and the worst of the last 5 seconds as the recent minimum, shown as
+  "60 / 48"). Ping comes from Stats.Network.ServerStatsItem["Data Ping"]
+  with ClientState.netRtt as fallback. Both refresh every second and change
+  color (mint good, gold ok, red bad). The FPS connection is disconnected in
+  stop().
+- Rank Goal: the rank name is resolved from the game rank label, then the
+  game's LocData.rankLabel, then the MMR thresholds (1120 / 1220 / 1320 /
+  1440 / 1560 / 1700). Placement labels like "3/5" are ignored. The card
+  shows the games played since the goal was set and a toast when the goal is
+  reached.
+- Shot Trainer: Shot Auto Next toggle (after 3 hits in a row move to the
+  next shot), syncShot export, COPY DIAG button in ABOUT and a DIAG block
+  printed on stop (session phase, ranked profile fields, rank label / MMR,
+  goal, shots).
+- Tests: func_test adds rankFromMmr, nextShotName and placement label checks
+  (600 checks); ui_mount calls syncShot and the goal reached state; check.py
+  checks the new default (shotAutoNext false) and the new features; renderer
+  uses the new palette.
+
 ## 4.34.0
 - Warmup Routine (TRAIN tab, WARMUP button): a 2:30 automatic warmup in three
   phases: free play (45 s), catalog shots (60 s, 4 shots x 15 s: flip,

@@ -17,6 +17,7 @@ Auto Play and Auto Keeper are on.
 | Defense Only | OFF | Stay in front of your goal and only defend. |
 | Sounds | OFF | Play a short ping on every panel toast (win, loss, goal). |
 | Training | OFF | No keeper, no auto queue. Shows a drill score in STATS. |
+| Shot Auto Next | OFF | Shot Trainer moves to the next shot in the catalog after 3 hits in a row. |
 
 ## QUEUE tab
 
@@ -69,7 +70,7 @@ Auto Play and Auto Keeper are on.
 | Coach line | Last match report: result and score, goals, saves, aerials hit, stalls and best chain, shots used, touches, time out of position, boost spent, and a TIP line. |
 | Reaction time | Time from the ball entering 10 m to the first jump, flip, boost or touch: average, last and the last 8. |
 | Stall chain trainer | Ideal timing (A ~0.2 s + LT), current chain, best chain, last timing in ms, 5 chain bars, feedback (PERFECT, TOO FAST, TOO SLOW, OFF CENTER, PURPLE CATCH, CHAIN xN) and totals. Best chain and total stalls are saved. |
-| Rank goal | Current rank and MMR, the goal rank, a progress bar and the progress text (tiers climbed or MMR current / goal). Set the goal in QUEUE. |
+| Rank goal | Current rank and MMR, the goal rank, a progress bar, the progress text (tiers climbed or MMR current / goal) and the games played since the goal was set. Set the goal in QUEUE. |
 | Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |
 | Last 8 | Result bars: green win, cyan draw, red loss. |
 | Reset | Clear stats, brain, rival model, history, highlights, arenas and rank history. |
@@ -82,6 +83,7 @@ Auto Play and Auto Keeper are on.
 | Control | What it does |
 |---|---|
 | Last session | Stalls, best chain, goals, saves, shots, minutes, shots used per shot and how many sessions are saved. Saved when you stop the script. |
+| Copy Diag | Copies a short text dump of what the script sees (session phase, ranked profile fields, rank label / MMR, goal, shots). Also printed on stop. |
 | Update check | Compares the version with the repo and shows when a newer version is ready. |
 | Copy loader / Copy repo link / Unload | Copy the loader line, copy the repo link, or stop the script. |
 

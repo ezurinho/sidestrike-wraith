@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.34.0
+# Sidestrike Wraith v4.35.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.34.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.35.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -91,8 +91,29 @@ The loader always downloads the newest version, so you paste it only once.
 - **Rank Goal** (QUEUE tab, off by default): pick a target rank (Hyperdrive
   II up to Rush Legend). STATS shows a Rank goal card with the current rank
   and MMR, the goal, a progress bar and the progress text (tiers climbed, or
-  MMR current / goal when the goal MMR is known from rank history). The goal
-  and its start rank / MMR are saved to disk (Stats.data.rankGoal).
+  MMR current / goal when the goal MMR is known from rank history), plus the
+  games played since the goal was set. When the goal is reached it shows a
+  toast. The rank name is read from the game's own rank label, or worked out
+  from the MMR thresholds (1120 Hyperdrive II, 1220 Hyperdrive III, 1320
+  Apex I, 1440 Apex II, 1560 Apex III, 1700 Rush Legend). The goal and its
+  start rank / MMR are saved to disk (Stats.data.rankGoal).
+- **Everyone can use it**: the script reads the local player (DisplayName or
+  Name) and greets you by your name. Stats, rank, MMR, reaction log, shots,
+  session and warmup are saved in a file per player
+  (`sidestrike-wraith-stats-<UserId>.json`), so two people on the same PC
+  never share numbers. An old single file is moved to the first player that
+  loads it.
+- **Real FPS and ping**: FPS is measured from RenderStepped every second
+  (average and the worst of the last 5 seconds as the recent minimum). Ping
+  comes from the game network stats (`Stats.Network.ServerStatsItem["Data
+  Ping"]:GetValue()`), with the client RTT as fallback. Both refresh every
+  second and change color (mint good, gold ok, red bad).
+- **Shot Auto Next** (off, Toggles): after 3 hits in a row the Shot Trainer
+  moves to the next shot in the catalog.
+- **COPY DIAG** (About): copies a short text dump of what the script sees
+  (session phase, ranked profile fields, rank label / MMR, goal, shots) to
+  the clipboard. It is also printed when the script stops. Useful to check
+  the real game fields without guessing.
 - **Auto Queue** (off): queues the next match with the chosen mode, size and
   type. Backs off when the queue does not start.
 - **Profiles** (one click): Safe, Aggro, Defense, Farm.
@@ -146,7 +167,7 @@ Dark glass window with an icon sidebar on the left:
   mode), Quick actions (Copy loader, Hide panel, Reset stats, Unload) and
   Modes we support (click a tile to pick the queue mode).
 - **Toggles**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning,
-  Humanizer, Ground Only, Defense Only, Sounds, Training.
+  Humanizer, Ground Only, Defense Only, Sounds, Training, Shot Auto Next.
 - **Queue**: Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset,
   Profile, Rank Goal.
 - **Tune**: Stick Power, Stick Speed, Key Auto Play, Key Hide, Drill,
@@ -162,7 +183,7 @@ Dark glass window with an icon sidebar on the left:
   and the stall chain trainer card.
 - **About**: version, update check, last session card (stalls, best chain,
   goals, saves, shots, minutes, shots used, sessions saved), loader line,
-  repo link, Copy loader, Copy repo link and Unload.
+  repo link, Copy loader, Copy repo link, Unload and Copy Diag.
 
 Keys: the Auto Play key (default `LeftShift`), the Hide key (default
 `RightShift`) and `End` to unload the script. Drag the header to move the panel.
@@ -170,7 +191,7 @@ The panel scales down on small screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.34)
+## Status (v4.35)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -198,7 +219,9 @@ back up, jump again), stall to gold / purple shots, learning (bandit with 96
 buckets, beats no-learning in the sim: 24-4-4 vs 20-8-4), coach with tip,
 shots and stall line, stall chain trainer, Shot Trainer with 16 shots and
 saved progress (colors and sounds), Warmup Routine (2:30, 3 phases), Rank
-Goal tracker, Session Summary, stats per mode and per map, rank history.
+Goal tracker (MMR fallback, goal reached toast, games since set), Shot Auto
+Next, COPY DIAG, per-player stats files, real FPS (average + recent minimum)
+and real ping, Session Summary, stats per mode and per map, rank history.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -228,9 +251,12 @@ Still to polish:
 8. Press **WARMUP** in TRAIN during free play: the header counts down 2:30
    through free play, shots and stall chain, then shows the summary.
 9. Pick a **Rank Goal** in QUEUE and check the Rank goal card in STATS.
-10. Press UNLOAD (or the End key): the console prints one `SESSION` line and
-    ABOUT shows the last session card.
-11. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
+10. Check the Home card: your name in the greeting, real FPS (average and
+    recent minimum) and real ping, refreshed every second.
+11. Press UNLOAD (or the End key): the console prints one `SESSION` line, a
+    `DIAG` block and ABOUT shows the last session card. Or press COPY DIAG in
+    ABOUT and paste it.
+12. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
     the executor console, press UNLOAD (or the End key) and send them.
 
 ## Stop it

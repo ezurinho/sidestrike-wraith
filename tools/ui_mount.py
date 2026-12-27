@@ -66,7 +66,7 @@ env.UserInputService = setmetatable({ TouchEnabled = false }, { __index = functi
 	if k == "InputChanged" or k == "InputBegan" or k == "InputEnded" then return mkEvent() end
 	return nil
 end })
-env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", autoPlay = true, autoKeeper = true, aiBrain = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, training = false, shotTrainer = false, shot = "FLIP SHOT", queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", rankGoal = "None", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free" }
+env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", autoPlay = true, autoKeeper = true, aiBrain = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, training = false, shotTrainer = false, shot = "FLIP SHOT", shotAutoNext = false, queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", rankGoal = "None", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free" }
 env.VERSION = "test"
 env.MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
 env.SIZES = { 1, 2, 3 }
@@ -75,7 +75,8 @@ env.DRILLS = { "free", "aerial", "keeper", "stall" }
 env.RANKS = { "Safe", "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 env.RANK_GOALS = { "None", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 env.LADDER = { "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
-env.rankInfo = function() return { label = "-", mmr = nil } end
+env.rankInfo = function() return { label = "-", mmr = nil, raw = "-" } end
+env.diagText = function() return "diag" end
 env.SHOTS = {
 	{ name = "FLIP SHOT", actions = { "FLIP SHOT" }, timing = "jump + flip at 2.8 m", keys = "A + direction", hint = "jump, then flip into the ball" },
 	{ name = "DASH", actions = { "DASH" }, timing = "far ball, 9.5 m", keys = "A + direction", hint = "jump and flip forward to move fast" },
@@ -129,6 +130,9 @@ local ok2, err2 = pcall(function()
 	env.UI.playShot("hit")
 	env.UI.playShot("goal")
 	env.UI.playShot("miss")
+	env.UI.syncShot()
+	env.UI.setRankGoal("Apex II", "Apex I", 1320, 1, "RANK GOAL REACHED")
+	env.UI.setRankGoal("None", "-", nil, 0, "SET A GOAL IN QUEUE")
 	env.UI.setBoost(18, 50)
 	env.UI.setClip("clip")
 	env.UI.setRival("RIVAL x")

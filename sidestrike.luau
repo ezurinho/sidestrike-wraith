@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.34.0
+	Sidestrike Wraith v4.35.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.34.0"
+local VERSION = "4.35.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -37,6 +37,7 @@ local CONFIG = {
 	training = false,
 	shotTrainer = false,
 	shot = "FLIP SHOT",
+	shotAutoNext = false,
 	drill = "free",
 	profile = "Safe",
 	stickPower = 0.85,
@@ -58,6 +59,7 @@ local DRILLS = { "free", "aerial", "keeper", "stall", "attack", "defense" }
 local RANKS = { "Safe", "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 local RANK_GOALS = { "None", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 local LADDER = { "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
+local RANK_MMR = { { "Rush Legend", 1700 }, { "Apex III", 1560 }, { "Apex II", 1440 }, { "Apex I", 1320 }, { "Hyperdrive III", 1220 }, { "Hyperdrive II", 1120 } }
 local WARMUP_T_FREE = 45
 local WARMUP_T_SHOTS = 60
 local WARMUP_T_STALL = 45
@@ -76,10 +78,10 @@ local RANK_PRESETS = {
 
 -- One click profiles. Each one sets a full play style.
 local PROFILES = {
-	["Safe"] = { aiBrain = false, aimPost = false, learn = false, humanizer = false, autoQueue = false, training = false, shotTrainer = false, mechLevel = 0, aggro = 0.50, autoKeeper = true, defenseOnly = false, groundOnly = false, stickPower = 0.85, stickSpeed = 0.50 },
-	["Aggro"] = { aiBrain = true, aimPost = true, shotTrainer = false, mechLevel = 3, aggro = 1.0, autoKeeper = true, defenseOnly = false, groundOnly = false, stickPower = 1.0, stickSpeed = 0.72 },
-	["Defense"] = { aiBrain = true, aimPost = true, shotTrainer = false, mechLevel = 2, aggro = 0.35, autoKeeper = true, defenseOnly = true, groundOnly = false, stickPower = 0.90, stickSpeed = 0.55 },
-	["Farm"] = { aiBrain = true, aimPost = false, shotTrainer = false, mechLevel = 1, aggro = 0.60, autoKeeper = true, defenseOnly = false, groundOnly = true, stickPower = 0.90, stickSpeed = 0.55 },
+	["Safe"] = { aiBrain = false, aimPost = false, learn = false, humanizer = false, autoQueue = false, training = false, shotTrainer = false, shotAutoNext = false, mechLevel = 0, aggro = 0.50, autoKeeper = true, defenseOnly = false, groundOnly = false, stickPower = 0.85, stickSpeed = 0.50 },
+	["Aggro"] = { aiBrain = true, aimPost = true, shotTrainer = false, shotAutoNext = false, mechLevel = 3, aggro = 1.0, autoKeeper = true, defenseOnly = false, groundOnly = false, stickPower = 1.0, stickSpeed = 0.72 },
+	["Defense"] = { aiBrain = true, aimPost = true, shotTrainer = false, shotAutoNext = false, mechLevel = 2, aggro = 0.35, autoKeeper = true, defenseOnly = true, groundOnly = false, stickPower = 0.90, stickSpeed = 0.55 },
+	["Farm"] = { aiBrain = true, aimPost = false, shotTrainer = false, shotAutoNext = false, mechLevel = 1, aggro = 0.60, autoKeeper = true, defenseOnly = false, groundOnly = true, stickPower = 0.90, stickSpeed = 0.55 },
 }
 
 local function applyRankPreset(name)
@@ -110,6 +112,7 @@ if genv.SidestrikeWraith and genv.SidestrikeWraith.stop then
 end
 
 local Players, ReplicatedStorage, RunService, TweenService, UserInputService
+local NetStats = nil
 local LocalPlayer, PlayerScripts
 local World, ClientState, NetBridge, Controls
 
@@ -119,6 +122,9 @@ local okInit, errInit = pcall(function()
 	RunService = game:GetService("RunService")
 	TweenService = game:GetService("TweenService")
 	UserInputService = game:GetService("UserInputService")
+	pcall(function()
+		NetStats = game:GetService("Stats")
+	end)
 	LocalPlayer = Players.LocalPlayer
 	PlayerScripts = LocalPlayer:WaitForChild("PlayerScripts", 30)
 	local ss2d = ReplicatedStorage:WaitForChild("SS2D", 30)
@@ -227,7 +233,40 @@ pcall(function()
 	HttpService = game:GetService("HttpService")
 end)
 
-local STATS_FILE = "sidestrike-wraith-stats.json"
+local USER_ID = tostring((LocalPlayer and LocalPlayer.UserId) or "0")
+local STATS_FILE = "sidestrike-wraith-stats-" .. USER_ID .. ".json"
+local LEGACY_STATS_FILE = "sidestrike-wraith-stats.json"
+
+-- real ping from the game network stats; falls back to the client net RTT
+local function readPing()
+	local ms = nil
+	pcall(function()
+		if NetStats and NetStats.Network then
+			local item = NetStats.Network.ServerStatsItem
+			if item then
+				local ping = item["Data Ping"]
+				if ping and type(ping.GetValue) == "function" then
+					local v = tonumber(ping:GetValue())
+					if v and v > 0 then
+						ms = v
+					end
+				end
+			end
+		end
+	end)
+	if not ms then
+		pcall(function()
+			local v = tonumber(ClientState and ClientState.netRtt)
+			if v and v > 0 then
+				ms = v * 1000
+			end
+		end)
+	end
+	if ms then
+		return math.floor(ms + 0.5)
+	end
+	return nil
+end
 
 Stats = {
 	data = { v = 1, total = nil, modes = {} },
@@ -279,6 +318,7 @@ function Stats.save()
 		Stats.data.config = cfg
 		Stats.data.cv = 2
 		if HttpService and type(writefile) == "function" then
+			Stats.data.user = USER_ID
 			writefile(STATS_FILE, HttpService:JSONEncode(Stats.data))
 		end
 	end)
@@ -339,8 +379,18 @@ function Stats.clipText(n)
 end
 
 function Stats.init()
-	Stats.data = { v = 1, cv = 2, total = blankStats(), modes = {} }
+	Stats.data = { v = 1, cv = 2, total = blankStats(), modes = {}, user = USER_ID }
 	pcall(function()
+		if HttpService and type(readfile) == "function" and type(isfile) == "function" and (not isfile(STATS_FILE)) and isfile(LEGACY_STATS_FILE) then
+			local old = readfile(LEGACY_STATS_FILE)
+			if type(old) == "string" and #old > 2 then
+				local dec0 = HttpService:JSONDecode(old)
+				if type(dec0) == "table" and (dec0.user == nil or tostring(dec0.user) == USER_ID) then
+					dec0.user = USER_ID
+					writefile(STATS_FILE, HttpService:JSONEncode(dec0))
+				end
+			end
+		end
 		if HttpService and type(readfile) == "function" and type(isfile) == "function" and isfile(STATS_FILE) then
 			local raw = readfile(STATS_FILE)
 			if type(raw) == "string" and #raw > 2 then
@@ -1175,11 +1225,37 @@ local function sessionSummary(s, mins)
 	return txt
 end
 
+-- rank name from the MMR thresholds confirmed from the ranked ladder
+local function rankFromMmr(mmr)
+	local m = tonumber(mmr)
+	if not m then
+		return nil
+	end
+	for i = 1, #RANK_MMR do
+		if m >= RANK_MMR[i][2] then
+			return RANK_MMR[i][1]
+		end
+	end
+	return "Unranked"
+end
+
+local function nextShotName(name)
+	for i = 1, #SHOT_NAMES do
+		if SHOT_NAMES[i] == name then
+			return SHOT_NAMES[(i % #SHOT_NAMES) + 1]
+		end
+	end
+	return SHOT_NAMES[1]
+end
+
 -- rank ladder position (1 = lowest, #LADDER = top). Accepts the ladder names
 -- and loose game labels (gold, plat, diamond, champ).
 local function ladderIndex(label)
 	local s = string.lower(tostring(label or ""))
 	if s == "" or s == "-" then
+		return 0
+	end
+	if string.match(s, "^%d+/%d+$") then
 		return 0
 	end
 	for i = 1, #LADDER do
@@ -1246,9 +1322,11 @@ local function warmupSummaryText(w, secs)
 	return string.format("WARMUP DONE  %dm%02ds  shots %d/%d  goals %d  stalls %d (best chain x%d)", total // 60, total % 60, tonumber(w.hits) or 0, tonumber(w.attempts) or 0, tonumber(w.goals) or 0, tonumber(w.stalls) or 0, tonumber(w.stallBest) or 0)
 end
 
--- current ranked entry from the game profile (label, mmr, games, placed)
+-- current ranked entry from the game profile (label, mmr, games, placed).
+-- The label can be a placements counter like "3/5", so try the game's own
+-- rankLabel first and fall back to the MMR thresholds.
 local function rankInfo()
-	local out = { label = "-", mmr = nil, games = nil, placed = false }
+	local out = { label = "-", mmr = nil, games = nil, placed = false, raw = "-" }
 	pcall(function()
 		local prof = ClientState.profile
 		if prof and type(prof.ranked) == "table" then
@@ -1257,16 +1335,89 @@ local function rankInfo()
 			local rkey = (mode == "mutators") and "m" or size
 			local entry = prof.ranked[rkey]
 			if type(entry) == "string" then
+				out.raw = entry
 				out.label = entry
 			elseif type(entry) == "table" then
-				out.label = tostring(entry.label or entry.name or entry.tier or entry.rank or "-")
+				local raw = tostring(entry.label or entry.name or entry.tier or entry.rank or "-")
+				out.raw = raw
 				out.mmr = tonumber(entry.mmr)
-				out.games = tonumber(entry.games)
+				out.games = tonumber(entry.games) or tonumber(string.match(raw, "(%d+)/%d+$"))
 				out.placed = entry.placed == true
+				local resolved = nil
+				if raw ~= "" and raw ~= "-" and not string.match(raw, "^%d+/%d+$") then
+					resolved = raw
+				end
+				if resolved == nil and out.mmr then
+					pcall(function()
+						local rs = game:GetService("ReplicatedStorage")
+						local LocData = rs:WaitForChild("LocData", 0.5)
+						if LocData and type(LocData.rankLabel) == "function" then
+							local got = LocData.rankLabel({ games = out.games or 0, mmr = out.mmr, placed = out.placed })
+							if type(got) == "string" and got ~= "" then
+								resolved = got
+							end
+						end
+					end)
+				end
+				if resolved == nil and out.mmr then
+					resolved = rankFromMmr(out.mmr)
+				end
+				out.label = resolved or "-"
 			end
 		end
 	end)
 	return out
+end
+
+-- text dump of the detected game fields (for live checks, COPY DIAG)
+local function diagText()
+	local lines = {}
+	local function add(s)
+		lines[#lines + 1] = tostring(s)
+	end
+	add("Sidestrike Wraith v" .. VERSION .. "  diag")
+	add("status " .. tostring(state.status or "-") .. "  action " .. tostring(state.action or "-"))
+	pcall(function()
+		local sess = ClientState.session
+		if sess then
+			add("session phase " .. tostring(sess.phase) .. "  kind " .. tostring(sess.kind) .. "  mode " .. tostring(sess.mode) .. "  size " .. tostring(sess.teamSize or sess.size) .. "  arena " .. tostring(sess.arenaId))
+		else
+			add("session none")
+		end
+		local prof = ClientState.profile
+		if prof and type(prof.ranked) == "table" then
+			local keys = {}
+			for k, v in pairs(prof.ranked) do
+				keys[#keys + 1] = tostring(k) .. ":" .. type(v)
+			end
+			table.sort(keys)
+			add("profile.ranked " .. table.concat(keys, " "))
+			for _, k in ipairs({ "1", "2", "3", "m" }) do
+				local e = prof.ranked[k]
+				if type(e) == "table" then
+					local parts = {}
+					for kk, vv in pairs(e) do
+						if type(vv) ~= "table" then
+							parts[#parts + 1] = tostring(kk) .. "=" .. tostring(vv)
+						end
+					end
+					table.sort(parts)
+					add("ranked[" .. k .. "] " .. table.concat(parts, " "))
+				elseif e ~= nil then
+					add("ranked[" .. k .. "] " .. tostring(e))
+				end
+			end
+		else
+			add("profile.ranked none")
+		end
+		local c = NetBridge.client
+		add("client world " .. tostring(c ~= nil and c.world ~= nil) .. "  slot " .. tostring(c and c.slot))
+	end)
+	local ri = rankInfo()
+	add("rank label=" .. tostring(ri.label) .. " raw=" .. tostring(ri.raw) .. " mmr=" .. tostring(ri.mmr) .. " games=" .. tostring(ri.games) .. " placed=" .. tostring(ri.placed))
+	add("rank goal " .. tostring(CONFIG.rankGoal or "None") .. "  jobs " .. tostring(Stats.data.sessions or 0))
+	add("shots tracked " .. tostring(type(Stats.data.shots) == "table" and next(Stats.data.shots) ~= nil and "yes" or "no"))
+	return table.concat(lines, "\n")
 end
 
 -- returns sx, sy, jp, jh, boost, roll, rroll, action, sflip
@@ -2174,11 +2325,15 @@ local function warmupTick(now)
 	if not wu or not wu.active then
 		return
 	end
-	local inMatch = false
-	pcall(function()
-		local s = ClientState.session
-		inMatch = s ~= nil and s.phase == "match"
-	end)
+	local inMatch = string.sub(tostring(state.status or ""), 1, 5) == "MATCH"
+	if not inMatch then
+		pcall(function()
+			local s = ClientState.session
+			if s ~= nil and s.phase == "match" then
+				inMatch = true
+			end
+		end)
+	end
 	if not inMatch then
 		-- pause the countdown outside a match (lobby, results)
 		local dt = now - (wu.lastTick or now)
@@ -2450,6 +2605,8 @@ local function step()
 						rg.rank = goal
 						rg.startRank = ri.label
 						rg.startMmr = ri.mmr
+						rg.games0 = (Stats.data.total and Stats.data.total.m) or 0
+						rg.reached = false
 						rg.setAt = os.time()
 						Stats.data.rankGoal = rg
 						Stats.dirty = true
@@ -2471,7 +2628,20 @@ local function step()
 						if ri.mmr then
 							nowTxt = nowTxt .. " " .. tostring(math.floor(ri.mmr + 0.5))
 						end
-						txt = "NOW " .. nowTxt .. "  |  " .. txt
+						local games = math.max(0, ((Stats.data.total and Stats.data.total.m) or 0) - (tonumber(rg.games0) or 0))
+						txt = "NOW " .. nowTxt .. "  |  " .. txt .. "  |  " .. tostring(games) .. "g"
+						if pct >= 1 and not rg.reached then
+							rg.reached = true
+							Stats.data.rankGoal = rg
+							Stats.dirty = true
+							if UI and UI.notify then
+								UI.notify("RANK GOAL REACHED  " .. string.upper(goal), true)
+							end
+						elseif pct < 1 and rg.reached then
+							rg.reached = false
+							Stats.data.rankGoal = rg
+							Stats.dirty = true
+						end
 					end
 					local rsig = goal .. "|" .. tostring(ri.label) .. "|" .. tostring(ri.mmr) .. "|" .. tostring(pct) .. "|" .. txt
 					if rsig ~= state.rankGoalSig then
@@ -2504,13 +2674,11 @@ local function step()
 					end)
 				end
 				if UI.setPing then
-					local okp, rtt = pcall(function()
-						return ClientState.netRtt
-					end)
-					if okp and type(rtt) == "number" then
-						state.lastPing = math.floor(rtt * 1000 + 0.5)
+					local ms = readPing()
+					if ms then
+						state.lastPing = ms
 					end
-					UI.setPing(state.lastPing, state.fps)
+					UI.setPing(state.lastPing, state.fps, state.fpsMin)
 				end
 				if info.rank and info.rank ~= "-" then
 					if state.prevRank and info.rank ~= state.prevRank then
@@ -2626,6 +2794,19 @@ local function step()
 				if UI and UI.playShot then
 					UI.playShot(goalNow and "goal" or "hit")
 				end
+				if CONFIG.shotAutoNext and (not warmPhase) and (state.shot.streak or 0) >= 3 then
+					local nn = nextShotName(shotNow)
+					CONFIG.shot = nn
+					state.shot.streak = 0
+					state.shot.name = ""
+					if UI and UI.notify then
+						UI.notify("NEXT  " .. nn, true, true)
+					end
+					if UI and UI.syncShot then
+						UI.syncShot()
+					end
+					pcall(Stats.save)
+				end
 			elseif dt > 1.5 then
 				state.shot.active = false
 				state.shot.streak = 0
@@ -2663,6 +2844,19 @@ local function step()
 				end
 				if UI and UI.playShot then
 					UI.playShot("hit")
+				end
+				if CONFIG.shotAutoNext and (not warmPhase) and (state.shot.streak or 0) >= 3 then
+					local nn = nextShotName(shotNow)
+					CONFIG.shot = nn
+					state.shot.streak = 0
+					state.shot.name = ""
+					if UI and UI.notify then
+						UI.notify("NEXT  " .. nn, true, true)
+					end
+					if UI and UI.syncShot then
+						UI.syncShot()
+					end
+					pcall(Stats.save)
 				end
 			end
 		end
@@ -2971,13 +3165,7 @@ local function step()
 			UI.setAction(action)
 		end
 		if UI and UI.setPing then
-			local okp, rtt = pcall(function()
-				return ClientState.netRtt
-			end)
-			if okp and type(rtt) == "number" then
-				state.lastPing = math.floor(rtt * 1000 + 0.5)
-			end
-			UI.setPing(state.lastPing, state.fps)
+			UI.setPing(state.lastPing, state.fps, state.fpsMin)
 		end
 	end
 	if state.lastStatus ~= state.status then
@@ -3002,23 +3190,36 @@ local function makeUI()
 	end
 	local ok, err = pcall(function()
 		local C = {
-			ink = Color3.fromRGB(237, 239, 244),
-			cream = Color3.fromRGB(7, 7, 11),
-			paper = Color3.fromRGB(23, 24, 32),
-			lime = Color3.fromRGB(255, 46, 69),
-			pink = Color3.fromRGB(255, 46, 69),
-			cyan = Color3.fromRGB(76, 201, 255),
-			violet = Color3.fromRGB(122, 91, 255),
-			dim = Color3.fromRGB(42, 44, 56),
-			mint = Color3.fromRGB(59, 229, 138),
-			muted = Color3.fromRGB(138, 143, 160),
-			accent2 = Color3.fromRGB(255, 106, 94),
-			glass = Color3.fromRGB(18, 19, 25),
-			soft = Color3.fromRGB(255, 184, 176),
-			gold = Color3.fromRGB(255, 209, 102),
+			ink = Color3.fromRGB(238, 243, 252),
+			cream = Color3.fromRGB(6, 9, 18),
+			paper = Color3.fromRGB(17, 26, 43),
+			line = Color3.fromRGB(30, 43, 66),
+			lime = Color3.fromRGB(201, 255, 61),
+			pink = Color3.fromRGB(255, 91, 58),
+			cyan = Color3.fromRGB(90, 215, 255),
+			violet = Color3.fromRGB(143, 123, 255),
+			dim = Color3.fromRGB(27, 38, 56),
+			mint = Color3.fromRGB(60, 227, 160),
+			muted = Color3.fromRGB(127, 140, 163),
+			accent2 = Color3.fromRGB(155, 255, 92),
+			glass = Color3.fromRGB(11, 18, 32),
+			soft = Color3.fromRGB(214, 247, 168),
+			gold = Color3.fromRGB(255, 200, 87),
+			deep = Color3.fromRGB(8, 14, 26),
+			onHero = Color3.fromRGB(8, 16, 26),
+			teal = Color3.fromRGB(18, 165, 148),
 		}
-		local fTitle = Enum.Font.Bangers
-		local fUI = Enum.Font.GothamBold
+		local function pickFont(name, fb)
+			local okf, f = pcall(function()
+				return Enum.Font[name]
+			end)
+			if okf and f then
+				return f
+			end
+			return fb
+		end
+		local fTitle = pickFont("GothamBlack", Enum.Font.GothamBold)
+		local fUI = pickFont("GothamMedium", Enum.Font.GothamBold)
 		local fMono = Enum.Font.Code
 		local LOADER_LINE = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/loader.luau"))()'
 		local REPO_LINK = "https://github.com/ezurinho/sidestrike-wraith"
@@ -3098,12 +3299,12 @@ local function makeUI()
 			BackgroundColor3 = C.glass,
 			BorderSizePixel = 0,
 		})
-		new("UICorner", panel, { CornerRadius = UDim.new(0, 16) })
+		new("UICorner", panel, { CornerRadius = UDim.new(0, 18) })
 		local panelGrad = Instance.new("UIGradient")
-		panelGrad.Color = ColorSequence.new(Color3.fromRGB(24, 24, 31), Color3.fromRGB(11, 11, 15))
+		panelGrad.Color = ColorSequence.new(Color3.fromRGB(19, 29, 48), Color3.fromRGB(8, 13, 24))
 		panelGrad.Rotation = 90
 		panelGrad.Parent = panel
-		new("UIStroke", panel, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.88, Thickness = 1 })
+		new("UIStroke", panel, { Color = C.line, Transparency = 0.15, Thickness = 1 })
 
 		-- glowing top edge (slow shine, tween only)
 		local edge = new("Frame", panel, {
@@ -3114,10 +3315,10 @@ local function makeUI()
 			ZIndex = 3,
 		})
 		local edgeGrad = Instance.new("UIGradient")
-		edgeGrad.Color = ColorSequence.new(C.lime, C.lime)
+		edgeGrad.Color = ColorSequence.new(C.lime, C.cyan)
 		edgeGrad.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.5, 0.15),
+			NumberSequenceKeypoint.new(0.5, 0.05),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		edgeGrad.Parent = edge
@@ -3135,15 +3336,15 @@ local function makeUI()
 			BorderSizePixel = 0,
 		})
 		local logo = new("Frame", header, {
-			Position = UDim2.new(0, 12, 0, 8),
-			Size = UDim2.new(0, 18, 0, 18),
+			Position = UDim2.new(0, 12, 0, 7),
+			Size = UDim2.new(0, 20, 0, 20),
 			BackgroundColor3 = C.lime,
 			BorderSizePixel = 0,
 		})
-		new("UICorner", logo, { CornerRadius = UDim.new(0, 6) })
+		new("UICorner", logo, { CornerRadius = UDim.new(0, 7) })
 		local logoGrad = Instance.new("UIGradient")
 		logoGrad.Color = ColorSequence.new(C.lime, C.accent2)
-		logoGrad.Rotation = 30
+		logoGrad.Rotation = 35
 		logoGrad.Parent = logo
 		new("TextLabel", logo, {
 			Size = UDim2.fromScale(1, 1),
@@ -3151,44 +3352,44 @@ local function makeUI()
 			Text = "W",
 			Font = fTitle,
 			TextSize = 12,
-			TextColor3 = Color3.fromRGB(255, 255, 255),
+			TextColor3 = C.onHero,
 		})
 		new("TextLabel", header, {
-			Position = UDim2.new(0, 36, 0, 8),
-			Size = UDim2.new(0, 140, 0, 18),
+			Position = UDim2.new(0, 38, 0, 7),
+			Size = UDim2.new(0, 150, 0, 20),
 			BackgroundTransparency = 1,
-			Text = "Sidestrike Wraith",
-			Font = fUI,
-			TextSize = 12,
+			Text = "SIDESTRIKE WRAITH",
+			Font = fTitle,
+			TextSize = 11,
 			TextColor3 = C.ink,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local pagePill = new("TextLabel", header, {
-			Position = UDim2.new(0, 150, 0, 8),
-			Size = UDim2.new(0, 74, 0, 18),
+			Position = UDim2.new(0, 186, 0, 9),
+			Size = UDim2.new(0, 76, 0, 16),
 			BackgroundColor3 = C.paper,
-			BackgroundTransparency = 0.2,
+			BackgroundTransparency = 0.25,
 			BorderSizePixel = 0,
-			Text = "Home",
-			Font = fUI,
+			Text = "HOME",
+			Font = fTitle,
 			TextSize = 9,
-			TextColor3 = C.muted,
+			TextColor3 = C.cyan,
 		})
 		new("UICorner", pagePill, { CornerRadius = UDim.new(1, 0) })
-		new("UIStroke", pagePill, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.88, Thickness = 1 })
+		new("UIStroke", pagePill, { Color = C.cyan, Transparency = 0.7, Thickness = 1 })
 		local unload = new("TextButton", header, {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -64, 0.5, 0),
-			Size = UDim2.new(0, 58, 0, 20),
+			Size = UDim2.new(0, 60, 0, 20),
 			BackgroundColor3 = C.lime,
 			BorderSizePixel = 0,
 			Text = "UNLOAD",
 			Font = fUI,
 			TextSize = 8,
-			TextColor3 = Color3.fromRGB(255, 255, 255),
+			TextColor3 = C.onHero,
 			AutoButtonColor = false,
 		})
-		new("UICorner", unload, { CornerRadius = UDim.new(0, 7) })
+		new("UICorner", unload, { CornerRadius = UDim.new(0, 8) })
 		local unloadGrad = Instance.new("UIGradient")
 		unloadGrad.Color = ColorSequence.new(C.lime, C.accent2)
 		unloadGrad.Rotation = 20
@@ -3213,7 +3414,7 @@ local function makeUI()
 			AutoButtonColor = false,
 		})
 		new("UICorner", close, { CornerRadius = UDim.new(0, 7) })
-		new("UIStroke", close, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86, Thickness = 1 })
+		new("UIStroke", close, { Color = C.line, Transparency = 0.3, Thickness = 1 })
 		hover(close, C.ink, C.muted, 0, 0.2)
 		local mini = new("TextButton", header, {
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -3229,13 +3430,13 @@ local function makeUI()
 			AutoButtonColor = false,
 		})
 		new("UICorner", mini, { CornerRadius = UDim.new(0, 7) })
-		new("UIStroke", mini, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86, Thickness = 1 })
+		new("UIStroke", mini, { Color = C.line, Transparency = 0.3, Thickness = 1 })
 		hover(mini, C.ink, C.muted, 0, 0.2)
 		new("Frame", header, {
 			Position = UDim2.new(0, 0, 1, -1),
 			Size = UDim2.new(1, 0, 0, 1),
-			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-			BackgroundTransparency = 0.92,
+			BackgroundColor3 = C.line,
+			BackgroundTransparency = 0.25,
 			BorderSizePixel = 0,
 		})
 
@@ -3243,16 +3444,16 @@ local function makeUI()
 		local side = new("Frame", panel, {
 			Position = UDim2.new(0, 0, 0, 34),
 			Size = UDim2.new(0, 112, 1, -34),
-			BackgroundColor3 = C.paper,
-			BackgroundTransparency = 0.55,
+			BackgroundColor3 = C.deep,
+			BackgroundTransparency = 0.25,
 			BorderSizePixel = 0,
 		})
 		new("UICorner", side, { CornerRadius = UDim.new(0, 14) })
 		new("Frame", side, {
 			Position = UDim2.new(0, 111, 0, 0),
 			Size = UDim2.new(0, 1, 1, 0),
-			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-			BackgroundTransparency = 0.92,
+			BackgroundColor3 = C.line,
+			BackgroundTransparency = 0.3,
 			BorderSizePixel = 0,
 		})
 		local pageNames = { "HOME", "TOGGLES", "QUEUE", "TUNE", "TRAIN", "STATS", "ABOUT" }
@@ -3294,7 +3495,7 @@ local function makeUI()
 				BorderSizePixel = 0,
 			})
 			new("UICorner", ic, { CornerRadius = UDim.new(0, 5) })
-			local icStroke = new("UIStroke", ic, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86, Thickness = 1 })
+			local icStroke = new("UIStroke", ic, { Color = C.line, Transparency = 0.4, Thickness = 1 })
 			local icLbl = new("TextLabel", ic, {
 				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = 1,
@@ -3313,7 +3514,15 @@ local function makeUI()
 				TextColor3 = C.muted,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			})
-			navs[name] = { btn = b, icon = ic, iconStroke = icStroke, iconLbl = icLbl, lbl = lbl, y = navY }
+			local bar = new("Frame", b, {
+				Position = UDim2.new(0, 0, 0.5, -8),
+				Size = UDim2.new(0, 3, 0, 16),
+				BackgroundColor3 = C.lime,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", bar, { CornerRadius = UDim.new(1, 0) })
+			navs[name] = { btn = b, icon = ic, iconStroke = icStroke, iconLbl = icLbl, lbl = lbl, bar = bar, y = navY }
 			navY = navY + 32
 		end
 		local function keyShort(k)
@@ -3326,11 +3535,11 @@ local function makeUI()
 			return s
 		end
 		local sideHint = new("TextLabel", side, {
-			Position = UDim2.new(0, 12, 1, -34),
-			Size = UDim2.new(1, -20, 0, 28),
+			Position = UDim2.new(0, 12, 1, -36),
+			Size = UDim2.new(1, -20, 0, 30),
 			BackgroundTransparency = 1,
-			Text = "Sidestrike Soccer\nv" .. VERSION .. "  |  " .. keyShort(CONFIG.keyHide) .. " to hide",
-			Font = fUI,
+			Text = "SIDESTRIKE SOCCER\nv" .. VERSION .. "  ·  " .. keyShort(CONFIG.keyHide) .. " HIDE",
+			Font = fMono,
 			TextSize = 7,
 			TextColor3 = C.muted,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -3352,53 +3561,65 @@ local function makeUI()
 		local pH = pages["HOME"]
 		local hero = new("Frame", pH, {
 			Position = UDim2.new(0, 12, 0, 10),
-			Size = UDim2.new(1, -24, 0, 84),
-			BackgroundColor3 = C.paper,
+			Size = UDim2.new(1, -24, 0, 86),
+			BackgroundColor3 = C.lime,
 			BorderSizePixel = 0,
 		})
-		new("UICorner", hero, { CornerRadius = UDim.new(0, 14) })
+		new("UICorner", hero, { CornerRadius = UDim.new(0, 16) })
 		local heroGrad = Instance.new("UIGradient")
-		heroGrad.Color = ColorSequence.new(Color3.fromRGB(255, 46, 69), Color3.fromRGB(255, 106, 94))
-		heroGrad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.62), NumberSequenceKeypoint.new(1, 0.9) })
-		heroGrad.Rotation = 20
+		heroGrad.Color = ColorSequence.new(C.lime, C.accent2)
+		heroGrad.Rotation = 25
 		heroGrad.Parent = hero
-		new("UIStroke", hero, { Color = C.lime, Transparency = 0.4, Thickness = 1.2 })
+		new("UIStroke", hero, { Color = C.ink, Transparency = 0.75, Thickness = 1 })
+		local heroShade = new("Frame", hero, {
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundColor3 = C.deep,
+			BackgroundTransparency = 0.86,
+			BorderSizePixel = 0,
+			ZIndex = 1,
+		})
+		new("UICorner", heroShade, { CornerRadius = UDim.new(0, 16) })
 		local avatar = new("Frame", hero, {
 			Position = UDim2.new(0, 14, 0, 20),
-			Size = UDim2.new(0, 44, 0, 44),
-			BackgroundColor3 = C.cream,
+			Size = UDim2.new(0, 46, 0, 46),
+			BackgroundColor3 = C.deep,
 			BorderSizePixel = 0,
+			ZIndex = 2,
 		})
 		new("UICorner", avatar, { CornerRadius = UDim.new(1, 0) })
-		new("UIStroke", avatar, { Color = C.lime, Transparency = 0.3, Thickness = 1.5 })
-		local pname = tostring(LocalPlayer.DisplayName or "player")
+		new("UIStroke", avatar, { Color = C.ink, Transparency = 0.55, Thickness = 1.5 })
+		local pname = tostring(LocalPlayer.DisplayName or LocalPlayer.Name or "player")
 		new("TextLabel", avatar, {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 			Text = string.upper(string.sub(pname, 1, 1)),
 			Font = fTitle,
 			TextSize = 20,
-			TextColor3 = C.ink,
+			TextColor3 = C.lime,
+			ZIndex = 3,
 		})
-		new("TextLabel", hero, {
-			Position = UDim2.new(0, 70, 0, 16),
-			Size = UDim2.new(1, -240, 0, 20),
+		local greetLbl = new("TextLabel", hero, {
+			Position = UDim2.new(0, 72, 0, 14),
+			Size = UDim2.new(1, -250, 0, 22),
 			BackgroundTransparency = 1,
 			Text = "Hi, " .. pname,
-			Font = fUI,
-			TextSize = 15,
-			TextColor3 = C.ink,
+			Font = fTitle,
+			TextSize = 16,
+			TextColor3 = C.onHero,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 2,
 		})
 		local subLbl = new("TextLabel", hero, {
-			Position = UDim2.new(0, 70, 0, 38),
-			Size = UDim2.new(1, -240, 0, 14),
+			Position = UDim2.new(0, 72, 0, 38),
+			Size = UDim2.new(1, -250, 0, 14),
 			BackgroundTransparency = 1,
 			Text = "Sidestrike Soccer  ·  LOBBY",
 			Font = fUI,
 			TextSize = 9,
-			TextColor3 = C.soft,
+			TextColor3 = C.onHero,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 2,
 		})
 		local function heroCfgText()
 			local base = string.upper(tostring(CONFIG.profile or "Safe")) .. "  ·  BRAIN " .. (CONFIG.aiBrain and "ON" or "OFF")
@@ -3411,25 +3632,27 @@ local function makeUI()
 			return base .. "  ·  KEEPER " .. (CONFIG.autoKeeper and "ON" or "OFF")
 		end
 		local cfgLbl = new("TextLabel", hero, {
-			Position = UDim2.new(0, 70, 0, 52),
-			Size = UDim2.new(0, 210, 0, 14),
+			Position = UDim2.new(0, 72, 0, 56),
+			Size = UDim2.new(0, 220, 0, 14),
 			BackgroundTransparency = 1,
 			Text = heroCfgText(),
 			Font = fMono,
 			TextSize = 8,
-			TextColor3 = C.soft,
+			TextColor3 = C.onHero,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 2,
 		})
 		local clockLbl = new("TextLabel", hero, {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -14, 0, 12),
-			Size = UDim2.new(0, 120, 0, 14),
+			Size = UDim2.new(0, 130, 0, 14),
 			BackgroundTransparency = 1,
 			Text = "",
 			Font = fMono,
 			TextSize = 9,
-			TextColor3 = C.soft,
+			TextColor3 = C.onHero,
 			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 2,
 		})
 		local actionLbl = new("TextLabel", hero, {
 			AnchorPoint = Vector2.new(1, 0),
@@ -3437,32 +3660,34 @@ local function makeUI()
 			Size = UDim2.new(0, 150, 0, 14),
 			BackgroundTransparency = 1,
 			Text = "IDLE",
-			Font = fUI,
-			TextSize = 10,
-			TextColor3 = C.mint,
+			Font = fTitle,
+			TextSize = 11,
+			TextColor3 = C.onHero,
 			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 2,
 		})
 		local function heroBtn(x, label, fn)
 			local b = new("TextButton", hero, {
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, x, 0, 48),
+				Position = UDim2.new(1, x, 0, 50),
 				Size = UDim2.new(0, 88, 0, 24),
-				BackgroundColor3 = C.cream,
-				BackgroundTransparency = 0.25,
+				BackgroundColor3 = C.deep,
+				BackgroundTransparency = 0.05,
 				BorderSizePixel = 0,
 				Text = label,
 				Font = fUI,
 				TextSize = 9,
-				TextColor3 = C.ink,
+				TextColor3 = C.lime,
 				AutoButtonColor = false,
+				ZIndex = 2,
 			})
 			new("UICorner", b, { CornerRadius = UDim.new(1, 0) })
-			new("UIStroke", b, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.8, Thickness = 1 })
+			new("UIStroke", b, { Color = C.ink, Transparency = 0.75, Thickness = 1 })
 			b.MouseEnter:Connect(function()
 				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0 }):Play()
 			end)
 			b.MouseLeave:Connect(function()
-				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.25 }):Play()
+				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.05 }):Play()
 			end)
 			b.MouseButton1Click:Connect(function()
 				pcall(fn)
@@ -3488,22 +3713,22 @@ local function makeUI()
 
 		local function dataCard(x, title)
 			local card = new("Frame", pH, {
-				Position = UDim2.new(0, x, 0, 104),
+				Position = UDim2.new(0, x, 0, 106),
 				Size = UDim2.new(0, 208, 0, 128),
 				BackgroundColor3 = C.paper,
-				BackgroundTransparency = 0.35,
+				BackgroundTransparency = 0.2,
 				BorderSizePixel = 0,
 			})
-			new("UICorner", card, { CornerRadius = UDim.new(0, 12) })
-			new("UIStroke", card, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+			new("UICorner", card, { CornerRadius = UDim.new(0, 14) })
+			new("UIStroke", card, { Color = C.line, Transparency = 0.2, Thickness = 1 })
 			new("TextLabel", card, {
 				Position = UDim2.new(0, 12, 0, 9),
 				Size = UDim2.new(1, -24, 0, 14),
 				BackgroundTransparency = 1,
-				Text = title,
-				Font = fUI,
-				TextSize = 11,
-				TextColor3 = C.ink,
+				Text = string.upper(title),
+				Font = fTitle,
+				TextSize = 10,
+				TextColor3 = C.cyan,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			})
 			return card
@@ -3560,22 +3785,22 @@ local function makeUI()
 		end)
 
 		local qa = new("Frame", pH, {
-			Position = UDim2.new(0, 12, 0, 240),
+			Position = UDim2.new(0, 12, 0, 242),
 			Size = UDim2.new(0, 208, 0, 112),
 			BackgroundColor3 = C.paper,
-			BackgroundTransparency = 0.35,
+			BackgroundTransparency = 0.2,
 			BorderSizePixel = 0,
 		})
-		new("UICorner", qa, { CornerRadius = UDim.new(0, 12) })
-		new("UIStroke", qa, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+		new("UICorner", qa, { CornerRadius = UDim.new(0, 14) })
+		new("UIStroke", qa, { Color = C.line, Transparency = 0.2, Thickness = 1 })
 		new("TextLabel", qa, {
 			Position = UDim2.new(0, 12, 0, 9),
 			Size = UDim2.new(1, -24, 0, 14),
 			BackgroundTransparency = 1,
-			Text = "Quick actions",
-			Font = fUI,
-			TextSize = 11,
-			TextColor3 = C.ink,
+			Text = "QUICK ACTIONS",
+			Font = fTitle,
+			TextSize = 10,
+			TextColor3 = C.cyan,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local function qaBtn(i, label, fn)
@@ -3594,7 +3819,7 @@ local function makeUI()
 				AutoButtonColor = false,
 			})
 			new("UICorner", b, { CornerRadius = UDim.new(0, 8) })
-			new("UIStroke", b, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86, Thickness = 1 })
+			new("UIStroke", b, { Color = C.line, Transparency = 0.3, Thickness = 1 })
 			b.MouseEnter:Connect(function()
 				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0 }):Play()
 			end)
@@ -3627,36 +3852,36 @@ local function makeUI()
 		end)
 
 		local modesCard = new("Frame", pH, {
-			Position = UDim2.new(0, 228, 0, 240),
+			Position = UDim2.new(0, 228, 0, 242),
 			Size = UDim2.new(0, 208, 0, 112),
 			BackgroundColor3 = C.paper,
-			BackgroundTransparency = 0.35,
+			BackgroundTransparency = 0.2,
 			BorderSizePixel = 0,
 		})
-		new("UICorner", modesCard, { CornerRadius = UDim.new(0, 12) })
-		new("UIStroke", modesCard, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+		new("UICorner", modesCard, { CornerRadius = UDim.new(0, 14) })
+		new("UIStroke", modesCard, { Color = C.line, Transparency = 0.2, Thickness = 1 })
 		new("TextLabel", modesCard, {
 			Position = UDim2.new(0, 12, 0, 9),
 			Size = UDim2.new(1, -24, 0, 14),
 			BackgroundTransparency = 1,
-			Text = "Modes we support",
-			Font = fUI,
-			TextSize = 11,
-			TextColor3 = C.ink,
+			Text = "MODES WE SUPPORT",
+			Font = fTitle,
+			TextSize = 10,
+			TextColor3 = C.cyan,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local modeColors = {
-			soccar = Color3.fromRGB(255, 46, 69),
-			hoops = Color3.fromRGB(255, 150, 60),
-			heatseeker = Color3.fromRGB(76, 201, 255),
-			volleyball = Color3.fromRGB(59, 229, 138),
-			snowday = Color3.fromRGB(122, 91, 255),
+			soccar = Color3.fromRGB(201, 255, 61),
+			hoops = Color3.fromRGB(255, 143, 66),
+			heatseeker = Color3.fromRGB(90, 215, 255),
+			volleyball = Color3.fromRGB(60, 227, 160),
+			snowday = Color3.fromRGB(143, 123, 255),
 		}
 		local modeTiles = {}
 		local function refreshModeTiles()
 			for k, t in pairs(modeTiles) do
 				t.lbl.TextColor3 = (k == CONFIG.queueMode) and C.ink or C.muted
-				t.stroke.Color = (k == CONFIG.queueMode) and (modeColors[k] or C.lime) or Color3.fromRGB(255, 255, 255)
+				t.stroke.Color = (k == CONFIG.queueMode) and (modeColors[k] or C.lime) or C.line
 				t.stroke.Transparency = (k == CONFIG.queueMode) and 0.2 or 0.9
 			end
 		end
@@ -3689,7 +3914,7 @@ local function makeUI()
 				TextSize = 6,
 				TextColor3 = C.muted,
 			})
-			local stroke = new("UIStroke", tile, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1.2 })
+			local stroke = new("UIStroke", tile, { Color = C.line, Transparency = 0.4, Thickness = 1.2 })
 			modeTiles[m] = { tile = tile, lbl = tl, stroke = stroke }
 			tile.MouseButton1Click:Connect(function()
 				CONFIG.queueMode = m
@@ -3724,26 +3949,28 @@ local function makeUI()
 				Position = UDim2.new(0, x, 0, y),
 				Size = UDim2.new(0, w, 0, 30),
 				BackgroundColor3 = C.paper,
-				BackgroundTransparency = 0.45,
+				BackgroundTransparency = 0.25,
 				BorderSizePixel = 0,
 			})
-			new("UICorner", row, { CornerRadius = UDim.new(0, 11) })
-			new("UIStroke", row, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.92, Thickness = 1 })
+			new("UICorner", row, { CornerRadius = UDim.new(0, 12) })
+			local rowStroke = new("UIStroke", row, { Color = C.line, Transparency = 0.25, Thickness = 1 })
 			local sweep = new("Frame", row, {
 				Position = UDim2.new(0, 0, 0, 0),
 				Size = UDim2.new(0, 0, 1, 0),
 				BackgroundColor3 = C.lime,
-				BackgroundTransparency = 0.86,
+				BackgroundTransparency = 0.9,
 				BorderSizePixel = 0,
 				ZIndex = 1,
 			})
-			new("UICorner", sweep, { CornerRadius = UDim.new(0, 11) })
+			new("UICorner", sweep, { CornerRadius = UDim.new(0, 12) })
 			row.MouseEnter:Connect(function()
-				TweenService:Create(row, TweenInfo.new(0.18), { BackgroundTransparency = 0.25 }):Play()
+				TweenService:Create(row, TweenInfo.new(0.18), { BackgroundTransparency = 0.1 }):Play()
+				TweenService:Create(rowStroke, TweenInfo.new(0.18), { Color = C.lime, Transparency = 0.55 }):Play()
 				TweenService:Create(sweep, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(0.6, 0, 1, 0) }):Play()
 			end)
 			row.MouseLeave:Connect(function()
-				TweenService:Create(row, TweenInfo.new(0.2), { BackgroundTransparency = 0.45 }):Play()
+				TweenService:Create(row, TweenInfo.new(0.2), { BackgroundTransparency = 0.25 }):Play()
+				TweenService:Create(rowStroke, TweenInfo.new(0.2), { Color = C.line, Transparency = 0.25 }):Play()
 				TweenService:Create(sweep, TweenInfo.new(0.25), { Size = UDim2.new(0, 0, 1, 0) }):Play()
 			end)
 			return row
@@ -3770,7 +3997,7 @@ local function makeUI()
 				ZIndex = 2,
 			})
 			new("UICorner", track, { CornerRadius = UDim.new(1, 0) })
-			local trackStroke = new("UIStroke", track, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.88, Thickness = 1 })
+			local trackStroke = new("UIStroke", track, { Color = C.line, Transparency = 0.4, Thickness = 1 })
 			local trackGrad = Instance.new("UIGradient")
 			trackGrad.Color = ColorSequence.new(C.lime, C.accent2)
 			trackGrad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 1) })
@@ -3784,14 +4011,14 @@ local function makeUI()
 				ZIndex = 3,
 			})
 			new("UICorner", knob, { CornerRadius = UDim.new(1, 0) })
-			local knobStroke = new("UIStroke", knob, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+			local knobStroke = new("UIStroke", knob, { Color = C.line, Transparency = 0.5, Thickness = 1 })
 			local function refresh(anim)
 				local on = CONFIG[key] == true
 				local pos = on and UDim2.new(1, -20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
 				local col = on and C.lime or C.dim
-				local knobCol = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(91, 96, 112)
-				local strokeCol = on and C.lime or Color3.fromRGB(255, 255, 255)
-				local strokeTr = on and 0.25 or 0.88
+				local knobCol = on and C.onHero or Color3.fromRGB(91, 96, 112)
+				local strokeCol = on and C.lime or C.line
+				local strokeTr = on and 0.25 or 0.4
 				local gradTr = on and 0.1 or 1
 				local gradSeq = NumberSequence.new({ NumberSequenceKeypoint.new(0, gradTr), NumberSequenceKeypoint.new(1, gradTr) })
 				if anim then
@@ -3876,9 +4103,9 @@ local function makeUI()
 					AutoButtonColor = false,
 					ZIndex = 2,
 				})
-				new("UICorner", b, { CornerRadius = UDim.new(0, 7) })
-				new("UIStroke", b, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86, Thickness = 1 })
-				hover(b, C.ink, C.muted, 0, 0.2)
+				new("UICorner", b, { CornerRadius = UDim.new(0, 8) })
+				new("UIStroke", b, { Color = C.line, Transparency = 0.3, Thickness = 1 })
+				hover(b, C.lime, C.muted, 0, 0.2)
 				return b
 			end
 			local left = mk("<", -36)
@@ -3946,7 +4173,7 @@ local function makeUI()
 				ZIndex = 2,
 			})
 			new("UICorner", track, { CornerRadius = UDim.new(1, 0) })
-			new("UIStroke", track, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+			new("UIStroke", track, { Color = C.line, Transparency = 0.4, Thickness = 1 })
 			local fill = new("Frame", track, {
 				Size = UDim2.new(0.5, 0, 1, 0),
 				BackgroundColor3 = C.lime,
@@ -4018,7 +4245,7 @@ local function makeUI()
 				AutoButtonColor = false,
 			})
 			new("UICorner", b, { CornerRadius = UDim.new(0, 8) })
-			new("UIStroke", b, { Color = accent or Color3.fromRGB(255, 255, 255), Transparency = 0.55, Thickness = 1 })
+			new("UIStroke", b, { Color = accent or C.line, Transparency = 0.45, Thickness = 1 })
 			b.MouseEnter:Connect(function()
 				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0 }):Play()
 			end)
@@ -4039,6 +4266,7 @@ local function makeUI()
 			{ "learn", "Learning" }, { "humanizer", "Humanizer" },
 			{ "groundOnly", "Ground Only" }, { "defenseOnly", "Defense Only" },
 			{ "sound", "Sounds" }, { "training", "Training" },
+			{ "shotAutoNext", "Shot Auto Next" },
 		}
 		for i, d in ipairs(toggleDefs) do
 			local col = (i - 1) % 2
@@ -4046,10 +4274,10 @@ local function makeUI()
 			addToggle(pTg, 12 + col * 212, 10 + row * 36, 200, d[1], d[2])
 		end
 		new("TextLabel", pTg, {
-			Position = UDim2.new(0, 14, 0, 200),
-			Size = UDim2.new(1, -28, 0, 40),
+			Position = UDim2.new(0, 14, 0, 230),
+			Size = UDim2.new(1, -28, 0, 44),
 			BackgroundTransparency = 1,
-			Text = "Safe defaults: only Auto Play and Auto Keeper are on. Turn on what you want; your choices are saved to disk.",
+			Text = "Safe defaults: only Auto Play and Auto Keeper are on. Turn on what you want; your choices are saved to disk. Shot Auto Next moves to the next shot after 3 hits in a row.",
 			Font = fUI,
 			TextSize = 8,
 			TextColor3 = C.muted,
@@ -4328,9 +4556,9 @@ local function makeUI()
 					local on = (s.name == cur)
 					b.btn.BackgroundTransparency = on and 0.72 or 0.45
 					b.btn.BackgroundColor3 = on and C.lime or C.paper
-					b.stroke.Color = on and C.lime or Color3.fromRGB(255, 255, 255)
+					b.stroke.Color = on and C.lime or C.line
 					b.stroke.Transparency = on and 0.3 or 0.9
-					b.name.TextColor3 = on and C.ink or C.muted
+					b.name.TextColor3 = on and C.onHero or C.muted
 				end
 			end
 		end
@@ -4359,7 +4587,7 @@ local function makeUI()
 				AutoButtonColor = false,
 			})
 			new("UICorner", b, { CornerRadius = UDim.new(0, 7) })
-			local st = new("UIStroke", b, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+			local st = new("UIStroke", b, { Color = C.line, Transparency = 0.4, Thickness = 1 })
 			local nm = new("TextLabel", b, {
 				Position = UDim2.new(0, 8, 0, 0),
 				Size = UDim2.new(1, -52, 1, 0),
@@ -4413,7 +4641,7 @@ local function makeUI()
 			BorderSizePixel = 0,
 		})
 		new("UICorner", winBarBg, { CornerRadius = UDim.new(1, 0) })
-		new("UIStroke", winBarBg, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+		new("UIStroke", winBarBg, { Color = C.line, Transparency = 0.3, Thickness = 1 })
 		local winBar = new("Frame", winBarBg, {
 			Size = UDim2.new(0, 0, 1, 0),
 			BackgroundColor3 = C.mint,
@@ -4441,16 +4669,16 @@ local function makeUI()
 				Position = UDim2.new(0, cx, 0, cy),
 				Size = UDim2.new(0, 102, 0, 36),
 				BackgroundColor3 = C.paper,
-				BackgroundTransparency = 0.35,
+				BackgroundTransparency = 0.2,
 				BorderSizePixel = 0,
 			})
-			new("UICorner", card, { CornerRadius = UDim.new(0, 10) })
+			new("UICorner", card, { CornerRadius = UDim.new(0, 12) })
 			local cg = Instance.new("UIGradient")
-			cg.Color = ColorSequence.new(statAccents[i], Color3.fromRGB(255, 255, 255))
-			cg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.82), NumberSequenceKeypoint.new(1, 0.97) })
+			cg.Color = ColorSequence.new(statAccents[i], C.paper)
+			cg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.86), NumberSequenceKeypoint.new(1, 1) })
 			cg.Rotation = 20
 			cg.Parent = card
-			new("UIStroke", card, { Color = statAccents[i], Transparency = 0.6, Thickness = 1 })
+			new("UIStroke", card, { Color = statAccents[i], Transparency = 0.55, Thickness = 1 })
 			statVals[i] = new("TextLabel", card, {
 				Position = UDim2.new(0, 10, 0, 2),
 				Size = UDim2.new(1, -20, 0, 18),
@@ -4503,7 +4731,7 @@ local function makeUI()
 				BorderSizePixel = 0,
 			})
 			new("UICorner", bar, { CornerRadius = UDim.new(0, 4) })
-			new("UIStroke", bar, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+			new("UIStroke", bar, { Color = C.line, Transparency = 0.4, Thickness = 1 })
 			histBars[i] = bar
 		end
 		local resetBtn = new("TextButton", pS, {
@@ -4514,7 +4742,7 @@ local function makeUI()
 			Text = "RESET",
 			Font = fUI,
 			TextSize = 9,
-			TextColor3 = Color3.fromRGB(255, 255, 255),
+			TextColor3 = C.onHero,
 			AutoButtonColor = false,
 		})
 		new("UICorner", resetBtn, { CornerRadius = UDim.new(0, 8) })
@@ -4601,7 +4829,7 @@ local function makeUI()
 				BorderSizePixel = 0,
 			})
 			new("UICorner", hb, { CornerRadius = UDim.new(0, 4) })
-			new("UIStroke", hb, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+			new("UIStroke", hb, { Color = C.line, Transparency = 0.4, Thickness = 1 })
 			heatBars[i] = hb
 		end
 		local rankGoalCard = new("Frame", pS, {
@@ -4953,6 +5181,15 @@ local function makeUI()
 		addButton(pA, 314, 250, 120, "UNLOAD", C.lime, function()
 			stop()
 		end)
+		addButton(pA, 14, 284, 424, "COPY DIAG", C.cyan, function()
+			local txt = diagText()
+			if type(setclipboard) == "function" then
+				setclipboard(txt)
+				UI.notify("DIAG COPIED", true)
+			else
+				UI.notify("NO CLIPBOARD", false)
+			end
+		end)
 
 		-- ===== page switching =====
 		local tabBase = {}
@@ -4966,12 +5203,15 @@ local function makeUI()
 				TweenService:Create(t.btn, TweenInfo.new(0.16), { BackgroundTransparency = on and 0 or 1 }):Play()
 				TweenService:Create(t.lbl, TweenInfo.new(0.16), { TextColor3 = on and C.ink or C.muted }):Play()
 				TweenService:Create(t.icon, TweenInfo.new(0.16), { BackgroundTransparency = on and 0 or 0.2 }):Play()
-				TweenService:Create(t.iconStroke, TweenInfo.new(0.16), { Color = on and C.lime or Color3.fromRGB(255, 255, 255), Transparency = on and 0.3 or 0.86 }):Play()
+				TweenService:Create(t.iconStroke, TweenInfo.new(0.16), { Color = on and C.lime or C.line, Transparency = on and 0.25 or 0.5 }):Play()
 				TweenService:Create(t.iconLbl, TweenInfo.new(0.16), { TextColor3 = on and C.lime or C.muted }):Play()
+				if t.bar then
+					TweenService:Create(t.bar, TweenInfo.new(0.16), { BackgroundTransparency = on and 0 or 1 }):Play()
+				end
 			end
 			for i, n in ipairs(pageNames) do
 				if n == name then
-					pagePill.Text = pageLabels[i]
+					pagePill.Text = string.upper(pageLabels[i])
 				end
 			end
 			for n, pg in pairs(pages) do
@@ -4997,14 +5237,16 @@ local function makeUI()
 			end)
 			t.btn.MouseEnter:Connect(function()
 				if activeTab ~= name then
-					TweenService:Create(t.btn, TweenInfo.new(0.12), { BackgroundTransparency = 0.55 }):Play()
+					TweenService:Create(t.btn, TweenInfo.new(0.12), { BackgroundTransparency = 0.6 }):Play()
 					TweenService:Create(t.lbl, TweenInfo.new(0.12), { TextColor3 = C.ink }):Play()
+					TweenService:Create(t.iconLbl, TweenInfo.new(0.12), { TextColor3 = C.cyan }):Play()
 				end
 			end)
 			t.btn.MouseLeave:Connect(function()
 				if activeTab ~= name then
 					TweenService:Create(t.btn, TweenInfo.new(0.12), { BackgroundTransparency = 1 }):Play()
 					TweenService:Create(t.lbl, TweenInfo.new(0.12), { TextColor3 = C.muted }):Play()
+					TweenService:Create(t.iconLbl, TweenInfo.new(0.12), { TextColor3 = C.muted }):Play()
 				end
 			end)
 		end
@@ -5015,8 +5257,11 @@ local function makeUI()
 				t.lbl.TextColor3 = C.ink
 				t.icon.BackgroundTransparency = 0
 				t.iconStroke.Color = C.lime
-				t.iconStroke.Transparency = 0.3
+				t.iconStroke.Transparency = 0.25
 				t.iconLbl.TextColor3 = C.lime
+				if t.bar then
+					t.bar.BackgroundTransparency = 0
+				end
 			end
 		end
 
@@ -5025,12 +5270,12 @@ local function makeUI()
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, -44),
 			Size = UDim2.new(0, 220, 0, 34),
-			BackgroundColor3 = C.paper,
+			BackgroundColor3 = C.deep,
 			BorderSizePixel = 0,
 			Visible = false,
 		})
 		new("UICorner", toast, { CornerRadius = UDim.new(0, 12) })
-		local toastStroke = new("UIStroke", toast, { Color = C.mint, Transparency = 0.3, Thickness = 1.5 })
+		local toastStroke = new("UIStroke", toast, { Color = C.lime, Transparency = 0.3, Thickness = 1.5 })
 		local toastLbl = new("TextLabel", toast, {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
@@ -5225,8 +5470,8 @@ local function makeUI()
 					local t = tostring(txt)
 					if actionLbl.Text ~= t then
 						actionLbl.Text = t
-						actionLbl.TextColor3 = C.cyan
-						TweenService:Create(actionLbl, TweenInfo.new(0.35), { TextColor3 = C.ink }):Play()
+						actionLbl.TextColor3 = C.teal
+						TweenService:Create(actionLbl, TweenInfo.new(0.35), { TextColor3 = C.onHero }):Play()
 					end
 				end)
 			end,
@@ -5246,18 +5491,23 @@ local function makeUI()
 						badgePulse = nil
 						statBadge.BackgroundTransparency = 0
 					end
-					actionLbl.TextColor3 = inMatch and C.mint or C.ink
+					actionLbl.TextColor3 = C.onHero
 				end)
 			end,
-			setPing = function(ms, fps)
+			setPing = function(ms, fps, fpsMin)
 				pcall(function()
 					if ms then
 						srvPing.Text = tostring(ms) .. " ms"
+						srvPing.TextColor3 = (ms > 120 and C.pink) or ((ms > 70 and C.gold) or C.mint)
+					else
+						srvPing.Text = "-"
+						srvPing.TextColor3 = C.muted
 					end
 					if fps then
-						srvFps.Text = tostring(fps)
+						srvFps.Text = tostring(fps) .. (fpsMin and (" / " .. tostring(fpsMin)) or "")
+						srvFps.TextColor3 = (fps < 30 and C.pink) or ((fps < 50 and C.gold) or C.mint)
 					end
-					fpsLbl.Text = tostring(fps or 0) .. " fps   " .. tostring(ms or 0) .. " ms"
+					fpsLbl.Text = tostring(fps or 0) .. " fps" .. (fpsMin and ("  min " .. tostring(fpsMin)) or "") .. "   " .. tostring(ms or 0) .. " ms"
 					local roster = ClientState.roster or {}
 					local n = 0
 					for _ in pairs(roster) do
@@ -5360,6 +5610,14 @@ local function makeUI()
 						shotStroke.Transparency = on and 0.35 or 0.6
 					end
 					shotNameLbl.TextColor3 = on and C.ink or C.muted
+				end)
+			end,
+			syncShot = function()
+				pcall(function()
+					if refreshers.shot then
+						refreshers.shot()
+					end
+					refreshShotCatalog()
 				end)
 			end,
 			setWarmup = function(label, summary)
@@ -5580,6 +5838,7 @@ Controls.sample = hookedSample
 -- ======================= lifecycle =======================
 
 local conn
+local fpsConn
 local stopped = false
 
 stop = function()
@@ -5595,6 +5854,12 @@ stop = function()
 			conn:Disconnect()
 		end)
 		conn = nil
+	end
+	if fpsConn then
+		pcall(function()
+			fpsConn:Disconnect()
+		end)
+		fpsConn = nil
 	end
 	pcall(function()
 		Controls.sample = origSample
@@ -5624,6 +5889,9 @@ stop = function()
 		if type(ls) == "table" then
 			print("[sidestrike-wraith] " .. sessionSummary({ stalls = ls.stalls, bestChain = ls.bestChain, goals = ls.goals, saves = ls.saves, shots = ls.shotList }, ls.mins))
 		end
+	end)
+	pcall(function()
+		print("[sidestrike-wraith] " .. diagText())
 	end)
 	genv.SidestrikeWraith = nil
 end
@@ -5676,18 +5944,50 @@ pcall(function()
 	end)
 end)
 
+-- real FPS: count RenderStepped frames each second and keep the worst of
+-- the last 5 seconds as the recent minimum
+local fpsWin = { n = 0, t0 = 0, maxDt = 0 }
+pcall(function()
+	fpsConn = RunService.RenderStepped:Connect(function(dt)
+		if not state.running then
+			return
+		end
+		local nowT = os.clock()
+		if fpsWin.t0 == 0 then
+			fpsWin.t0 = nowT
+			fpsWin.n = 0
+			fpsWin.maxDt = 0
+		end
+		fpsWin.n = fpsWin.n + 1
+		if dt and dt > fpsWin.maxDt then
+			fpsWin.maxDt = dt
+		end
+		local el = nowT - fpsWin.t0
+		if el >= 1 then
+			state.fps = math.floor(fpsWin.n / el + 0.5)
+			local worst = (fpsWin.maxDt > 0) and math.floor(1 / fpsWin.maxDt + 0.5) or state.fps
+			state.fpsHist = state.fpsHist or {}
+			table.insert(state.fpsHist, worst)
+			while #state.fpsHist > 5 do
+				table.remove(state.fpsHist, 1)
+			end
+			local mn = worst
+			for i = 1, #state.fpsHist do
+				if state.fpsHist[i] < mn then
+					mn = state.fpsHist[i]
+				end
+			end
+			state.fpsMin = mn
+			fpsWin.t0 = nowT
+			fpsWin.n = 0
+			fpsWin.maxDt = 0
+		end
+	end)
+end)
+
 conn = RunService.Heartbeat:Connect(function()
 	if not state.running then
 		return
-	end
-	state.frameCount = (state.frameCount or 0) + 1
-	local nowT = os.clock()
-	if not state.fpsAt then
-		state.fpsAt = nowT
-	elseif nowT - state.fpsAt >= 1 then
-		state.fps = math.floor(state.frameCount / (nowT - state.fpsAt) + 0.5)
-		state.frameCount = 0
-		state.fpsAt = nowT
 	end
 	local ok = pcall(step)
 	if not ok then
