@@ -110,6 +110,7 @@ local ok2, err2 = pcall(function()
 	env.UI.setCoach("COACH x")
 	env.UI.updateStats({ vals = { "1", "2", "50%", "3", "4", "5", "1.0", "6" }, hist = { 1, 2, 3, 4, 5, 6, 7, 8 }, all = "ALL", rank = "Apex II" })
 	env.UI.notify("HI", true)
+	env.UI.setUpdate("9.9.9")
 	env.UI.destroy()
 end)
 if not ok2 then
