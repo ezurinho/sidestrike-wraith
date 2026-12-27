@@ -1,0 +1,67 @@
+# Sidestrike Soccer mechanics (notes)
+
+Simple notes from RLSideSwipe / Sidestrike guides. Sources at the end.
+
+## Shots
+
+- **Red shot (power shot)**: front flip into the ball. The most used shot.
+  In Sidestrike Wraith: `AERIAL` flip and `FLIP SHOT` (jump + flip into the ball).
+- **Purple shot (underside shot)**: wheels face the ball, then jump with no stick.
+  The ball pops up and the car falls back. Good to defend / recover.
+- **Gold shot (backward shot)**: flip away from the ball and hit it with the back.
+  Pops the ball over a rival and keeps you in place.
+- **White shot**: flip into the ball midair while upside down. Faster and stronger.
+
+## Flip reset / stall
+
+- **Flip reset**: touch the ball with all four wheels in the air. It gives the flip back.
+- **Stall reset**: line up the center of the car with the center of the ball, jump
+  (twice if from the ground), half air roll so the underside faces the ball,
+  wait for the wheels hit (white flash), roll again and shoot.
+- **Stall chain**: do stall after stall. Hold jump so the ball stays close.
+  Use it to carry the ball forward without boost and finish with a gold shot.
+- **Ladder stall / 360 stall**: chains in a row (up / around the ball).
+  They need fast and clean air roll taps.
+- In Sidestrike Wraith: `STALL` (air roll to face the wheels to the ball),
+  `RESET` (wait for the wheel touch) and a chain limit of 3 stalls per jump.
+
+## Movement
+
+- **Speed flip / dash**: jump then flip forward to move faster. Used to recover
+  and to reach the ball first.
+  In Sidestrike Wraith: `DASH`.
+- **Double jump**: second jump in the air gives extra height and reach.
+- **Air roll**: `Controls.sample` field 6 / 7 (`roll` / `rroll`), used by the stall.
+- **Wall and ceiling**: the walls curve up; a car can ride them and jump from them.
+  The ceiling can be used with jump taps. Not automated yet.
+
+## Kickoff
+
+- **Pancake**: jump and land the wheels on the ball, keep it there.
+- **Fake**: drive to the ball and turn back, let the rival hit it into you.
+- In Sidestrike Wraith: it drives and hits the ball toward the open post, then
+  follows the rebound with `SETUP` and an aerial hit.
+
+## Keeper and defense
+
+- Do not sit deep in the goal forever. Shadow the ball and clear it.
+- Clear with a gold shot when you want to stay back.
+- Do not jump at where the ball is now; aim at where the ball will be.
+- In Sidestrike Wraith: `KEEPER` uses the predicted ball path (game physics) to
+  pick an intercept point before the goal line, and the plan value `threat`
+  goes up when the ball will cross our goal mouth.
+
+## Boost
+
+- Boost regens fast on the ground and in the air after a short delay.
+- Save boost for the shot and for the dash; do not burn it for nothing.
+
+## Sources
+
+- Flip Reset wiki: https://rlsideswipe.fandom.com/wiki/Flip_Reset
+- Purple Shot wiki: https://rlsideswipe.fandom.com/wiki/Purple_Shot
+- Stall guide (Aoeah): https://www.aoeah.com/news/833--rocket-league-sideswipe-stall-guide--how-to-stall-in-sideswipe-touch--controller
+- Kickoff guide (Aoeah): https://www.aoeah.com/news/729--rocket-league-sideswipe-kickoff-guide--top-3-best-kickoffs-in-rl-sideswipe
+- Defense guide (Aoeah): https://www.aoeah.com/news/779--rocket-league-sideswipe-defense-guide--best-defending-tips-and-tricks-in-rl-sideswipe
+- Shot types: https://gamerjournalist.com/rocket-league-sideswipe-shot-types-red-purple-gold-guide/
+- Ceiling shot: https://learnrl.com/mechanics/ceiling-shot

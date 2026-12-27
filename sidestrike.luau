@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.2.0"
+local VERSION = "2.3.0"
 
 local CONFIG = {
 	enabled = true,
@@ -79,6 +79,167 @@ local function rand(a, b)
 	return a + math.random() * (b - a)
 end
 
+
+-- ======================= stats =======================
+
+local HttpService = nil
+pcall(function()
+	HttpService = game:GetService("HttpService")
+end)
+
+local STATS_FILE = "sidestrike-wraith-stats.json"
+
+local Stats = {
+	data = { v = 1, total = nil, modes = {} },
+	lastResult = nil,
+}
+
+local function blankStats()
+	return { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }
+end
+
+local function addOne(t, goals, saves, assists, points, win, lose)
+	if not t then
+		return
+	end
+	t.m = (t.m or 0) + 1
+	if win then
+		t.w = (t.w or 0) + 1
+	elseif lose then
+		t.l = (t.l or 0) + 1
+	else
+		t.d = (t.d or 0) + 1
+	end
+	t.g = (t.g or 0) + goals
+	t.s = (t.s or 0) + saves
+	t.a = (t.a or 0) + assists
+	t.p = (t.p or 0) + points
+	if win then
+		t.streak = (t.streak or 0) + 1
+		if t.streak > (t.best or 0) then
+			t.best = t.streak
+		end
+	else
+		t.streak = 0
+	end
+end
+
+function Stats.save()
+	pcall(function()
+		if HttpService and type(writefile) == "function" then
+			writefile(STATS_FILE, HttpService:JSONEncode(Stats.data))
+		end
+	end)
+end
+
+function Stats.init()
+	Stats.data.total = blankStats()
+	Stats.data.modes = {}
+	pcall(function()
+		if HttpService and type(readfile) == "function" and type(isfile) == "function" and isfile(STATS_FILE) then
+			local raw = readfile(STATS_FILE)
+			if type(raw) == "string" and #raw > 2 then
+				local dec = HttpService:JSONDecode(raw)
+				if type(dec) == "table" then
+					if type(dec.total) == "table" then
+						Stats.data.total = dec.total
+					end
+					if type(dec.modes) == "table" then
+						Stats.data.modes = dec.modes
+					end
+				end
+			end
+		end
+	end)
+end
+
+function Stats.record(res, session)
+	if type(res) ~= "table" then
+		return
+	end
+	if Stats.lastResult == res then
+		return
+	end
+	Stats.lastResult = res
+	local me = nil
+	if type(res.players) == "table" and res.mySlot then
+		me = res.players[res.mySlot]
+	end
+	local goals = (me and tonumber(me.goals)) or 0
+	local saves = (me and tonumber(me.saves)) or 0
+	local assists = (me and tonumber(me.assists)) or 0
+	local points = (me and tonumber(me.points)) or 0
+	local win = res.winner ~= nil and res.winner ~= 0 and res.winner == res.myTeam
+	local lose = res.winner ~= nil and res.winner ~= 0 and res.winner ~= res.myTeam
+	local mode = tostring(res.mode or session.mode or "soccar")
+	local size = tonumber(res.teamSize or session.teamSize) or 2
+	local typ = res.ranked and "ranked" or "casual"
+	local key = mode .. ":" .. tostring(size) .. ":" .. typ
+	if type(Stats.data.modes) ~= "table" then
+		Stats.data.modes = {}
+	end
+	if type(Stats.data.modes[key]) ~= "table" then
+		Stats.data.modes[key] = blankStats()
+	end
+	addOne(Stats.data.total, goals, saves, assists, points, win, lose)
+	addOne(Stats.data.modes[key], goals, saves, assists, points, win, lose)
+	Stats.save()
+end
+
+function Stats.reset()
+	Stats.data.total = blankStats()
+	Stats.data.modes = {}
+	Stats.save()
+end
+
+function Stats.summary()
+	local t = Stats.data.total or blankStats()
+	local mode = tostring(CONFIG.queueMode or "soccar")
+	local size = tostring(CONFIG.queueSize or 2)
+	local typ = tostring(CONFIG.queueType or "casual")
+	local key = mode .. ":" .. size .. ":" .. typ
+	local m = (Stats.data.modes and Stats.data.modes[key]) or blankStats()
+	local pct = (t.m or 0) > 0 and math.floor((t.w or 0) / t.m * 100 + 0.5) or 0
+	local avg = (t.m or 0) > 0 and ((t.g or 0) / t.m) or 0
+	local line = string.format("%s %sV%s  %d games", string.upper(mode), size, size, m.m or 0)
+	local rk = "-"
+	pcall(function()
+		local prof = ClientState.profile
+		if prof and type(prof.ranked) == "table" then
+			local rkey = size
+			if mode == "mutators" then
+				rkey = "m"
+			end
+			local entry = prof.ranked[rkey]
+			if entry ~= nil then
+				if type(entry) == "string" then
+					rk = entry
+				elseif type(entry) == "table" then
+					rk = tostring(entry.label or entry.name or entry.tier or entry.rank or entry.mmr or "-")
+				end
+			end
+		end
+	end)
+	local vals = {
+		tostring(t.w or 0),
+		tostring(t.l or 0),
+		tostring(pct) .. "%",
+		tostring(t.streak or 0),
+		tostring(t.g or 0),
+		tostring(t.s or 0),
+		string.format("%.1f", avg),
+		tostring(t.best or 0),
+	}
+	return {
+		vals = vals,
+		line = line,
+		rank = rk,
+		sig = table.concat(vals, "|") .. "|" .. line .. "|" .. rk,
+	}
+end
+
+Stats.init()
+
 -- ======================= state =======================
 
 local state = {
@@ -111,6 +272,9 @@ local bot = {
 	dashUntil = 0,
 	dashX = 0,
 	dashY = 0,
+	flipShotAt = -99,
+	stalls = 0,
+	lastDodges = 1,
 }
 
 local pw = nil
@@ -415,8 +579,13 @@ local function decide(now)
 		local dBall = len(bx - cx, by - cy)
 		local action = "AIR"
 
-		-- stall / flip reset attempt
-		if CONFIG.aiBrain and me.dodges == 0 and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) then
+		if bot.lastDodges == 0 and me.dodges > 0 then
+			bot.stalls = (bot.stalls or 0) + 1
+		end
+		bot.lastDodges = me.dodges
+
+		-- stall / flip reset attempt (can chain up to 3 times per jump)
+		if CONFIG.aiBrain and me.dodges == 0 and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 then
 			if me.us == 1 then
 				action = "STALL"
 				local boost = me.boost > 1 and (by - cy) > 2.0
@@ -501,6 +670,7 @@ local function decide(now)
 				bot.jumpT = now
 				bot.flipped = false
 				bot.airReset = false
+				bot.stalls = 0
 				jh = true
 			end
 		elseif d > 9.5 and bot.jumpT < 0 and (now - bot.dashAt) > 1.2 then
@@ -512,6 +682,15 @@ local function decide(now)
 			bot.dashY = dy / d
 			bot.flipped = true
 			action = "DASH"
+		elseif bp < 3.4 and bot.jumpT < 0 and (now - bot.flipShotAt) > 1.0 then
+			jp = true
+			bot.jumpT = now
+			bot.flipShotAt = now
+			bot.flipped = false
+			bot.airReset = false
+			bot.stalls = 0
+			jh = false
+			action = "FLIP SHOT"
 		end
 	elseif stage and not defending then
 		local dx, dy = stage.ax - cx, 0.8 - cy
@@ -669,6 +848,27 @@ local function step()
 	if CONFIG.autoQueue and now - state.lastQueueCheck > 0.75 then
 		state.lastQueueCheck = now
 		pcall(manageQueue, now)
+	end
+
+	pcall(function()
+		local session = ClientState.session
+		local res = ClientState.results
+		if session and session.phase == "results" and res then
+			Stats.record(res, session)
+		end
+	end)
+
+	if now - (state.lastStatsAt or 0) > 1.0 then
+		state.lastStatsAt = now
+		if UI and UI.updateStats then
+			pcall(function()
+				local info = Stats.summary()
+				if info.sig ~= state.statsSig then
+					state.statsSig = info.sig
+					UI.updateStats(info)
+				end
+			end)
+		end
 	end
 
 	local sx, sy, jp, jh, boost, roll, rroll, action = decide(now)
@@ -1095,6 +1295,91 @@ local function makeUI()
 			return tostring(math.floor(v * 100 + 0.5)) .. "%"
 		end)
 
+		-- stats
+		local statsBox = new("Frame", panel, {
+			Position = UDim2.new(0, 12, 0, y),
+			Size = UDim2.new(1, -24, 0, 106),
+			BackgroundColor3 = C.row,
+			BackgroundTransparency = 0.35,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", statsBox, { CornerRadius = UDim.new(0, 12) })
+		new("TextLabel", statsBox, {
+			Position = UDim2.new(0, 12, 0, 6),
+			Size = UDim2.new(0, 140, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "CAREER STATS",
+			Font = fontBold,
+			TextSize = 11,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local resetBtn = new("TextButton", statsBox, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -10, 0, 5),
+			Size = UDim2.new(0, 54, 0, 17),
+			BackgroundColor3 = C.off,
+			BorderSizePixel = 0,
+			Text = "RESET",
+			Font = fontBold,
+			TextSize = 9,
+			TextColor3 = C.text,
+			AutoButtonColor = false,
+		})
+		new("UICorner", resetBtn, { CornerRadius = UDim.new(0, 6) })
+		local statCells = {}
+		local statNames = { "WINS", "LOSSES", "WIN %", "STREAK", "GOALS", "SAVES", "AVG GOALS", "BEST" }
+		for i = 1, 8 do
+			local col = (i - 1) % 4
+			local row = math.floor((i - 1) / 4)
+			local cell = new("Frame", statsBox, {
+				Position = UDim2.new(0, 9 + col * 68, 0, 24 + row * 34),
+				Size = UDim2.new(0, 64, 0, 30),
+				BackgroundColor3 = C.surface,
+				BackgroundTransparency = 0.15,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", cell, { CornerRadius = UDim.new(0, 8) })
+			statCells[i] = new("TextLabel", cell, {
+				Position = UDim2.new(0, 0, 0, 2),
+				Size = UDim2.new(1, 0, 0, 16),
+				BackgroundTransparency = 1,
+				Text = "0",
+				Font = fontBold,
+				TextSize = 13,
+				TextColor3 = C.text,
+			})
+			new("TextLabel", cell, {
+				Position = UDim2.new(0, 0, 0, 17),
+				Size = UDim2.new(1, 0, 0, 11),
+				BackgroundTransparency = 1,
+				Text = statNames[i],
+				Font = fontMed,
+				TextSize = 8,
+				TextColor3 = C.muted,
+			})
+		end
+		local statsLine = new("TextLabel", statsBox, {
+			Position = UDim2.new(0, 12, 0, 90),
+			Size = UDim2.new(1, -24, 0, 12),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fontMed,
+			TextSize = 9,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		resetBtn.MouseButton1Click:Connect(function()
+			pcall(function()
+				Stats.reset()
+			end)
+			TweenService:Create(resetBtn, TweenInfo.new(0.1), { BackgroundColor3 = C.warm }):Play()
+			task.delay(0.14, function()
+				TweenService:Create(resetBtn, TweenInfo.new(0.18), { BackgroundColor3 = C.off }):Play()
+			end)
+		end)
+		y = y + 112
+
 		-- footer
 		y = y + 4
 		local footer = new("Frame", panel, {
@@ -1269,6 +1554,16 @@ local function makeUI()
 			setPing = function(ms)
 				pcall(function()
 					pingLbl.Text = (ms and (tostring(ms) .. " ms")) or ""
+				end)
+			end,
+			updateStats = function(info)
+				pcall(function()
+					if info and type(info.vals) == "table" then
+						for i = 1, math.min(#statCells, #info.vals) do
+							statCells[i].Text = tostring(info.vals[i])
+						end
+						statsLine.Text = tostring(info.line or "") .. "  -  RANK " .. tostring(info.rank or "-")
+					end
 				end)
 			end,
 			setStatus = function(txt)
