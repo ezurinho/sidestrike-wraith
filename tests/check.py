@@ -89,6 +89,23 @@ def main():
         if b["reaction"] > a["reaction"] or b["failRate"] > a["failRate"] or b["precision"] < a["precision"] or b["aggro"] < a["aggro"]:
             ok = False
             print("rank preset order:", order[i - 1], "->", order[i], a, b)
+    # no local variable or loop variable may shadow a local function name
+    # (v4.8.0 crash: a slider bar named `track` hid the track() helper)
+    funcs = set(re.findall(r"local function (\w+)\s*\(", script))
+    shadowed = set()
+    for m in re.finditer(r"\blocal\s+([\w\s,]+?)\s*=", script):
+        for nm in m.group(1).split(","):
+            nm = nm.strip()
+            if nm in funcs:
+                shadowed.add(nm)
+    for m in re.finditer(r"\bfor\s+([\w,\s]+?)\s+(?:in|=)", script):
+        for nm in m.group(1).split(","):
+            nm = nm.strip()
+            if nm in funcs:
+                shadowed.add(nm)
+    if shadowed:
+        ok = False
+        print("local shadows a function:", sorted(shadowed)[:8])
     # the connection helper must not be shadowed by the slider bar (v4.8.0 crash)
     if "keep(UserInputService." not in script or "track(UserInputService." in script:
         ok = False
