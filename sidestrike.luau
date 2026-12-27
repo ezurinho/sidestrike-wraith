@@ -1140,7 +1140,7 @@ local function decide(now)
 				action = "PURPLE SHOT"
 			end
 		elseif d < 3.3 and canFlip then
-			local special = (bot.stalls or 0) >= 1 or by > 22 or by < cy - 0.3 or me.us == -1
+			local special = (bot.stalls or 0) >= 1 or by > 22 or by < cy - 0.3 or me.us == -1 or math.abs(bx) > 21
 			if (special or nAlign > 0.85) and jumpGate(now, true) then
 				jp = true
 				bot.flipped = true
@@ -3410,6 +3410,16 @@ local function makeUI()
 			TextColor3 = C.muted,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
+		local learnLbl = new("TextLabel", pS, {
+			Position = UDim2.new(0, 228, 0, 204),
+			Size = UDim2.new(0, 208, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fMono,
+			TextSize = 8,
+			TextColor3 = C.mint,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
 		new("TextLabel", pS, {
 			Position = UDim2.new(0, 228, 0, 140),
 			Size = UDim2.new(0, 208, 0, 60),
@@ -3857,6 +3867,8 @@ local function makeUI()
 					if Stats.data.total then
 						youGames.Text = tostring(Stats.data.total.m or 0)
 					end
+					local seenL, statesL = Learn.count()
+					learnLbl.Text = string.format("LEARNED %d of %d cells", seenL, statesL * 2)
 				end)
 			end,
 			destroy = function()

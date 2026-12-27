@@ -13,6 +13,10 @@
   before 4.50 / 1.25), ground only 4-1-3 (2.75 / 2.00, before 2-1-5).
 - Learning: 96 buckets now (new deep defense bit: ball in our third).
   Offline policy retrained (trained/policy.json, 96 buckets).
+- Mechanics: the air flip near the wall (pinch) is now allowed by the
+  alignment gate: `special` also covers `|ball x| > 21`, so WALL PINCH jumps
+  flip into the ball instead of just nudging it.
+- STATS: new line with the number of learned cells (LEARNED x of y cells).
 - Docs: clear direction and near-goal defense in docs/mechanics.md; 96
   buckets in docs/learning.md.
 
