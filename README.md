@@ -126,6 +126,7 @@ Or press the red **UNLOAD** button in the header, or press `End`.
 
 ```bash
 python tests/check.py   # Lua parse + version + feature + default checks
+python tools/ui_mount.py   # builds the panel in a mock Roblox sandbox (no game)
 python tools/sim.py     # offline shot conversion table
 python tools/play_sim.py
 python tools/train_bandit.py 4000
