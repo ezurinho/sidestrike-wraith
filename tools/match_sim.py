@@ -119,7 +119,7 @@ def predict_ball(bx, by, bvx, bvy, steps=78, dt=1.0 / 60.0):
     return path
 
 
-def search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_bonus=0.0, ground_bonus=0.0):
+def search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_bonus=0.0, ground_bonus=0.0, ground_off=2.35):
     best, best_score = None, -1e9
     stage, stage_def = None, 1e9
     for i in range(1, len(path), 4):
@@ -138,7 +138,7 @@ def search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_
             ux, uy = ux / ul, uy / ul
             ax, ay = px - ux * 3.0, py - uy * 3.0
         else:
-            ax, ay = px - dx * 2.35, py - dy * 2.35
+            ax, ay = px - dx * ground_off, py - dy * ground_off
         if not (-24.5 < ax < 24.5 and 0.4 < ay < 12.0):
             continue
         d = length(ax - cx, ay - cy)
@@ -390,7 +390,7 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
         if eps > 0 and rng is not None:
             air_bonus += rng.uniform(-eps, eps)
             ground_bonus += rng.uniform(-eps, eps)
-    plan, stage = search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_bonus, ground_bonus)
+    plan, stage = search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_bonus, ground_bonus, cfg.get("ground_off", 2.35))
 
     sx, sy, jp, jh, boost = 0.0, 0.0, False, False, False
     action = "CHASE"

@@ -341,3 +341,16 @@ to take the ball):
 | 5.0 | 12-3-1 | 4.69 | 2.06 |
 
 All close; the aggro based margin stays.
+
+## Ground game sweep (v4.14)
+
+Ground plan offset (how far behind the ball the bot aims before the hit),
+16 matches per row.
+
+| ground_off | safe W-D-L | safe goals | AI Brain W-D-L | AI Brain goals |
+|---|---|---|---|---|
+| 1.9 | 15-0-1 | 3.69 / 0.94 | 14-1-1 | 4.56 / 1.06 |
+| 2.35 (kept) | 15-0-1 | 4.69 / 1.25 | 14-0-2 | 4.50 / 0.94 |
+| 2.8 | 11-2-3 | 3.38 / 1.75 | 12-4-0 | 3.50 / 0.88 |
+
+2.35 stays the default: 1.9 scores less in safe and 2.8 loses the ball.

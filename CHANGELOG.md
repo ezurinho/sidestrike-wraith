@@ -9,6 +9,8 @@
 - Sim: extra 32 seeds with learning on: 24-4-4 (3.06 / 1.19) against 20-8-4
   (2.69 / 1.47) with learning off.
 - Sim: `explore` config key for the jitter size.
+- Sim: ground plan offset sweep (1.9 / 2.35 / 2.8); 2.35 stays (numbers in
+  docs/mechanics.md).
 
 ## 4.13.0
 - Sim: the bandit learning now runs in the match simulator too (same 96
