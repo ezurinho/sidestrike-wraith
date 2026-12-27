@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0
+- Real ladder rank names in the presets: Unranked, Hyperdrive II, Hyperdrive III,
+  Apex I, Apex II, Apex III, Rush Legend (Rush Legend 1700+, Apex III 1560-1699,
+  Apex II 1440-1559, Apex I 1320-1439, Hyperdrive III 1220-1319,
+  Hyperdrive II 1120-1219).
+- Sounds toggle for the panel alerts.
+
 ## 3.0.0
 - Humanizer module: reaction delay, stick tremor, random missed jumps, real
   pauses, jump cooldown, rate limits. Toggle + Legit Level (low / normal / high).

@@ -35,30 +35,28 @@ Toggle **Humanizer** and the **Legit Level** selector (low / normal / high):
 The preset selector picks `reaction`, `failRate`, `precision`, `mechLevel` (which
 mechanics are allowed), `aggro`, `stickPower` and `stickSpeed`.
 
-- Ranks: `Bronze, Plata, Oro, Platino, Diamante, Apex I, Apex II, Apex III,
-  Hyperdrive, Rush Legend` (names sent by Esteban; **pending confirmation with a
-  ladder screenshot** - easy to rename in `RANKS` / `RANK_PRESETS`).
+- Ranks confirmed from Esteban's Ranked 2v2 ladder screenshot:
+  `Rush Legend` (1700+), `Apex III` (1560-1699), `Apex II` (1440-1559),
+  `Apex I` (1320-1439), `Hyperdrive III` (1220-1319), `Hyperdrive II` (1120-1219).
+  Lower tiers are not confirmed yet; `Unranked` is used for the lowest preset.
 - `mechLevel`: 0 = only ground / jump, 1 = adds dash + kickoff play, 2 = adds
   stalls / gold shots, 3 = everything (white shot, 360 stall, gold kickoff).
 - `reaction` ranges follow reaction-time research:
   - population simple visual reaction time ~ 200 - 250 ms
     (Woods et al. 2015, mean 231 ms; Kosinski review, ~190 ms light stimuli);
   - elite gamers ~ 150 - 200 ms (WPI paper "Game Player Response Times").
-  - Bronze uses 300 ms (slow), Rush Legend uses 155 ms (elite band).
+  - Unranked uses 300 ms (slow), Rush Legend uses 155 ms (elite band).
 - `precision` and `failRate` are **design targets** (not measured data): they
   scale the crosshair error and the chance of a dropped jump.
 
 | preset | reaction | failRate | precision | mechLevel | aggro |
 |---|---|---|---|---|---|
-| Bronze | 0.30 s | 0.20 | 0.45 | 0 | 0.30 |
-| Plata | 0.27 s | 0.14 | 0.55 | 0 | 0.45 |
-| Oro | 0.24 s | 0.10 | 0.65 | 1 | 0.55 |
-| Platino | 0.22 s | 0.07 | 0.75 | 2 | 0.65 |
-| Diamante | 0.20 s | 0.05 | 0.82 | 2 | 0.72 |
+| Unranked | 0.30 s | 0.20 | 0.45 | 0 | 0.30 |
+| Hyperdrive II | 0.24 s | 0.10 | 0.65 | 1 | 0.55 |
+| Hyperdrive III | 0.22 s | 0.07 | 0.75 | 2 | 0.65 |
 | Apex I | 0.19 s | 0.04 | 0.87 | 3 | 0.78 |
 | Apex II | 0.18 s | 0.03 | 0.90 | 3 | 0.82 |
 | Apex III | 0.17 s | 0.025 | 0.93 | 3 | 0.86 |
-| Hyperdrive | 0.16 s | 0.018 | 0.96 | 3 | 0.90 |
 | Rush Legend | 0.155 s | 0.01 | 1.0 | 3 | 1.0 |
 
 ## Sources

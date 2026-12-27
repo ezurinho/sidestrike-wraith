@@ -1,4 +1,4 @@
-# Sidestrike Wraith v3.0.0
+# Sidestrike Wraith v3.1.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -26,11 +26,11 @@ Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 - **Auto queue**: queue mode, size and type (casual / ranked) are chosen in the panel.
 - **Humanizer**: reaction delay 150-300 ms, stick tremor, random missed jumps,
   real pauses, rate limits (no remote spam). Level: low / normal / high.
-- **Rank presets**: Bronze, Plata, Oro, Platino, Diamante, Apex I / II / III,
-  Hyperdrive and Rush Legend. Each preset sets reaction, fail rate, precision,
-  allowed mechanics, aggression, stick power and stick speed.
+- **Rank presets** (real ladder names): Unranked, Hyperdrive II, Hyperdrive III,
+  Apex I, Apex II, Apex III and Rush Legend. Each preset sets reaction, fail rate,
+  precision, allowed mechanics, aggression, stick power and stick speed.
 - **Panel**: in-game UI with toggles (Auto Play, AI Brain, Auto Keeper, Aim At Post,
-  Auto Queue, Humanizer, Training), selectors (Queue Mode, Team Size, Queue Type,
+  Auto Queue, Humanizer, Sounds, Training), selectors (Queue Mode, Team Size, Queue Type,
   Legit Level, Rank Preset) and sliders (Stick Power, Stick Speed).
   Hide / show with `RightShift` (or the `–` button). Drag it by the title.
 - **Low power**: if FPS drops below 28 the loop slows down and predicts less often.

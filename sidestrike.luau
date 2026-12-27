@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "3.0.0"
+local VERSION = "3.1.0"
 
 local CONFIG = {
 	enabled = true,
@@ -29,6 +29,7 @@ local CONFIG = {
 	mechLevel = 3,
 	aggro = 1.0,
 	rankPreset = "Rush Legend",
+	sound = true,
 	training = false,
 	profile = "balanced",
 	stickPower = 0.9,
@@ -40,17 +41,17 @@ local CONFIG = {
 
 local MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
 local SIZES = { 1, 2, 3 }
-local RANKS = { "Bronze", "Plata", "Oro", "Platino", "Diamante", "Apex I", "Apex II", "Apex III", "Hyperdrive", "Rush Legend" }
+-- Rank names confirmed by Esteban from the Ranked 2v2 ladder:
+-- Rush Legend 1700+, Apex III 1560-1699, Apex II 1440-1559, Apex I 1320-1439,
+-- Hyperdrive III 1220-1319, Hyperdrive II 1120-1219. Lower tiers pending.
+local RANKS = { "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 local RANK_PRESETS = {
-	["Bronze"] = { reaction = 0.30, failRate = 0.20, precision = 0.45, mechLevel = 0, aggro = 0.30, stickPower = 0.70, stickSpeed = 0.35, aimPost = false },
-	["Plata"] = { reaction = 0.27, failRate = 0.14, precision = 0.55, mechLevel = 0, aggro = 0.45, stickPower = 0.78, stickSpeed = 0.42, aimPost = false },
-	["Oro"] = { reaction = 0.24, failRate = 0.10, precision = 0.65, mechLevel = 1, aggro = 0.55, stickPower = 0.84, stickSpeed = 0.48, aimPost = true },
-	["Platino"] = { reaction = 0.22, failRate = 0.07, precision = 0.75, mechLevel = 2, aggro = 0.65, stickPower = 0.88, stickSpeed = 0.52, aimPost = true },
-	["Diamante"] = { reaction = 0.20, failRate = 0.05, precision = 0.82, mechLevel = 2, aggro = 0.72, stickPower = 0.90, stickSpeed = 0.55, aimPost = true },
+	["Unranked"] = { reaction = 0.30, failRate = 0.20, precision = 0.45, mechLevel = 0, aggro = 0.30, stickPower = 0.70, stickSpeed = 0.35, aimPost = false },
+	["Hyperdrive II"] = { reaction = 0.24, failRate = 0.10, precision = 0.65, mechLevel = 1, aggro = 0.55, stickPower = 0.84, stickSpeed = 0.48, aimPost = true },
+	["Hyperdrive III"] = { reaction = 0.22, failRate = 0.07, precision = 0.75, mechLevel = 2, aggro = 0.65, stickPower = 0.88, stickSpeed = 0.52, aimPost = true },
 	["Apex I"] = { reaction = 0.19, failRate = 0.04, precision = 0.87, mechLevel = 3, aggro = 0.78, stickPower = 0.92, stickSpeed = 0.58, aimPost = true },
 	["Apex II"] = { reaction = 0.18, failRate = 0.03, precision = 0.90, mechLevel = 3, aggro = 0.82, stickPower = 0.94, stickSpeed = 0.60, aimPost = true },
 	["Apex III"] = { reaction = 0.17, failRate = 0.025, precision = 0.93, mechLevel = 3, aggro = 0.86, stickPower = 0.96, stickSpeed = 0.62, aimPost = true },
-	["Hyperdrive"] = { reaction = 0.16, failRate = 0.018, precision = 0.96, mechLevel = 3, aggro = 0.90, stickPower = 0.98, stickSpeed = 0.66, aimPost = true },
 	["Rush Legend"] = { reaction = 0.155, failRate = 0.01, precision = 1.0, mechLevel = 3, aggro = 1.0, stickPower = 1.0, stickSpeed = 0.72, aimPost = true },
 }
 
@@ -1465,6 +1466,7 @@ local function makeUI()
 		addToggle("aimPost", "Aim At Post", persist)
 		addToggle("autoQueue", "Auto Queue", persist)
 		addToggle("humanizer", "Humanizer", persist)
+		addToggle("sound", "Sounds", persist)
 		addToggle("training", "Training", persist)
 
 		local function addSelector(label, values, getKey, setKey, display, onChange)
@@ -1843,6 +1845,14 @@ local function makeUI()
 		local scalePill = Instance.new("UIScale")
 		scalePill.Parent = pill
 
+		local snd = nil
+		pcall(function()
+			snd = Instance.new("Sound")
+			snd.SoundId = "rbxassetid://9120068200"
+			snd.Volume = 0.18
+			snd.Parent = game:GetService("SoundService")
+		end)
+
 		local toast = new("Frame", root, {
 			Name = "Toast",
 			AnchorPoint = Vector2.new(1, 0),
@@ -1967,6 +1977,11 @@ local function makeUI()
 			end,
 			notify = function(text, good)
 				pcall(function()
+					if CONFIG.sound and snd then
+						pcall(function()
+							snd:Play()
+						end)
+					end
 					toastLbl.Text = tostring(text)
 					toastStroke.Color = good and C.cool or C.warm
 					toast.Visible = true
