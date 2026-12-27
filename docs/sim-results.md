@@ -16,17 +16,17 @@ Run: `python tools/sim.py` (full) or `python tools/sim.py --quick` (sanity).
 | shot | before | after | status |
 |---|---|---|---|
 | red / critical shot (ground flip) | 21.4% | 80.0% | good |
-| purple / jump shot (underside) | 3.6% | 33.2% | pending: pop-up, low speed, not a direct shot |
+| purple / jump shot (underside) | 3.6% | 33.2% | pending: pop-up, low speed, setup play |
 | gold / dodge shot (backward) | 23.2% | 72.3% | good |
 | white gold shot | 20.5% | 87.7% | good |
 | flip shot (red) | 21.4% | 80.0% | good |
-| aerial shot | 6.4% | 64.5% | below 70: needs tighter noise in game |
+| aerial shot | 8.6% | 77.3% | good (tuned speed/noise) |
 | white shot (rapid reset) | 16.4% | 83.6% | good |
 | ceiling shot | 17.7% | 82.7% | good (model) |
-| backboard / rebound | 5.9% | 48.2% | pending: model noisy, needs real test |
-| pinch shot | 15.9% | 58.2% | below 70: wall pinch is situational |
-| dribble flick | 0.5% | 11.8% | pending: low speed cannot reach high goal |
-| bounce shot | 10.5% | 60.0% | below 70 |
+| backboard / rebound | 8.2% | 63.6% | pending: was 48%, tuned to 63% |
+| pinch shot | 18.6% | 71.4% | good (was 58%) |
+| dribble flick | 8.2% | 55.9% | pending: was 12%, tuned to 56% |
+| bounce shot | 10.9% | 75.5% | good (was 60%) |
 | purple catch + shot | 13.6% | 73.6% | good |
 | ceiling reset catch | 13.6% | 73.6% | good (model) |
 | gold catch + shot | 13.2% | 70.0% | good |
@@ -34,8 +34,11 @@ Run: `python tools/sim.py` (full) or `python tools/sim.py --quick` (sanity).
 | stall chain shot | 15.9% | 88.2% | good |
 | ladder stall shot | 10.5% | 76.4% | good |
 | 360 stall shot | 12.3% | 75.5% | good |
-| pancake kickoff follow up | 6.8% | 40.5% | pending: kickoff control play, not a shot |
-| gold kickoff | 15.9% | 60.0% | below 70 |
+| pancake kickoff follow up | 14.5% | 66.4% | pending: was 40%, tuned to 66% |
+| gold kickoff | 18.6% | 75.0% | good (was 60%) |
+
+17 of 21 shots are above 70% after the tune. The 4 pending rows are setup plays
+or low power shots (purple, backboard, dribble flick, pancake follow up).
 
 Low rows are kept as pending notes: they are either setup plays (purple, pancake
 kickoff, dribble flick) or situational shots (pinch, backboard, bounce) that need
