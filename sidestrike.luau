@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.8.0
+	Sidestrike Wraith v4.8.1
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.8.0"
+local VERSION = "4.8.1"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -2080,7 +2080,7 @@ local function makeUI()
 
 		local conns = {}
 		local tweens = {}
-		local function track(c)
+		local function keep(c)
 			table.insert(conns, c)
 			return c
 		end
@@ -2979,12 +2979,12 @@ local function makeUI()
 					fromX(input.Position.X)
 				end
 			end)
-			track(UserInputService.InputChanged:Connect(function(input)
+			keep(UserInputService.InputChanged:Connect(function(input)
 				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 					fromX(input.Position.X)
 				end
 			end))
-			track(UserInputService.InputEnded:Connect(function(input)
+			keep(UserInputService.InputEnded:Connect(function(input)
 				if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 					dragging = false
 					pcall(Stats.save)
@@ -3658,18 +3658,18 @@ local function makeUI()
 				dragOff = Vector2.new(input.Position.X - root.AbsolutePosition.X, input.Position.Y - root.AbsolutePosition.Y)
 			end
 		end)
-		track(UserInputService.InputChanged:Connect(function(input)
+		keep(UserInputService.InputChanged:Connect(function(input)
 			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 				root.Position = UDim2.new(0, input.Position.X - dragOff.X, 0, input.Position.Y - dragOff.Y)
 			end
 		end))
-		track(UserInputService.InputEnded:Connect(function(input)
+		keep(UserInputService.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = false
 			end
 		end))
 
-		track(UserInputService.InputBegan:Connect(function(input, processed)
+		keep(UserInputService.InputBegan:Connect(function(input, processed)
 			if processed then
 				return
 			end

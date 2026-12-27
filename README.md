@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.8.0
+# Sidestrike Wraith v4.8.1
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 

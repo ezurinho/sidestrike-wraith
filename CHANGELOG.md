@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.8.1
+- Fixed: the panel did not load in 4.8.0 (Potassium: "attempt to call a Instance value"
+  at the slider row). The slider code named its bar `track`, which shadowed the
+  connection helper `track`; the row then called the Frame as a function. The
+  connection helper is now `keep`, so the whole panel builds again.
+
 ## 4.8.0
 - New panel look (dark glass, copied from the Nightline Research layout):
   560 x 420 window, header with logo, page pill, UNLOAD, minimize and close,
