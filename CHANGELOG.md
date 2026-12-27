@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.0.0
+- Humanizer module: reaction delay, stick tremor, random missed jumps, real
+  pauses, jump cooldown, rate limits. Toggle + Legit Level (low / normal / high).
+- Rank presets: Bronze ... Rush Legend (reaction, fail rate, precision,
+  allowed mechanics, aggression, stick power and speed).
+- Rival-aware plan scoring, stalls only when a rival is not near the ball.
+- History graph of the last 8 results in the stats box.
+- Alerts: rank change and 3+ win streak.
+- Training toggle (no queue, no keeper), low power mode (FPS < 28).
+- Sim tuning for the low conversion shots.
+
 ## 2.10.0
 - Live match clock in the status line (score + time left).
 - Panel scales down on small screens.

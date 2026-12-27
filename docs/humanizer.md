@@ -1,0 +1,75 @@
+# Humanizer (input humanization) and rank presets
+
+## Why
+
+Game bots are usually caught by behaviour, not by one single input:
+
+- **Too regular timing**: the same delay on every action (bot detection looks at
+  timing variance and periodic patterns).
+  Sources: *You Are a Game Bot!* (NDSS 2017), HelpShift "Botting in Gaming".
+- **Repeated action sequences**: the exact same move order again and again
+  (self-similarity / periodic pattern analysis).
+- **Inhuman precision**: every shot on the exact same pixel, no misses.
+- **Input rate / remote spam**: far more inputs per second than a person.
+- **Impossible values**: instant direction changes, teleports, stick outside range.
+
+## What Sidestrike Wraith does
+
+Toggle **Humanizer** and the **Legit Level** selector (low / normal / high):
+
+- Stick tremor: gaussian noise added to the stick every tick, values are never
+  the same twice (0.018 - 0.045 depending on level).
+- Reaction delay per jump/flip: 150 - 300 ms from the rank preset plus a random
+  0 - 30 ms.
+- Jump cooldown: a jump or flip is never pressed again inside the reaction window.
+- Random failures: with `failRate` the bot simply drops the next jump/flip
+  (constant, never perfect).
+- Real pauses: every 14 - 120 s (level) the bot stops for 0.5 - 2 s.
+- Rate limits: the main loop runs at 30 Hz (20 Hz in low power mode), the stick
+  only goes out when it really changes (quantized to 0.01), no remote spam.
+- No teleport and no jump in place: only normal inputs through `Controls.sample`
+  and the game's own `Input` remote.
+
+## Rank presets
+
+The preset selector picks `reaction`, `failRate`, `precision`, `mechLevel` (which
+mechanics are allowed), `aggro`, `stickPower` and `stickSpeed`.
+
+- Ranks: `Bronze, Plata, Oro, Platino, Diamante, Apex I, Apex II, Apex III,
+  Hyperdrive, Rush Legend` (names sent by Esteban; **pending confirmation with a
+  ladder screenshot** - easy to rename in `RANKS` / `RANK_PRESETS`).
+- `mechLevel`: 0 = only ground / jump, 1 = adds dash + kickoff play, 2 = adds
+  stalls / gold shots, 3 = everything (white shot, 360 stall, gold kickoff).
+- `reaction` ranges follow reaction-time research:
+  - population simple visual reaction time ~ 200 - 250 ms
+    (Woods et al. 2015, mean 231 ms; Kosinski review, ~190 ms light stimuli);
+  - elite gamers ~ 150 - 200 ms (WPI paper "Game Player Response Times").
+  - Bronze uses 300 ms (slow), Rush Legend uses 155 ms (elite band).
+- `precision` and `failRate` are **design targets** (not measured data): they
+  scale the crosshair error and the chance of a dropped jump.
+
+| preset | reaction | failRate | precision | mechLevel | aggro |
+|---|---|---|---|---|---|
+| Bronze | 0.30 s | 0.20 | 0.45 | 0 | 0.30 |
+| Plata | 0.27 s | 0.14 | 0.55 | 0 | 0.45 |
+| Oro | 0.24 s | 0.10 | 0.65 | 1 | 0.55 |
+| Platino | 0.22 s | 0.07 | 0.75 | 2 | 0.65 |
+| Diamante | 0.20 s | 0.05 | 0.82 | 2 | 0.72 |
+| Apex I | 0.19 s | 0.04 | 0.87 | 3 | 0.78 |
+| Apex II | 0.18 s | 0.03 | 0.90 | 3 | 0.82 |
+| Apex III | 0.17 s | 0.025 | 0.93 | 3 | 0.86 |
+| Hyperdrive | 0.16 s | 0.018 | 0.96 | 3 | 0.90 |
+| Rush Legend | 0.155 s | 0.01 | 1.0 | 3 | 1.0 |
+
+## Sources
+
+- Woods et al. 2015, *Factors influencing the latency of simple reaction time*:
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC4374455/
+- Kosinski, *A Literature Review on Reaction Time*:
+  https://facultypsy.hope.edu/psychlabs/exp/reactiontime/docs/RT_Literature_Review.pdf
+- Claypool et al., *Game Player Response Times*:
+  http://web.cs.wpi.edu/~claypool/papers/reaction-time/paper.pdf
+- ReactionBench gamer data: https://reactionbench.com/gamer-reaction-times
+- *You Are a Game Bot!* (NDSS 2017):
+  https://www.ndss-symposium.org/wp-content/uploads/2017/09/you-are-game-bot-uncovering-game-bots-mmorpgs-via-self-similarity-wild.pdf
+- HelpShift, *Botting in Gaming*: https://www.helpshift.com/glossary/what-is-botting-in-gaming/

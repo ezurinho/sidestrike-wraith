@@ -1,4 +1,4 @@
-# Sidestrike Wraith v2.10.0
+# Sidestrike Wraith v3.0.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -11,8 +11,8 @@ Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
   air control, speed flip / dash recovery, clear (up field), keeper hold / keeper
   rush, boost control, stall / flip reset, ladder stall, 360 stall, gold shot.
 - **Stats**: career panel with wins, losses, win %, streak, goals, saves, avg goals,
-  best streak, games per mode, all-time line, last result, live match score and rank;
-  saved to a local file (plus last 8 matches) and with a RESET button.
+  best streak, games per mode, all-time line, last result, live match score and rank,
+  last 8 results graph; saved to a local file and with a RESET button.
 - **Saved settings**: toggles, selectors and sliders are saved to the same local file
   and loaded on start (when the executor has `writefile` / `readfile`).
 - **Ball prediction**: uses the game's own physics to see where the ball will go.
@@ -24,9 +24,16 @@ Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
   volleyball and snow day use the real goal shape. In 2v2 / 3v3 it rotates
   and supports a teammate that is closer to the ball.
 - **Auto queue**: queue mode, size and type (casual / ranked) are chosen in the panel.
-- **Human-like input**: smooth stick, small noise, short random pauses.
-- **Panel**: in-game UI with toggles, selectors and a stick power slider.
+- **Humanizer**: reaction delay 150-300 ms, stick tremor, random missed jumps,
+  real pauses, rate limits (no remote spam). Level: low / normal / high.
+- **Rank presets**: Bronze, Plata, Oro, Platino, Diamante, Apex I / II / III,
+  Hyperdrive and Rush Legend. Each preset sets reaction, fail rate, precision,
+  allowed mechanics, aggression, stick power and stick speed.
+- **Panel**: in-game UI with toggles (Auto Play, AI Brain, Auto Keeper, Aim At Post,
+  Auto Queue, Humanizer, Training), selectors (Queue Mode, Team Size, Queue Type,
+  Legit Level, Rank Preset) and sliders (Stick Power, Stick Speed).
   Hide / show with `RightShift` (or the `–` button). Drag it by the title.
+- **Low power**: if FPS drops below 28 the loop slows down and predicts less often.
 
 ## How to use
 
@@ -92,6 +99,7 @@ python tools/sim.py     # offline shot conversion table
 - `sidestrike.luau` - the full script.
 - `docs/mechanics.md` - notes on Sideswipe / Sidestrike mechanics and sources.
 - `docs/sim-results.md` - offline shot simulator results table.
+- `docs/humanizer.md` - humanizer and rank preset values with sources.
 - `tools/sim.py` - small ballistic simulator for shot tests.
 - `tests/check.py` - local parse and feature checks (needs `pip install luaparser`).
 

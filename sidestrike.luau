@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.10.0"
+local VERSION = "3.0.0"
 
 local CONFIG = {
 	enabled = true,
@@ -21,6 +21,16 @@ local CONFIG = {
 	aimPost = true,
 	autoQueue = true,
 	aiBrain = true,
+	humanizer = true,
+	humanizerLevel = "normal",
+	reaction = 0.155,
+	failRate = 0.01,
+	precision = 1.0,
+	mechLevel = 3,
+	aggro = 1.0,
+	rankPreset = "Rush Legend",
+	training = false,
+	profile = "balanced",
 	stickPower = 0.9,
 	stickSpeed = 0.55,
 	queueMode = "soccar",
@@ -30,6 +40,30 @@ local CONFIG = {
 
 local MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
 local SIZES = { 1, 2, 3 }
+local RANKS = { "Bronze", "Plata", "Oro", "Platino", "Diamante", "Apex I", "Apex II", "Apex III", "Hyperdrive", "Rush Legend" }
+local RANK_PRESETS = {
+	["Bronze"] = { reaction = 0.30, failRate = 0.20, precision = 0.45, mechLevel = 0, aggro = 0.30, stickPower = 0.70, stickSpeed = 0.35, aimPost = false },
+	["Plata"] = { reaction = 0.27, failRate = 0.14, precision = 0.55, mechLevel = 0, aggro = 0.45, stickPower = 0.78, stickSpeed = 0.42, aimPost = false },
+	["Oro"] = { reaction = 0.24, failRate = 0.10, precision = 0.65, mechLevel = 1, aggro = 0.55, stickPower = 0.84, stickSpeed = 0.48, aimPost = true },
+	["Platino"] = { reaction = 0.22, failRate = 0.07, precision = 0.75, mechLevel = 2, aggro = 0.65, stickPower = 0.88, stickSpeed = 0.52, aimPost = true },
+	["Diamante"] = { reaction = 0.20, failRate = 0.05, precision = 0.82, mechLevel = 2, aggro = 0.72, stickPower = 0.90, stickSpeed = 0.55, aimPost = true },
+	["Apex I"] = { reaction = 0.19, failRate = 0.04, precision = 0.87, mechLevel = 3, aggro = 0.78, stickPower = 0.92, stickSpeed = 0.58, aimPost = true },
+	["Apex II"] = { reaction = 0.18, failRate = 0.03, precision = 0.90, mechLevel = 3, aggro = 0.82, stickPower = 0.94, stickSpeed = 0.60, aimPost = true },
+	["Apex III"] = { reaction = 0.17, failRate = 0.025, precision = 0.93, mechLevel = 3, aggro = 0.86, stickPower = 0.96, stickSpeed = 0.62, aimPost = true },
+	["Hyperdrive"] = { reaction = 0.16, failRate = 0.018, precision = 0.96, mechLevel = 3, aggro = 0.90, stickPower = 0.98, stickSpeed = 0.66, aimPost = true },
+	["Rush Legend"] = { reaction = 0.155, failRate = 0.01, precision = 1.0, mechLevel = 3, aggro = 1.0, stickPower = 1.0, stickSpeed = 0.72, aimPost = true },
+}
+
+local function applyRankPreset(name)
+	local p = RANK_PRESETS[name]
+	if not p then
+		return
+	end
+	for k, v in pairs(p) do
+		CONFIG[k] = v
+	end
+	CONFIG.rankPreset = name
+end
 
 local genv = (getgenv and getgenv()) or _G
 if genv.SidestrikeWraith and genv.SidestrikeWraith.stop then
@@ -270,16 +304,87 @@ function Stats.summary()
 		lastTxt = string.format("  |  LAST %s %d-%d", tag, h.my or 0, h.op or 0)
 	end
 	local all = string.format("ALL %d games  %dW %dL  %d goals%s  |  S %dW %dL", t.m or 0, t.w or 0, t.l or 0, t.g or 0, lastTxt, Stats.sessionW or 0, Stats.sessionL or 0)
+	local hist = {}
+	for i = 1, 8 do
+		hist[i] = 3
+	end
+	if type(Stats.data.history) == "table" then
+		local n = #Stats.data.history
+		for i = 1, 8 do
+			local h = Stats.data.history[n - 8 + i]
+			if h then
+				hist[i] = h.w == 1 and 1 or ((h.d == 1) and 2 or 0)
+			end
+		end
+	end
 	return {
 		vals = vals,
 		line = line,
 		all = all,
 		rank = rk,
-		sig = table.concat(vals, "|") .. "|" .. line .. "|" .. rk .. "|" .. all,
+		hist = hist,
+		sig = table.concat(vals, "|") .. "|" .. line .. "|" .. rk .. "|" .. all .. "|" .. table.concat(hist, ","),
 	}
 end
 
 Stats.init()
+
+
+-- ======================= humanizer =======================
+
+local Human = {
+	jumpBlockedUntil = 0,
+	lastJumpAt = -99,
+	nextPauseAt = 0,
+	lastStick = { x = 0, y = 0 },
+}
+
+local function humanizerParams()
+	local lvl = CONFIG.humanizerLevel
+	local jitter = 0.03
+	local pauseMin, pauseMax = 28, 60
+	if lvl == "high" then
+		jitter = 0.045
+		pauseMin, pauseMax = 14, 30
+	elseif lvl == "low" then
+		jitter = 0.018
+		pauseMin, pauseMax = 60, 120
+	end
+	return { react = CONFIG.reaction or 0.19, err = CONFIG.failRate or 0.05, pauseMin = pauseMin, pauseMax = pauseMax, jitter = jitter }
+end
+
+local function humanize(now, sx, sy, jp, jh, boost, roll, rroll)
+	if not CONFIG.humanizer then
+		return sx, sy, jp, jh, boost, roll, rroll
+	end
+	local hp = humanizerParams()
+	-- reaction + jump cooldown + occasional miss
+	if jp then
+		if now < Human.jumpBlockedUntil then
+			jp = false
+		else
+			Human.jumpBlockedUntil = now + hp.react + rand(0, 0.03)
+			Human.lastJumpAt = now
+			if math.random() < hp.err then
+				jp = false
+			end
+		end
+	end
+	-- stick: tiny hand tremor + keep values away from 0/1 exact copies
+	local jx = rand(-hp.jitter, hp.jitter)
+	local jy = rand(-hp.jitter, hp.jitter)
+	sx = clamp(sx + jx, -1, 1)
+	sy = clamp(sy + jy, -1, 1)
+	-- rate limit: stick may not change more than 60 times per second (30 Hz loop already)
+	-- random micro pauses
+	if now > Human.nextPauseAt then
+		Human.nextPauseAt = now + rand(hp.pauseMin, hp.pauseMax)
+		if math.random() < 0.7 then
+			state.hesitateUntil = now + rand(0.5, 2.0)
+		end
+	end
+	return sx, sy, jp, jh, boost, roll, rroll
+end
 
 -- ======================= state =======================
 
@@ -414,13 +519,13 @@ local function pickTarget(w, slot, team, now)
 	end
 	local sign = (team == 1) and 1 or -1
 	bot.targetX = sign * (line + 1.0)
-	bot.targetY = want + rand(-0.4, 0.4)
+	bot.targetY = want + rand(-1.0, 1.0) * (1 - (CONFIG.precision or 1)) * 2.2
 	bot.targetSetAt = now
 end
 
 -- ======================= plan search (utility) =======================
 
-local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending)
+local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps)
 	local best, bestScore = nil, -1e9
 	local stage, stageDef = nil, 1e9
 	for i = 3, #path, 3 do
@@ -458,6 +563,15 @@ local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending)
 							score = score + 0.5
 						else
 							score = -1e9
+						end
+					end
+					if opps and #opps > 0 then
+						for oi = 1, #opps do
+							local o = opps[oi]
+							if len(o.x - ax, o.y - ay) < d - 1.2 then
+								score = score - 0.3
+								break
+							end
 						end
 					end
 					if score > bestScore then
@@ -598,7 +712,7 @@ local function decide(now)
 	end
 
 	bot.pathAge = bot.pathAge + 1
-	if bot.pathAge >= 8 or not bot.path then
+	if bot.pathAge >= (state.lowPower and 14 or 8) or not bot.path then
 		bot.path = predictBall(w, bx, by, bvx, bvy, 156)
 		bot.pathAge = 0
 	end
@@ -619,18 +733,34 @@ local function decide(now)
 	local ownGoal = goalShape(w, team)
 	local oppGoal = goalShape(w, team == 1 and 2 or 1)
 	local tx, ty = bot.targetX, bot.targetY
-	local threat = CONFIG.autoKeeper and threatTime(bot.path, ownGoal)
+	local threat = CONFIG.autoKeeper and (not CONFIG.training) and threatTime(bot.path, ownGoal)
+	local opps = {}
+	local oppNearBall = false
+	local roster0 = ClientState.roster or {}
+	for i, car in ipairs(w.cars) do
+		if i ~= slot and car.body.active then
+			local inf = roster0[i]
+			if inf and inf.team ~= team then
+				local ob = car.body
+				opps[#opps + 1] = { x = ob.x, y = ob.y }
+				if len(ob.x - bx, ob.y - by) < 4.5 then
+					oppNearBall = true
+				end
+			end
+		end
+	end
 
 	-- teammate check (rotation for 2v2 / 3v3)
 	local mateCloser = false
 	if teamSize > 1 then
 		local roster = ClientState.roster or {}
 		local myDist = len(bx - cx, by - cy)
+		local margin = 4.5 - 2.5 * (CONFIG.aggro or 1)
 		for i, car in ipairs(w.cars) do
 			if i ~= slot and car.body.active then
 				local info = roster[i]
 				if info and info.team == team then
-					if len(car.body.x - bx, car.body.y - by) + 3.5 < myDist then
+					if len(car.body.x - bx, car.body.y - by) + margin < myDist then
 						mateCloser = true
 					end
 				end
@@ -649,10 +779,10 @@ local function decide(now)
 		bot.lastDodges = me.dodges
 
 		-- stall / flip reset chain (max 3 per jump)
-		if CONFIG.aiBrain and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 then
+		if CONFIG.aiBrain and (CONFIG.mechLevel or 3) >= 2 and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 then
 			local canChain = me.dodges > 0 and (bot.stalls or 0) >= 1 and (bot.stalls or 0) < 3
 			local catchTxt = (bvy < -0.5) and "PURPLE CATCH" or nil
-			if me.dodges == 0 or canChain then
+			if (me.dodges == 0 or canChain) and not oppNearBall then
 				if (bot.stalls or 0) >= 2 then
 					-- 360 stall: keep spinning around the ball
 					action = "360 STALL"
@@ -719,13 +849,17 @@ local function decide(now)
 	local kickoff = math.abs(bx) < 0.9 and by < 2.6 and math.abs(bvx) < 0.4 and math.abs(bvy) < 0.4
 	if kickoff and not bot.inKickoff then
 		bot.inKickoff = true
-		local r = math.random()
-		bot.kickStrat = r < 0.34 and "PANCAKE" or (r < 0.67 and "FAKE" or "GOLD")
+		if (CONFIG.mechLevel or 3) >= 1 then
+			local r = math.random()
+			bot.kickStrat = r < 0.34 and "PANCAKE" or (r < 0.67 and "FAKE" or "GOLD")
+		else
+			bot.kickStrat = "SIMPLE"
+		end
 		bot.fakeArmed = bot.kickStrat == "FAKE"
 	elseif not kickoff then
 		bot.inKickoff = false
 	end
-	if (not defending) and teamSize > 1 and mateCloser then
+	if (not defending) and (not CONFIG.training) and teamSize > 1 and mateCloser then
 		local homeX = clamp(bx - sign * 6.0, -22, 22)
 		local homeY = 2.0
 		local hdx, hdy = homeX - cx, homeY - cy
@@ -751,9 +885,9 @@ local function decide(now)
 
 	local plan, stage = nil, nil
 	if CONFIG.aiBrain then
-		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending)
+		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending, opps)
 		if not plan and defending then
-			plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false)
+			plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false, opps)
 		end
 	end
 
@@ -815,7 +949,7 @@ local function decide(now)
 				bot.stalls = 0
 				jh = true
 			end
-		elseif (d > 9.5 or (kickoff and d > 5.0 and bot.kickStrat == "FAKE")) and bot.jumpT < 0 and (now - bot.dashAt) > 1.2 then
+		elseif (CONFIG.mechLevel or 3) >= 1 and (d > 9.5 or (kickoff and d > 5.0 and bot.kickStrat == "FAKE")) and bot.jumpT < 0 and (now - bot.dashAt) > 1.2 then
 			jp = true
 			bot.jumpT = now
 			bot.dashAt = now
@@ -935,6 +1069,9 @@ local function queueMode(session)
 end
 
 local function manageQueue(now)
+	if CONFIG.training then
+		return
+	end
 	local session = ClientState.session
 	if session == nil then
 		if ClientState.queue == nil and now >= state.queueHoldUntil then
@@ -982,7 +1119,14 @@ local STEP_EVERY = 1 / 30
 
 local function step()
 	local now = os.clock()
-	if now - lastStepAt < STEP_EVERY then
+	if state.fps and state.fps > 0 and state.fps < 28 then
+		state.lpCount = (state.lpCount or 0) + 1
+	else
+		state.lpCount = 0
+	end
+	state.lowPower = (state.lpCount or 0) >= 4
+	local stepEvery = state.lowPower and (1 / 20) or STEP_EVERY
+	if now - lastStepAt < stepEvery then
 		return
 	end
 	lastStepAt = now
@@ -1028,6 +1172,19 @@ local function step()
 					end
 					UI.setPing(state.lastPing, state.fps)
 				end
+				if info.rank and info.rank ~= "-" then
+					if state.prevRank and info.rank ~= state.prevRank and UI.notify then
+						UI.notify("RANK " .. tostring(info.rank), true)
+					end
+					state.prevRank = info.rank
+				end
+				local streak = tonumber(info.vals[4]) or 0
+				if streak >= 3 and state.lastStreakAlert ~= streak and UI.notify then
+					state.lastStreakAlert = streak
+					UI.notify("STREAK x" .. tostring(streak), true)
+				elseif streak == 0 then
+					state.lastStreakAlert = 0
+				end
 			end)
 		end
 	end
@@ -1048,6 +1205,8 @@ local function step()
 		local m = len(nx, ny)
 		nx, ny = nx / m, ny / m
 	end
+
+	nx, ny, jp, jh, boost, roll, rroll = humanize(now, nx, ny, jp, jh, boost, roll, rroll)
 
 	if now - state.lastHesitateRoll > 0.5 then
 		state.lastHesitateRoll = now
@@ -1305,8 +1464,10 @@ local function makeUI()
 		addToggle("autoKeeper", "Auto Keeper", persist)
 		addToggle("aimPost", "Aim At Post", persist)
 		addToggle("autoQueue", "Auto Queue", persist)
+		addToggle("humanizer", "Humanizer", persist)
+		addToggle("training", "Training", persist)
 
-		local function addSelector(label, values, getKey, setKey, display)
+		local function addSelector(label, values, getKey, setKey, display, onChange)
 			local row = addRow()
 			addLabel(row, label)
 			local val = new("TextLabel", row, {
@@ -1362,6 +1523,9 @@ local function makeUI()
 				idx = ((idx - 1 + dir) % #values) + 1
 				CONFIG[setKey or getKey] = values[idx]
 				refreshSel()
+				if onChange then
+					onChange(values[idx])
+				end
 				pcall(Stats.save)
 				TweenService:Create(val, TweenInfo.new(0.12), { TextTransparency = 0.4 }):Play()
 				task.delay(0.13, function()
@@ -1385,8 +1549,23 @@ local function makeUI()
 		addSelector("Queue Type", { "casual", "ranked" }, "queueType", nil, function(v)
 			return string.upper(v)
 		end)
+		addSelector("Legit Level", { "low", "normal", "high" }, "humanizerLevel", nil, function(v)
+			return string.upper(v)
+		end)
+		addSelector("Rank Preset", RANKS, "rankPreset", nil, function(v)
+			return string.upper(v)
+		end, function(v)
+			applyRankPreset(v)
+			for k, fn in pairs(toggles) do
+				fn(true)
+			end
+			for k, fn in pairs(sliders) do
+				fn(CONFIG[k])
+			end
+		end)
 
 		-- sliders
+		local sliders = {}
 		local function addSlider(label, key, minV, maxV, fmt)
 			local row = addRow()
 			addLabel(row, label)
@@ -1461,6 +1640,7 @@ local function makeUI()
 				end
 			end)
 			apply(CONFIG[key])
+			sliders[key] = apply
 		end
 
 		addSlider("Stick Power", "stickPower", 0.4, 1, function(v)
@@ -1473,7 +1653,7 @@ local function makeUI()
 		-- stats
 		local statsBox = new("Frame", panel, {
 			Position = UDim2.new(0, 12, 0, y),
-			Size = UDim2.new(1, -24, 0, 118),
+			Size = UDim2.new(1, -24, 0, 134),
 			BackgroundColor3 = C.row,
 			BackgroundTransparency = 0.35,
 			BorderSizePixel = 0,
@@ -1554,6 +1734,17 @@ local function makeUI()
 			TextColor3 = C.cool,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
+		local histBars = {}
+		for i = 1, 8 do
+			local bar = new("Frame", statsBox, {
+				Position = UDim2.new(0, 12 + (i - 1) * 34, 0, 118),
+				Size = UDim2.new(0, 30, 0, 10),
+				BackgroundColor3 = C.off,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", bar, { CornerRadius = UDim.new(0, 4) })
+			histBars[i] = bar
+		end
 		resetBtn.MouseButton1Click:Connect(function()
 			pcall(function()
 				Stats.reset()
@@ -1563,7 +1754,7 @@ local function makeUI()
 				TweenService:Create(resetBtn, TweenInfo.new(0.18), { BackgroundColor3 = C.off }):Play()
 			end)
 		end)
-		y = y + 124
+		y = y + 140
 
 		-- footer
 		y = y + 4
@@ -1801,6 +1992,12 @@ local function makeUI()
 						statCells[4].TextColor3 = (streak >= 2) and C.warm or C.text
 						statsLine.Text = tostring(info.line or "") .. "  -  RANK " .. tostring(info.rank or "-")
 						allLine.Text = tostring(info.all or "")
+						if type(info.hist) == "table" then
+							for i = 1, 8 do
+								local h = info.hist[i] or 3
+								histBars[i].BackgroundColor3 = (h == 1 and C.cool) or ((h == 2 and C.muted) or (h == 0 and C.warm) or C.off)
+							end
+						end
 					end
 				end)
 			end,
