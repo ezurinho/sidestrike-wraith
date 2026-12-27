@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.22.0
+- Home hero shows the active setup at a glance: "SAFE · BRAIN OFF · KEEPER
+  ON". It updates when AI Brain or Auto Keeper is toggled and on profile
+  change.
+- Renderer updated for the new line.
+
 ## 4.21.0
 - Humanizer: the reaction delay is now right skewed like in real players
   (base + -25..+50 ms, and 5% slow trials of +60..120 ms) instead of a flat

@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.21.0
+	Sidestrike Wraith v4.22.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.21.0"
+local VERSION = "4.22.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -2535,6 +2535,19 @@ local function makeUI()
 			TextColor3 = C.soft,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
+		local function heroCfgText()
+			return string.upper(tostring(CONFIG.profile or "Safe")) .. "  ·  BRAIN " .. (CONFIG.aiBrain and "ON" or "OFF") .. "  ·  KEEPER " .. (CONFIG.autoKeeper and "ON" or "OFF")
+		end
+		local cfgLbl = new("TextLabel", hero, {
+			Position = UDim2.new(0, 70, 0, 52),
+			Size = UDim2.new(0, 210, 0, 14),
+			BackgroundTransparency = 1,
+			Text = heroCfgText(),
+			Font = fMono,
+			TextSize = 8,
+			TextColor3 = C.soft,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
 		local clockLbl = new("TextLabel", hero, {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -14, 0, 12),
@@ -2936,6 +2949,11 @@ local function makeUI()
 			end)
 			refresh(false)
 			toggles[key] = refresh
+			if key == "aiBrain" or key == "autoKeeper" then
+				if cfgLbl then
+					cfgLbl.Text = heroCfgText()
+				end
+			end
 		end
 		local function addSelector(parent, x, y, w, label, values, key, display, onChange)
 			local row = newRow(parent, x, y, w)

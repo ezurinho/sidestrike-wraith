@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.21.0
+# Sidestrike Wraith v4.22.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -84,7 +84,8 @@ The loader always downloads the newest version, so you paste it only once.
 Dark glass window with an icon sidebar on the left:
 
 - **Home**: hero card with your avatar, "Hi, <name>", game status, clock and
-  action, plus Copy loader and GitHub buttons. Server card (players, ping, FPS,
+  action, a line with the active profile / AI Brain / keeper state, plus
+  Copy loader and GitHub buttons. Server card (players, ping, FPS,
   boost used, running for), You card (executor, device, version, matches,
   mode), Quick actions (Copy loader, Hide panel, Reset stats, Unload) and
   Modes we support (click a tile to pick the queue mode).
