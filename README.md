@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.32.0
+# Sidestrike Wraith v4.33.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.31.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.33.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -66,16 +66,28 @@ The loader always downloads the newest version, so you paste it only once.
   the current chain, the best chain, the last timing in ms, 5 chain bars and
   feedback (PERFECT, TOO FAST, TOO SLOW, OFF CENTER, PURPLE CATCH, CHAIN xN).
   Best chain and total stalls are saved to disk.
+- **Shot Trainer** (off, TRAIN tab): trains one shot at a time. Pick a shot
+  from the catalog (16 shots: flip, purple, gold, white, aerial, ceiling,
+  backboard, pinch, dribble flick, bounce, stall chain, stall to gold, stall
+  to purple, gold kickoff, fake kickoff, dash). The card shows the name, the
+  timing, the keys, a hint and live feedback (READY, GO, HIT!, GOAL!, MISS),
+  plus hits / attempts, best streak and a hit bar. Each shot in the catalog
+  shows its saved hits / attempts. Progress is saved to disk.
+- **Session Summary**: when you stop the script (UNLOAD, End or stop()) it
+  saves the session (stalls, best chain, goals, saves, shots used per shot,
+  minutes) and prints one line to the console. The ABOUT tab shows the last
+  session card and how many sessions are saved.
 - **Auto Queue** (off): queues the next match with the chosen mode, size and
   type. Backs off when the queue does not start.
 - **Profiles** (one click): Safe, Aggro, Defense, Farm.
 - **Rank Presets**: Safe, Unranked, Hyperdrive II, Hyperdrive III, Apex I,
   Apex II, Apex III, Rush Legend.
 - **Coach**: after every match the panel shows a report with the result and
-  score, goals, saves, aerials hit, stalls and best chain, touches, time out
-  of position and boost spent, plus one tip (stay near the goal, skip aerials,
-  realign before the next stall, chain the stall with jump ~0.2 s + LT, nice
-  stall chain, run sooner, save boost, keep going).
+  score, goals, saves, aerials hit, stalls and best chain, shots used,
+  touches, time out of position and boost spent, plus one tip (stay near the
+  goal, skip aerials, realign before the next stall, chain the stall with
+  jump ~0.2 s + LT, nice stall chain, try the Shot Trainer, shots are
+  landing, run sooner, save boost, keep going).
 - **Heat row**: 6 cells in STATS show where the bot touched the ball in the
   last match.
 - **Highlights**: goals, saves and results are saved with time and score.
@@ -105,6 +117,8 @@ The loader always downloads the newest version, so you paste it only once.
 
 ![Home page](docs/renders/ui-v4-home.png)
 
+![TRAIN page](docs/renders/ui-v4-train.png)
+
 ![STATS page](docs/renders/ui-v4-stats.png)
 
 Dark glass window with an icon sidebar on the left:
@@ -120,12 +134,17 @@ Dark glass window with an icon sidebar on the left:
 - **Queue**: Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset, Profile.
 - **Tune**: Stick Power, Stick Speed, Key Auto Play, Key Hide, Drill,
   Export Model, Import Model.
+- **Train**: Shot Trainer toggle, Shot selector, the shot card (name, timing,
+  keys, hint, live feedback, hits / attempts, best streak, hit bar) and the
+  16 shot catalog buttons with saved hits / attempts. Click a shot to pick it
+  and turn the trainer on.
 - **Stats**: win bar, 8 stat cards, rank, rank history line, all time line,
   maps line, learned cells, last 8 results, Reset, Copy Last Clip, last clip,
   heat row, rival card, coach line, the reaction time card and the stall chain
   trainer card.
-- **About**: version, update check, loader line, repo link, Copy loader,
-  Copy repo link and Unload.
+- **About**: version, update check, last session card (stalls, best chain,
+  goals, saves, shots, minutes, shots used, sessions saved), loader line,
+  repo link, Copy loader, Copy repo link and Unload.
 
 Keys: the Auto Play key (default `LeftShift`), the Hide key (default
 `RightShift`) and `End` to unload the script. Drag the header to move the panel.
@@ -133,7 +152,7 @@ The panel scales down on small screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.32)
+## Status (v4.33)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -158,8 +177,9 @@ Working well: keeper block with timed jump, air clears away from our goal,
 aerials with the flip aligned to the goal, kickoffs (fake / gold), wall pinch,
 stall chains with the fast side flip half roll (jump ~0.2 s + LT, half roll
 back up, jump again), stall to gold / purple shots, learning (bandit with 96
-buckets, beats no-learning in the sim: 24-4-4 vs 20-8-4), coach with tip and
-stall line, stall chain trainer, stats per mode and per map, rank history.
+buckets, beats no-learning in the sim: 24-4-4 vs 20-8-4), coach with tip,
+shots and stall line, stall chain trainer, Shot Trainer with 16 shots and
+saved progress, Session Summary, stats per mode and per map, rank history.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -183,7 +203,12 @@ Still to polish:
    should show AERIAL, KEEPER, FLIP SHOT or a kickoff name.
 6. Turn on **Learning** too, play a few matches and watch `LEARNED x of y
    cells` grow in STATS.
-7. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
+7. Open **TRAIN**, pick a shot (for example FLIP SHOT) and press play: the
+   card shows the timing, the keys and live feedback (GO, HIT!, MISS), and
+   the catalog keeps hits / attempts.
+8. Press UNLOAD (or the End key): the console prints one `SESSION` line and
+   ABOUT shows the last session card.
+9. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
    the executor console, press UNLOAD (or the End key) and send them.
 
 ## Stop it
@@ -249,7 +274,7 @@ set `LUAU_BIN`).
 - `tools/train_bandit.py` - offline bandit trainer.
 - `tools/selfplay.py` - quick self-play curve.
 - `tools/match_sim.py` - offline 1v1 / 2v2 / 3v3 match simulator (90 s matches, game physics).
-- `tools/render_ui4.py` - renders the current panel (6 pages) to PNG.
+- `tools/render_ui4.py` - renders the current panel (7 pages) to PNG.
 - `tools/ui_mount.py` - builds the panel in a mock Roblox sandbox (needs luau.exe).
 - `tools/func_test.py` - functional tests of the pure logic and the loader hash check (needs luau.exe).
 - `docs/renders/` - panel preview images.

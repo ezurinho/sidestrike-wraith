@@ -1,6 +1,6 @@
-"""Render the current Sidestrike Wraith panel (dark glass, v4.32) to PNG.
+"""Render the current Sidestrike Wraith panel (dark glass, v4.33) to PNG.
 
-Draws the six pages: HOME, TOGGLES, QUEUE, TUNE, STATS, ABOUT.
+Draws the seven pages: HOME, TOGGLES, QUEUE, TUNE, TRAIN, STATS, ABOUT.
 Run: python tools/render_ui4.py <out_dir>
 """
 import os
@@ -161,7 +161,7 @@ def panel(img, d, x0, y0, page):
     rr(d, x0, y0 + 33, w, 1, 0, fill=(44, 46, 58))
     # sidebar
     rr(d, x0, y0 + 34, 112, H - 8 - 34, 14, fill=(17, 18, 24), outline=(40, 42, 54), width=1)
-    names = [("H", "Home"), ("T", "Toggles"), ("Q", "Queue"), ("W", "Tune"), ("S", "Stats"), ("A", "About")]
+    names = [("H", "Home"), ("T", "Toggles"), ("Q", "Queue"), ("W", "Tune"), ("D", "Train"), ("S", "Stats"), ("A", "About")]
     ny = y0 + 44
     for i, (ic, label) in enumerate(names):
         if label == "Stats":
@@ -241,6 +241,33 @@ def panel(img, d, x0, y0, page):
         button(d, px + 12, py + 194, 208, 28, "EXPORT MODEL", CYAN)
         button(d, px + 228, py + 194, 208, 28, "IMPORT MODEL", CYAN)
         txt(d, px + 14, py + 234, "End unloads the script. Keys and drill are saved to disk.", "ui", 8, MUTED)
+    elif page == "train":
+        wrap(d, px + 14, py + 8, "Pick one shot. The bot repeats it and gives live feedback. Progress is saved.", "ui", 8, MUTED, 424, 10)
+        card(None, d, px + 12, py + 36, 424, 30, r=11)
+        txt(d, px + 24, py + 44, "Shot Trainer", "ui", 10, INK)
+        toggle(d, px + 12 + 424 - 8 - 42, py + 40, 1)
+        selector(d, px + 12, py + 72, 424, "Shot", "FLIP SHOT")
+        card(img, d, px + 12, py + 108, 424, 102, r=12, accent=RED)
+        txt(d, px + 24, py + 114, "FLIP SHOT", "title", 15, INK)
+        txt(d, px + 424, py + 117, "HITS 3 / 5   BEST x2", "mono", 8, MINT, anchor="ra")
+        txt(d, px + 24, py + 134, "TIMING  jump + flip at 2.8 m", "mono", 7, CYAN)
+        txt(d, px + 24, py + 147, "KEYS  A + direction", "mono", 7, CYAN)
+        txt(d, px + 24, py + 160, "jump, then flip into the ball", "ui", 8, MUTED)
+        txt(d, px + 24, py + 176, "HIT!  FLIP SHOT  STREAK x2", "mono", 8, MINT)
+        rr(d, px + 24, py + 194, 400, 6, 3, fill=DIM)
+        rr(d, px + 24, py + 194, 240, 6, 3, fill=MINT)
+        shots = ["FLIP SHOT", "PURPLE SHOT", "GOLD SHOT", "WHITE SHOT", "AERIAL", "CEILING SHOT", "BACKBOARD", "PINCH SHOT",
+                 "DRIBBLE FLICK", "BOUNCE SHOT", "STALL CHAIN", "STALL TO GOLD", "STALL TO PURPLE", "GOLD KICKOFF", "FAKE KICKOFF", "DASH"]
+        prog = ["3/5", "0/0", "1/2", "0/0", "2/4", "0/0", "0/0", "0/1", "1/3", "0/0", "2/6", "1/1", "0/0", "1/2", "0/0", "4/4"]
+        for i, name in enumerate(shots):
+            col = i % 2
+            row = i // 2
+            bx = px + 12 + col * 214
+            by = py + 218 + row * 21
+            on = (i == 0)
+            rr(d, bx, by, 210, 19, 7, fill=(RED if on else PAPER), outline=(RED if on else (70, 72, 86)), width=1)
+            txt(d, bx + 8, by + 4, name, "ui", 8, INK if on else MUTED)
+            txt(d, bx + 202, by + 5, prog[i], "mono", 7, MUTED, anchor="ra")
     elif page == "stats":
         rr(d, px + 12, py + 10, 208, 20, 10, fill=DIM, outline=(70, 72, 86), width=1)
         rr(d, px + 12, py + 10, 140, 20, 10, fill=MINT)
@@ -265,7 +292,7 @@ def panel(img, d, x0, y0, page):
         for i in range(6):
             rr(d, px + 12 + i * 35, py + 330, 31, 12, 4, fill=(RED if i == 2 else (MINT if i == 4 else DIM)))
         txt(d, px + 228, py + 10, "RIVAL  stbn  3 goals (2 high)", "ui", 8, CYAN)
-        wrap(d, px + 228, py + 28, "COACH  W 3-1  goals 2  saves 1  |  aerials 2/3  |  stalls 3 (best x2)  |  boost 18", "mono", 7, MINT, 208, 10)
+        wrap(d, px + 228, py + 28, "COACH  W 3-1  goals 2  saves 1  |  aerials 2/3  |  stalls 3 (best x2)  |  shots 5  |  boost 18", "mono", 7, MINT, 208, 10)
         card(img, d, px + 228, py + 74, 208, 58, r=10, accent=CYAN)
         txt(d, px + 238, py + 81, "Reaction time", "ui", 9, INK)
         txt(d, px + 238, py + 95, "avg 182 ms   last 160 ms", "mono", 8, CYAN)
@@ -286,18 +313,23 @@ def panel(img, d, x0, y0, page):
         txt(d, px + 14, py + 12, "Sidestrike Wraith v" + VERSION, "ui", 13, INK)
         txt(d, px + 14, py + 34, "Free auto play bot for Sidestrike Soccer. No key, no ads.", "ui", 8, MUTED)
         txt(d, px + 14, py + 54, "Update check: up to date", "mono", 8, MINT)
-        txt(d, px + 14, py + 76, "Loader: loadstring(game:HttpGet(...loader.luau))()", "mono", 8, MUTED)
-        txt(d, px + 14, py + 92, "Repo: github.com/ezurinho/sidestrike-wraith", "mono", 8, MUTED)
-        txt(d, px + 14, py + 108, "Stop: UNLOAD button, End key or getgenv().SidestrikeWraith.stop()", "mono", 8, MUTED)
-        button(d, px + 14, py + 210, 140, 28, "COPY LOADER", CYAN)
-        button(d, px + 164, py + 210, 140, 28, "COPY REPO LINK", CYAN)
-        button(d, px + 314, py + 210, 120, 28, "UNLOAD", RED)
+        card(img, d, px + 14, py + 74, 424, 64, r=10, accent=CYAN)
+        txt(d, px + 24, py + 81, "Last session", "ui", 9, INK)
+        txt(d, px + 24, py + 95, "stalls 3 (best chain x2)  goals 1  saves 2  shots 5  |  12 min", "mono", 7, MUTED)
+        txt(d, px + 24, py + 107, "FLIP SHOT x3, DASH x2", "mono", 7, MUTED)
+        txt(d, px + 24, py + 119, "Sessions saved: 4", "mono", 7, MUTED)
+        txt(d, px + 14, py + 146, "Loader: loadstring(game:HttpGet(...loader.luau))()", "mono", 8, MUTED)
+        txt(d, px + 14, py + 162, "Repo: github.com/ezurinho/sidestrike-wraith", "mono", 8, MUTED)
+        txt(d, px + 14, py + 178, "Stop: UNLOAD button, End key or getgenv().SidestrikeWraith.stop()", "mono", 8, MUTED)
+        button(d, px + 14, py + 250, 140, 28, "COPY LOADER", CYAN)
+        button(d, px + 164, py + 250, 140, 28, "COPY REPO LINK", CYAN)
+        button(d, px + 314, py + 250, 120, 28, "UNLOAD", RED)
 
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "docs/renders"
     os.makedirs(out, exist_ok=True)
-    for page in ("home", "toggles", "queue", "tune", "stats", "about"):
+    for page in ("home", "toggles", "queue", "tune", "train", "stats", "about"):
         img = Image.new("RGBA", (W * S + 40, H * S + 40), (10, 11, 16, 255))
         d = ImageDraw.Draw(img)
         panel(img, d, 10, 10, page)

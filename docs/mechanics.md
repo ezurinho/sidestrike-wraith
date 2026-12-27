@@ -538,3 +538,24 @@ planner keeps its defaults.
 
 With the brain the rotation clearly pays: fewer goals against in both modes
 (2v2 -0.58, 3v3 -1.08 per match) for a little less scoring.
+
+## Shot Trainer and Session Summary (v4.33)
+
+- Shot Trainer: one shot at a time from the 16-shot catalog. The trainer
+  forces mechanics level 3, turns off the keeper and auto queue, and adds
+  the shot branches: purple / white shot (half roll upside down with the
+  side flip, then neutral jump or flip), gold shot (flip away), flip shot at
+  3.2 m, dash at 6 m, dribble flick without a rival nearby, bounce shot
+  bonus, aerial / ceiling / backboard bonus, and kickoff strategy forced for
+  gold / fake kickoff. Stall chain and stall to gold / purple use the stall
+  branch.
+- Progress: attempts are counted when the shot action fires; a hit is a
+  ball touch (or a reset for STALL CHAIN) within 1.5 s, or a goal. Hits,
+  attempts and best streak are saved per shot in Stats.data.shots.
+- Session Summary: stalls, best chain, goals, saves and shots used per shot
+  are counted during the session. On stop the script saves
+  Stats.data.lastSession, increments Stats.data.sessions and prints one
+  SESSION line. ABOUT shows the last session card.
+- Coach: the match report adds shots used and two tips (try the Shot Trainer
+  when many shots and no goals; shots are landing when goals come from
+  shots). The shot trainer shows its own coach line.

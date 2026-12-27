@@ -1,5 +1,39 @@
 # Changelog
 
+## 4.33.0
+- Shot Trainer (new TRAIN tab, off by default): trains one shot at a time.
+  Catalog of 16 shots (flip, purple, gold, white, aerial, ceiling, backboard,
+  pinch, dribble flick, bounce, stall chain, stall to gold, stall to purple,
+  gold kickoff, fake kickoff, dash). The card shows the name, timing, keys,
+  hint and live feedback (READY, GO, HIT!, GOAL!, MISS), plus hits / attempts,
+  best streak and a hit bar. The catalog shows saved hits / attempts for each
+  shot. Click a shot to pick it and turn the trainer on. Progress is saved to
+  disk (Stats.data.shots).
+- Shot Trainer brain: the trainer forces mechanics level 3 and turns off the
+  keeper and auto queue. It adds the shot branches: purple / white shot
+  (half roll upside down, then neutral jump or flip), gold shot (flip away),
+  flip shot at 3.2 m, dash at 6 m, dribble flick without a rival nearby,
+  bounce shot bonus, aerial / ceiling / backboard bonus, and kickoff strategy
+  forced for gold / fake kickoff. Stall chain and stall to gold / purple use
+  the stall branch.
+- Session Summary: the script counts stalls, best chain, goals, saves and
+  shots used per shot during the session. On stop (UNLOAD, End or stop()) it
+  saves Stats.data.lastSession and prints one SESSION line to the console.
+  The ABOUT tab shows a Last session card (stalls, best chain, goals, saves,
+  shots, minutes, shots used, sessions saved).
+- Coach: the match report now shows shots used, plus two new tips (try the
+  Shot Trainer when many shots and no goals; shots are landing when goals
+  come from shots). The shot trainer shows its own coach line (hits /
+  attempts, best streak, live feedback).
+- UI: new TRAIN page (7th sidebar item) with the Shot Trainer toggle, Shot
+  selector, shot card and 2x8 catalog; ABOUT gets the Last session card;
+  hero line shows SHOT <name> when the trainer is on; Training and Shot
+  Trainer turn each other off.
+- Tests: func_test adds shot catalog, shotRec / shotPeek / shotIs and
+  sessionSummary checks (557 checks); ui_mount calls setShot and setShotList;
+  check.py checks the new defaults (shotTrainer off, shot FLIP SHOT) and the
+  new features; renderer draws the 7 pages.
+
 ## 4.32.0
 - Controller: the side flip input (`sflip`, the default Roll button) is wired
   through the input bridge. The stall half roll now uses the fast side flip

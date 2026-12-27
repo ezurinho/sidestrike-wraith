@@ -201,6 +201,45 @@ ok(stallFeedback(0.2, true, false) == "OFF CENTER", "stall feedback off center")
 ok(stallFeedback(0.2, false, true) == "PURPLE CATCH", "stall feedback purple catch")
 ok(stallFeedback(0.1, true, true) == "PURPLE CATCH", "stall feedback falling wins")
 
+-- shot trainer catalog: names, actions, progress record, session summary
+ok(#SHOTS >= 16, "shot catalog size")
+ok(SHOT_NAMES[1] == "FLIP SHOT", "shot first name")
+ok(SHOT_DEF["GOLD SHOT"] ~= nil, "shot def gold")
+ok(SHOT_BY_ACTION["PURPLE SHOT"] == "PURPLE SHOT", "shot by action purple")
+ok(SHOT_BY_ACTION["STALL"] == "STALL CHAIN", "shot by action stall")
+ok(SHOT_BY_ACTION["WALL PINCH"] == "PINCH SHOT", "shot by action wall pinch")
+ok(GROUND_SHOTS["DASH"] == true and GROUND_SHOTS["AERIAL"] == nil, "ground shots table")
+for i = 1, #SHOTS do
+	local s = SHOTS[i]
+	ok(type(s.name) == "string" and #s.name > 0, "shot name " .. i)
+	ok(type(s.actions) == "table" and #s.actions >= 1, "shot actions " .. s.name)
+	ok(type(s.timing) == "string" and #s.timing > 0, "shot timing " .. s.name)
+	ok(type(s.keys) == "string" and #s.keys > 0, "shot keys " .. s.name)
+	ok(type(s.hint) == "string" and #s.hint > 0, "shot hint " .. s.name)
+	ok(shotIs(s.name, s.actions[1]) == true, "shot is own action " .. s.name)
+	ok(shotIs(s.name, "NO SUCH ACTION") == false, "shot is not other action " .. s.name)
+end
+ok(shotIs("NO SUCH SHOT", "DASH") == false, "shot is unknown name")
+Stats.data = {}
+local r1 = shotRec("FLIP SHOT")
+ok(r1.a == 0 and r1.h == 0 and r1.best == 0, "shot rec starts zero")
+r1.a = 3
+r1.h = 2
+r1.best = 2
+local r2 = shotRec("FLIP SHOT")
+ok(r2 == r1 and r2.a == 3, "shot rec persists")
+ok(shotPeek("FLIP SHOT").h == 2, "shot peek reads saved")
+local r3 = shotPeek("DASH")
+ok(r3.a == 0 and r3.h == 0, "shot peek missing is zero")
+ok(Stats.data.shots["DASH"] == nil, "shot peek does not create")
+ok(sessionSummary(nil, 0):find("SESSION  0m", 1, true) == 1, "session summary empty")
+local ss = sessionSummary({ stalls = 3, bestChain = 2, goals = 1, saves = 2, shots = { ["FLIP SHOT"] = 4, ["DASH"] = 2 } }, 12)
+ok(ss:find("12m", 1, true) ~= nil, "session summary minutes")
+ok(ss:find("stalls 3 (best chain x2)", 1, true) ~= nil, "session summary stalls")
+ok(ss:find("goals 1", 1, true) ~= nil and ss:find("saves 2", 1, true) ~= nil, "session summary goals saves")
+ok(ss:find("shots 6", 1, true) ~= nil, "session summary shot total")
+ok(ss:find("FLIP SHOT x4", 1, true) ~= nil and ss:find("DASH x2", 1, true) ~= nil, "session summary shot list")
+
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
 ok(sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256 abc")

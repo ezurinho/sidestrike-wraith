@@ -66,14 +66,22 @@ env.UserInputService = setmetatable({ TouchEnabled = false }, { __index = functi
 	if k == "InputChanged" or k == "InputBegan" or k == "InputEnded" then return mkEvent() end
 	return nil
 end })
-env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", autoPlay = true, autoKeeper = true, aiBrain = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, training = false, queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free" }
+env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", autoPlay = true, autoKeeper = true, aiBrain = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, training = false, shotTrainer = false, shot = "FLIP SHOT", queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free" }
 env.VERSION = "test"
 env.MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
 env.SIZES = { 1, 2, 3 }
 env.KEYS = { "LeftShift", "RightShift", "T", "F", "G", "H" }
 env.DRILLS = { "free", "aerial", "keeper", "stall" }
 env.RANKS = { "Safe", "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
-env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0, stall = { chain = 0, best = 0, lastMs = 0, feedback = "HOLD JUMP ~0.2 s, THEN LT" } }
+env.SHOTS = {
+	{ name = "FLIP SHOT", actions = { "FLIP SHOT" }, timing = "jump + flip at 2.8 m", keys = "A + direction", hint = "jump, then flip into the ball" },
+	{ name = "DASH", actions = { "DASH" }, timing = "far ball, 9.5 m", keys = "A + direction", hint = "jump and flip forward to move fast" },
+}
+env.SHOT_NAMES = { "FLIP SHOT", "DASH" }
+env.SHOT_DEF = { ["FLIP SHOT"] = env.SHOTS[1], ["DASH"] = env.SHOTS[2] }
+env.shotPeek = function(name) return { a = 0, h = 0, best = 0 } end
+env.shotRec = function(name) return { a = 0, h = 0, best = 0 } end
+env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0, stall = { chain = 0, best = 0, lastMs = 0, feedback = "HOLD JUMP ~0.2 s, THEN LT" }, shot = { name = "", on = false, active = false, hit = false, streak = 0, feedback = "PICK A SHOT AND PRESS PLAY" }, session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, startedAt = 0 } }
 env.Stats = { data = { total = { m = 3 }, react = { avg = 120, last = 100, log = { 100, 120 } } }, save = function() end, reset = function() end, clipText = function() return nil end, summary = function() return { vals = {}, hist = {} } end }
 env.applyRankPreset = function() end
 env.applyProfile = function() end
@@ -106,6 +114,9 @@ local ok2, err2 = pcall(function()
 	env.UI.setHeat({ 1, 2, 3, 4, 5, 6 })
 	env.UI.setStall(2, 3, 210, "PERFECT", 12, 7, 2)
 	env.UI.setStall(0, 3, 0, "HOLD JUMP ~0.2 s, THEN LT", 12, 7, 2)
+	env.UI.setShot("FLIP SHOT", "jump + flip at 2.8 m", "A + direction", "jump, then flip into the ball", "HIT!  FLIP SHOT  STREAK x2", 3, 5, 2, 2, true)
+	env.UI.setShot("DASH", "far ball, 9.5 m", "A + direction", "jump and flip forward to move fast", "MISS  DASH  TRY AGAIN", 0, 1, 0, 0, false)
+	env.UI.setShotList({ { name = "FLIP SHOT", a = 5, h = 3, b = 2 }, { name = "DASH", a = 1, h = 0, b = 0 } })
 	env.UI.setBoost(18, 50)
 	env.UI.setClip("clip")
 	env.UI.setRival("RIVAL x")

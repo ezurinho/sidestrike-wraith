@@ -44,6 +44,15 @@ Auto Play and Auto Keeper are on.
 
 `End` always unloads the script.
 
+## TRAIN tab
+
+| Control | Default | What it does |
+|---|---|---|
+| Shot Trainer | OFF | Trains one shot at a time. Turns off Training, the keeper and auto queue, and forces mechanics level 3. |
+| Shot | FLIP SHOT | The shot to train (16 shots in the catalog). |
+| Shot card | - | Name, timing, keys, hint, live feedback (READY, GO, HIT!, GOAL!, MISS), hits / attempts, best streak and a hit bar. |
+| Catalog | - | 16 shot buttons with saved hits / attempts. Click one to pick it and turn the trainer on. |
+
 ## STATS tab
 
 | Control | What it does |
@@ -55,7 +64,7 @@ Auto Play and Auto Keeper are on.
 | All line | All games, session, learned cells, today line. |
 | Maps line | Wins and losses per arena (e.g. "standard 12W 3L | hoops 2W 1L"). |
 | Rival card | Rival name and what the bot learned (goals, high balls). |
-| Coach line | Last match report: result and score, goals, saves, aerials hit, stalls and best chain, touches, time out of position, boost spent, and a TIP line. |
+| Coach line | Last match report: result and score, goals, saves, aerials hit, stalls and best chain, shots used, touches, time out of position, boost spent, and a TIP line. |
 | Reaction time | Time from the ball entering 10 m to the first jump, flip, boost or touch: average, last and the last 8. |
 | Stall chain trainer | Ideal timing (A ~0.2 s + LT), current chain, best chain, last timing in ms, 5 chain bars, feedback (PERFECT, TOO FAST, TOO SLOW, OFF CENTER, PURPLE CATCH, CHAIN xN) and totals. Best chain and total stalls are saved. |
 | Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |
@@ -64,6 +73,14 @@ Auto Play and Auto Keeper are on.
 | Copy Last Clip | Copy the last three goals / saves / results with their times. |
 | Copy Stats | Copy the all-time line, rank, rank history and maps line to the clipboard. |
 | Heat row | 6 cells: where the bot touched the ball in the last match (left to right). |
+
+## ABOUT tab
+
+| Control | What it does |
+|---|---|
+| Last session | Stalls, best chain, goals, saves, shots, minutes, shots used per shot and how many sessions are saved. Saved when you stop the script. |
+| Update check | Compares the version with the repo and shows when a newer version is ready. |
+| Copy loader / Copy repo link / Unload | Copy the loader line, copy the repo link, or stop the script. |
 
 ## Profiles
 
