@@ -104,6 +104,22 @@ The panel scales down on small screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
+## How to test in a match
+
+1. Join **Sidestrike Soccer** in Roblox and wait in the lobby.
+2. Run the loader line (Quick start). The panel opens on the right.
+3. Play one **casual 1v1** with the defaults (Auto Play + Auto Keeper on).
+   Check: the car runs to the ball and hits it toward the goal; the KEEPER
+   state shows when the ball comes to your goal.
+4. Open **STATS** after the match: WIN/LOSS toast, COACH line and TIP, heat
+   row, reaction time, today line.
+5. Turn on **AI Brain** (Toggles) and play one more match: the action label
+   should show AERIAL, KEEPER, FLIP SHOT or a kickoff name.
+6. Turn on **Learning** too, play a few matches and watch `LEARNED x of y
+   cells` grow in STATS.
+7. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
+   the executor console, press UNLOAD (or the End key) and send them.
+
 ## Stop it
 
 ```lua
