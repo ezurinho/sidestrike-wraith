@@ -91,11 +91,11 @@ setfenv(RUN, env)
 local ok, err = pcall(RUN)
 if not ok then
 	print("FAIL mount: " .. tostring(err))
-	os.exit(1)
+	error("FAIL", 0)
 end
 if type(env.UI) ~= "table" then
 	print("FAIL: UI was not created")
-	os.exit(1)
+	error("FAIL", 0)
 end
 local ok2, err2 = pcall(function()
 	env.UI.setStatus("MATCH")
@@ -114,7 +114,7 @@ local ok2, err2 = pcall(function()
 end)
 if not ok2 then
 	print("FAIL setters: " .. tostring(err2))
-	os.exit(1)
+	error("FAIL", 0)
 end
 print("UI mount OK")
 '''
