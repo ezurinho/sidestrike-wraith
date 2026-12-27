@@ -119,7 +119,7 @@ def predict_ball(bx, by, bvx, bvy, steps=78, dt=1.0 / 60.0):
     return path
 
 
-def search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_bonus=0.0, ground_bonus=0.0, ground_off=2.35):
+def search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_bonus=0.0, ground_bonus=0.0, ground_off=2.35, max_air=30.0, bounce_bonus=0.0):
     best, best_score = None, -1e9
     stage, stage_def = None, 1e9
     for i in range(1, len(path), 4):
@@ -128,10 +128,13 @@ def search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_
         dl = length(dx, dy)
         if dl > 1e-3:
             dx, dy = dx / dl, dy / dl
-        aerial = allow_air and py >= 4.2
+        aerial = allow_air and 4.2 <= py <= max_air
         ground = py <= 3.0
         if not (aerial or ground):
             continue
+        bounce = False
+        if ground and i >= 1 and path[i - 1][3] < -0.5 and pvy > 0.0:
+            bounce = True
         if aerial:
             ux, uy = dx, dy + 0.05
             ul = length(ux, uy)
@@ -144,7 +147,7 @@ def search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_
         d = length(ax - cx, ay - cy)
         est = (d / 15.5 + 0.35) if aerial else (d / 15.0 + 0.10)
         if est <= pt:
-            score = (1.0 + min(py, 12.0) * 0.02 - pt * 0.30 + air_bonus) if aerial else (0.55 - pt * 0.30 + ground_bonus)
+            score = (1.0 + min(py, 12.0) * 0.02 - pt * 0.30 + air_bonus) if aerial else (0.55 - pt * 0.30 + ground_bonus + (bounce_bonus if bounce else 0.0))
             if defending and own_line is not None:
                 before_own = (px > own_line) if own_line < 0 else (px < own_line)
                 score = score + 0.5 if before_own else -1e9
@@ -154,12 +157,13 @@ def search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_
                     break
             if score > best_score:
                 best_score = score
-                best = (ax, ay, px, py, pt, aerial)
+                kind = "aerial" if aerial else ("bounce" if bounce else "ground")
+                best = (ax, ay, px, py, pt, aerial, kind)
         elif aerial and not defending:
             deficit = est - pt
             if deficit <= 0.75 and deficit < stage_def:
                 stage_def = deficit
-                stage = (ax, ay, px, py, pt, True)
+                stage = (ax, ay, px, py, pt, True, "aerial")
     return best, stage
 
 
@@ -390,12 +394,12 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
         if eps > 0 and rng is not None:
             air_bonus += rng.uniform(-eps, eps)
             ground_bonus += rng.uniform(-eps, eps)
-    plan, stage = search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_bonus, ground_bonus, cfg.get("ground_off", 2.35))
+    plan, stage = search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_bonus, ground_bonus, cfg.get("ground_off", 2.35), cfg.get("max_air", 30.0), cfg.get("bounce_bonus", 0.0))
 
     sx, sy, jp, jh, boost = 0.0, 0.0, False, False, False
     action = "CHASE"
     if plan:
-        ax, ay, px, py, pt, aerial = plan
+        ax, ay, px, py, pt, aerial, kind = plan
         dx, dy = ax - cx, ay - cy
         d = length(dx, dy)
         if d > 1e-3:
@@ -421,11 +425,18 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
         align = ((tbx / tbd) * ux + (tby / tbd) * uy) if tbd > 1e-3 else 0.0
         if defending:
             action = "KEEPER"
-        elif aerial:
-            action = "AERIAL"
+        elif kind == "aerial":
+            if py >= 8.0:
+                action = "CEILING SHOT"
+            elif abs(px) > 22.0:
+                action = "BACKBOARD"
+            else:
+                action = "AERIAL"
+        elif kind == "bounce":
+            action = "BOUNCE SHOT"
         else:
             action = "ATTACK"
-        if aerial:
+        if kind == "aerial":
             if pt < cfg.get("jump_t", 0.72) and bp < cfg.get("jump_bp", 9.0) and car.jumpT < 0:
                 jp = True
                 car.jumpT = now
@@ -436,6 +447,12 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
             car.flipShotAt = now
             jh = False
             action = "FLIP SHOT"
+        elif flip_shot and 2.8 <= bp < cfg.get("flick_bp", 3.6) and length(car.vx, car.vy) < cfg.get("flick_speed", 4.0) and any(length(ox - bx, oy - by) < 4.5 for ox, oy in opps) and car.jumpT < 0 and (now - car.flipShotAt) > 1.0 and align > 0.5:
+            jp = True
+            car.jumpT = now
+            car.flipShotAt = now
+            jh = False
+            action = "DRIBBLE FLICK"
     else:
         gdx, gdy = tx - bx, ty - by
         gl = length(gdx, gdy)
@@ -632,8 +649,7 @@ def run_match(cfg, seed=1):
     last_rec = None
     for tick in range(TICKS):
         now = tick * DT
-        if cfg.get("learn"):
-            cfg["_opps"] = [(rival.x, rival.y)]
+        cfg["_opps"] = [(rival.x, rival.y)]
         if path_age >= 2 or path is None:
             path = predict_ball(*ball)
             path_age = 0

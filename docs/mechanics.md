@@ -412,10 +412,30 @@ What the planner really does today:
 | dash / speed flip | real (mech level 1+, d > 9.5) |
 | kickoff fake / gold | real (fake 55%, gold 45%, mech level 1+) |
 | support rotation, shadow defense | real |
-| bounce shot, ceiling shot, backboard | label only (same aerial plan) |
-| dribble flick | label only |
+| bounce shot | real branch: ground point right after a bounce (bonus 0, the normal score decides) |
+| ceiling shot | real branch: aerial plan with the ball at 8 m or higher |
+| backboard | real branch: aerial plan with the ball at the wall (|x| > 22) |
+| dribble flick | real branch: jump-flip at 2.8 - 3.6 m, car slow, rival near the ball |
 | purple shot | real only when the car is upside down (me us -1) |
 | ceiling ride, wall ride, purple bounce, fast fall | not automated |
 
 So the planner uses every shot that needs a different decision, and the
 labels that only change the name are listed above.
+
+## Label mechanics turned into branches (v4.17)
+
+Sim measurements (16 matches, AI Brain):
+
+| change | W-D-L | goals for | goals against |
+|---|---|---|---|
+| bounce bonus 0.25 | 13-2-1 | 4.00 | 0.88 |
+| no bounce bonus (kept) | 14-1-1 | 4.50 | 0.81 |
+| aerial reach cap 10.5 m | 13-2-1 | 4.00 | 0.88 |
+| no cap / cap 30 (kept) | 15-0-1 | 4.38 | 0.75 |
+| dribble flick without gates | 0-2-10 | 1.67 | 5.67 |
+| dribble flick with gates (kept) | 13-2-1 | 4.00 | 0.88 |
+| dribble flick off | 13-2-1 | 4.00 | 0.88 |
+
+So the branches exist and are reachable, but in this model the bounce bonus
+and the reach cap hurt and the gated flick almost never fires. They stay as
+branches with safe defaults.

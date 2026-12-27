@@ -1,5 +1,23 @@
 # Changelog
 
+## 4.17.0
+- Mechanics that were labels now have a real branch in the planner (Lua and
+  the match sim):
+  - BOUNCE SHOT: the plan search marks a ground point that comes right after
+    the ball bounces (vy < -0.5 then vy > 0) and labels it BOUNCE SHOT.
+  - CEILING SHOT: aerial plan with the ball at 8 m or higher (was 18).
+  - BACKBOARD: aerial plan with the ball at |x| > 22 (the wall).
+  - DRIBBLE FLICK: real jump-flip branch: ball 2.8 - 3.6 m, car slower than
+    4 m/s, rival near the ball, aligned, cooldown (was a label only).
+- Sim measurements (16 matches): bounce bonus 0.25 -> 13-2-1 (4.00 / 0.88)
+  vs no bonus 14-1-1 (4.50 / 0.81), so the bonus stays 0 (the bounce point
+  can still win by the normal score). Aerial reach cap 10.5 m -> 13-2-1 vs
+  30 m -> 15-0-1, so there is no cap. Dribble flick with the gates does not
+  trigger in the sim (same result with it off); the ungated version lost
+  0-2-10, so the gates stay.
+- Sim main table (8 matches): AI Brain 8-0-0 (5.38 for, 0.75 against),
+  safe 8-0-0 (5.50 / 1.38), 3v3 safe 7-1-0.
+
 ## 4.16.0
 - Sim: mirror self-play (selfplay key): the rival runs the same brain as the
   bot (same keeper, aerials and boost governor). 12 matches: AI Brain 7-3-2

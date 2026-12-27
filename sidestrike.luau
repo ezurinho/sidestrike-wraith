@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.16.0
+	Sidestrike Wraith v4.17.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.16.0"
+local VERSION = "4.17.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -742,6 +742,7 @@ local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps, airBon
 		end
 		local aerial = allowAir and p.y >= 4.2
 		local ground = p.y <= 3.0
+		local bounce = ground and i > 1 and path[i - 1] ~= nil and path[i - 1].vy < -0.5 and p.vy > 0
 		if aerial or ground then
 			local ax, ay
 			if aerial then
@@ -781,7 +782,7 @@ local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps, airBon
 					end
 					if score > bestScore then
 						bestScore = score
-						best = { ax = ax, ay = ay, p = p, aerial = aerial, score = score }
+						best = { ax = ax, ay = ay, p = p, aerial = aerial, score = score, bounce = bounce }
 					end
 				elseif aerial and not defending then
 					local deficit = est - p.t
@@ -1351,15 +1352,15 @@ local function decide(now)
 		if defending then
 			action = "KEEPER"
 		elseif plan.aerial then
-			if p.y >= 18 then
+			if p.y >= 8 then
 				action = "CEILING SHOT"
-			elseif p.vy < 0 and p.y > 4 then
-				action = "BOUNCE SHOT"
 			elseif math.abs(p.x) > 22 then
 				action = "BACKBOARD"
 			else
 				action = "AERIAL"
 			end
+		elseif plan.bounce then
+			action = "BOUNCE SHOT"
 		elseif kickoff then
 			action = bot.kickStrat .. " KICKOFF"
 		elseif math.abs(p.x) > 21 then
@@ -1368,9 +1369,6 @@ local function decide(now)
 			action = "SUPPORT"
 		else
 			action = "ATTACK"
-		end
-		if (not defending) and (not plan.aerial) and bp < 4.6 and bp > 3.4 and len(cvx, cvy) < 4 then
-			action = "DRIBBLE FLICK"
 		end
 		if kickoff and bot.kickStrat == "PANCAKE" and bp < 4.4 and bot.jumpT < 0 and jumpGate(now) then
 			jp = true
@@ -1411,6 +1409,15 @@ local function decide(now)
 			bot.stalls = 0
 			jh = false
 			action = "FLIP SHOT"
+		elseif (CONFIG.mechLevel or 0) >= 1 and bp >= 2.8 and bp < 3.6 and oppNearBall and len(cvx, cvy) < 4 and bot.jumpT < 0 and (now - bot.flipShotAt) > 1.0 and align > 0.5 and jumpGate(now) then
+			jp = true
+			bot.jumpT = now
+			bot.flipShotAt = now
+			bot.flipped = false
+			bot.airReset = false
+			bot.stalls = 0
+			jh = false
+			action = "DRIBBLE FLICK"
 		end
 	elseif stage and not defending then
 		local dx, dy = stage.ax - cx, 0.8 - cy
