@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.20.0
+- Stats by map: every match is also counted per arena (ClientState.arenaId)
+  in `Stats.data.arenas`. STATS shows a MAPS line (e.g. "standard 12W 3L |
+  hoops 2W 1L"). Old files load fine; RESET clears it too.
+- Rank evolution in the panel: STATS shows a RANK HISTORY line with the last
+  5 ranks ("HYPERDRIVE III > APEX I > APEX II") next to the rank and "was X".
+- Export / Import model buttons stay in TUNE (they copy the learned model as
+  JSON to and from the clipboard).
+- Renderer and docs updated.
+
 ## 4.19.0
 - COACH with detail: after a match the panel shows "COACH W 3-1 goals 2 saves 1
   | aerials 2/3 | touches 9 | out of pos 2s | boost 18" and a second line

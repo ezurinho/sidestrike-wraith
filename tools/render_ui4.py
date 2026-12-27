@@ -260,6 +260,8 @@ def panel(img, d, x0, y0, page):
         txt(d, px + 238, py + 95, "avg 182 ms   last 160 ms", "mono", 8, CYAN)
         txt(d, px + 238, py + 109, "LOG  160  182  210  150  190  175", "mono", 7, MUTED)
         txt(d, px + 228, py + 204, "LEARNED 24 of 96 cells", "mono", 8, MINT)
+        txt(d, px + 228, py + 222, "HYPERDRIVE III  >  APEX I  >  APEX II", "mono", 7, MUTED)
+        txt(d, px + 228, py + 240, "MAPS  standard 12W 3L  |  hoops 2W 1L", "mono", 7, MUTED)
         wrap(d, px + 228, py + 140, "Reaction time = time from the ball entering 10 m to the first jump, flip, boost or touch. The log keeps the last 8.", "ui", 7, MUTED, 208, 10)
     elif page == "about":
         txt(d, px + 14, py + 12, "Sidestrike Wraith v4.8.1", "ui", 13, INK)

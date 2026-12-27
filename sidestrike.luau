@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.19.0
+	Sidestrike Wraith v4.20.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.19.0"
+local VERSION = "4.20.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -360,6 +360,9 @@ function Stats.init()
 					if type(dec.ranks) == "table" then
 						Stats.data.ranks = dec.ranks
 					end
+					if type(dec.arenas) == "table" then
+						Stats.data.arenas = dec.arenas
+					end
 					if type(dec.react) == "table" then
 						Stats.data.react = dec.react
 					end
@@ -412,6 +415,20 @@ function Stats.record(res, session)
 	end
 	addOne(Stats.data.total, goals, saves, assists, points, win, lose)
 	addOne(Stats.data.modes[key], goals, saves, assists, points, win, lose)
+	-- per map (arena) stats
+	local arenaId = "standard"
+	pcall(function()
+		if type(ClientState.arenaId) == "string" and ClientState.arenaId ~= "" then
+			arenaId = ClientState.arenaId
+		end
+	end)
+	if type(Stats.data.arenas) ~= "table" then
+		Stats.data.arenas = {}
+	end
+	if type(Stats.data.arenas[arenaId]) ~= "table" then
+		Stats.data.arenas[arenaId] = blankStats()
+	end
+	addOne(Stats.data.arenas[arenaId], goals, saves, assists, points, win, lose)
 	local dk = todayKey()
 	if type(Stats.data.daily) ~= "table" or Stats.data.daily.d ~= dk then
 		Stats.data.daily = { d = dk, w = 0, l = 0, g = 0 }
@@ -448,6 +465,7 @@ function Stats.reset()
 	Stats.data.opp = {}
 	Stats.data.highlights = {}
 	Stats.data.ranks = {}
+	Stats.data.arenas = {}
 	Stats.data.react = nil
 	Stats.save()
 end
@@ -491,6 +509,26 @@ function Stats.summary()
 		tostring(t.best or 0),
 	}
 	local seenL, statesL = Learn.count()
+	local mapParts = {}
+	if type(Stats.data.arenas) == "table" then
+		for mid, st in pairs(Stats.data.arenas) do
+			if type(st) == "table" and (st.m or 0) > 0 then
+				mapParts[#mapParts + 1] = string.format("%s %dW %dL", tostring(mid), st.w or 0, st.l or 0)
+			end
+		end
+		table.sort(mapParts)
+	end
+	local mapsTxt = #mapParts > 0 and table.concat(mapParts, "  |  ") or "no map data yet"
+	local rhParts = {}
+	if type(Stats.data.ranks) == "table" then
+		for i = math.max(1, #Stats.data.ranks - 4), #Stats.data.ranks do
+			local r = Stats.data.ranks[i]
+			if r and tostring(r.r or "") ~= "" then
+				rhParts[#rhParts + 1] = string.upper(tostring(r.r))
+			end
+		end
+	end
+	local rankHist = #rhParts > 0 and table.concat(rhParts, "  >  ") or "RANK HISTORY  -"
 	local lastTxt = ""
 	if type(Stats.data.history) == "table" and #Stats.data.history > 0 then
 		local h = Stats.data.history[#Stats.data.history]
@@ -522,7 +560,9 @@ function Stats.summary()
 		all = all,
 		rank = rk,
 		hist = hist,
-		sig = table.concat(vals, "|") .. "|" .. line .. "|" .. rk .. "|" .. all .. "|" .. table.concat(hist, ","),
+		maps = mapsTxt,
+		rankHist = rankHist,
+		sig = table.concat(vals, "|") .. "|" .. line .. "|" .. rk .. "|" .. all .. "|" .. table.concat(hist, ",") .. "|" .. mapsTxt .. "|" .. rankHist,
 	}
 end
 
@@ -3456,6 +3496,28 @@ local function makeUI()
 			TextColor3 = C.mint,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
+		local rankHistLbl = new("TextLabel", pS, {
+			Position = UDim2.new(0, 228, 0, 222),
+			Size = UDim2.new(0, 208, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "RANK HISTORY  -",
+			Font = fMono,
+			TextSize = 7,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local mapLbl = new("TextLabel", pS, {
+			Position = UDim2.new(0, 228, 0, 240),
+			Size = UDim2.new(0, 208, 0, 28),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fMono,
+			TextSize = 7,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+		})
 		new("TextLabel", pS, {
 			Position = UDim2.new(0, 228, 0, 140),
 			Size = UDim2.new(0, 208, 0, 60),
@@ -3920,6 +3982,12 @@ local function makeUI()
 					end
 					local seenL, statesL = Learn.count()
 					learnLbl.Text = string.format("LEARNED %d of %d cells", seenL, statesL * 2)
+					if type(info.rankHist) == "string" then
+						rankHistLbl.Text = info.rankHist
+					end
+					if type(info.maps) == "string" then
+						mapLbl.Text = "MAPS  " .. info.maps
+					end
 				end)
 			end,
 			destroy = function()
