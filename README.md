@@ -70,6 +70,19 @@ The script is built to stay out of the way of the game:
 - If the game is not loaded (lobby, menu, no match) it sends nothing.
 - `getgenv().SidestrikeWraith.stop()` disconnects everything and removes the panel.
 
+## Actions shown in the panel
+
+`IDLE`, `LOBBY`, `QUEUE`, `CHASE`, `ATTACK`, `SUPPORT`, `SETUP`, `FLIP SHOT`,
+`AERIAL`, `FLY`, `DASH`, `KEEPER`, `STALL`, `RESET`, `LADDER STALL`,
+`360 STALL`, `GOLD SHOT`, `PAUSE`.
+
+## Tests (local, no game)
+
+```bash
+python tests/check.py   # Lua parse + version + feature checks
+python tools/sim.py     # offline shot conversion table
+```
+
 ## Files
 
 - `loader.luau` - short loader for Potassium.
@@ -77,7 +90,7 @@ The script is built to stay out of the way of the game:
 - `docs/mechanics.md` - notes on Sideswipe / Sidestrike mechanics and sources.
 - `docs/sim-results.md` - offline shot simulator results table.
 - `tools/sim.py` - small ballistic simulator for shot tests.
-- `tests/check.py` - local parse and feature checks.
+- `tests/check.py` - local parse and feature checks (needs `pip install luaparser`).
 
 ## Note
 
