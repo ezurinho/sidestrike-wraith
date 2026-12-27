@@ -496,3 +496,17 @@ planner keeps its defaults.
   mechanics level 1.
 - The match simulator does not model these two branches yet; they are only
   in the Lua brain.
+
+## Team modes with AI Brain (v4.30)
+
+12 matches per row, AI Brain + mechanics 3 + keeper:
+
+| mode | support | W-D-L | goals for | goals against |
+|---|---|---|---|---|
+| 2v2 | on | 12-0-0 | 5.50 | 0.92 |
+| 2v2 | off | 8-3-1 | 3.33 | 1.50 |
+| 3v3 | on | 8-2-2 | 3.17 | 1.50 |
+| 3v3 | off | 9-1-2 | 4.42 | 2.58 |
+
+With the brain the rotation clearly pays: fewer goals against in both modes
+(2v2 -0.58, 3v3 -1.08 per match) for a little less scoring.

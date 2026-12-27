@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.30.0
+- Sim: team modes with AI Brain measured (12 matches per row):
+  2v2 support on 12-0-0 (5.50 for, 0.92 against) vs support off 8-3-1
+  (3.33 / 1.50); 3v3 support on 8-2-2 (3.17 / 1.50) vs off 9-1-2 (4.42 /
+  2.58). The rotation costs some scoring and stops a lot of goals, so it
+  stays on.
+- Docs: table in docs/mechanics.md.
+
 ## 4.29.0
 - STATS: new COPY STATS button next to RESET and COPY LAST CLIP. It copies
   the all-time line, the rank, the rank history and the maps line as text.
