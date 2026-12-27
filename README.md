@@ -1,4 +1,4 @@
-# Sidestrike Wraith v2.0.1
+# Sidestrike Wraith v2.1.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -40,8 +40,8 @@ The loader always downloads the newest version, so you paste it only once.
 - Drag the header to move it.
 - Toggles: Auto Play, AI Brain, Auto Keeper, Aim At Post, Auto Queue.
 - Selectors: Queue Mode, Team Size, Queue Type.
-- Slider: Stick Power (40% - 100%).
-- Bottom line shows the game state and the action the brain is doing now.
+- Sliders: Stick Power (40% - 100%) and Stick Speed (20% - 100%).
+- Bottom line shows the game state, ping and the action the brain is doing now.
 
 ## Stop it
 

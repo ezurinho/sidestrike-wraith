@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.0.1"
+local VERSION = "2.1.0"
 
 local CONFIG = {
 	enabled = true,
@@ -395,7 +395,7 @@ local function decide(now)
 			if i ~= slot and car.body.active then
 				local info = roster[i]
 				if info and info.team == team then
-					if len(car.body.x - bx, car.body.y - by) + 2.5 < myDist then
+					if len(car.body.x - bx, car.body.y - by) + 3.5 < myDist then
 						mateCloser = true
 					end
 				end
@@ -688,6 +688,14 @@ local function step()
 		if UI and UI.setAction then
 			UI.setAction(action)
 		end
+		if UI and UI.setPing then
+			local okp, rtt = pcall(function()
+				return ClientState.netRtt
+			end)
+			if okp and type(rtt) == "number" then
+				UI.setPing(math.floor(rtt * 1000 + 0.5))
+			end
+		end
 	end
 	if state.lastStatus ~= state.status then
 		state.lastStatus = state.status
@@ -944,6 +952,14 @@ local function makeUI()
 			end
 			local left = btn("<", -58)
 			local right = btn(">", -8)
+			for _, b in ipairs({ left, right }) do
+				b.MouseEnter:Connect(function()
+					TweenService:Create(b, TweenInfo.new(0.12), { BackgroundColor3 = C.cool, TextColor3 = C.bg }):Play()
+				end)
+				b.MouseLeave:Connect(function()
+					TweenService:Create(b, TweenInfo.new(0.12), { BackgroundColor3 = C.off, TextColor3 = C.text }):Play()
+				end)
+			end
 			local function refreshSel()
 				local cur = CONFIG[getKey]
 				local txt = display and display(cur) or tostring(cur)
@@ -983,16 +999,16 @@ local function makeUI()
 			return string.upper(v)
 		end)
 
-		-- slider: stick power
-		do
+		-- sliders
+		local function addSlider(label, key, minV, maxV, fmt)
 			local row = addRow()
-			addLabel(row, "Stick Power")
+			addLabel(row, label)
 			local val = new("TextLabel", row, {
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -10, 0.5, 0),
 				Size = UDim2.new(0, 44, 0, 20),
 				BackgroundTransparency = 1,
-				Text = "90%",
+				Text = "",
 				Font = fontBold,
 				TextSize = 12,
 				TextColor3 = C.cool,
@@ -1007,14 +1023,14 @@ local function makeUI()
 			})
 			new("UICorner", track, { CornerRadius = UDim.new(1, 0) })
 			local fill = new("Frame", track, {
-				Size = UDim2.new(0.7, 0, 1, 0),
+				Size = UDim2.new(0.5, 0, 1, 0),
 				BackgroundColor3 = C.cool,
 				BorderSizePixel = 0,
 			})
 			new("UICorner", fill, { CornerRadius = UDim.new(1, 0) })
 			local knob = new("Frame", track, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.7, 0, 0.5, 0),
+				Position = UDim2.new(0.5, 0, 0.5, 0),
 				Size = UDim2.new(0, 14, 0, 14),
 				BackgroundColor3 = C.text,
 				BorderSizePixel = 0,
@@ -1022,23 +1038,24 @@ local function makeUI()
 			new("UICorner", knob, { CornerRadius = UDim.new(1, 0) })
 			local dragging = false
 			local function apply(v)
-				v = clamp(v, 0.4, 1)
-				CONFIG.stickPower = v
-				local frac = (v - 0.4) / 0.6
+				v = clamp(v, minV, maxV)
+				CONFIG[key] = v
+				local frac = (v - minV) / (maxV - minV)
 				fill.Size = UDim2.new(frac, 0, 1, 0)
 				knob.Position = UDim2.new(frac, 0, 0.5, 0)
-				val.Text = tostring(math.floor(v * 100 + 0.5)) .. "%"
+				val.Text = fmt(v)
 			end
 			local function fromX(x)
 				local absX = track.AbsolutePosition.X
 				local wpx = track.AbsoluteSize.X
 				if wpx > 0 then
-					apply(0.4 + clamp((x - absX) / wpx, 0, 1) * 0.6)
+					apply(minV + clamp((x - absX) / wpx, 0, 1) * (maxV - minV))
 				end
 			end
 			track.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					dragging = true
+					knob.Size = UDim2.new(0, 18, 0, 18)
 					fromX(input.Position.X)
 				end
 			end)
@@ -1050,10 +1067,18 @@ local function makeUI()
 			UserInputService.InputEnded:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					dragging = false
+					knob.Size = UDim2.new(0, 14, 0, 14)
 				end
 			end)
-			apply(CONFIG.stickPower)
+			apply(CONFIG[key])
 		end
+
+		addSlider("Stick Power", "stickPower", 0.4, 1, function(v)
+			return tostring(math.floor(v * 100 + 0.5)) .. "%"
+		end)
+		addSlider("Stick Speed", "stickSpeed", 0.2, 1, function(v)
+			return tostring(math.floor(v * 100 + 0.5)) .. "%"
+		end)
 
 		-- footer
 		y = y + 4
@@ -1099,6 +1124,17 @@ local function makeUI()
 			Font = fontMed,
 			TextSize = 10,
 			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		})
+		local pingLbl = new("TextLabel", footer, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -6, 0, 3),
+			Size = UDim2.new(0, 60, 0, 16),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fontMed,
+			TextSize = 11,
+			TextColor3 = C.cool,
 			TextXAlignment = Enum.TextXAlignment.Right,
 		})
 
@@ -1213,6 +1249,11 @@ local function makeUI()
 			setAction = function(txt)
 				pcall(function()
 					actionLbl.Text = "ACTION  " .. tostring(txt)
+				end)
+			end,
+			setPing = function(ms)
+				pcall(function()
+					pingLbl.Text = (ms and (tostring(ms) .. " ms")) or ""
 				end)
 			end,
 			setStatus = function(txt)
