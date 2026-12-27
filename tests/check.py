@@ -70,6 +70,10 @@ def main():
         if 'rankPreset = "Safe"' not in body:
             ok = False
             print("default preset is not Safe")
+    # the connection helper must not be shadowed by the slider bar (v4.8.0 crash)
+    if "keep(UserInputService." not in script or "track(UserInputService." in script:
+        ok = False
+        print("connection helper shadowed by a local named track")
     # jump reset: jumpT must go back to -99 on the ground
     if "if grounded and now - bot.jumpT > 0.45 then\n\t\tbot.jumpT = -99" not in script:
         ok = False

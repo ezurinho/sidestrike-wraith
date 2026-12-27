@@ -152,6 +152,7 @@ python tools/match_sim.py --matches 8   # offline 1v1 match simulator
 - `tools/selfplay.py` - quick self-play curve.
 - `tools/match_sim.py` - offline 1v1 match simulator (90 s matches, game physics).
 - `tools/render_ui4.py` - renders the current panel (6 pages) to PNG.
+- `tools/ui_mount.py` - builds the panel in a mock Roblox sandbox (needs luau.exe).
 - `docs/renders/` - panel preview images.
 - `tests/check.py` - local parse, version, feature and default checks.
 
