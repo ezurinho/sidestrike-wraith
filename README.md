@@ -64,6 +64,8 @@ The loader always downloads the newest version, so you paste it only once.
   shows a notice in the header when a newer version is ready.
 - **Keybinds**: Auto Play key and Hide key can be changed in the TUNE tab.
 - **Ball prediction**: uses the game's own physics to see where the ball goes.
+- **Ping aware**: the ball lead grows with your ping (up to +150 ms), so hits
+  land later on high ping. The panel shows ping and FPS on the Home card.
 - **Modes**: 1v1, 2v2, 3v3, casual and ranked; hoops, heatseeker, volleyball
   and snow day use the real goal shape. In 2v2 / 3v3 the bot rotates and
   supports a teammate that is closer to the ball.
