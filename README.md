@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.30.1
+# Sidestrike Wraith v4.31.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -17,6 +17,14 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-w
 3. Press **Execute**. The panel opens in the top right corner.
 
 The loader always downloads the newest version, so you paste it only once.
+
+## Loader safety
+
+- The loader is small and always fetched fresh from `main`.
+- It pins the script to one fixed tag (`v4.31.0`) and checks the SHA-256 of
+  the downloaded file with a pure Lua SHA-256 before `loadstring`.
+- If the hash does not match, the loader warns and runs nothing.
+- Each release updates the tag and hash in `loader.luau`.
 
 ## What it does
 
@@ -109,12 +117,13 @@ The panel scales down on small screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.30)
+## Status (v4.31)
 
-Everything below is checked offline: the Lua parser, the panel mount in a
-mock Roblox sandbox, and a 90 s 1v1 / 2v2 / 3v3 match simulator
-(`tools/match_sim.py`, game physics from Tuning.lua). It is a model, not the
-game, so live numbers may differ.
+Everything below is checked offline: the Lua parser, the real Luau compiler
+(`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
+the panel mount in a mock Roblox sandbox, and a 90 s 1v1 / 2v2 / 3v3 match
+simulator (`tools/match_sim.py`, game physics from Tuning.lua). It is a model,
+not the game, so live numbers may differ.
 
 Match simulator, 8 matches per config:
 
@@ -189,8 +198,10 @@ Or press the red **UNLOAD** button in the header, or press `End`.
 ## Tests (local, no game)
 
 ```bash
-python tests/check.py   # Lua parse + version + feature + default checks
+python tests/check.py   # runs all the checks below: parse, compile, version, loader hash, func_test, ui_mount, sim smoke
+python tools/func_test.py   # pure logic in luau.exe (rank presets, learning, humanizer, jump time, clip text, loader hash and good/bad body)
 python tools/ui_mount.py   # builds the panel in a mock Roblox sandbox (no game)
+python tools/match_sim.py --smoke   # one quick 1v1 match for safe and AI Brain
 python tools/sim.py     # offline shot conversion table
 python tools/play_sim.py
 python tools/train_bandit.py 4000
@@ -198,9 +209,13 @@ python tools/selfplay.py
 python tools/match_sim.py --matches 8   # offline 1v1 / 2v2 / 3v3 match simulator
 ```
 
+`tests/check.py` needs `luaparser` (`pip install luaparser`) and the Luau CLI
+(`luau.exe` and `luau-compile.exe` in `tools/`, in `~/.capy/work/luau_cli/`, or
+set `LUAU_BIN`).
+
 ## Files
 
-- `loader.luau` - short loader for Potassium.
+- `loader.luau` - short loader for Potassium (pins the script tag and SHA-256).
 - `sidestrike.luau` - the full script.
 - `version.txt` - current version, used by the update check.
 - `docs/toggles.md` - what every toggle does.
@@ -217,8 +232,9 @@ python tools/match_sim.py --matches 8   # offline 1v1 / 2v2 / 3v3 match simulato
 - `tools/match_sim.py` - offline 1v1 / 2v2 / 3v3 match simulator (90 s matches, game physics).
 - `tools/render_ui4.py` - renders the current panel (6 pages) to PNG.
 - `tools/ui_mount.py` - builds the panel in a mock Roblox sandbox (needs luau.exe).
+- `tools/func_test.py` - functional tests of the pure logic and the loader hash check (needs luau.exe).
 - `docs/renders/` - panel preview images.
-- `tests/check.py` - local parse, version, feature and default checks.
+- `tests/check.py` - runs parse, compile, version, loader hash, feature, default and functional checks.
 
 ## Note
 

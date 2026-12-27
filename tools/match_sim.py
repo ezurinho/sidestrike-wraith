@@ -850,6 +850,14 @@ def main():
     matches = 24
     if "--matches" in sys.argv:
         matches = int(sys.argv[sys.argv.index("--matches") + 1])
+    if "--smoke" in sys.argv:
+        safe = run_match({"ai_brain": False, "mech": 0, "keeper": True}, seed=1000)
+        brain = run_match({"ai_brain": True, "mech": 3, "keeper": True}, seed=1000)
+        if safe["touches"] <= 0 or brain["touches"] <= 0 or safe["gf"] < 0 or brain["gf"] < 0:
+            print("SIM smoke FAILED safe=%s brain=%s" % (safe, brain))
+            sys.exit(1)
+        print("SIM smoke OK safe=%d-%d brain=%d-%d" % (safe["gf"], safe["ga"], brain["gf"], brain["ga"]))
+        return
     if "--sweep" in sys.argv:
         base = {"ai_brain": True, "mech": 3, "keeper": True}
         rows = []

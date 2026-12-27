@@ -1,0 +1,270 @@
+"""Functional tests for the pure logic in sidestrike.luau and loader.luau.
+
+It pulls the real functions out of the source (helpers, rank presets, profiles,
+learning, humanizer, jump time, clip text, loader SHA-256) and runs them in
+luau.exe with small assertions. It also runs the loader with a good body and
+with a tampered body: the good one must run, the tampered one must refuse.
+No game needed.
+
+Run: python tools/func_test.py
+"""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def find_luau():
+    cands = [os.environ.get("LUAU_BIN"), os.path.join(ROOT, "tools", "luau.exe"),
+             os.path.expanduser("~/.capy/work/luau_cli/luau.exe")]
+    for c in cands:
+        if c and os.path.isfile(c):
+            return c
+    return shutil.which("luau")
+
+
+def cut(src, start, end):
+    i = src.index(start)
+    j = src.index(end, i)
+    return src[i:j]
+
+
+TESTS = r'''
+local checks = 0
+local function ok(cond, msg)
+	if not cond then
+		error("FAIL: " .. msg, 0)
+	end
+	checks = checks + 1
+end
+
+-- helpers
+ok(clamp(5, 0, 1) == 1, "clamp high")
+ok(clamp(-5, 0, 1) == 0, "clamp low")
+ok(clamp(0.5, 0, 1) == 0.5, "clamp mid")
+ok(len(3, 4) == 5, "len 3-4-5")
+math.randomseed(11)
+for i = 1, 50 do
+	local r = rand(2, 3)
+	ok(r >= 2 and r <= 3, "rand bounds")
+end
+
+-- jump time: 0 on the ground, grows with height, nil when too high
+ok(jumpTimeForHeight(0.5) == 0, "jump time below car")
+ok(jumpTimeForHeight(0.9) == 0, "jump time at car")
+local t5 = jumpTimeForHeight(5)
+local t10 = jumpTimeForHeight(10)
+local t20 = jumpTimeForHeight(20)
+ok(t5 and t10 and t20, "jump time reachable")
+ok(t5 > 0 and t10 > t5 and t20 > t10, "jump time grows")
+ok(jumpTimeForHeight(200) > t20, "jump time keeps growing with boost")
+
+-- rank presets: every key is copied and the name is saved
+for name, p in pairs(RANK_PRESETS) do
+	applyRankPreset(name)
+	ok(CONFIG.rankPreset == name, "rank preset name " .. name)
+	for k, v in pairs(p) do
+		ok(CONFIG[k] == v, "rank preset " .. name .. "." .. k)
+	end
+end
+local rankBefore = CONFIG.rankPreset
+applyRankPreset("No Such Rank")
+ok(CONFIG.rankPreset == rankBefore, "unknown rank preset does nothing")
+
+-- profiles: every key is copied and the name is saved
+for name, p in pairs(PROFILES) do
+	applyProfile(name)
+	ok(CONFIG.profile == name, "profile name " .. name)
+	for k, v in pairs(p) do
+		ok(CONFIG[k] == v, "profile " .. name .. "." .. k)
+	end
+end
+local profBefore = CONFIG.profile
+applyProfile("No Such Profile")
+ok(CONFIG.profile == profBefore, "unknown profile does nothing")
+
+-- feature key: zone, height, distance, rival near, fast ball, deep defense
+ok(featureKey(1, 2, 3, true, false, true) == "123RSD", "feature key R/S/D")
+ok(featureKey(0, 0, 0, false, false, false) == "000NSA", "feature key N/S/A")
+ok(featureKey(2, 1, 4, false, true, false) == "214NFA", "feature key N/F/A")
+
+-- learning: prior 0.5, record updates, count, reset
+Stats.data = {}
+ok(Learn.avg("k", "a") == nil, "learn avg empty")
+Learn.record("k", "a", 1.0)
+ok(Learn.avg("k", "a") == 1.5 / 2, "learn avg after +1")
+Learn.record("k", "a", 0.0)
+ok(Learn.avg("k", "a") == 1.5 / 3, "learn avg after +0")
+Learn.record("k", "b", -0.5)
+ok(Learn.avg("k", "b") == 0.0 / 2, "learn avg negative")
+local seen, states = Learn.count()
+ok(seen == 2 and states == 1, "learn count")
+ok(Stats.dirty == true, "learn marks dirty")
+Learn.reset()
+seen, states = Learn.count()
+ok(seen == 0 and states == 0, "learn reset")
+
+-- humanizer: off = untouched
+CONFIG.humanizer = false
+local x, y = humanize(0, 0.5, -0.5, false, false, false, false, false)
+ok(x == 0.5 and y == -0.5, "humanize off keeps stick")
+
+-- levels scale reaction, error, jitter and pause
+CONFIG.humanizer = true
+CONFIG.reaction = 0.3
+CONFIG.failRate = 0.2
+CONFIG.humanizerLevel = "normal"
+local hn = humanizerParams()
+ok(hn.react == 0.3 and hn.err == 0.2, "humanizer normal base")
+CONFIG.humanizerLevel = "high"
+local hh = humanizerParams()
+ok(hh.react > hn.react and hh.err > hn.err and hh.jitter > hn.jitter, "humanizer high scales up")
+ok(hh.pauseMin < hn.pauseMin and hh.pauseMax < hn.pauseMax, "humanizer high pauses more often")
+CONFIG.humanizerLevel = "low"
+local hl = humanizerParams()
+ok(hl.react < hn.react and hl.err < hn.err and hl.jitter < hn.jitter, "humanizer low scales down")
+ok(hl.pauseMin > hn.pauseMin and hl.pauseMax > hn.pauseMax, "humanizer low pauses less")
+CONFIG.humanizerLevel = "high"
+CONFIG.failRate = 0.6
+ok(humanizerParams().err == 0.6, "humanizer error cap")
+CONFIG.failRate = 0.2
+CONFIG.humanizerLevel = "normal"
+
+-- humanize: zero stick stays zero, stick stays in [-1, 1]
+math.randomseed(5)
+for i = 1, 100 do
+	local zx, zy = humanize(i * 0.01, 0, 0, false, false, false, false, false)
+	ok(zx == 0 and zy == 0, "humanize zero stick")
+	local jx, jy = humanize(i * 0.01, 0.5, -0.5, false, false, false, false, false)
+	ok(jx >= -1 and jx <= 1 and jy >= -1 and jy <= 1, "humanize stick bounds")
+end
+
+-- jump gate: off = always true
+CONFIG.humanizer = false
+ok(jumpGate(0, false) == true, "jump gate off")
+
+-- jump gate: on = reaction delay, fail rate, flip skips cooldown
+CONFIG.humanizer = true
+CONFIG.humanizerLevel = "normal"
+CONFIG.reaction = 0.3
+CONFIG.failRate = 0.0
+Human.jumpBlockedUntil = 0
+ok(jumpGate(10, false) == true, "jump gate first press")
+ok(Human.jumpBlockedUntil > 10 and Human.jumpBlockedUntil <= 10 + 0.3 + 0.12, "jump gate delay range")
+ok(jumpGate(10.01, false) == false, "jump gate blocked during delay")
+ok(jumpGate(11, false) == true, "jump gate open after delay")
+Human.jumpBlockedUntil = 100
+ok(jumpGate(50, true) == true, "jump gate flip skips cooldown")
+ok(Human.jumpBlockedUntil == 100, "jump gate flip keeps cooldown")
+CONFIG.failRate = 1.0
+Human.jumpBlockedUntil = 0
+ok(jumpGate(200, false) == false, "jump gate miss at failRate 1")
+CONFIG.failRate = 0.0
+
+-- clip text
+Stats.data = { highlights = {} }
+ok(Stats.clipText() == nil, "clip empty")
+Stats.data.highlights = { { k = "GOLD SHOT", s = "2 - 1", m = "soccar", t = 0 } }
+local c1 = Stats.clipText()
+ok(type(c1) == "string" and c1:find("Sidestrike Wraith clip: ", 1, true) == 1, "clip one prefix")
+ok(c1:find("GOLD SHOT", 1, true) ~= nil, "clip one text")
+Stats.data.highlights[2] = { k = "DASH", s = "3 - 1", m = "hoops", t = 0 }
+local c2 = Stats.clipText(2)
+ok(c2:find("Sidestrike Wraith clips: ", 1, true) == 1, "clip many prefix")
+ok(c2:find(" | ", 1, true) ~= nil, "clip many separator")
+local c3 = Stats.clipText(3)
+ok(c3:find("GOLD SHOT", 1, true) ~= nil and c3:find("DASH", 1, true) ~= nil, "clip n larger than list")
+
+-- loader SHA-256: vectors and the real script
+ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
+ok(sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256 abc")
+local payload = [====[
+__PAYLOAD__]====]
+ok(sha256(payload) == "__EXPECTED__", "sha256 script matches loader pin")
+print("FUNC OK " .. checks .. " checks")
+'''
+
+
+LOADER_TEST = r'''local realPrint = print
+local BODY = [====[
+__PAYLOAD__]====]
+local warnings, prints = {}, {}
+local loaded, ran = nil, false
+game = { HttpGet = function(self, url) return BODY end }
+warn = function(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring(select(i, ...)) end warnings[#warnings + 1] = table.concat(t, " ") end
+print = function(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring(select(i, ...)) end prints[#prints + 1] = table.concat(t, " ") end
+loadstring = function(src, name) loaded = src; return function() ran = true end end
+local function runLoader()
+__LOADER__
+end
+runLoader()
+if "__MODE__" == "good" then
+	realPrint("LOADER " .. tostring(loaded == BODY and ran and #warnings == 0 and #prints == 1 and prints[1]:find("hash ok", 1, true) ~= nil))
+else
+	realPrint("LOADER " .. tostring(loaded == nil and not ran and #warnings == 1 and #prints == 0 and warnings[1]:find("hash check failed", 1, true) ~= nil))
+end
+'''
+
+
+def run_luau(luau, body):
+    fd, path = tempfile.mkstemp(suffix=".luau")
+    os.close(fd)
+    try:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(body)
+        res = subprocess.run([luau, path], capture_output=True, text=True, timeout=60)
+        return res.returncode, ((res.stdout or "") + (res.stderr or "")).strip()
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+def main():
+    luau = find_luau()
+    if not luau:
+        print("FAIL: luau.exe not found (set LUAU_BIN)")
+        return 1
+    script = open(os.path.join(ROOT, "sidestrike.luau"), encoding="utf-8").read()
+    loader = open(os.path.join(ROOT, "loader.luau"), encoding="utf-8").read()
+    payload = open(os.path.join(ROOT, "sidestrike.luau"), "rb").read().decode("utf-8")
+    expected = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    if "]====]" in payload or "]====]" in loader:
+        print("FAIL: payload contains the long string delimiter")
+        return 1
+    parts = [
+        "local state = {}\nlocal Stats = { data = {}, dirty = false, save = function() end }\n",
+        cut(script, "local CONFIG = {", "local MODES ="),
+        cut(script, "local RANK_PRESETS = {", "-- One click profiles"),
+        cut(script, "local PROFILES = {", "local function applyRankPreset"),
+        cut(script, "local function applyRankPreset", "local genv = "),
+        cut(script, "local function len(x, y)", "-- ======================= online learning"),
+        cut(script, "local Learn = {}", "local function featureKey"),
+        cut(script, "local function featureKey", "-- ======================= stats"),
+        cut(script, "local Human = {", "-- ======================= state"),
+        cut(script, "local function jumpTimeForHeight", "-- ======================= game state reading"),
+        cut(script, "function Stats.clipText(n)", "function Stats.init()"),
+        cut(loader, "local function sha256(msg)", "local src, got"),
+    ]
+    body = "\n".join(parts) + "\n" + TESTS.replace("__PAYLOAD__", payload).replace("__EXPECTED__", expected)
+    code, out = run_luau(luau, body)
+    print(out)
+    if code != 0 or "FUNC OK" not in out:
+        return 1
+    for mode, text in (("good", payload), ("bad", payload + " ")):
+        tpl = LOADER_TEST.replace("__PAYLOAD__", text).replace("__LOADER__", loader).replace("__MODE__", mode)
+        code, out = run_luau(luau, tpl)
+        print("loader %s: %s" % (mode, out))
+        if code != 0 or out != "LOADER true":
+            print("FAIL: loader %s case" % mode)
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

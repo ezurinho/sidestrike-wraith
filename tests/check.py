@@ -1,50 +1,108 @@
-"""Tiny local checks for Sidestrike Wraith. Run: python tests/check.py"""
+"""Local checks for Sidestrike Wraith. Run: python tests/check.py
+
+What it runs:
+- luaparser parse of loader.luau and sidestrike.luau (required)
+- real Luau compile with luau-compile (catches syntax errors luaparser misses)
+- version, version.txt, README title and the loader pin (tag + SHA-256)
+- feature, default, rank preset, shadowing and jump reset checks
+- functional tests: tools/func_test.py, tools/ui_mount.py and
+  tools/match_sim.py --smoke
+"""
+import hashlib
 import os
 import re
+import shutil
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+
+
+def find_luau(name):
+    cands = []
+    env = os.environ.get("LUAU_BIN")
+    if env:
+        if os.path.basename(env).lower() == name.lower():
+            cands.append(env)
+        else:
+            cands.append(os.path.join(os.path.dirname(env), name))
+    cands.append(os.path.join(ROOT, "tools", name))
+    cands.append(os.path.expanduser("~/.capy/work/luau_cli/" + name))
+    for c in cands:
+        if c and os.path.isfile(c):
+            return c
+    return shutil.which(name.replace(".exe", ""))
+
+
+def run(cmd, timeout=180):
+    res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout, creationflags=NO_WINDOW)
+    return res.returncode, ((res.stdout or "") + (res.stderr or "")).strip()
 
 
 def main():
+    ok = True
+
+    def fail(msg):
+        nonlocal ok
+        ok = False
+        print(msg)
+
     try:
         from luaparser import ast
     except ImportError:
-        print("skip: pip install luaparser")
-        return 0
-    ok = True
+        print("FAIL: luaparser is required (pip install luaparser)")
+        return 1
+
     for name in ("loader.luau", "sidestrike.luau"):
         src = open(os.path.join(ROOT, name), encoding="utf-8").read()
         try:
             ast.parse(src)
             print("parse ok:", name, len(src), "bytes")
         except Exception as exc:
-            ok = False
-            print("parse fail:", name, exc)
+            fail("parse fail: %s %s" % (name, exc))
+
+    compiler = find_luau("luau-compile.exe")
+    if not compiler:
+        fail("FAIL: luau-compile.exe not found (set LUAU_BIN or install the Luau CLI)")
+    else:
+        for name in ("loader.luau", "sidestrike.luau"):
+            code, out = run([compiler, "--null", os.path.join(ROOT, name)])
+            if code != 0:
+                fail("compile fail: %s\n%s" % (name, out))
+            else:
+                print("compile ok:", name)
+
     script = open(os.path.join(ROOT, "sidestrike.luau"), encoding="utf-8").read()
     readme = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+    loader = open(os.path.join(ROOT, "loader.luau"), encoding="utf-8").read()
     m = re.search(r'local VERSION = "([0-9.]+)"', script)
     version = m.group(1) if m else None
     if not version or ("v" + version) not in readme:
-        ok = False
-        print("version mismatch:", version)
+        fail("version mismatch: %s" % version)
     else:
         print("version ok:", version)
     vfile = os.path.join(ROOT, "version.txt")
     if not os.path.isfile(vfile) or open(vfile, encoding="utf-8").read().strip() != version:
-        ok = False
-        print("version.txt mismatch")
+        fail("version.txt mismatch")
     else:
         print("version.txt ok")
+    tm = re.search(r'local TAG = "([^"]+)"', loader)
+    hm = re.search(r'local SHA256 = "([0-9a-f]{64})"', loader)
+    real = hashlib.sha256(open(os.path.join(ROOT, "sidestrike.luau"), "rb").read()).hexdigest()
+    if not tm or tm.group(1) != "v" + str(version):
+        fail("loader tag mismatch: %s want v%s" % (tm.group(1) if tm else None, version))
+    elif not hm or hm.group(1) != real:
+        fail("loader hash mismatch: %s want %s" % (hm.group(1) if hm else None, real))
+    else:
+        print("loader pin ok:", tm.group(1), real[:12])
     for needle in ("Stats.record", "Stats.summary", "updateStats", "notify = function", "LeftShift", "Stats.data.history", "humanize(", "jumpGate(", "RANK_PRESETS", "applyRankPreset", "applyProfile", "lowPower", "histBars", "Humanizer", "STALL", "LADDER STALL", "360 STALL", "GOLD SHOT", "FLIP SHOT", "WHITE SHOT", "PURPLE SHOT", "CEILING SHOT", "BOUNCE SHOT", "BACKBOARD", "WALL PINCH", "CEILING PINCH", "GROUND PINCH", "DRIBBLE FLICK", "PANCAKE KICKOFF", "FAKE KICKOFF", "GOLD KICKOFF", "DASH", "SETUP", "COACH", "COPY LAST CLIP", "EXPORT MODEL", "IMPORT MODEL", "boostTokens", "Stats.addHighlight", "Stats.clipText", "setUpdate", "setHeat", "defenseOnly", "keyAutoPlay", "version.txt", "Stats.dirty", "todayKey", "DEFEND", "steerBehind", "jumpTimeForHeight", "nAlign", "lastPlayRec", "fastB", "ownGoal.line + sign * 2.5", "setReact", "reactLog", "state.reactAt", "reactLbl", "deepDef", "learnLbl", "plan.bounce", "plan.aerial then", "TIP  ", "clipText(3)", "Stats.data.arenas", "rankHistLbl", "mapLbl", "rankHist", "FAST FALL", "PURPLE BOUNCE", "reactScale", "errScale", "HUMANIZER ", "playNotif", "SoundService", "electronicpingshort", "defenseDrill", "attackDrill", "COPY STATS", "Modes we support", "Quick actions", "identifyexecutor", "pageNames", "setCollapsed", "heroCfgText", "confirmReset", "keeperDrill", "stallDrill", "badgePulse", "bx - sign * 4.0", "rand(-0.05, 0.05)", "av < 0.42", "p.y >= 8", "math.abs(bx) > 21", "bp < 9.0", "bp < 2.4"):
         if needle not in script:
-            ok = False
-            print("missing feature:", needle)
+            fail("missing feature: %s" % needle)
     # safe defaults: only auto play and auto keeper are on
     cfg = re.search(r"local CONFIG = \{(.*?)\n\}", script, re.S)
     if not cfg:
-        ok = False
-        print("config block not found")
+        fail("config block not found")
     else:
         body = cfg.group(1)
         want = {
@@ -65,19 +123,16 @@ def main():
             mm = re.search(r"\b%s = ([^,\n]+)" % key, body)
             got = mm.group(1).strip() if mm else None
             if got != val:
-                ok = False
-                print("default mismatch:", key, "=", got, "want", val)
+                fail("default mismatch: %s = %s want %s" % (key, got, val))
         if 'rankPreset = "Safe"' not in body:
-            ok = False
-            print("default preset is not Safe")
+            fail("default preset is not Safe")
     # rank presets go up: reaction and failRate down, precision and aggro up
     order = ["Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend"]
     vals = {}
     for name in order:
         mm = re.search(r'\["%s"\] = \{([^}]*)\}' % re.escape(name), script)
         if not mm:
-            ok = False
-            print("rank preset missing:", name)
+            fail("rank preset missing: %s" % name)
             continue
         body = mm.group(1)
         vals[name] = {k: float(v) for k, v in re.findall(r"(reaction|failRate|precision|aggro) = ([0-9.]+)", body)}
@@ -87,8 +142,7 @@ def main():
         if not a or not b:
             continue
         if b["reaction"] > a["reaction"] or b["failRate"] > a["failRate"] or b["precision"] < a["precision"] or b["aggro"] < a["aggro"]:
-            ok = False
-            print("rank preset order:", order[i - 1], "->", order[i], a, b)
+            fail("rank preset order: %s -> %s %s %s" % (order[i - 1], order[i], a, b))
     # no local variable or loop variable may shadow a local function name
     # (v4.8.0 crash: a slider bar named `track` hid the track() helper)
     funcs = set(re.findall(r"local function (\w+)\s*\(", script))
@@ -104,16 +158,32 @@ def main():
             if nm in funcs:
                 shadowed.add(nm)
     if shadowed:
-        ok = False
-        print("local shadows a function:", sorted(shadowed)[:8])
+        fail("local shadows a function: %s" % sorted(shadowed)[:8])
     # the connection helper must not be shadowed by the slider bar (v4.8.0 crash)
     if "keep(UserInputService." not in script or "track(UserInputService." in script:
-        ok = False
-        print("connection helper shadowed by a local named track")
+        fail("connection helper shadowed by a local named track")
     # jump reset: jumpT must go back to -99 on the ground
     if "if grounded and now - bot.jumpT > 0.45 then\n\t\tbot.jumpT = -99" not in script:
-        ok = False
-        print("jumpT ground reset missing")
+        fail("jumpT ground reset missing")
+
+    # functional tests: pure logic, panel mount and a quick match sim
+    code, out = run([sys.executable, os.path.join(ROOT, "tools", "func_test.py")])
+    if code != 0 or "FUNC OK" not in out:
+        fail("func_test failed:\n" + out)
+    else:
+        line = next((l for l in out.splitlines() if "FUNC OK" in l), out.splitlines()[-1])
+        print("func_test ok:", line)
+    code, out = run([sys.executable, os.path.join(ROOT, "tools", "ui_mount.py")])
+    if code != 0 or "UI mount OK" not in out:
+        fail("ui_mount failed:\n" + out)
+    else:
+        print("ui_mount ok")
+    code, out = run([sys.executable, os.path.join(ROOT, "tools", "match_sim.py"), "--smoke"])
+    if code != 0 or "SIM smoke OK" not in out:
+        fail("match_sim smoke failed:\n" + out)
+    else:
+        print("match_sim ok:", out.splitlines()[-1])
+
     print("OK" if ok else "FAILED")
     return 0 if ok else 1
 

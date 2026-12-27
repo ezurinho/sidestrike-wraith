@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.30.1
+	Sidestrike Wraith v4.31.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.30.1"
+local VERSION = "4.31.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1737,8 +1737,7 @@ local function step()
 					elseif (m.goals or 0) >= 2 then
 						tip = "nice goals, keep going"
 					end
-					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d  |  touches %d  |  out of pos %.0fs  |  boost %d
-TIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, m.touches or 0, m.outOfPos or 0, math.floor(m.boost or 0), tip)
+					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d  |  touches %d  |  out of pos %.0fs  |  boost %d\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, m.touches or 0, m.outOfPos or 0, math.floor(m.boost or 0), tip)
 					UI.setCoach(txt)
 					print("[sidestrike-wraith] " .. txt)
 				end

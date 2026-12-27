@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.31.0
+- Fixed: a raw newline inside the COACH string (since 4.6.0) broke the real
+  Luau compiler. luaparser accepted it, so the old check passed while the
+  game would fail to load the script. The string now uses a normal \n escape.
+- Loader: pinned to a fixed tag (v4.31.0) and checked with a pure Lua SHA-256
+  before loadstring. If the hash does not match, nothing runs. The loader
+  still comes fresh from main, so auto update keeps working.
+- Tests: tests/check.py now requires luaparser, compiles both files with
+  luau-compile, checks the loader tag and hash, and runs functional tests:
+  tools/func_test.py (pure logic and loader good/bad cases in luau.exe),
+  tools/ui_mount.py and tools/match_sim.py --smoke.
+- Cleanup: removed tools/__pycache__ from git, added .gitignore, removed the
+  old renderers (tools/render_ui.py, tools/render_ui3.py) and the old v1/v2
+  preview images.
+
 ## 4.30.1
 - Fixed: stopping the script (UNLOAD / End / stop()) now saves the stats and
   the learned model before it closes. Before, a stop inside the 5 s save
