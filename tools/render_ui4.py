@@ -1,6 +1,6 @@
-"""Render the current Sidestrike Wraith panel (dark glass, v4.6) to PNG.
+"""Render the current Sidestrike Wraith panel (dark glass, v4.8) to PNG.
 
-Draws the four tabs: AUTO, QUEUE, TUNE, STATS.
+Draws the six pages: HOME, TOGGLES, QUEUE, TUNE, STATS, ABOUT.
 Run: python tools/render_ui4.py <out_dir>
 """
 import os
@@ -8,16 +8,21 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 S = 2
-W, H = 300, 480
+W, H = 560, 420
 
 INK = (237, 239, 244)
 CREAM = (7, 7, 11)
 PAPER = (23, 24, 32)
+GLASS = (18, 19, 25)
 RED = (255, 46, 69)
+RED2 = (255, 106, 94)
 CYAN = (76, 201, 255)
 VIOLET = (122, 91, 255)
 DIM = (42, 44, 56)
 MINT = (59, 229, 138)
+MUTED = (138, 143, 160)
+SOFT = (255, 184, 176)
+WHITE = (255, 255, 255)
 
 
 def F(name, size):
@@ -40,137 +45,243 @@ def txt(d, x, y, t, font, size, fill, anchor="la"):
     d.text((x * S, y * S), t, font=F(font, size), fill=fill, anchor=anchor)
 
 
+def grad(img, x, y, w, h, c1, c2, r=12, vertical=False, alpha=255, alpha2=None):
+    layer = Image.new("RGBA", (int(w * S), int(h * S)), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(layer)
+    n = int(h * S) if vertical else int(w * S)
+    a2 = alpha if alpha2 is None else alpha2
+    for i in range(max(1, n)):
+        t = i / max(1, n - 1)
+        c = tuple(int(c1[k] + (c2[k] - c1[k]) * t) for k in range(3)) + (int(alpha + (a2 - alpha) * t),)
+        if vertical:
+            ld.line([(0, i), (int(w * S), i)], fill=c)
+        else:
+            ld.line([(i, 0), (i, int(h * S))], fill=c)
+    mask = Image.new("L", layer.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, int(w * S), int(h * S)], radius=r * S, fill=255)
+    from PIL import ImageChops
+    layer.putalpha(ImageChops.multiply(layer.getchannel("A"), mask))
+    img.alpha_composite(layer, (int(x * S), int(y * S)))
+
+
+def wrap(d, x, y, t, font, size, fill, maxw, lh):
+    words = t.split(" ")
+    line = ""
+    for wd in words:
+        test = (line + " " + wd).strip()
+        if d.textlength(test, font=F(font, size)) > maxw * S and line:
+            txt(d, x, y, line, font, size, fill)
+            y += lh
+            line = wd
+        else:
+            line = test
+    if line:
+        txt(d, x, y, line, font, size, fill)
+
+
+def card(img, d, x, y, w, h, r=12, accent=None):
+    rr(d, x, y, w, h, r, fill=PAPER)
+    if accent:
+        grad(img, x, y, w, h, accent, WHITE, r=r, alpha=54, alpha2=6)
+        rr(d, x, y, w, h, r, outline=accent, width=1)
+    else:
+        rr(d, x, y, w, h, r, outline=(60, 62, 74), width=1)
+
+
 def toggle(d, x, y, on):
-    rr(d, x, y, 46, 24, 12, fill=(RED if on else DIM), outline=INK, width=2.2)
-    kx = x + 24 if on else x + 2
-    rr(d, kx, y + 3, 18, 18, 9, fill=CREAM, outline=INK, width=2)
+    rr(d, x, y, 42, 22, 11, fill=(RED if on else DIM), outline=(RED if on else (70, 72, 86)), width=1)
+    kx = x + 22 if on else x + 2
+    rr(d, kx, y + 2, 18, 18, 9, fill=(WHITE if on else (91, 96, 112)))
 
 
 def selector(d, x, y, w, label, value):
-    txt(d, x + 6, y + 8, label, "ui", 12, INK)
-    txt(d, x + w - 34 - 50, y + 8, value, "title", 14, INK, anchor="ma")
-    rr(d, x + w - 34, y + 3, 24, 24, 8, fill=CYAN, outline=INK, width=2)
-    txt(d, x + w - 22, y + 5, "<", "title", 14, INK, anchor="ma")
-    rr(d, x + w - 6 - 24, y + 3, 24, 24, 8, fill=CYAN, outline=INK, width=2)
-    txt(d, x + w - 6 - 12, y + 5, ">", "title", 14, INK, anchor="ma")
+    card(None, d, x, y, w, 30, r=11)
+    txt(d, x + 12, y + 8, label, "ui", 10, INK)
+    txt(d, x + w - 64 - 55, y + 8, value, "ui", 10, INK, anchor="ma")
+    rr(d, x + w - 36 - 22, y + 4, 22, 22, 7, fill=PAPER, outline=(70, 72, 86), width=1)
+    txt(d, x + w - 36 - 11, y + 6, "<", "ui", 11, MUTED, anchor="ma")
+    rr(d, x + w - 8 - 22, y + 4, 22, 22, 7, fill=PAPER, outline=(70, 72, 86), width=1)
+    txt(d, x + w - 8 - 11, y + 6, ">", "ui", 11, MUTED, anchor="ma")
 
 
 def slider(d, x, y, w, label, frac, val):
-    txt(d, x + 6, y + 8, label, "ui", 12, INK)
-    tx = x + 118
+    card(None, d, x, y, w, 30, r=11)
+    txt(d, x + 12, y + 8, label, "ui", 10, INK)
+    tx = x + 124
     tw = w - 190
-    rr(d, tx, y + 11, tw, 8, 4, fill=DIM, outline=INK, width=2)
-    rr(d, tx, y + 11, max(4, tw * frac), 8, 4, fill=RED)
+    rr(d, tx, y + 12, tw, 6, 3, fill=DIM, outline=(70, 72, 86), width=1)
+    rr(d, tx, y + 12, max(4, tw * frac), 6, 3, fill=RED)
     kx = tx + tw * frac
-    d.regular_polygon((kx * S, (y + 15) * S, 8 * S), 4, rotation=45, fill=CREAM, outline=INK)
-    txt(d, x + w - 6, y + 9, val, "mono", 10, INK, anchor="ra")
+    rr(d, kx - 7, y + 8, 14, 14, 7, fill=WHITE, outline=RED, width=2)
+    txt(d, x + w - 10, y + 9, val, "mono", 9, INK, anchor="ra")
 
 
-def button(d, x, y, w, h, label, color, size=14):
-    rr(d, x, y, w, h, 9, fill=color, outline=INK, width=2.2)
-    txt(d, x + w / 2, y + h / 2 - 1, label, "title", size, INK, anchor="mm")
+def button(d, x, y, w, h, label, accent, size=9):
+    rr(d, x, y, w, h, 8, fill=PAPER, outline=accent, width=1)
+    txt(d, x + w / 2, y + h / 2 - 1, label, "ui", size, accent, anchor="mm")
 
 
-def panel(img, d, x0, y0, tab):
-    # shadow + body
-    rr(d, x0 + 8, y0 + 8, W - 8, H - 8, 16, fill=INK)
-    rr(d, x0, y0, W - 8, H - 8, 16, fill=CREAM, outline=INK, width=3)
+def data_card(img, d, x, y, title, rows):
+    card(img, d, x, y, 208, 128, r=12)
+    txt(d, x + 12, y + 9, title, "ui", 11, INK)
+    for i, (k, v) in enumerate(rows):
+        ry = y + 30 + i * 19
+        txt(d, x + 12, ry, k, "ui", 8, MUTED)
+        txt(d, x + 196, ry, v, "ui", 8, INK, anchor="ra")
+
+
+def panel(img, d, x0, y0, page):
+    # shadow + window
+    rr(d, x0 + 10, y0 + 12, W - 8, H - 8, 18, fill=(0, 0, 0))
+    rr(d, x0, y0, W - 8, H - 8, 16, fill=GLASS, outline=(52, 54, 66), width=1)
+    grad(img, x0, y0, W - 8, H - 8, (24, 24, 31), (11, 11, 15), r=16, vertical=True)
     w = W - 8
-    # header with clipped stripes
-    hdr = Image.new("RGBA", (int(w * S), int(58 * S)), (0, 0, 0, 0))
-    hd = ImageDraw.Draw(hdr)
-    hd.rounded_rectangle([0, 0, w * S, 58 * S], radius=14 * S, fill=PAPER + (255,))
-    for k in range(8):
-        sx = -20 + k * 42
-        hd.polygon([(sx * S, -14 * S), ((sx + 12) * S, -14 * S), ((sx + 12 + 38) * S, 72 * S), ((sx + 38) * S, 72 * S)], fill=(70, 20, 28, 255))
-    mask = Image.new("L", hdr.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, w * S, 58 * S], radius=14 * S, fill=255)
-    img.paste(hdr, (int(x0 * S), int(y0 * S)), mask)
-    txt(d, x0 + 14, y0 + 7, "SIDESTRIKE WRAITH", "title", 19, INK)
-    txt(d, x0 + 16, y0 + 35, "v4.6.0  ·  RSHIFT HIDE", "mono", 9, INK)
-    button(d, x0 + w - 46 - 64, y0 + 14, 64, 30, "UNLOAD", RED, 13)
-    button(d, x0 + w - 10 - 30, y0 + 14, 30, 30, "-", RED, 18)
-    # status card
-    sy = y0 + 66
-    rr(d, x0 + 14, sy, w - 28, 40, 10, fill=(120, 22, 38), outline=INK, width=2.5)
-    rr(d, x0 + 24, sy + 9, 74, 22, 8, fill=CYAN, outline=INK, width=2)
-    txt(d, x0 + 61, sy + 12, "MATCH", "title", 13, INK, anchor="ma")
-    txt(d, x0 + 106, sy + 4, "ATTACK", "title", 14, INK)
-    txt(d, x0 + w - 24, sy + 5, "60FPS 42ms", "mono", 9, INK, anchor="ra")
-    txt(d, x0 + 106, sy + 22, "BOOST USED 18", "mono", 9, INK)
-    txt(d, x0 + w - 24, sy + 22, "2 - 1  1:12", "mono", 9, INK, anchor="ra")
-    # tabs
-    tabs = ["AUTO", "QUEUE", "TUNE", "STATS"]
-    for i, name in enumerate(tabs):
-        bx = x0 + 14 + i * 69
-        rr(d, bx, y0 + 112, 63, 26, 10, fill=(RED if name == tab else PAPER), outline=INK, width=2.2)
-        txt(d, bx + 31, y0 + 116, name, "title", 13, INK, anchor="ma")
-    py = y0 + 146
-    px = x0 + 14
-    pw = w - 28
-    if tab == "AUTO":
+    # top edge glow
+    rr(d, x0 + 60, y0, 220, 1, 0, fill=RED)
+    # header
+    rr(d, x0 + 12, y0 + 8, 18, 18, 6, fill=RED)
+    txt(d, x0 + 21, y0 + 10, "W", "title", 11, WHITE, anchor="ma")
+    txt(d, x0 + 36, y0 + 10, "Sidestrike Wraith", "ui", 11, INK)
+    rr(d, x0 + 150, y0 + 8, 74, 18, 9, fill=PAPER, outline=(60, 62, 74), width=1)
+    txt(d, x0 + 187, y0 + 11, page.capitalize(), "ui", 8, MUTED, anchor="ma")
+    button(d, x0 + w - 64 - 58, y0 + 7, 58, 20, "UNLOAD", WHITE, 8)
+    rr(d, x0 + w - 36 - 22, y0 + 6, 22, 22, 7, fill=PAPER, outline=(60, 62, 74), width=1)
+    txt(d, x0 + w - 36 - 11, y0 + 8, "-", "ui", 11, MUTED, anchor="ma")
+    rr(d, x0 + w - 10 - 22, y0 + 6, 22, 22, 7, fill=PAPER, outline=(60, 62, 74), width=1)
+    txt(d, x0 + w - 10 - 11, y0 + 8, "x", "ui", 11, MUTED, anchor="ma")
+    rr(d, x0, y0 + 33, w, 1, 0, fill=(44, 46, 58))
+    # sidebar
+    rr(d, x0, y0 + 34, 112, H - 8 - 34, 14, fill=(17, 18, 24), outline=(40, 42, 54), width=1)
+    names = [("H", "Home"), ("T", "Toggles"), ("Q", "Queue"), ("W", "Tune"), ("S", "Stats"), ("A", "About")]
+    ny = y0 + 44
+    for i, (ic, label) in enumerate(names):
+        if label == "Stats":
+            txt(d, x0 + 14, ny + 4, "This game", "ui", 7, MUTED)
+            ny += 18
+        on = label.lower() == page
+        if on:
+            rr(d, x0 + 8, ny, 96, 28, 8, fill=(30, 31, 40))
+        rr(d, x0 + 14, ny + 5, 18, 18, 5, fill=PAPER, outline=(RED if on else (70, 72, 86)), width=1)
+        txt(d, x0 + 23, ny + 7, ic, "title", 10, RED if on else MUTED, anchor="ma")
+        txt(d, x0 + 38, ny + 8, label, "ui", 9, INK if on else MUTED)
+        ny += 32
+    txt(d, x0 + 12, y0 + H - 8 - 34, "Sidestrike Soccer", "ui", 7, MUTED)
+    txt(d, x0 + 12, y0 + H - 8 - 22, "v4.8.0  |  RSHIFT to hide", "ui", 7, MUTED)
+
+    px = x0 + 112
+    py = y0 + 34
+    pw = w - 112
+    if page == "home":
+        grad(img, px + 12, py + 10, pw - 24, 84, RED, RED2, r=14, alpha=120, alpha2=70)
+        rr(d, px + 12, py + 10, pw - 24, 84, 14, outline=RED, width=1)
+        rr(d, px + 26, py + 30, 44, 44, 22, fill=CREAM, outline=RED, width=2)
+        txt(d, px + 48, py + 40, "S", "title", 20, INK, anchor="ma")
+        txt(d, px + 82, py + 26, "Hi, stbn", "ui", 15, INK)
+        txt(d, px + 82, py + 48, "Sidestrike Soccer  ·  MATCH  2 - 1  1:12", "ui", 9, SOFT)
+        txt(d, px + pw - 26, py + 22, "60FPS 42ms", "mono", 8, SOFT, anchor="ra")
+        txt(d, px + pw - 26, py + 38, "ATTACK", "ui", 10, MINT, anchor="ra")
+        button(d, px + pw - 14 - 88, py + 58, 88, 24, "Copy loader", WHITE, 8)
+        button(d, px + pw - 108 - 88, py + 58, 88, 24, "GitHub", WHITE, 8)
+        data_card(img, d, px + 12, py + 104, "Server", [("Players", "22"), ("Ping", "40 ms"), ("FPS", "60"), ("Boost used", "18"), ("Running for", "12m 04s")])
+        data_card(img, d, px + 228, py + 104, "You", [("Executor", "Potassium"), ("Device", "PC"), ("Version", "v4.8.0"), ("Matches", "48"), ("Mode", "SOCCAR")])
+        card(img, d, px + 12, py + 240, 208, 112, r=12)
+        txt(d, px + 24, py + 249, "Quick actions", "ui", 11, INK)
+        for i, label in enumerate(["Copy loader", "Hide panel", "Reset stats", "Unload"]):
+            bx = px + 24 + (i % 2) * 96
+            by = py + 270 + (i // 2) * 36
+            button(d, bx, by, 90, 30, label, INK, 8)
+        card(img, d, px + 228, py + 240, 208, 112, r=12)
+        txt(d, px + 240, py + 249, "Modes we support", "ui", 11, INK)
+        modes = [("SOC", "soccar", RED), ("HOO", "hoops", (255, 150, 60)), ("HEA", "heatseeker", CYAN), ("VOL", "volleyball", MINT), ("SNO", "snowday", VIOLET)]
+        for i, (m, full, col) in enumerate(modes):
+            tx = px + 240 + (i % 4) * 47
+            ty = py + 270 + (i // 4) * 40
+            rr(d, tx, ty, 40, 28, 7, fill=col)
+            txt(d, tx + 20, ty + 7, m, "title", 10, WHITE, anchor="ma")
+            txt(d, tx + 20, ty + 30, full, "ui", 6, MUTED, anchor="ma")
+        txt(d, px + pw - 12, py + H - 34 - 12, "60 fps   40 ms", "mono", 8, MUTED, anchor="ra")
+    elif page == "toggles":
         rows = [("Auto Play", 1), ("Auto Keeper", 1), ("AI Brain", 0), ("Aim At Post", 0), ("Learning", 0),
                 ("Humanizer", 0), ("Ground Only", 0), ("Defense Only", 0), ("Sounds", 0), ("Training", 0)]
         for i, (label, on) in enumerate(rows):
-            ry = py + i * 32
-            txt(d, px + 6, ry + 7, label, "ui", 12, INK)
-            toggle(d, px + pw - 6 - 46, ry + 3, on)
-    elif tab == "QUEUE":
-        txt(d, px + 6, py + 7, "Auto Queue", "ui", 12, INK)
-        toggle(d, px + pw - 6 - 46, py + 3, 0)
-        rows = [("Mode", "SOCCAR"), ("Team Size", "2"), ("Type", "CASUAL"), ("Legit Level", "NORMAL"), ("Rank Preset", "SAFE"), ("Profile", "SAFE")]
-        for i, (label, val) in enumerate(rows):
-            selector(d, px, py + (i + 1) * 32, pw, label, val)
-    elif tab == "TUNE":
-        slider(d, px, py, pw, "Stick Power", 0.75, "85%")
-        slider(d, px, py + 32, pw, "Stick Speed", 0.375, "50%")
-        selector(d, px, py + 64, pw, "Key Auto Play", "LEFTSHIFT")
-        selector(d, px, py + 96, pw, "Key Hide", "RIGHTSHIFT")
-        selector(d, px, py + 128, pw, "Drill", "FREE")
-        button(d, px + 2, py + 166, 120, 28, "EXPORT MODEL", CYAN, 13)
-        button(d, px + 132, py + 166, 120, 28, "IMPORT MODEL", CYAN, 13)
-        txt(d, px + 6, py + 204, "End unloads the script.", "mono", 9, INK)
-        txt(d, px + 6, py + 218, "Keys and drill are saved to disk.", "mono", 9, INK)
-        txt(d, px + 6, py + 232, "Training + Drill shows a score in STATS.", "mono", 9, INK)
-    else:
-        # win bar
-        rr(d, px + 2, py + 6, pw - 4, 22, 11, fill=DIM, outline=INK, width=2)
-        rr(d, px + 2, py + 6, (pw - 4) * 0.68, 22, 11, fill=RED)
-        txt(d, px + pw / 2, py + 9, "WIN 68%", "title", 14, INK, anchor="ma")
-        cells = [("37", "WINS"), ("17", "LOSSES"), ("4", "STREAK"), ("9", "BEST"), ("96", "GOALS"), ("44", "SAVES"), ("2.6", "AVG"), ("54", "GAMES")]
-        for i, (v, l) in enumerate(cells):
-            cx = px - 2 + (i % 4) * 69
-            cy = py + 34 + (i // 4) * 46
-            rr(d, cx, cy, 64, 40, 9, fill=PAPER, outline=INK, width=2)
-            txt(d, cx + 32, cy + 2, v, "title", 19, INK, anchor="ma")
-            txt(d, cx + 32, cy + 25, l, "ui", 7, INK, anchor="ma")
-        txt(d, px + 2, py + 126, "RANK  APEX II  (was APEX III)", "title", 14, INK)
-        txt(d, px + 2, py + 146, "ALL 54 games  37W 17L  96 goals  |  S 3W 1L", "mono", 8, INK)
-        txt(d, px + 2, py + 160, "LEARNED 18/48  |  TODAY 3W 1L", "mono", 8, INK)
-        txt(d, px + 2, py + 174, "RIVAL  kai 3 goals (2 high)", "mono", 8, CYAN)
-        txt(d, px + 2, py + 190, "COACH  boost 22  |  aerials 1/2  |  touches 9", "mono", 8, MINT)
-        txt(d, px + 2, py + 204, "out of pos 2s", "mono", 8, MINT)
+            col = i % 2
+            row = i // 2
+            rx = px + 12 + col * 212
+            ry = py + 10 + row * 36
+            card(None, d, rx, ry, 200, 30, r=11)
+            txt(d, rx + 12, ry + 8, label, "ui", 10, INK)
+            toggle(d, rx + 200 - 8 - 42, ry + 4, on)
+        txt(d, px + 14, py + 200, "Safe defaults: only Auto Play and Auto Keeper are on.", "ui", 8, MUTED)
+    elif page == "queue":
+        card(None, d, px + 12, py + 10, 424, 30, r=11)
+        txt(d, px + 24, py + 18, "Auto Queue", "ui", 10, INK)
+        toggle(d, px + 12 + 424 - 8 - 42, py + 14, 0)
+        selector(d, px + 12, py + 46, 424, "Mode", "SOCCAR")
+        selector(d, px + 12, py + 82, 424, "Team Size", "2")
+        selector(d, px + 12, py + 118, 424, "Type", "CASUAL")
+        selector(d, px + 12, py + 154, 424, "Legit Level", "NORMAL")
+        selector(d, px + 12, py + 190, 424, "Rank Preset", "SAFE")
+        selector(d, px + 12, py + 226, 424, "Profile", "SAFE")
+    elif page == "tune":
+        slider(d, px + 12, py + 10, 424, "Stick Power", 0.85, "85%")
+        slider(d, px + 12, py + 46, 424, "Stick Speed", 0.5, "50%")
+        selector(d, px + 12, py + 82, 424, "Key Auto Play", "LEFTSHIFT")
+        selector(d, px + 12, py + 118, 424, "Key Hide", "RIGHTSHIFT")
+        selector(d, px + 12, py + 154, 424, "Drill", "FREE")
+        button(d, px + 12, py + 194, 208, 28, "EXPORT MODEL", CYAN)
+        button(d, px + 228, py + 194, 208, 28, "IMPORT MODEL", CYAN)
+        txt(d, px + 14, py + 234, "End unloads the script. Keys and drill are saved to disk.", "ui", 8, MUTED)
+    elif page == "stats":
+        rr(d, px + 12, py + 10, 208, 20, 10, fill=DIM, outline=(70, 72, 86), width=1)
+        rr(d, px + 12, py + 10, 140, 20, 10, fill=MINT)
+        txt(d, px + 116, py + 14, "WIN 67%", "ui", 9, INK, anchor="ma")
+        stats = [("WINS", "32", MINT), ("LOSSES", "16", (255, 139, 132)), ("STREAK", "3", CYAN), ("BEST", "7", CYAN),
+                 ("GOALS", "54", MINT), ("SAVES", "21", CYAN), ("AVG", "1.1", MINT), ("GAMES", "48", INK)]
+        for i, (k, v, col) in enumerate(stats):
+            cx = px + 12 + (i % 2) * 106
+            cy = py + 36 + (i // 2) * 40
+            card(img, d, cx, cy, 102, 36, r=10, accent=col)
+            txt(d, cx + 10, cy + 3, v, "title", 16, col)
+            txt(d, cx + 10, cy + 22, k, "ui", 6, MUTED)
+        txt(d, px + 12, py + 200, "RANK  APEX II", "ui", 9, INK)
+        txt(d, px + 12, py + 216, "ALL 48 games  32W 16L  54 goals  |  S 3W 1L  |  LEARNED 12/48", "mono", 7, MUTED)
         for i in range(8):
-            col = [RED, MINT, RED, CYAN, RED, RED, MINT, RED][i]
-            rr(d, px + 2 + i * 33, py + 220, 27, 14, 5, fill=col, outline=INK, width=1.8)
-        button(d, px + 2, py + 242, 96, 28, "RESET", RED, 15)
-        button(d, px + 106, py + 242, 150, 28, "COPY LAST CLIP", CYAN, 14)
-        txt(d, px + 2, py + 276, "LAST  Sidestrike Wraith clip: GOAL 2-1", "mono", 8, INK)
-        txt(d, px + 2, py + 290, "(soccar) at 21:34:05", "mono", 8, INK)
-        for i, col in enumerate([DIM, CYAN, MINT, MINT, RED, DIM]):
-            rr(d, px + 2 + i * 44, py + 308, 40, 14, 5, fill=col, outline=INK, width=1.6)
-    return w, H - 8
+            col = MINT if i % 3 != 2 else (RED if i % 4 == 2 else DIM)
+            rr(d, px + 12 + i * 26, py + 250, 22, 12, 4, fill=col)
+        button(d, px + 12, py + 268, 100, 26, "RESET", WHITE, 8)
+        button(d, px + 120, py + 268, 100, 26, "COPY LAST CLIP", CYAN, 8)
+        txt(d, px + 12, py + 298, "LAST  Sidestrike Wraith clip: GOAL 2-1 (soccar)", "mono", 7, MUTED)
+        for i in range(6):
+            rr(d, px + 12 + i * 35, py + 330, 31, 12, 4, fill=(RED if i == 2 else (MINT if i == 4 else DIM)))
+        txt(d, px + 228, py + 10, "RIVAL  stbn  3 goals (2 high)", "ui", 8, CYAN)
+        wrap(d, px + 228, py + 28, "COACH  boost 18  |  aerials 2/3  |  touches 9  |  out of pos 2s", "mono", 7, MINT, 208, 10)
+        card(img, d, px + 228, py + 74, 208, 58, r=10, accent=CYAN)
+        txt(d, px + 238, py + 81, "Reaction time", "ui", 9, INK)
+        txt(d, px + 238, py + 95, "avg 182 ms   last 160 ms", "mono", 8, CYAN)
+        txt(d, px + 238, py + 109, "LOG  160  182  210  150  190  175", "mono", 7, MUTED)
+        wrap(d, px + 228, py + 140, "Reaction time = time from the ball entering 10 m to the first jump, flip, boost or touch. The log keeps the last 8.", "ui", 7, MUTED, 208, 10)
+    elif page == "about":
+        txt(d, px + 14, py + 12, "Sidestrike Wraith v4.8.0", "ui", 13, INK)
+        txt(d, px + 14, py + 34, "Free auto play bot for Sidestrike Soccer. No key, no ads.", "ui", 8, MUTED)
+        txt(d, px + 14, py + 54, "Update check: up to date", "mono", 8, MINT)
+        txt(d, px + 14, py + 76, "Loader: loadstring(game:HttpGet(...loader.luau))()", "mono", 8, MUTED)
+        txt(d, px + 14, py + 92, "Repo: github.com/ezurinho/sidestrike-wraith", "mono", 8, MUTED)
+        txt(d, px + 14, py + 108, "Stop: UNLOAD button, End key or getgenv().SidestrikeWraith.stop()", "mono", 8, MUTED)
+        button(d, px + 14, py + 210, 140, 28, "COPY LOADER", CYAN)
+        button(d, px + 164, py + 210, 140, 28, "COPY REPO LINK", CYAN)
+        button(d, px + 314, py + 210, 120, 28, "UNLOAD", RED)
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else "."
+    out = sys.argv[1] if len(sys.argv) > 1 else "docs/renders"
     os.makedirs(out, exist_ok=True)
-    for tab in ("AUTO", "QUEUE", "TUNE", "STATS"):
-        img = Image.new("RGB", ((W + 48) * S, (H + 48) * S), (4, 4, 8))
+    for page in ("home", "toggles", "queue", "tune", "stats", "about"):
+        img = Image.new("RGBA", (W * S + 40, H * S + 40), (10, 11, 16, 255))
         d = ImageDraw.Draw(img)
-        panel(img, d, 24, 24, tab)
-        img.save(os.path.join(out, "ui-v4-%s.png" % tab.lower()))
-    print("rendered 4 tabs to", out)
+        panel(img, d, 10, 10, page)
+        path = os.path.join(out, "ui-v4-%s.png" % page)
+        img.convert("RGB").save(path)
+        print("wrote", path)
 
 
 if __name__ == "__main__":

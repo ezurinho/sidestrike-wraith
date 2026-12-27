@@ -1,5 +1,26 @@
 # Changelog
 
+## 4.8.0
+- New panel look (dark glass, copied from the Nightline Research layout):
+  560 x 420 window, header with logo, page pill, UNLOAD, minimize and close,
+  and an icon sidebar with labels: Home, Toggles, Queue, Tune, Stats, About.
+- Home page: hero card with avatar, "Hi, <name>", game status, clock and
+  action, plus Copy loader and GitHub buttons. Server card (players, ping,
+  FPS, boost used, running for), You card (executor, device, version, matches,
+  mode), Quick actions (Copy loader, Hide panel, Reset stats, Unload) and
+  Modes we support tiles (click to pick the queue mode).
+- Glow pass: soft shadow, glass gradient, glowing top edge, crimson gradient
+  hero, per-card tint and accent stroke, switches that glow when on, sliders
+  with a white thumb and halo, row hover sweep, dark toast with accent glow.
+- Toggles moved to their own page (2 columns). Queue, Tune, Stats and About
+  pages rebuilt for the new window.
+- New reaction time log: time from the ball entering 10 m to the first jump,
+  flip, boost or touch. STATS shows avg, last and the last 8; saved in stats.
+- Stats page: win bar, 8 stat cards with accent colors, rank, all time line,
+  last 8 results, Reset, Copy Last Clip, last clip, heat row, rival, coach
+  and the reaction time card.
+- Renderer updated: `tools/render_ui4.py` draws all 6 pages.
+
 ## 4.7.0
 - New: `tools/match_sim.py`, an offline 1v1 match simulator (90 s matches,
   30 Hz, game physics from Tuning.lua, Python port of the bot brain). It

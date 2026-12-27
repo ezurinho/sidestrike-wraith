@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.7.0
+	Sidestrike Wraith v4.8.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.7.0"
+local VERSION = "4.8.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -351,6 +351,9 @@ function Stats.init()
 					if type(dec.ranks) == "table" then
 						Stats.data.ranks = dec.ranks
 					end
+					if type(dec.react) == "table" then
+						Stats.data.react = dec.react
+					end
 					-- Config version 2 = safe defaults. Older files keep the new defaults.
 					if (tonumber(dec.cv) or 0) >= 2 and type(dec.config) == "table" then
 						for k, v in pairs(dec.config) do
@@ -436,6 +439,7 @@ function Stats.reset()
 	Stats.data.opp = {}
 	Stats.data.highlights = {}
 	Stats.data.ranks = {}
+	Stats.data.react = nil
 	Stats.save()
 end
 
@@ -599,6 +603,7 @@ state = {
 	status = "LOBBY",
 	action = "IDLE",
 	dirtyAction = false,
+	startedAt = os.clock(),
 }
 
 local bot = {
@@ -1938,6 +1943,42 @@ local function step()
 		state.match.boost = (state.match.boost or 0) + spent
 	end
 
+	-- reaction time log: time from the ball entering 10 m to the first
+	-- jump, flip, boost or touch
+	if carNow and ballNow and action ~= "IDLE" and action ~= "PAUSE" then
+		local bd = len(ballNow.x - carNow.body.x, ballNow.y - carNow.body.y)
+		if not state.reactAt then
+			if bd < 10 then
+				state.reactAt = now
+			end
+		elseif bd > 14 then
+			state.reactAt = nil
+		elseif jp or boost or bd < 3.2 or action == "AERIAL" or action == "FLIP SHOT" or action == "DASH" then
+			local ms = math.floor((now - state.reactAt) * 1000 + 0.5)
+			state.reactAt = nil
+			state.reactLast = ms
+			if type(state.reactLog) ~= "table" then
+				state.reactLog = {}
+			end
+			table.insert(state.reactLog, 1, ms)
+			while #state.reactLog > 8 do
+				table.remove(state.reactLog)
+			end
+			local sum = 0
+			for i = 1, #state.reactLog do
+				sum = sum + state.reactLog[i]
+			end
+			state.reactAvg = math.floor(sum / #state.reactLog + 0.5)
+			Stats.data.react = { last = state.reactLast, avg = state.reactAvg, log = state.reactLog }
+			Stats.dirty = true
+			if UI and UI.setReact then
+				UI.setReact(state.reactAvg, state.reactLast, state.reactLog)
+			end
+		end
+	else
+		state.reactAt = nil
+	end
+
 	local sm = state.smooth
 	if state.hesitateUntil > now then
 		sx, sy = 0, 0
@@ -2009,10 +2050,16 @@ local function makeUI()
 			violet = Color3.fromRGB(122, 91, 255),
 			dim = Color3.fromRGB(42, 44, 56),
 			mint = Color3.fromRGB(59, 229, 138),
+			muted = Color3.fromRGB(138, 143, 160),
+			accent2 = Color3.fromRGB(255, 106, 94),
+			glass = Color3.fromRGB(18, 19, 25),
+			soft = Color3.fromRGB(255, 184, 176),
 		}
 		local fTitle = Enum.Font.Bangers
 		local fUI = Enum.Font.GothamBold
 		local fMono = Enum.Font.Code
+		local LOADER_LINE = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/loader.luau"))()'
+		local REPO_LINK = "https://github.com/ezurinho/sidestrike-wraith"
 
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "SidestrikeWraith"
@@ -2031,289 +2078,728 @@ local function makeUI()
 		end
 
 		local conns = {}
+		local tweens = {}
 		local function track(c)
 			table.insert(conns, c)
 			return c
+		end
+		local function hover(btn, onCol, offCol, onBg, offBg)
+			btn.MouseEnter:Connect(function()
+				TweenService:Create(btn, TweenInfo.new(0.12), { TextColor3 = onCol, BackgroundTransparency = onBg }):Play()
+			end)
+			btn.MouseLeave:Connect(function()
+				TweenService:Create(btn, TweenInfo.new(0.12), { TextColor3 = offCol, BackgroundTransparency = offBg }):Play()
+			end)
 		end
 
 		local root = new("Frame", gui, {
 			Name = "Root",
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -18, 0, 18),
-			Size = UDim2.new(0, 300, 0, 480),
+			Size = UDim2.new(0, 568, 0, 428),
 			BackgroundTransparency = 1,
 		})
 		pcall(function()
 			local vh = workspace.CurrentCamera.ViewportSize.Y
 			local sc = Instance.new("UIScale")
 			sc.Parent = root
-			sc.Scale = clamp(vh / 760, 0.72, 1)
+			sc.Scale = clamp(vh / 640, 0.72, 1)
 		end)
 
-		-- hard shadow + panel
+		-- soft shadow + glass window
 		local shadow = new("Frame", root, {
-			Position = UDim2.new(0, 8, 0, 8),
+			Position = UDim2.new(0, 10, 0, 12),
 			Size = UDim2.new(1, -8, 1, -8),
-			BackgroundColor3 = C.ink,
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.35,
 			BorderSizePixel = 0,
 		})
-		new("UICorner", shadow, { CornerRadius = UDim.new(0, 16) })
+		new("UICorner", shadow, { CornerRadius = UDim.new(0, 18) })
 		local panel = new("Frame", root, {
 			Size = UDim2.new(1, -8, 1, -8),
-			BackgroundColor3 = C.cream,
+			BackgroundColor3 = C.glass,
 			BorderSizePixel = 0,
 		})
 		new("UICorner", panel, { CornerRadius = UDim.new(0, 16) })
-		new("UIStroke", panel, { Color = C.ink, Thickness = 3 })
+		local panelGrad = Instance.new("UIGradient")
+		panelGrad.Color = ColorSequence.new(Color3.fromRGB(24, 24, 31), Color3.fromRGB(11, 11, 15))
+		panelGrad.Rotation = 90
+		panelGrad.Parent = panel
+		new("UIStroke", panel, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.88, Thickness = 1 })
 
-		-- header with diagonal stripes
-		local header = new("Frame", panel, {
-			Position = UDim2.new(0, 0, 0, 0),
-			Size = UDim2.new(1, 0, 0, 58),
-			BackgroundColor3 = C.paper,
+		-- glowing top edge (slow shine, tween only)
+		local edge = new("Frame", panel, {
+			Position = UDim2.new(0.1, 0, 0, 0),
+			Size = UDim2.new(0.8, 0, 0, 1),
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 			BorderSizePixel = 0,
-			ClipsDescendants = true,
+			ZIndex = 3,
 		})
-		new("UICorner", header, { CornerRadius = UDim.new(0, 14) })
-		local stripes = {}
-		for k = 1, 8 do
-			local st = new("Frame", header, {
-				Position = UDim2.new(0, -20 + k * 42, 0, -14),
-				Size = UDim2.new(0, 12, 0, 86),
-				BackgroundColor3 = C.lime,
-				BackgroundTransparency = 0.75,
-				BorderSizePixel = 0,
-				Rotation = 24,
-			})
-			stripes[k] = st
-		end
-		local stripeSpin = 0
-		task.spawn(function()
-			while state.running and panel.Parent do
-				stripeSpin = stripeSpin + 6
-				for _, st in ipairs(stripes) do
-					st.Rotation = 24 + math.sin(os.clock() * 1.6) * 8
-				end
-				task.wait(0.06)
-			end
+		local edgeGrad = Instance.new("UIGradient")
+		edgeGrad.Color = ColorSequence.new(C.lime, C.lime)
+		edgeGrad.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0.15),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		edgeGrad.Parent = edge
+		pcall(function()
+			local tw = TweenService:Create(edge, TweenInfo.new(3.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0.16, 0, 0, 0) })
+			tw:Play()
+			table.insert(tweens, tw)
 		end)
 
-		local title = new("TextLabel", header, {
-			Position = UDim2.new(0, 14, 0, 6),
-			Size = UDim2.new(0, 160, 0, 28),
+		-- header bar
+		local header = new("Frame", panel, {
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(1, 0, 0, 34),
 			BackgroundTransparency = 1,
-			Text = "SIDESTRIKE WRAITH",
-			Font = fTitle,
-			TextSize = 19,
-			TextColor3 = C.ink,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		})
-		local subTitle = new("TextLabel", header, {
-			Position = UDim2.new(0, 16, 0, 34),
-			Size = UDim2.new(0, 170, 0, 16),
-			BackgroundTransparency = 1,
-			Text = "v" .. VERSION .. "  ·  " .. string.upper(CONFIG.keyHide or "RightShift") .. " HIDE",
-			Font = fMono,
-			TextSize = 10,
-			TextColor3 = C.ink,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		})
-		local close = new("TextButton", header, {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -10, 0.5, 0),
-			Size = UDim2.new(0, 30, 0, 30),
-			BackgroundColor3 = C.pink,
 			BorderSizePixel = 0,
-			Text = "–",
-			Font = fTitle,
-			TextSize = 22,
-			TextColor3 = C.ink,
-			AutoButtonColor = false,
 		})
-		new("UICorner", close, { CornerRadius = UDim.new(0, 10) })
-		new("UIStroke", close, { Color = C.ink, Thickness = 2.5 })
+		local logo = new("Frame", header, {
+			Position = UDim2.new(0, 12, 0, 8),
+			Size = UDim2.new(0, 18, 0, 18),
+			BackgroundColor3 = C.lime,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", logo, { CornerRadius = UDim.new(0, 6) })
+		local logoGrad = Instance.new("UIGradient")
+		logoGrad.Color = ColorSequence.new(C.lime, C.accent2)
+		logoGrad.Rotation = 30
+		logoGrad.Parent = logo
+		new("TextLabel", logo, {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = "W",
+			Font = fTitle,
+			TextSize = 12,
+			TextColor3 = Color3.fromRGB(255, 255, 255),
+		})
+		new("TextLabel", header, {
+			Position = UDim2.new(0, 36, 0, 8),
+			Size = UDim2.new(0, 140, 0, 18),
+			BackgroundTransparency = 1,
+			Text = "Sidestrike Wraith",
+			Font = fUI,
+			TextSize = 12,
+			TextColor3 = C.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local pagePill = new("TextLabel", header, {
+			Position = UDim2.new(0, 150, 0, 8),
+			Size = UDim2.new(0, 74, 0, 18),
+			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.2,
+			BorderSizePixel = 0,
+			Text = "Home",
+			Font = fUI,
+			TextSize = 9,
+			TextColor3 = C.muted,
+		})
+		new("UICorner", pagePill, { CornerRadius = UDim.new(1, 0) })
+		new("UIStroke", pagePill, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.88, Thickness = 1 })
 		local unload = new("TextButton", header, {
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -46, 0.5, 0),
-			Size = UDim2.new(0, 64, 0, 30),
+			Position = UDim2.new(1, -64, 0.5, 0),
+			Size = UDim2.new(0, 58, 0, 20),
 			BackgroundColor3 = C.lime,
 			BorderSizePixel = 0,
 			Text = "UNLOAD",
-			Font = fTitle,
-			TextSize = 15,
-			TextColor3 = C.ink,
+			Font = fUI,
+			TextSize = 8,
+			TextColor3 = Color3.fromRGB(255, 255, 255),
 			AutoButtonColor = false,
 		})
-		new("UICorner", unload, { CornerRadius = UDim.new(0, 10) })
-		new("UIStroke", unload, { Color = C.ink, Thickness = 2 })
+		new("UICorner", unload, { CornerRadius = UDim.new(0, 7) })
+		local unloadGrad = Instance.new("UIGradient")
+		unloadGrad.Color = ColorSequence.new(C.lime, C.accent2)
+		unloadGrad.Rotation = 20
+		unloadGrad.Parent = unload
+		new("UIStroke", unload, { Color = C.lime, Transparency = 0.35, Thickness = 1.2 })
 		unload.MouseButton1Click:Connect(function()
 			pcall(function()
 				stop()
 			end)
 		end)
-
-		-- status card (skewed sticker)
-		local statusCard = new("Frame", panel, {
-			Position = UDim2.new(0, 14, 0, 66),
-			Size = UDim2.new(1, -28, 0, 40),
+		local close = new("TextButton", header, {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 0),
+			Size = UDim2.new(0, 22, 0, 22),
 			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.2,
 			BorderSizePixel = 0,
-			Rotation = -1.2,
+			Text = "×",
+			Font = fUI,
+			TextSize = 13,
+			TextColor3 = C.muted,
+			AutoButtonColor = false,
 		})
-		new("UICorner", statusCard, { CornerRadius = UDim.new(0, 10) })
-		new("UIStroke", statusCard, { Color = C.ink, Thickness = 2.5 })
-		local heroGrad = Instance.new("UIGradient")
-		heroGrad.Color = ColorSequence.new(Color3.fromRGB(255, 46, 69), Color3.fromRGB(110, 14, 30))
-		heroGrad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 0.85) })
-		heroGrad.Rotation = 20
-		heroGrad.Parent = statusCard
-		local statBadge = new("Frame", statusCard, {
-			Position = UDim2.new(0, 10, 0, 9),
-			Size = UDim2.new(0, 74, 0, 22),
-			BackgroundColor3 = C.cyan,
+		new("UICorner", close, { CornerRadius = UDim.new(0, 7) })
+		new("UIStroke", close, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86, Thickness = 1 })
+		hover(close, C.ink, C.muted, 0, 0.2)
+		local mini = new("TextButton", header, {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -36, 0.5, 0),
+			Size = UDim2.new(0, 22, 0, 22),
+			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.2,
 			BorderSizePixel = 0,
+			Text = "–",
+			Font = fUI,
+			TextSize = 13,
+			TextColor3 = C.muted,
+			AutoButtonColor = false,
 		})
-		new("UICorner", statBadge, { CornerRadius = UDim.new(0, 8) })
-		new("UIStroke", statBadge, { Color = C.ink, Thickness = 2 })
-		local statusLbl = new("TextLabel", statBadge, {
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Text = "LOBBY",
-			Font = fTitle,
-			TextSize = 14,
-			TextColor3 = C.ink,
-		})
-		local actionLbl = new("TextLabel", statusCard, {
-			Position = UDim2.new(0, 92, 0, 2),
-			Size = UDim2.new(1, -170, 0, 20),
-			BackgroundTransparency = 1,
-			Text = "AERIAL",
-			Font = fTitle,
-			TextSize = 15,
-			TextColor3 = C.ink,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		})
-		local pingLbl = new("TextLabel", statusCard, {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -10, 0, 4),
-			Size = UDim2.new(0, 86, 0, 16),
-			BackgroundTransparency = 1,
-			Text = "",
-			Font = fMono,
-			TextSize = 10,
-			TextColor3 = C.ink,
-			TextXAlignment = Enum.TextXAlignment.Right,
-		})
-		local boostLbl = new("TextLabel", statusCard, {
-			Position = UDim2.new(0, 92, 0, 20),
-			Size = UDim2.new(1, -180, 0, 16),
-			BackgroundTransparency = 1,
-			Text = "",
-			Font = fMono,
-			TextSize = 10,
-			TextColor3 = C.ink,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		})
-		local clockLbl = new("TextLabel", statusCard, {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -10, 0, 20),
-			Size = UDim2.new(0, 86, 0, 16),
-			BackgroundTransparency = 1,
-			Text = "",
-			Font = fMono,
-			TextSize = 10,
-			TextColor3 = C.ink,
-			TextXAlignment = Enum.TextXAlignment.Right,
+		new("UICorner", mini, { CornerRadius = UDim.new(0, 7) })
+		new("UIStroke", mini, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86, Thickness = 1 })
+		hover(mini, C.ink, C.muted, 0, 0.2)
+		new("Frame", header, {
+			Position = UDim2.new(0, 0, 1, -1),
+			Size = UDim2.new(1, 0, 0, 1),
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 0.92,
+			BorderSizePixel = 0,
 		})
 
-		-- tabs
-		local tabNames = { "AUTO", "QUEUE", "TUNE", "STATS" }
-		local tabs = {}
+		-- icon sidebar
+		local side = new("Frame", panel, {
+			Position = UDim2.new(0, 0, 0, 34),
+			Size = UDim2.new(0, 112, 1, -34),
+			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.55,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", side, { CornerRadius = UDim.new(0, 14) })
+		new("Frame", side, {
+			Position = UDim2.new(0, 111, 0, 0),
+			Size = UDim2.new(0, 1, 1, 0),
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 0.92,
+			BorderSizePixel = 0,
+		})
+		local pageNames = { "HOME", "TOGGLES", "QUEUE", "TUNE", "STATS", "ABOUT" }
+		local pageLabels = { "Home", "Toggles", "Queue", "Tune", "Stats", "About" }
+		local pageIcons = { "H", "T", "Q", "W", "S", "A" }
 		local pages = {}
-		local activeTab = "AUTO"
-		local tabY = 112
-		local tabW = 63
-		for i, name in ipairs(tabNames) do
-			local b = new("TextButton", panel, {
-				Position = UDim2.new(0, 14 + (i - 1) * (tabW + 6), 0, tabY),
-				Size = UDim2.new(0, tabW, 0, 26),
-				BackgroundColor3 = (name == activeTab) and C.pink or C.paper,
+		local navs = {}
+		local activeTab = "HOME"
+		local navY = 10
+		for i, name in ipairs(pageNames) do
+			if name == "STATS" then
+				new("TextLabel", side, {
+					Position = UDim2.new(0, 14, 0, navY + 4),
+					Size = UDim2.new(1, -20, 0, 10),
+					BackgroundTransparency = 1,
+					Text = "This game",
+					Font = fUI,
+					TextSize = 7,
+					TextColor3 = C.muted,
+					TextXAlignment = Enum.TextXAlignment.Left,
+				})
+				navY = navY + 18
+			end
+			local b = new("TextButton", side, {
+				Position = UDim2.new(0, 8, 0, navY),
+				Size = UDim2.new(1, -16, 0, 28),
+				BackgroundColor3 = C.paper,
+				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
-				Text = name,
-				Font = fTitle,
-				TextSize = 14,
-				TextColor3 = C.ink,
+				Text = "",
 				AutoButtonColor = false,
 			})
-			new("UICorner", b, { CornerRadius = UDim.new(0, 10) })
-			new("UIStroke", b, { Color = C.ink, Thickness = 2.2 })
-			tabs[name] = b
+			new("UICorner", b, { CornerRadius = UDim.new(0, 8) })
+			local ic = new("Frame", b, {
+				Position = UDim2.new(0, 6, 0.5, -9),
+				Size = UDim2.new(0, 18, 0, 18),
+				BackgroundColor3 = C.paper,
+				BackgroundTransparency = 0.2,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", ic, { CornerRadius = UDim.new(0, 5) })
+			local icStroke = new("UIStroke", ic, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86, Thickness = 1 })
+			local icLbl = new("TextLabel", ic, {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Text = pageIcons[i],
+				Font = fTitle,
+				TextSize = 11,
+				TextColor3 = C.muted,
+			})
+			local lbl = new("TextLabel", b, {
+				Position = UDim2.new(0, 30, 0, 0),
+				Size = UDim2.new(1, -32, 1, 0),
+				BackgroundTransparency = 1,
+				Text = pageLabels[i],
+				Font = fUI,
+				TextSize = 9,
+				TextColor3 = C.muted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+			navs[name] = { btn = b, icon = ic, iconStroke = icStroke, iconLbl = icLbl, lbl = lbl, y = navY }
+			navY = navY + 32
 		end
-
-		local pageY = tabY + 34
-		local pageH = 328
-		for _, name in ipairs(tabNames) do
+		local sideHint = new("TextLabel", side, {
+			Position = UDim2.new(0, 12, 1, -34),
+			Size = UDim2.new(1, -20, 0, 28),
+			BackgroundTransparency = 1,
+			Text = "Sidestrike Soccer\nv" .. VERSION .. "  |  " .. string.upper(CONFIG.keyHide or "RightShift") .. " to hide",
+			Font = fUI,
+			TextSize = 7,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Bottom,
+		})
+		for _, name in ipairs(pageNames) do
 			pages[name] = new("Frame", panel, {
-				Position = UDim2.new(0, 0, 0, pageY),
-				Size = UDim2.new(1, 0, 0, pageH),
+				Position = UDim2.new(0, 112, 0, 34),
+				Size = UDim2.new(1, -112, 1, -34),
 				BackgroundTransparency = 1,
 				Visible = (name == activeTab),
 			})
 		end
 
+		local setCollapsed
+		local collapsed = false
+
+		-- ===== HOME page =====
+		local pH = pages["HOME"]
+		local hero = new("Frame", pH, {
+			Position = UDim2.new(0, 12, 0, 10),
+			Size = UDim2.new(1, -24, 0, 84),
+			BackgroundColor3 = C.paper,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", hero, { CornerRadius = UDim.new(0, 14) })
+		local heroGrad = Instance.new("UIGradient")
+		heroGrad.Color = ColorSequence.new(Color3.fromRGB(255, 46, 69), Color3.fromRGB(255, 106, 94))
+		heroGrad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.62), NumberSequenceKeypoint.new(1, 0.9) })
+		heroGrad.Rotation = 20
+		heroGrad.Parent = hero
+		new("UIStroke", hero, { Color = C.lime, Transparency = 0.4, Thickness = 1.2 })
+		local avatar = new("Frame", hero, {
+			Position = UDim2.new(0, 14, 0, 20),
+			Size = UDim2.new(0, 44, 0, 44),
+			BackgroundColor3 = C.cream,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", avatar, { CornerRadius = UDim.new(1, 0) })
+		new("UIStroke", avatar, { Color = C.lime, Transparency = 0.3, Thickness = 1.5 })
+		local pname = tostring(LocalPlayer.DisplayName or "player")
+		new("TextLabel", avatar, {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = string.upper(string.sub(pname, 1, 1)),
+			Font = fTitle,
+			TextSize = 20,
+			TextColor3 = C.ink,
+		})
+		new("TextLabel", hero, {
+			Position = UDim2.new(0, 70, 0, 16),
+			Size = UDim2.new(1, -240, 0, 20),
+			BackgroundTransparency = 1,
+			Text = "Hi, " .. pname,
+			Font = fUI,
+			TextSize = 15,
+			TextColor3 = C.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local subLbl = new("TextLabel", hero, {
+			Position = UDim2.new(0, 70, 0, 38),
+			Size = UDim2.new(1, -240, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "Sidestrike Soccer  ·  LOBBY",
+			Font = fUI,
+			TextSize = 9,
+			TextColor3 = C.soft,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local clockLbl = new("TextLabel", hero, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -14, 0, 12),
+			Size = UDim2.new(0, 120, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fMono,
+			TextSize = 9,
+			TextColor3 = C.soft,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		})
+		local actionLbl = new("TextLabel", hero, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -14, 0, 28),
+			Size = UDim2.new(0, 150, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "IDLE",
+			Font = fUI,
+			TextSize = 10,
+			TextColor3 = C.mint,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		})
+		local function heroBtn(x, label, fn)
+			local b = new("TextButton", hero, {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, x, 0, 48),
+				Size = UDim2.new(0, 88, 0, 24),
+				BackgroundColor3 = C.cream,
+				BackgroundTransparency = 0.25,
+				BorderSizePixel = 0,
+				Text = label,
+				Font = fUI,
+				TextSize = 9,
+				TextColor3 = C.ink,
+				AutoButtonColor = false,
+			})
+			new("UICorner", b, { CornerRadius = UDim.new(1, 0) })
+			new("UIStroke", b, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.8, Thickness = 1 })
+			b.MouseEnter:Connect(function()
+				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0 }):Play()
+			end)
+			b.MouseLeave:Connect(function()
+				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.25 }):Play()
+			end)
+			b.MouseButton1Click:Connect(function()
+				pcall(fn)
+			end)
+			return b
+		end
+		heroBtn(-14, "Copy loader", function()
+			if type(setclipboard) == "function" then
+				setclipboard(LOADER_LINE)
+				UI.notify("LOADER COPIED", true)
+			else
+				UI.notify("NO CLIPBOARD", false)
+			end
+		end)
+		heroBtn(-108, "GitHub", function()
+			if type(setclipboard) == "function" then
+				setclipboard(REPO_LINK)
+				UI.notify("LINK COPIED", true)
+			else
+				UI.notify("NO CLIPBOARD", false)
+			end
+		end)
+
+		local function dataCard(x, title)
+			local card = new("Frame", pH, {
+				Position = UDim2.new(0, x, 0, 104),
+				Size = UDim2.new(0, 208, 0, 128),
+				BackgroundColor3 = C.paper,
+				BackgroundTransparency = 0.35,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", card, { CornerRadius = UDim.new(0, 12) })
+			new("UIStroke", card, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+			new("TextLabel", card, {
+				Position = UDim2.new(0, 12, 0, 9),
+				Size = UDim2.new(1, -24, 0, 14),
+				BackgroundTransparency = 1,
+				Text = title,
+				Font = fUI,
+				TextSize = 11,
+				TextColor3 = C.ink,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+			return card
+		end
+		local function dataRow(card, i, label)
+			local y = 30 + (i - 1) * 19
+			new("TextLabel", card, {
+				Position = UDim2.new(0, 12, 0, y),
+				Size = UDim2.new(1, -100, 0, 14),
+				BackgroundTransparency = 1,
+				Text = label,
+				Font = fUI,
+				TextSize = 8,
+				TextColor3 = C.muted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+			return new("TextLabel", card, {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -12, 0, y),
+				Size = UDim2.new(0, 90, 0, 14),
+				BackgroundTransparency = 1,
+				Text = "-",
+				Font = fUI,
+				TextSize = 8,
+				TextColor3 = C.ink,
+				TextXAlignment = Enum.TextXAlignment.Right,
+			})
+		end
+		local serverCard = dataCard(12, "Server")
+		local srvPlayers = dataRow(serverCard, 1, "Players")
+		local srvPing = dataRow(serverCard, 2, "Ping")
+		local srvFps = dataRow(serverCard, 3, "FPS")
+		local srvBoost = dataRow(serverCard, 4, "Boost used")
+		local srvTime = dataRow(serverCard, 5, "Running for")
+		local youCard = dataCard(228, "You")
+		local youExec = dataRow(youCard, 1, "Executor")
+		local youDev = dataRow(youCard, 2, "Device")
+		local youVer = dataRow(youCard, 3, "Version")
+		local youGames = dataRow(youCard, 4, "Matches")
+		local youMode = dataRow(youCard, 5, "Mode")
+		pcall(function()
+			local ex = "Unknown"
+			if type(identifyexecutor) == "function" then
+				local okE, name = pcall(identifyexecutor)
+				if okE and type(name) == "string" and #name > 0 then
+					ex = name
+				end
+			end
+			youExec.Text = ex
+			local touch = UserInputService and UserInputService.TouchEnabled
+			youDev.Text = touch and "Mobile" or "PC"
+			youVer.Text = "v" .. VERSION
+			youMode.Text = string.upper(tostring(CONFIG.queueMode or "soccar"))
+		end)
+
+		local qa = new("Frame", pH, {
+			Position = UDim2.new(0, 12, 0, 240),
+			Size = UDim2.new(0, 208, 0, 112),
+			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.35,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", qa, { CornerRadius = UDim.new(0, 12) })
+		new("UIStroke", qa, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+		new("TextLabel", qa, {
+			Position = UDim2.new(0, 12, 0, 9),
+			Size = UDim2.new(1, -24, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "Quick actions",
+			Font = fUI,
+			TextSize = 11,
+			TextColor3 = C.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local function qaBtn(i, label, fn)
+			local col = (i - 1) % 2
+			local row = math.floor((i - 1) / 2)
+			local b = new("TextButton", qa, {
+				Position = UDim2.new(0, 12 + col * 96, 0, 30 + row * 36),
+				Size = UDim2.new(0, 90, 0, 30),
+				BackgroundColor3 = C.paper,
+				BackgroundTransparency = 0.2,
+				BorderSizePixel = 0,
+				Text = label,
+				Font = fUI,
+				TextSize = 8,
+				TextColor3 = C.ink,
+				AutoButtonColor = false,
+			})
+			new("UICorner", b, { CornerRadius = UDim.new(0, 8) })
+			new("UIStroke", b, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86, Thickness = 1 })
+			b.MouseEnter:Connect(function()
+				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0 }):Play()
+			end)
+			b.MouseLeave:Connect(function()
+				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.2 }):Play()
+			end)
+			b.MouseButton1Click:Connect(function()
+				pcall(fn)
+			end)
+			return b
+		end
+		qaBtn(1, "Copy loader", function()
+			if type(setclipboard) == "function" then
+				setclipboard(LOADER_LINE)
+				UI.notify("LOADER COPIED", true)
+			else
+				UI.notify("NO CLIPBOARD", false)
+			end
+		end)
+		qaBtn(2, "Hide panel", function()
+			if setCollapsed then
+				setCollapsed(true)
+			end
+		end)
+		qaBtn(3, "Reset stats", function()
+			Stats.reset()
+			UI.notify("STATS RESET", true)
+		end)
+		qaBtn(4, "Unload", function()
+			stop()
+		end)
+
+		local modesCard = new("Frame", pH, {
+			Position = UDim2.new(0, 228, 0, 240),
+			Size = UDim2.new(0, 208, 0, 112),
+			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.35,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", modesCard, { CornerRadius = UDim.new(0, 12) })
+		new("UIStroke", modesCard, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+		new("TextLabel", modesCard, {
+			Position = UDim2.new(0, 12, 0, 9),
+			Size = UDim2.new(1, -24, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "Modes we support",
+			Font = fUI,
+			TextSize = 11,
+			TextColor3 = C.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local modeColors = {
+			soccar = Color3.fromRGB(255, 46, 69),
+			hoops = Color3.fromRGB(255, 150, 60),
+			heatseeker = Color3.fromRGB(76, 201, 255),
+			volleyball = Color3.fromRGB(59, 229, 138),
+			snowday = Color3.fromRGB(122, 91, 255),
+		}
+		local modeTiles = {}
+		local function refreshModeTiles()
+			for k, t in pairs(modeTiles) do
+				t.lbl.TextColor3 = (k == CONFIG.queueMode) and C.ink or C.muted
+				t.stroke.Color = (k == CONFIG.queueMode) and (modeColors[k] or C.lime) or Color3.fromRGB(255, 255, 255)
+				t.stroke.Transparency = (k == CONFIG.queueMode) and 0.2 or 0.9
+			end
+		end
+		for i, m in ipairs(MODES) do
+			local tx = 12 + ((i - 1) % 4) * 47
+			local ty = 30 + math.floor((i - 1) / 4) * 40
+			local tile = new("TextButton", modesCard, {
+				Position = UDim2.new(0, tx, 0, ty),
+				Size = UDim2.new(0, 40, 0, 28),
+				BackgroundColor3 = modeColors[m] or C.dim,
+				BorderSizePixel = 0,
+				Text = string.sub(string.upper(m), 1, 3),
+				Font = fTitle,
+				TextSize = 11,
+				TextColor3 = Color3.fromRGB(255, 255, 255),
+				AutoButtonColor = false,
+			})
+			new("UICorner", tile, { CornerRadius = UDim.new(0, 7) })
+			local tg = Instance.new("UIGradient")
+			tg.Color = ColorSequence.new(modeColors[m] or C.dim, Color3.fromRGB(255, 255, 255))
+			tg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 0.75) })
+			tg.Rotation = 30
+			tg.Parent = tile
+			local tl = new("TextLabel", modesCard, {
+				Position = UDim2.new(0, tx - 4, 0, ty + 29),
+				Size = UDim2.new(0, 48, 0, 10),
+				BackgroundTransparency = 1,
+				Text = m,
+				Font = fUI,
+				TextSize = 6,
+				TextColor3 = C.muted,
+			})
+			local stroke = new("UIStroke", tile, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1.2 })
+			modeTiles[m] = { tile = tile, lbl = tl, stroke = stroke }
+			tile.MouseButton1Click:Connect(function()
+				CONFIG.queueMode = m
+				youMode.Text = string.upper(m)
+				refreshModeTiles()
+				pcall(Stats.save)
+				UI.notify("MODE " .. string.upper(m), true)
+			end)
+		end
+		refreshModeTiles()
+		local fpsLbl = new("TextLabel", pH, {
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -12, 1, -4),
+			Size = UDim2.new(0, 160, 0, 12),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fMono,
+			TextSize = 8,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		})
+
+		-- ===== shared rows =====
 		local toggles = {}
 		local sliders = {}
-		local function newRow(parent, i, h)
+		local function newRow(parent, x, y, w)
 			local row = new("Frame", parent, {
-				Position = UDim2.new(0, 14, 0, (i - 1) * 32),
-				Size = UDim2.new(1, -28, 0, 30),
+				Position = UDim2.new(0, x, 0, y),
+				Size = UDim2.new(0, w, 0, 30),
 				BackgroundColor3 = C.paper,
+				BackgroundTransparency = 0.45,
 				BorderSizePixel = 0,
-				BackgroundTransparency = 1,
 			})
+			new("UICorner", row, { CornerRadius = UDim.new(0, 11) })
+			new("UIStroke", row, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.92, Thickness = 1 })
+			local sweep = new("Frame", row, {
+				Position = UDim2.new(0, 0, 0, 0),
+				Size = UDim2.new(0, 0, 1, 0),
+				BackgroundColor3 = C.lime,
+				BackgroundTransparency = 0.86,
+				BorderSizePixel = 0,
+				ZIndex = 1,
+			})
+			new("UICorner", sweep, { CornerRadius = UDim.new(0, 11) })
+			row.MouseEnter:Connect(function()
+				TweenService:Create(row, TweenInfo.new(0.18), { BackgroundTransparency = 0.25 }):Play()
+				TweenService:Create(sweep, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(0.6, 0, 1, 0) }):Play()
+			end)
+			row.MouseLeave:Connect(function()
+				TweenService:Create(row, TweenInfo.new(0.2), { BackgroundTransparency = 0.45 }):Play()
+				TweenService:Create(sweep, TweenInfo.new(0.25), { Size = UDim2.new(0, 0, 1, 0) }):Play()
+			end)
 			return row
 		end
-		local function addToggle(parent, i, key, label)
-			local row = newRow(parent, i, 34)
+		local function addToggle(parent, x, y, w, key, label)
+			local row = newRow(parent, x, y, w)
 			new("TextLabel", row, {
-				Position = UDim2.new(0, 6, 0, 0),
+				Position = UDim2.new(0, 12, 0, 0),
 				Size = UDim2.new(1, -70, 1, 0),
 				BackgroundTransparency = 1,
 				Text = label,
 				Font = fUI,
-				TextSize = 13,
+				TextSize = 10,
 				TextColor3 = C.ink,
 				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 2,
 			})
 			local track = new("Frame", row, {
 				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -6, 0.5, 0),
-				Size = UDim2.new(0, 46, 0, 24),
+				Position = UDim2.new(1, -8, 0.5, 0),
+				Size = UDim2.new(0, 42, 0, 22),
 				BackgroundColor3 = C.dim,
 				BorderSizePixel = 0,
+				ZIndex = 2,
 			})
 			new("UICorner", track, { CornerRadius = UDim.new(1, 0) })
-			new("UIStroke", track, { Color = C.ink, Thickness = 2.2 })
+			local trackStroke = new("UIStroke", track, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.88, Thickness = 1 })
+			local trackGrad = Instance.new("UIGradient")
+			trackGrad.Color = ColorSequence.new(C.lime, C.accent2)
+			trackGrad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 1) })
+			trackGrad.Parent = track
 			local knob = new("Frame", track, {
 				AnchorPoint = Vector2.new(0, 0.5),
 				Position = UDim2.new(0, 2, 0.5, 0),
 				Size = UDim2.new(0, 18, 0, 18),
-				BackgroundColor3 = C.cream,
+				BackgroundColor3 = Color3.fromRGB(91, 96, 112),
 				BorderSizePixel = 0,
+				ZIndex = 3,
 			})
 			new("UICorner", knob, { CornerRadius = UDim.new(1, 0) })
-			new("UIStroke", knob, { Color = C.ink, Thickness = 2 })
+			local knobStroke = new("UIStroke", knob, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
 			local function refresh(anim)
 				local on = CONFIG[key] == true
 				local pos = on and UDim2.new(1, -20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
 				local col = on and C.lime or C.dim
+				local knobCol = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(91, 96, 112)
+				local strokeCol = on and C.lime or Color3.fromRGB(255, 255, 255)
+				local strokeTr = on and 0.25 or 0.88
+				local gradTr = on and 0.1 or 1
+				local gradSeq = NumberSequence.new({ NumberSequenceKeypoint.new(0, gradTr), NumberSequenceKeypoint.new(1, gradTr) })
 				if anim then
-					knob.Size = UDim2.new(0, 26, 0, 18)
-					TweenService:Create(knob, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = pos, Size = UDim2.new(0, 18, 0, 18) }):Play()
+					knob.Size = UDim2.new(0, 24, 0, 18)
+					TweenService:Create(knob, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = pos, Size = UDim2.new(0, 18, 0, 18), BackgroundColor3 = knobCol }):Play()
 					TweenService:Create(track, TweenInfo.new(0.18), { BackgroundColor3 = col }):Play()
+					TweenService:Create(trackStroke, TweenInfo.new(0.18), { Color = strokeCol, Transparency = strokeTr }):Play()
+					TweenService:Create(knobStroke, TweenInfo.new(0.18), { Color = strokeCol, Transparency = strokeTr }):Play()
+					TweenService:Create(trackGrad, TweenInfo.new(0.18), { Transparency = gradSeq }):Play()
 				else
 					knob.Position = pos
+					knob.BackgroundColor3 = knobCol
 					track.BackgroundColor3 = col
+					trackStroke.Color = strokeCol
+					trackStroke.Transparency = strokeTr
+					knobStroke.Color = strokeCol
+					knobStroke.Transparency = strokeTr
+					trackGrad.Transparency = gradSeq
 				end
 			end
 			track.InputBegan:Connect(function(input)
@@ -2326,48 +2812,53 @@ local function makeUI()
 			refresh(false)
 			toggles[key] = refresh
 		end
-		local function addSelector(parent, i, label, values, key, display, onChange)
-			local row = newRow(parent, i, 34)
+		local function addSelector(parent, x, y, w, label, values, key, display, onChange)
+			local row = newRow(parent, x, y, w)
 			new("TextLabel", row, {
-				Position = UDim2.new(0, 6, 0, 0),
+				Position = UDim2.new(0, 12, 0, 0),
 				Size = UDim2.new(1, -150, 1, 0),
 				BackgroundTransparency = 1,
 				Text = label,
 				Font = fUI,
-				TextSize = 13,
+				TextSize = 10,
 				TextColor3 = C.ink,
 				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 2,
 			})
 			local val = new("TextLabel", row, {
 				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -34, 0.5, 0),
-				Size = UDim2.new(0, 100, 0, 22),
+				Position = UDim2.new(1, -64, 0.5, 0),
+				Size = UDim2.new(0, 110, 0, 20),
 				BackgroundTransparency = 1,
 				Text = "",
-				Font = fTitle,
-				TextSize = 15,
+				Font = fUI,
+				TextSize = 10,
 				TextColor3 = C.ink,
 				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 2,
 			})
-			local function mk(txt, ax, off)
+			local function mk(txt, off)
 				local b = new("TextButton", row, {
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.new(1, off, 0.5, 0),
-					Size = UDim2.new(0, 24, 0, 24),
-					BackgroundColor3 = C.cyan,
+					Size = UDim2.new(0, 22, 0, 22),
+					BackgroundColor3 = C.paper,
+					BackgroundTransparency = 0.2,
 					BorderSizePixel = 0,
 					Text = txt,
-					Font = fTitle,
-					TextSize = 15,
-					TextColor3 = C.ink,
+					Font = fUI,
+					TextSize = 12,
+					TextColor3 = C.muted,
 					AutoButtonColor = false,
+					ZIndex = 2,
 				})
-				new("UICorner", b, { CornerRadius = UDim.new(0, 8) })
-				new("UIStroke", b, { Color = C.ink, Thickness = 2 })
+				new("UICorner", b, { CornerRadius = UDim.new(0, 7) })
+				new("UIStroke", b, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.86, Thickness = 1 })
+				hover(b, C.ink, C.muted, 0, 0.2)
 				return b
 			end
-			local left = mk("<", 1, -34)
-			local right = mk(">", 1, -6)
+			local left = mk("<", -36)
+			local right = mk(">", -8)
 			local function show()
 				local cur = CONFIG[key]
 				val.Text = display and display(cur) or tostring(cur)
@@ -2396,54 +2887,60 @@ local function makeUI()
 			end)
 			show()
 		end
-		local function addSliderUI(parent, i, label, key, minV, maxV, fmt)
-			local row = newRow(parent, i, 34)
+		local function addSliderUI(parent, x, y, w, label, key, minV, maxV, fmt)
+			local row = newRow(parent, x, y, w)
 			new("TextLabel", row, {
-				Position = UDim2.new(0, 6, 0, 0),
-				Size = UDim2.new(1, -60, 1, 0),
+				Position = UDim2.new(0, 12, 0, 0),
+				Size = UDim2.new(0, 110, 1, 0),
 				BackgroundTransparency = 1,
 				Text = label,
 				Font = fUI,
-				TextSize = 13,
+				TextSize = 10,
 				TextColor3 = C.ink,
 				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 2,
 			})
 			local val = new("TextLabel", row, {
 				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -6, 0.5, 0),
-				Size = UDim2.new(0, 60, 0, 20),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.new(0, 50, 0, 18),
 				BackgroundTransparency = 1,
 				Text = "",
 				Font = fMono,
-				TextSize = 11,
+				TextSize = 9,
 				TextColor3 = C.ink,
 				TextXAlignment = Enum.TextXAlignment.Right,
+				ZIndex = 2,
 			})
 			local track = new("Frame", row, {
 				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 118, 0.5, 0),
-				Size = UDim2.new(1, -190, 0, 8),
+				Position = UDim2.new(0, 124, 0.5, 0),
+				Size = UDim2.new(1, -190, 0, 6),
 				BackgroundColor3 = C.dim,
 				BorderSizePixel = 0,
+				ZIndex = 2,
 			})
 			new("UICorner", track, { CornerRadius = UDim.new(1, 0) })
-			new("UIStroke", track, { Color = C.ink, Thickness = 2 })
+			new("UIStroke", track, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
 			local fill = new("Frame", track, {
 				Size = UDim2.new(0.5, 0, 1, 0),
-				BackgroundColor3 = C.pink,
+				BackgroundColor3 = C.lime,
 				BorderSizePixel = 0,
 			})
 			new("UICorner", fill, { CornerRadius = UDim.new(1, 0) })
+			local fillGrad = Instance.new("UIGradient")
+			fillGrad.Color = ColorSequence.new(C.lime, C.accent2)
+			fillGrad.Parent = fill
 			local knob = new("Frame", track, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(0.5, 0, 0.5, 0),
-				Size = UDim2.new(0, 16, 0, 16),
-				BackgroundColor3 = C.cream,
+				Size = UDim2.new(0, 14, 0, 14),
+				BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 				BorderSizePixel = 0,
-				Rotation = 45,
+				ZIndex = 3,
 			})
-			new("UICorner", knob, { CornerRadius = UDim.new(0, 4) })
-			new("UIStroke", knob, { Color = C.ink, Thickness = 2 })
+			new("UICorner", knob, { CornerRadius = UDim.new(1, 0) })
+			new("UIStroke", knob, { Color = C.lime, Transparency = 0.25, Thickness = 2 })
 			local dragging = false
 			local function apply(v)
 				v = clamp(v, minV, maxV)
@@ -2463,7 +2960,7 @@ local function makeUI()
 			track.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					dragging = true
-					TweenService:Create(knob, TweenInfo.new(0.12), { Rotation = 135 }):Play()
+					TweenService:Create(knob, TweenInfo.new(0.12), { Size = UDim2.new(0, 18, 0, 18) }):Play()
 					fromX(input.Position.X)
 				end
 			end)
@@ -2476,40 +2973,83 @@ local function makeUI()
 				if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 					dragging = false
 					pcall(Stats.save)
-					TweenService:Create(knob, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 45 }):Play()
+					TweenService:Create(knob, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.new(0, 14, 0, 14) }):Play()
 				end
 			end))
 			apply(CONFIG[key])
 			sliders[key] = apply
 		end
+		local function addButton(parent, x, y, w, label, accent, fn)
+			local b = new("TextButton", parent, {
+				Position = UDim2.new(0, x, 0, y),
+				Size = UDim2.new(0, w, 0, 28),
+				BackgroundColor3 = C.paper,
+				BackgroundTransparency = 0.2,
+				BorderSizePixel = 0,
+				Text = label,
+				Font = fUI,
+				TextSize = 9,
+				TextColor3 = accent or C.ink,
+				AutoButtonColor = false,
+			})
+			new("UICorner", b, { CornerRadius = UDim.new(0, 8) })
+			new("UIStroke", b, { Color = accent or Color3.fromRGB(255, 255, 255), Transparency = 0.55, Thickness = 1 })
+			b.MouseEnter:Connect(function()
+				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0 }):Play()
+			end)
+			b.MouseLeave:Connect(function()
+				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.2 }):Play()
+			end)
+			b.MouseButton1Click:Connect(function()
+				pcall(fn)
+			end)
+			return b
+		end
 
-		-- AUTO page
-		local pA = pages["AUTO"]
-		addToggle(pA, 1, "autoPlay", "Auto Play")
-		addToggle(pA, 2, "autoKeeper", "Auto Keeper")
-		addToggle(pA, 3, "aiBrain", "AI Brain")
-		addToggle(pA, 4, "aimPost", "Aim At Post")
-		addToggle(pA, 5, "learn", "Learning")
-		addToggle(pA, 6, "humanizer", "Humanizer")
-		addToggle(pA, 7, "groundOnly", "Ground Only")
-		addToggle(pA, 8, "defenseOnly", "Defense Only")
-		addToggle(pA, 9, "sound", "Sounds")
-		addToggle(pA, 10, "training", "Training")
+		-- ===== TOGGLES page =====
+		local pTg = pages["TOGGLES"]
+		local toggleDefs = {
+			{ "autoPlay", "Auto Play" }, { "autoKeeper", "Auto Keeper" },
+			{ "aiBrain", "AI Brain" }, { "aimPost", "Aim At Post" },
+			{ "learn", "Learning" }, { "humanizer", "Humanizer" },
+			{ "groundOnly", "Ground Only" }, { "defenseOnly", "Defense Only" },
+			{ "sound", "Sounds" }, { "training", "Training" },
+		}
+		for i, d in ipairs(toggleDefs) do
+			local col = (i - 1) % 2
+			local row = math.floor((i - 1) / 2)
+			addToggle(pTg, 12 + col * 212, 10 + row * 36, 200, d[1], d[2])
+		end
+		new("TextLabel", pTg, {
+			Position = UDim2.new(0, 14, 0, 200),
+			Size = UDim2.new(1, -28, 0, 40),
+			BackgroundTransparency = 1,
+			Text = "Safe defaults: only Auto Play and Auto Keeper are on. Turn on what you want; your choices are saved to disk.",
+			Font = fUI,
+			TextSize = 8,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+		})
 
-		-- QUEUE page
+		-- ===== QUEUE page =====
 		local pQ = pages["QUEUE"]
-		addToggle(pQ, 1, "autoQueue", "Auto Queue")
-		addSelector(pQ, 2, "Mode", MODES, "queueMode", function(v)
+		addToggle(pQ, 12, 10, 424, "autoQueue", "Auto Queue")
+		addSelector(pQ, 12, 46, 424, "Mode", MODES, "queueMode", function(v)
+			return string.upper(v)
+		end, function(v)
+			youMode.Text = string.upper(v)
+			refreshModeTiles()
+		end)
+		addSelector(pQ, 12, 82, 424, "Team Size", SIZES, "queueSize")
+		addSelector(pQ, 12, 118, 424, "Type", { "casual", "ranked" }, "queueType", function(v)
 			return string.upper(v)
 		end)
-		addSelector(pQ, 3, "Team Size", SIZES, "queueSize")
-		addSelector(pQ, 4, "Type", { "casual", "ranked" }, "queueType", function(v)
+		addSelector(pQ, 12, 154, 424, "Legit Level", { "low", "normal", "high" }, "humanizerLevel", function(v)
 			return string.upper(v)
 		end)
-		addSelector(pQ, 5, "Legit Level", { "low", "normal", "high" }, "humanizerLevel", function(v)
-			return string.upper(v)
-		end)
-		addSelector(pQ, 6, "Rank Preset", RANKS, "rankPreset", function(v)
+		addSelector(pQ, 12, 190, 424, "Rank Preset", RANKS, "rankPreset", function(v)
 			return string.upper(v)
 		end, function(v)
 			applyRankPreset(v)
@@ -2520,7 +3060,7 @@ local function makeUI()
 				fn(CONFIG[k])
 			end
 		end)
-		addSelector(pQ, 7, "Profile", { "Safe", "Aggro", "Defense", "Farm" }, "profile", function(v)
+		addSelector(pQ, 12, 226, 424, "Profile", { "Safe", "Aggro", "Defense", "Farm" }, "profile", function(v)
 			return string.upper(v)
 		end, function(v)
 			applyProfile(v)
@@ -2533,53 +3073,34 @@ local function makeUI()
 			pcall(Stats.save)
 		end)
 
-		-- TUNE page
-		local pT = pages["TUNE"]
-		addSliderUI(pT, 1, "Stick Power", "stickPower", 0.4, 1, function(v)
+		-- ===== TUNE page =====
+		local pTu = pages["TUNE"]
+		addSliderUI(pTu, 12, 10, 424, "Stick Power", "stickPower", 0.4, 1, function(v)
 			return tostring(math.floor(v * 100 + 0.5)) .. "%"
 		end)
-		addSliderUI(pT, 2, "Stick Speed", "stickSpeed", 0.2, 1, function(v)
+		addSliderUI(pTu, 12, 46, 424, "Stick Speed", "stickSpeed", 0.2, 1, function(v)
 			return tostring(math.floor(v * 100 + 0.5)) .. "%"
 		end)
-		addSelector(pT, 3, "Key Auto Play", KEYS, "keyAutoPlay", function(v)
+		addSelector(pTu, 12, 82, 424, "Key Auto Play", KEYS, "keyAutoPlay", function(v)
 			return string.upper(v)
 		end, function(v)
 			if CONFIG.keyHide == v then
 				CONFIG.keyHide = (v == "LeftShift") and "RightShift" or "LeftShift"
 			end
-			subTitle.Text = "v" .. VERSION .. "  ·  " .. string.upper(CONFIG.keyHide or "RightShift") .. " HIDE"
+			sideHint.Text = "Sidestrike Soccer\nv" .. VERSION .. "  |  " .. string.upper(CONFIG.keyHide or "RightShift") .. " to hide"
 		end)
-		addSelector(pT, 4, "Key Hide", KEYS, "keyHide", function(v)
+		addSelector(pTu, 12, 118, 424, "Key Hide", KEYS, "keyHide", function(v)
 			return string.upper(v)
 		end, function(v)
 			if CONFIG.keyAutoPlay == v then
 				CONFIG.keyAutoPlay = (v == "LeftShift") and "RightShift" or "LeftShift"
 			end
-			subTitle.Text = "v" .. VERSION .. "  ·  " .. string.upper(CONFIG.keyHide or "RightShift") .. " HIDE"
+			sideHint.Text = "Sidestrike Soccer\nv" .. VERSION .. "  |  " .. string.upper(CONFIG.keyHide or "RightShift") .. " to hide"
 		end)
-		addSelector(pT, 5, "Drill", DRILLS, "drill", function(v)
+		addSelector(pTu, 12, 154, 424, "Drill", DRILLS, "drill", function(v)
 			return string.upper(v)
 		end)
-		local function addButton(parent, x, y, w, label, color, fn)
-			local b = new("TextButton", parent, {
-				Position = UDim2.new(0, x, 0, y),
-				Size = UDim2.new(0, w, 0, 28),
-				BackgroundColor3 = color,
-				BorderSizePixel = 0,
-				Text = label,
-				Font = fTitle,
-				TextSize = 15,
-				TextColor3 = C.ink,
-				AutoButtonColor = false,
-			})
-			new("UICorner", b, { CornerRadius = UDim.new(0, 9) })
-			new("UIStroke", b, { Color = C.ink, Thickness = 2.2 })
-			b.MouseButton1Click:Connect(function()
-				pcall(fn)
-			end)
-			return b
-		end
-		addButton(pT, 16, 166, 120, "EXPORT MODEL", C.cyan, function()
+		addButton(pTu, 12, 194, 208, "EXPORT MODEL", C.cyan, function()
 			if not HttpService then
 				UI.notify("NO HTTP", false)
 				return
@@ -2592,16 +3113,16 @@ local function makeUI()
 				UI.notify("NO CLIPBOARD", false)
 			end
 		end)
-		addButton(pT, 146, 166, 120, "IMPORT MODEL", C.cyan, function()
+		addButton(pTu, 228, 194, 208, "IMPORT MODEL", C.cyan, function()
 			if type(getclipboard) ~= "function" then
 				UI.notify("NO CLIPBOARD", false)
 				return
 			end
 			local raw = getclipboard()
-			local ok, dec = pcall(function()
+			local okD, dec = pcall(function()
 				return HttpService:JSONDecode(raw)
 			end)
-			if ok and type(dec) == "table" and type(dec.brain) == "table" then
+			if okD and type(dec) == "table" and type(dec.brain) == "table" then
 				Stats.data.brain = dec.brain
 				if type(dec.opp) == "table" then
 					Stats.data.opp = dec.opp
@@ -2612,115 +3133,105 @@ local function makeUI()
 				UI.notify("BAD MODEL", false)
 			end
 		end)
-		local infoLbl = new("TextLabel", pT, {
-			Position = UDim2.new(0, 20, 0, 204),
-			Size = UDim2.new(1, -40, 0, 100),
+		new("TextLabel", pTu, {
+			Position = UDim2.new(0, 14, 0, 234),
+			Size = UDim2.new(1, -28, 0, 60),
 			BackgroundTransparency = 1,
-			Text = "End unloads the script.\nKeys and drill are saved to disk.\nTraining + Drill shows a score in STATS.",
-			Font = fMono,
-			TextSize = 11,
-			TextColor3 = C.ink,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextYAlignment = Enum.TextYAlignment.Top,
-		})
-
-		-- STATS page
-		local pS = pages["STATS"]
-		local winBarBg = new("Frame", pS, {
-			Position = UDim2.new(0, 16, 0, 6),
-			Size = UDim2.new(1, -32, 0, 22),
-			BackgroundColor3 = C.dim,
-			BorderSizePixel = 0,
-		})
-		new("UICorner", winBarBg, { CornerRadius = UDim.new(1, 0) })
-		new("UIStroke", winBarBg, { Color = C.ink, Thickness = 2 })
-		local winBar = new("Frame", winBarBg, {
-			Size = UDim2.new(0, 0, 1, 0),
-			BackgroundColor3 = C.lime,
-			BorderSizePixel = 0,
-		})
-		new("UICorner", winBar, { CornerRadius = UDim.new(1, 0) })
-		local winPctLbl = new("TextLabel", winBarBg, {
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Text = "WIN 0%",
-			Font = fTitle,
-			TextSize = 15,
-			TextColor3 = C.ink,
-		})
-		local statVals = {}
-		local statNames = { "WINS", "LOSSES", "STREAK", "BEST", "GOALS", "SAVES", "AVG", "GAMES" }
-		for i = 1, 8 do
-			local cx = 12 + ((i - 1) % 4) * 69
-			local cy = 34 + math.floor((i - 1) / 4) * 46
-			local card = new("Frame", pS, {
-				Position = UDim2.new(0, cx, 0, cy),
-				Size = UDim2.new(0, 64, 0, 40),
-				BackgroundColor3 = C.paper,
-				BorderSizePixel = 0,
-				Rotation = (i % 2 == 0) and 1.6 or -1.6,
-			})
-			new("UICorner", card, { CornerRadius = UDim.new(0, 9) })
-			new("UIStroke", card, { Color = C.ink, Thickness = 2 })
-			statVals[i] = new("TextLabel", card, {
-				Position = UDim2.new(0, 0, 0, 1),
-				Size = UDim2.new(1, 0, 0, 20),
-				BackgroundTransparency = 1,
-				Text = "0",
-				Font = fTitle,
-				TextSize = 20,
-				TextColor3 = C.ink,
-			})
-			new("TextLabel", card, {
-				Position = UDim2.new(0, 0, 0, 23),
-				Size = UDim2.new(1, 0, 0, 12),
-				BackgroundTransparency = 1,
-				Text = statNames[i],
-				Font = fUI,
-				TextSize = 8,
-				TextColor3 = C.ink,
-			})
-		end
-		local rankLbl = new("TextLabel", pS, {
-			Position = UDim2.new(0, 16, 0, 132),
-			Size = UDim2.new(1, -32, 0, 18),
-			BackgroundTransparency = 1,
-			Text = "",
-			Font = fTitle,
-			TextSize = 15,
-			TextColor3 = C.ink,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		})
-		local allLbl = new("TextLabel", pS, {
-			Position = UDim2.new(0, 16, 0, 146),
-			Size = UDim2.new(1, -32, 0, 26),
-			BackgroundTransparency = 1,
-			Text = "",
-			Font = fMono,
-			TextSize = 9,
-			TextColor3 = C.ink,
+			Text = "End unloads the script. Keys and drill are saved to disk. Training + Drill shows a score in STATS. Stick Power and Stick Speed change how fast the bot moves the stick.",
+			Font = fUI,
+			TextSize = 8,
+			TextColor3 = C.muted,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextWrapped = true,
 		})
-		local rivalLbl = new("TextLabel", pS, {
-			Position = UDim2.new(0, 16, 0, 174),
-			Size = UDim2.new(1, -32, 0, 14),
+
+		-- ===== STATS page =====
+		local pS = pages["STATS"]
+		local winBarBg = new("Frame", pS, {
+			Position = UDim2.new(0, 12, 0, 10),
+			Size = UDim2.new(0, 208, 0, 20),
+			BackgroundColor3 = C.dim,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", winBarBg, { CornerRadius = UDim.new(1, 0) })
+		new("UIStroke", winBarBg, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+		local winBar = new("Frame", winBarBg, {
+			Size = UDim2.new(0, 0, 1, 0),
+			BackgroundColor3 = C.mint,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", winBar, { CornerRadius = UDim.new(1, 0) })
+		local winGrad = Instance.new("UIGradient")
+		winGrad.Color = ColorSequence.new(C.mint, Color3.fromRGB(124, 240, 176))
+		winGrad.Parent = winBar
+		local winPctLbl = new("TextLabel", winBarBg, {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = "WIN 0%",
+			Font = fUI,
+			TextSize = 9,
+			TextColor3 = C.ink,
+		})
+		local statVals = {}
+		local statNames = { "WINS", "LOSSES", "STREAK", "BEST", "GOALS", "SAVES", "AVG", "GAMES" }
+		local statAccents = { C.mint, C.lime, C.cyan, C.cyan, C.mint, C.cyan, C.mint, C.muted }
+		for i = 1, 8 do
+			local cx = 12 + ((i - 1) % 2) * 106
+			local cy = 36 + math.floor((i - 1) / 2) * 40
+			local card = new("Frame", pS, {
+				Position = UDim2.new(0, cx, 0, cy),
+				Size = UDim2.new(0, 102, 0, 36),
+				BackgroundColor3 = C.paper,
+				BackgroundTransparency = 0.35,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", card, { CornerRadius = UDim.new(0, 10) })
+			local cg = Instance.new("UIGradient")
+			cg.Color = ColorSequence.new(statAccents[i], Color3.fromRGB(255, 255, 255))
+			cg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.82), NumberSequenceKeypoint.new(1, 0.97) })
+			cg.Rotation = 20
+			cg.Parent = card
+			new("UIStroke", card, { Color = statAccents[i], Transparency = 0.6, Thickness = 1 })
+			statVals[i] = new("TextLabel", card, {
+				Position = UDim2.new(0, 10, 0, 2),
+				Size = UDim2.new(1, -20, 0, 18),
+				BackgroundTransparency = 1,
+				Text = "0",
+				Font = fTitle,
+				TextSize = 16,
+				TextColor3 = (i == 2) and Color3.fromRGB(255, 139, 132) or ((i == 8) and C.ink or statAccents[i]),
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+			new("TextLabel", card, {
+				Position = UDim2.new(0, 10, 0, 21),
+				Size = UDim2.new(1, -20, 0, 10),
+				BackgroundTransparency = 1,
+				Text = statNames[i],
+				Font = fUI,
+				TextSize = 6,
+				TextColor3 = C.muted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+		end
+		local rankLbl = new("TextLabel", pS, {
+			Position = UDim2.new(0, 12, 0, 200),
+			Size = UDim2.new(0, 208, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fUI,
+			TextSize = 9,
+			TextColor3 = C.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local allLbl = new("TextLabel", pS, {
+			Position = UDim2.new(0, 12, 0, 216),
+			Size = UDim2.new(0, 208, 0, 30),
 			BackgroundTransparency = 1,
 			Text = "",
 			Font = fMono,
-			TextSize = 9,
-			TextColor3 = C.cyan,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		})
-		local coachLbl = new("TextLabel", pS, {
-			Position = UDim2.new(0, 16, 0, 190),
-			Size = UDim2.new(1, -32, 0, 26),
-			BackgroundTransparency = 1,
-			Text = "COACH  waiting for a match",
-			Font = fMono,
-			TextSize = 9,
-			TextColor3 = C.mint,
+			TextSize = 7,
+			TextColor3 = C.muted,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextWrapped = true,
@@ -2728,44 +3239,48 @@ local function makeUI()
 		local histBars = {}
 		for i = 1, 8 do
 			local bar = new("Frame", pS, {
-				Position = UDim2.new(0, 16 + (i - 1) * 33, 0, 220),
-				Size = UDim2.new(0, 27, 0, 14),
+				Position = UDim2.new(0, 12 + (i - 1) * 26, 0, 250),
+				Size = UDim2.new(0, 22, 0, 12),
 				BackgroundColor3 = C.dim,
 				BorderSizePixel = 0,
 			})
-			new("UICorner", bar, { CornerRadius = UDim.new(0, 5) })
-			new("UIStroke", bar, { Color = C.ink, Thickness = 1.8 })
+			new("UICorner", bar, { CornerRadius = UDim.new(0, 4) })
+			new("UIStroke", bar, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
 			histBars[i] = bar
 		end
 		local resetBtn = new("TextButton", pS, {
-			Position = UDim2.new(0, 16, 0, 242),
-			Size = UDim2.new(0, 96, 0, 28),
-			BackgroundColor3 = C.pink,
+			Position = UDim2.new(0, 12, 0, 268),
+			Size = UDim2.new(0, 100, 0, 26),
+			BackgroundColor3 = C.lime,
 			BorderSizePixel = 0,
 			Text = "RESET",
-			Font = fTitle,
-			TextSize = 16,
-			TextColor3 = C.ink,
+			Font = fUI,
+			TextSize = 9,
+			TextColor3 = Color3.fromRGB(255, 255, 255),
 			AutoButtonColor = false,
 		})
-		new("UICorner", resetBtn, { CornerRadius = UDim.new(0, 9) })
-		new("UIStroke", resetBtn, { Color = C.ink, Thickness = 2.2 })
+		new("UICorner", resetBtn, { CornerRadius = UDim.new(0, 8) })
+		local resetGrad = Instance.new("UIGradient")
+		resetGrad.Color = ColorSequence.new(C.lime, C.accent2)
+		resetGrad.Parent = resetBtn
+		new("UIStroke", resetBtn, { Color = C.lime, Transparency = 0.4, Thickness = 1 })
 		resetBtn.MouseButton1Click:Connect(function()
 			pcall(Stats.reset)
 		end)
 		local clipBtn = new("TextButton", pS, {
-			Position = UDim2.new(0, 120, 0, 242),
-			Size = UDim2.new(0, 150, 0, 28),
-			BackgroundColor3 = C.cyan,
+			Position = UDim2.new(0, 120, 0, 268),
+			Size = UDim2.new(0, 100, 0, 26),
+			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.2,
 			BorderSizePixel = 0,
 			Text = "COPY LAST CLIP",
-			Font = fTitle,
-			TextSize = 15,
-			TextColor3 = C.ink,
+			Font = fUI,
+			TextSize = 8,
+			TextColor3 = C.cyan,
 			AutoButtonColor = false,
 		})
-		new("UICorner", clipBtn, { CornerRadius = UDim.new(0, 9) })
-		new("UIStroke", clipBtn, { Color = C.ink, Thickness = 2.2 })
+		new("UICorner", clipBtn, { CornerRadius = UDim.new(0, 8) })
+		new("UIStroke", clipBtn, { Color = C.cyan, Transparency = 0.5, Thickness = 1 })
 		clipBtn.MouseButton1Click:Connect(function()
 			pcall(function()
 				local txt = Stats.clipText()
@@ -2782,13 +3297,13 @@ local function makeUI()
 			end)
 		end)
 		local lastClipLbl = new("TextLabel", pS, {
-			Position = UDim2.new(0, 16, 0, 276),
-			Size = UDim2.new(1, -32, 0, 30),
+			Position = UDim2.new(0, 12, 0, 298),
+			Size = UDim2.new(0, 208, 0, 26),
 			BackgroundTransparency = 1,
 			Text = "",
 			Font = fMono,
-			TextSize = 9,
-			TextColor3 = C.ink,
+			TextSize = 7,
+			TextColor3 = C.muted,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextWrapped = true,
@@ -2796,25 +3311,172 @@ local function makeUI()
 		local heatBars = {}
 		for i = 1, 6 do
 			local hb = new("Frame", pS, {
-				Position = UDim2.new(0, 16 + (i - 1) * 44, 0, 308),
-				Size = UDim2.new(0, 40, 0, 14),
+				Position = UDim2.new(0, 12 + (i - 1) * 35, 0, 330),
+				Size = UDim2.new(0, 31, 0, 12),
 				BackgroundColor3 = C.dim,
 				BorderSizePixel = 0,
 			})
-			new("UICorner", hb, { CornerRadius = UDim.new(0, 5) })
-			new("UIStroke", hb, { Color = C.ink, Thickness = 1.6 })
+			new("UICorner", hb, { CornerRadius = UDim.new(0, 4) })
+			new("UIStroke", hb, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
 			heatBars[i] = hb
 		end
+		local rivalLbl = new("TextLabel", pS, {
+			Position = UDim2.new(0, 228, 0, 10),
+			Size = UDim2.new(0, 208, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fUI,
+			TextSize = 8,
+			TextColor3 = C.cyan,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local coachLbl = new("TextLabel", pS, {
+			Position = UDim2.new(0, 228, 0, 28),
+			Size = UDim2.new(0, 208, 0, 40),
+			BackgroundTransparency = 1,
+			Text = "COACH  waiting for a match",
+			Font = fMono,
+			TextSize = 7,
+			TextColor3 = C.mint,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+		})
+		local reactCard = new("Frame", pS, {
+			Position = UDim2.new(0, 228, 0, 74),
+			Size = UDim2.new(0, 208, 0, 58),
+			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.35,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", reactCard, { CornerRadius = UDim.new(0, 10) })
+		new("UIStroke", reactCard, { Color = C.cyan, Transparency = 0.6, Thickness = 1 })
+		new("TextLabel", reactCard, {
+			Position = UDim2.new(0, 10, 0, 7),
+			Size = UDim2.new(1, -20, 0, 12),
+			BackgroundTransparency = 1,
+			Text = "Reaction time",
+			Font = fUI,
+			TextSize = 9,
+			TextColor3 = C.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local reactLbl = new("TextLabel", reactCard, {
+			Position = UDim2.new(0, 10, 0, 21),
+			Size = UDim2.new(1, -20, 0, 12),
+			BackgroundTransparency = 1,
+			Text = "avg - ms   last - ms",
+			Font = fMono,
+			TextSize = 8,
+			TextColor3 = C.cyan,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local reactLogLbl = new("TextLabel", reactCard, {
+			Position = UDim2.new(0, 10, 0, 35),
+			Size = UDim2.new(1, -20, 0, 12),
+			BackgroundTransparency = 1,
+			Text = "LOG  -",
+			Font = fMono,
+			TextSize = 7,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		new("TextLabel", pS, {
+			Position = UDim2.new(0, 228, 0, 140),
+			Size = UDim2.new(0, 208, 0, 60),
+			BackgroundTransparency = 1,
+			Text = "Reaction time = time from the ball entering 10 m to the first jump, flip, boost or touch. The log keeps the last 8.",
+			Font = fUI,
+			TextSize = 7,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+		})
 
-		-- tab switching with cascade (items slide back to their saved base spot)
+		-- ===== ABOUT page =====
+		local pA = pages["ABOUT"]
+		new("TextLabel", pA, {
+			Position = UDim2.new(0, 14, 0, 12),
+			Size = UDim2.new(1, -28, 0, 20),
+			BackgroundTransparency = 1,
+			Text = "Sidestrike Wraith v" .. VERSION,
+			Font = fUI,
+			TextSize = 13,
+			TextColor3 = C.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		new("TextLabel", pA, {
+			Position = UDim2.new(0, 14, 0, 34),
+			Size = UDim2.new(1, -28, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "Free auto play bot for Sidestrike Soccer. No key, no ads.",
+			Font = fUI,
+			TextSize = 8,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local aboutUpdate = new("TextLabel", pA, {
+			Position = UDim2.new(0, 14, 0, 54),
+			Size = UDim2.new(1, -28, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "Update check: up to date",
+			Font = fMono,
+			TextSize = 8,
+			TextColor3 = C.mint,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		new("TextLabel", pA, {
+			Position = UDim2.new(0, 14, 0, 76),
+			Size = UDim2.new(1, -28, 0, 120),
+			BackgroundTransparency = 1,
+			Text = "Loader:\n" .. LOADER_LINE .. "\n\nRepo: github.com/ezurinho/sidestrike-wraith\nStop: UNLOAD button, End key or getgenv().SidestrikeWraith.stop()\nKeys: LeftShift = Auto Play, RightShift = hide panel (change them in TUNE).",
+			Font = fMono,
+			TextSize = 8,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+		})
+		addButton(pA, 14, 210, 140, "COPY LOADER", C.cyan, function()
+			if type(setclipboard) == "function" then
+				setclipboard(LOADER_LINE)
+				UI.notify("LOADER COPIED", true)
+			else
+				UI.notify("NO CLIPBOARD", false)
+			end
+		end)
+		addButton(pA, 164, 210, 140, "COPY REPO LINK", C.cyan, function()
+			if type(setclipboard) == "function" then
+				setclipboard(REPO_LINK)
+				UI.notify("LINK COPIED", true)
+			else
+				UI.notify("NO CLIPBOARD", false)
+			end
+		end)
+		addButton(pA, 314, 210, 120, "UNLOAD", C.lime, function()
+			stop()
+		end)
+
+		-- ===== page switching =====
 		local tabBase = {}
 		local function showTab(name)
 			if activeTab == name then
 				return
 			end
 			activeTab = name
-			for n, b in pairs(tabs) do
-				TweenService:Create(b, TweenInfo.new(0.14), { BackgroundColor3 = (n == name) and C.pink or C.paper }):Play()
+			for n, t in pairs(navs) do
+				local on = (n == name)
+				TweenService:Create(t.btn, TweenInfo.new(0.16), { BackgroundTransparency = on and 0 or 1 }):Play()
+				TweenService:Create(t.lbl, TweenInfo.new(0.16), { TextColor3 = on and C.ink or C.muted }):Play()
+				TweenService:Create(t.icon, TweenInfo.new(0.16), { BackgroundTransparency = on and 0 or 0.2 }):Play()
+				TweenService:Create(t.iconStroke, TweenInfo.new(0.16), { Color = on and C.lime or Color3.fromRGB(255, 255, 255), Transparency = on and 0.3 or 0.86 }):Play()
+				TweenService:Create(t.iconLbl, TweenInfo.new(0.16), { TextColor3 = on and C.lime or C.muted }):Play()
+			end
+			for i, n in ipairs(pageNames) do
+				if n == name then
+					pagePill.Text = pageLabels[i]
+				end
 			end
 			for n, pg in pairs(pages) do
 				pg.Visible = (n == name)
@@ -2833,52 +3495,63 @@ local function makeUI()
 				end
 			end
 		end
-		for name, b in pairs(tabs) do
-			b.MouseButton1Click:Connect(function()
-				TweenService:Create(b, TweenInfo.new(0.08), { Position = b.Position + UDim2.new(0, 0, 0, 3) }):Play()
-				task.delay(0.09, function()
-					TweenService:Create(b, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = b.Position - UDim2.new(0, 0, 0, 3) }):Play()
-				end)
+		for name, t in pairs(navs) do
+			t.btn.MouseButton1Click:Connect(function()
 				showTab(name)
 			end)
-			b.MouseEnter:Connect(function()
-				TweenService:Create(b, TweenInfo.new(0.12), { Size = UDim2.new(0, tabW, 0, 29) }):Play()
+			t.btn.MouseEnter:Connect(function()
+				if activeTab ~= name then
+					TweenService:Create(t.btn, TweenInfo.new(0.12), { BackgroundTransparency = 0.55 }):Play()
+					TweenService:Create(t.lbl, TweenInfo.new(0.12), { TextColor3 = C.ink }):Play()
+				end
 			end)
-			b.MouseLeave:Connect(function()
-				TweenService:Create(b, TweenInfo.new(0.12), { Size = UDim2.new(0, tabW, 0, 26) }):Play()
+			t.btn.MouseLeave:Connect(function()
+				if activeTab ~= name then
+					TweenService:Create(t.btn, TweenInfo.new(0.12), { BackgroundTransparency = 1 }):Play()
+					TweenService:Create(t.lbl, TweenInfo.new(0.12), { TextColor3 = C.muted }):Play()
+				end
 			end)
+		end
+		do
+			local t = navs[activeTab]
+			if t then
+				t.btn.BackgroundTransparency = 0
+				t.lbl.TextColor3 = C.ink
+				t.icon.BackgroundTransparency = 0
+				t.iconStroke.Color = C.lime
+				t.iconStroke.Transparency = 0.3
+				t.iconLbl.TextColor3 = C.lime
+			end
 		end
 
 		-- toast + confetti
 		local toast = new("Frame", root, {
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, -44),
-			Size = UDim2.new(0, 190, 0, 34),
-			BackgroundColor3 = C.lime,
+			Size = UDim2.new(0, 220, 0, 34),
+			BackgroundColor3 = C.paper,
 			BorderSizePixel = 0,
 			Visible = false,
-			Rotation = -2,
 		})
-		new("UICorner", toast, { CornerRadius = UDim.new(0, 10) })
-		new("UIStroke", toast, { Color = C.ink, Thickness = 2.5 })
+		new("UICorner", toast, { CornerRadius = UDim.new(0, 12) })
+		local toastStroke = new("UIStroke", toast, { Color = C.mint, Transparency = 0.3, Thickness = 1.5 })
 		local toastLbl = new("TextLabel", toast, {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 			Text = "",
-			Font = fTitle,
-			TextSize = 20,
-			TextColor3 = C.ink,
+			Font = fUI,
+			TextSize = 11,
+			TextColor3 = C.mint,
 		})
 		local confetti = {}
 		for i = 1, 14 do
 			local c = new("Frame", root, {
 				Size = UDim2.new(0, 8, 0, 12),
-				BackgroundColor3 = ({ C.lime, C.pink, C.cyan, C.violet })[(i % 4) + 1],
+				BackgroundColor3 = ({ C.lime, C.mint, C.cyan, C.ink })[(i % 4) + 1],
 				BorderSizePixel = 0,
 				Visible = false,
 				Rotation = i * 27,
 			})
-			local st = new("UIStroke", c, { Color = C.ink, Thickness = 1.2 })
 			confetti[i] = c
 		end
 		local function burstConfetti()
@@ -2899,15 +3572,6 @@ local function makeUI()
 				end)
 			end
 		end
-		local function shake()
-			local base = root.Position
-			for k = 1, 6 do
-				local off = (k % 2 == 0) and 5 or -5
-				TweenService:Create(root, TweenInfo.new(0.05), { Position = base + UDim2.new(0, off, 0, 0) }):Play()
-				task.wait(0.05)
-			end
-			TweenService:Create(root, TweenInfo.new(0.08), { Position = base }):Play()
-		end
 
 		-- pill (minimized)
 		local pill = new("TextButton", root, {
@@ -2920,20 +3584,23 @@ local function makeUI()
 			Text = "W",
 			Font = fTitle,
 			TextSize = 30,
-			TextColor3 = C.ink,
+			TextColor3 = Color3.fromRGB(255, 255, 255),
 			AutoButtonColor = false,
 			Visible = false,
 		})
 		new("UICorner", pill, { CornerRadius = UDim.new(1, 0) })
-		new("UIStroke", pill, { Color = C.ink, Thickness = 3 })
+		local pillGrad = Instance.new("UIGradient")
+		pillGrad.Color = ColorSequence.new(C.lime, C.accent2)
+		pillGrad.Rotation = 30
+		pillGrad.Parent = pill
+		new("UIStroke", pill, { Color = C.lime, Transparency = 0.35, Thickness = 1.5 })
 		local scaleP = Instance.new("UIScale")
 		scaleP.Parent = panel
 		local scaleS = Instance.new("UIScale")
 		scaleS.Parent = shadow
 		local scalePill = Instance.new("UIScale")
 		scalePill.Parent = pill
-		local collapsed = false
-		local function setCollapsed(v)
+		setCollapsed = function(v)
 			collapsed = v
 			if v then
 				TweenService:Create(scaleP, TweenInfo.new(0.16), { Scale = 0.8 }):Play()
@@ -2960,14 +3627,16 @@ local function makeUI()
 		close.MouseButton1Click:Connect(function()
 			setCollapsed(true)
 		end)
+		mini.MouseButton1Click:Connect(function()
+			setCollapsed(true)
+		end)
 		pill.MouseButton1Click:Connect(function()
 			setCollapsed(false)
 		end)
 
-		-- drag + tilt
+		-- drag
 		local dragging = false
 		local dragOff = Vector2.new(0, 0)
-		local tiltBase = Instance.new("UIScale")
 		header.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = true
@@ -2982,16 +3651,6 @@ local function makeUI()
 		track(UserInputService.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = false
-			end
-		end))
-		track(UserInputService.InputChanged:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseMovement and not dragging and state.running then
-				local rx = root.AbsolutePosition.X
-				local rw = root.AbsoluteSize.X
-				if rw > 0 then
-					local rel = clamp(((input.Position.X - rx) / rw - 0.5) * 2, -1, 1)
-					root.Rotation = rel * 0.9
-				end
 			end
 		end))
 
@@ -3031,19 +3690,26 @@ local function makeUI()
 			end,
 			setStatus = function(txt)
 				pcall(function()
-					statusLbl.Text = tostring(txt)
+					subLbl.Text = "Sidestrike Soccer  ·  " .. tostring(txt)
 				end)
 			end,
 			setPing = function(ms, fps)
 				pcall(function()
-					local p = {}
-					if fps then
-						table.insert(p, tostring(fps) .. "FPS")
-					end
 					if ms then
-						table.insert(p, tostring(ms) .. "ms")
+						srvPing.Text = tostring(ms) .. " ms"
 					end
-					pingLbl.Text = table.concat(p, " ")
+					if fps then
+						srvFps.Text = tostring(fps)
+					end
+					fpsLbl.Text = tostring(fps or 0) .. " fps   " .. tostring(ms or 0) .. " ms"
+					local roster = ClientState.roster or {}
+					local n = 0
+					for _ in pairs(roster) do
+						n = n + 1
+					end
+					srvPlayers.Text = tostring(n)
+					local secs = math.max(0, math.floor(os.clock() - (state.startedAt or os.clock())))
+					srvTime.Text = string.format("%dm %02ds", secs // 60, secs % 60)
 				end)
 			end,
 			setClock = function(txt)
@@ -3063,13 +3729,25 @@ local function makeUI()
 			end,
 			setUpdate = function(ver)
 				pcall(function()
-					subTitle.Text = "v" .. VERSION .. "  ->  v" .. tostring(ver) .. " READY"
-					subTitle.TextColor3 = C.mint
+					aboutUpdate.Text = "Update v" .. tostring(ver) .. " ready — reload the loader"
+					aboutUpdate.TextColor3 = C.lime
 				end)
 			end,
 			setClip = function(txt)
 				pcall(function()
 					lastClipLbl.Text = tostring(txt or "")
+				end)
+			end,
+			setReact = function(avg, last, log)
+				pcall(function()
+					reactLbl.Text = string.format("avg %d ms   last %d ms", tonumber(avg) or 0, tonumber(last) or 0)
+					local parts = {}
+					if type(log) == "table" then
+						for i = 1, math.min(#log, 8) do
+							parts[i] = tostring(math.floor(tonumber(log[i]) or 0))
+						end
+					end
+					reactLogLbl.Text = "LOG  " .. (#parts > 0 and table.concat(parts, "  ") or "-")
 				end)
 			end,
 			setHeat = function(heat)
@@ -3093,26 +3771,25 @@ local function makeUI()
 			setBoost = function(used, cur)
 				pcall(function()
 					if cur ~= nil and cur < 30 then
-						boostLbl.Text = "LOW BOOST " .. tostring(math.floor(cur))
-						boostLbl.TextColor3 = C.lime
+						srvBoost.Text = "LOW " .. tostring(math.floor(cur))
+						srvBoost.TextColor3 = C.lime
 					else
-						boostLbl.Text = "BOOST USED " .. tostring(math.floor(used or 0))
-						boostLbl.TextColor3 = C.ink
+						srvBoost.Text = tostring(math.floor(used or 0))
+						srvBoost.TextColor3 = C.ink
 					end
 				end)
 			end,
 			notify = function(text, good)
 				pcall(function()
 					toastLbl.Text = tostring(text)
-					toast.BackgroundColor3 = good and C.lime or C.pink
+					local col = good and C.mint or C.lime
+					toastLbl.TextColor3 = col
+					toastStroke.Color = col
 					toast.Visible = true
 					toast.Position = UDim2.new(0.5, 0, 0, -44)
 					TweenService:Create(toast, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 6) }):Play()
 					if good then
 						pcall(burstConfetti)
-						task.spawn(function()
-							pcall(shake)
-						end)
 					end
 					task.delay(2.3, function()
 						TweenService:Create(toast, TweenInfo.new(0.2), { Position = UDim2.new(0.5, 0, 0, -44) }):Play()
@@ -3145,8 +3822,11 @@ local function makeUI()
 					if type(info.hist) == "table" then
 						for i = 1, 8 do
 							local h = info.hist[i] or 3
-							histBars[i].BackgroundColor3 = (h == 1 and C.lime) or ((h == 2 and C.cyan) or (h == 0 and C.pink) or C.dim)
+							histBars[i].BackgroundColor3 = (h == 1 and C.mint) or ((h == 2 and C.cyan) or (h == 0 and C.lime) or C.dim)
 						end
+					end
+					if Stats.data.total then
+						youGames.Text = tostring(Stats.data.total.m or 0)
 					end
 				end)
 			end,
@@ -3157,6 +3837,12 @@ local function makeUI()
 					end)
 				end
 				conns = {}
+				for _, tw in ipairs(tweens) do
+					pcall(function()
+						tw:Cancel()
+					end)
+				end
+				tweens = {}
 				if gui and gui.Parent then
 					gui:Destroy()
 				end
@@ -3165,12 +3851,20 @@ local function makeUI()
 		pcall(function()
 			UI.setStatus(state.status)
 			UI.setAction(state.action)
+			local rc = Stats.data.react
+			if type(rc) == "table" then
+				UI.setReact(rc.avg, rc.last, rc.log)
+			end
+			if Stats.data.total then
+				youGames.Text = tostring(Stats.data.total.m or 0)
+			end
 		end)
 	end)
 	if not ok then
 		warn("[sidestrike-wraith] ui error: " .. tostring(err))
 	end
 end
+
 
 -- ======================= hook Controls.sample =======================
 

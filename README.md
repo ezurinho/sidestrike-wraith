@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.7.0
+# Sidestrike Wraith v4.8.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -62,20 +62,31 @@ The loader always downloads the newest version, so you paste it only once.
   and snow day use the real goal shape. In 2v2 / 3v3 the bot rotates and
   supports a teammate that is closer to the ball.
 - **Low power**: if FPS drops below 28 the loop slows down and predicts less.
+- **Reaction time log**: time from the ball entering 10 m to the first jump,
+  flip, boost or touch. STATS shows the average, the last one and the last 8.
 
 ## Panel
 
-![AUTO tab](docs/renders/ui-v4-auto.png)
+![Home page](docs/renders/ui-v4-home.png)
 
-![STATS tab](docs/renders/ui-v4-stats.png)
+![STATS page](docs/renders/ui-v4-stats.png)
 
-- **AUTO**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning, Humanizer,
-  Ground Only, Defense Only, Sounds, Training.
-- **QUEUE**: Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset, Profile.
-- **TUNE**: Stick Power, Stick Speed, Key Auto Play, Key Hide, Drill,
+Dark glass window with an icon sidebar on the left:
+
+- **Home**: hero card with your avatar, "Hi, <name>", game status, clock and
+  action, plus Copy loader and GitHub buttons. Server card (players, ping, FPS,
+  boost used, running for), You card (executor, device, version, matches,
+  mode), Quick actions (Copy loader, Hide panel, Reset stats, Unload) and
+  Modes we support (click a tile to pick the queue mode).
+- **Toggles**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning,
+  Humanizer, Ground Only, Defense Only, Sounds, Training.
+- **Queue**: Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset, Profile.
+- **Tune**: Stick Power, Stick Speed, Key Auto Play, Key Hide, Drill,
   Export Model, Import Model.
-- **STATS**: win bar, 8 stat cards, rank, all time line, rival card, coach line,
-  last 8 results, Reset, Copy Last Clip, last clip.
+- **Stats**: win bar, 8 stat cards, rank, all time line, last 8 results,
+  Reset, Copy Last Clip, last clip, heat row, rival card, coach line and the
+  reaction time card.
+- **About**: version, update check, loader line, repo link and Unload.
 
 Keys: the Auto Play key (default `LeftShift`), the Hide key (default
 `RightShift`) and `End` to unload the script. Drag the header to move the panel.
@@ -139,7 +150,7 @@ python tools/match_sim.py --matches 8   # offline 1v1 match simulator
 - `tools/train_bandit.py` - offline bandit trainer.
 - `tools/selfplay.py` - quick self-play curve.
 - `tools/match_sim.py` - offline 1v1 match simulator (90 s matches, game physics).
-- `tools/render_ui4.py` - renders the current panel to PNG.
+- `tools/render_ui4.py` - renders the current panel (6 pages) to PNG.
 - `docs/renders/` - panel preview images.
 - `tests/check.py` - local parse, version, feature and default checks.
 

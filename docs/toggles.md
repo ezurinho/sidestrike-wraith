@@ -3,7 +3,7 @@
 All controls are saved to disk and loaded on start. Defaults are safe: only
 Auto Play and Auto Keeper are on.
 
-## AUTO tab
+## Toggles page
 
 | Control | Default | What it does |
 |---|---|---|
