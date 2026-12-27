@@ -50,13 +50,17 @@ Auto Play and Auto Keeper are on.
 |---|---|
 | Win bar | Win rate of all games. |
 | 8 cards | Wins, losses, streak, best streak, goals, saves, avg goals, games. |
-| Rank line | Current rank and the last rank change. |
+| Rank line | Current rank and the last rank change ("was X"). |
+| Rank history | Last 5 ranks, oldest to newest ("HYPERDRIVE III > APEX I > APEX II"). |
 | All line | All games, session, learned cells, today line. |
+| Maps line | Wins and losses per arena (e.g. "standard 12W 3L | hoops 2W 1L"). |
 | Rival card | Rival name and what the bot learned (goals, high balls). |
-| Coach line | Last match report: boost, aerials hit, touches, time out of position. |
+| Coach line | Last match report: result and score, goals, saves, aerials hit, touches, time out of position, boost spent, and a TIP line. |
+| Reaction time | Time from the ball entering 10 m to the first jump, flip, boost or touch: average, last and the last 8. |
+| Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |
 | Last 8 | Result bars: green win, cyan draw, red loss. |
-| Reset | Clear stats, brain, rival model, history, highlights and rank history. |
-| Copy Last Clip | Copy a line with the last goal / save / result and its time. |
+| Reset | Clear stats, brain, rival model, history, highlights, arenas and rank history. |
+| Copy Last Clip | Copy the last three goals / saves / results with their times. |
 | Heat row | 6 cells: where the bot touched the ball in the last match (left to right). |
 
 ## Profiles
