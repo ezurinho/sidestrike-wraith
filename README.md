@@ -106,14 +106,14 @@ The panel scales down on small screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.23)
+## Status (v4.24)
 
 Everything below is checked offline: the Lua parser, the panel mount in a
 mock Roblox sandbox, and a 90 s 1v1 / 2v2 / 3v3 match simulator
 (`tools/match_sim.py`, game physics from Tuning.lua). It is a model, not the
 game, so live numbers may differ.
 
-Match simulator, 8 matches per config (AI Brain + mechanics 3 + keeper):
+Match simulator, 8 matches per config:
 
 | config | W-D-L | goals for | goals against |
 |---|---|---|---|
@@ -190,7 +190,7 @@ python tools/sim.py     # offline shot conversion table
 python tools/play_sim.py
 python tools/train_bandit.py 4000
 python tools/selfplay.py
-python tools/match_sim.py --matches 8   # offline 1v1 match simulator
+python tools/match_sim.py --matches 8   # offline 1v1 / 2v2 / 3v3 match simulator
 ```
 
 ## Files
@@ -209,7 +209,7 @@ python tools/match_sim.py --matches 8   # offline 1v1 match simulator
 - `tools/play_sim.py` - per-play simulator (touches, goals, saves, boost).
 - `tools/train_bandit.py` - offline bandit trainer.
 - `tools/selfplay.py` - quick self-play curve.
-- `tools/match_sim.py` - offline 1v1 match simulator (90 s matches, game physics).
+- `tools/match_sim.py` - offline 1v1 / 2v2 / 3v3 match simulator (90 s matches, game physics).
 - `tools/render_ui4.py` - renders the current panel (6 pages) to PNG.
 - `tools/ui_mount.py` - builds the panel in a mock Roblox sandbox (needs luau.exe).
 - `docs/renders/` - panel preview images.
