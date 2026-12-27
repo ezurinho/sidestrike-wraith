@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.8.0"
+local VERSION = "2.9.1"
 
 local CONFIG = {
 	enabled = true,
@@ -316,6 +316,12 @@ local bot = {
 	flipShotAt = -99,
 	stalls = 0,
 	lastDodges = 1,
+	inKickoff = false,
+	kickStrat = "PANCAKE",
+	fakeArmed = false,
+	fakeUntil = 0,
+	pancakeUntil = 0,
+	goldUntil = 0,
 }
 
 local pw = nil
@@ -632,13 +638,14 @@ local function decide(now)
 		-- stall / flip reset chain (max 3 per jump)
 		if CONFIG.aiBrain and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 then
 			local canChain = me.dodges > 0 and (bot.stalls or 0) >= 1 and (bot.stalls or 0) < 3
+			local catchTxt = (bvy < -0.5) and "PURPLE CATCH" or nil
 			if me.dodges == 0 or canChain then
 				if (bot.stalls or 0) >= 2 then
 					-- 360 stall: keep spinning around the ball
 					action = "360 STALL"
 					return 0, 0, false, false, me.boost > 1, true, false, action
 				elseif me.us == 1 then
-					action = (bot.stalls or 0) >= 1 and "LADDER STALL" or "STALL"
+					action = catchTxt or ((bot.stalls or 0) >= 1 and "LADDER STALL" or "STALL")
 					local boost = me.boost > 1 and (by - cy) > 2.0
 					return 0, 0, false, (now - bot.jumpT) < 0.22, boost, true, false, action
 				elseif dBall < 3.6 then
@@ -663,13 +670,26 @@ local function decide(now)
 		local boost = me.boost > 1
 		local jh = (now - bot.jumpT) < 0.22
 		local jp = false
-		if d < 3.3 and me.dodges > 0 and (now - bot.jumpT) > 0.12 then
+		local canFlip = me.dodges > 0 and (now - bot.jumpT) > 0.12
+		if now < bot.pancakeUntil then
+			action = "PANCAKE KICKOFF"
+		elseif now < bot.goldUntil and canFlip then
+			jp = true
+			bot.goldUntil = 0
+			sx, sy = -dx / (d + 1e-6), -dy / (d + 1e-6)
+			action = "GOLD KICKOFF"
+		elseif me.us == -1 and d < 3.2 and canFlip then
+			jp = true
+			sx, sy = 0, 0
+			action = "PURPLE SHOT"
+		elseif d < 3.3 and canFlip then
 			jp = true
 			bot.flipped = true
 			if (bot.stalls or 0) >= 1 then
-				-- gold shot: flip away from the ball after a stall reset
 				sx, sy = -dx / (d + 1e-6), -dy / (d + 1e-6)
 				action = "GOLD SHOT"
+			elseif me.us == -1 then
+				action = "WHITE SHOT"
 			else
 				action = "AERIAL"
 			end
@@ -684,6 +704,14 @@ local function decide(now)
 	local defending = threat ~= nil
 	local sign = (team == 1) and 1 or -1
 	local kickoff = math.abs(bx) < 0.9 and by < 2.6 and math.abs(bvx) < 0.4 and math.abs(bvy) < 0.4
+	if kickoff and not bot.inKickoff then
+		bot.inKickoff = true
+		local r = math.random()
+		bot.kickStrat = r < 0.34 and "PANCAKE" or (r < 0.67 and "FAKE" or "GOLD")
+		bot.fakeArmed = bot.kickStrat == "FAKE"
+	elseif not kickoff then
+		bot.inKickoff = false
+	end
 	if (not defending) and teamSize > 1 and mateCloser then
 		local homeX = clamp(bx - sign * 6.0, -22, 22)
 		local homeY = 2.0
@@ -694,6 +722,20 @@ local function decide(now)
 		end
 		return 0, 0, false, false, false, false, false, "SUPPORT"
 	end
+	if kickoff and bot.kickStrat == "FAKE" and bot.fakeArmed then
+		if len(bx - cx, by - cy) < 4.6 then
+			bot.fakeArmed = false
+			bot.fakeUntil = now + 0.5
+		end
+	end
+	if now < (bot.fakeUntil or 0) then
+		local ax, ay = cx - bx, cy - by
+		local al = len(ax, ay)
+		if al > 1e-3 then
+			return ax / al, ay / al, false, false, false, false, false, "FAKE KICKOFF"
+		end
+	end
+
 	local plan, stage = nil, nil
 	if CONFIG.aiBrain then
 		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending)
@@ -718,15 +760,40 @@ local function decide(now)
 		if defending then
 			action = "KEEPER"
 		elseif plan.aerial then
-			action = "AERIAL"
+			if p.y >= 18 then
+				action = "CEILING SHOT"
+			elseif p.vy < 0 and p.y > 4 then
+				action = "BOUNCE SHOT"
+			elseif math.abs(p.x) > 22 then
+				action = "BACKBOARD"
+			else
+				action = "AERIAL"
+			end
 		elseif kickoff then
-			action = "KICKOFF"
+			action = bot.kickStrat .. " KICKOFF"
+		elseif math.abs(p.x) > 21 then
+			action = "PINCH SHOT"
 		elseif teamSize > 1 and mateCloser then
 			action = "SUPPORT"
 		else
 			action = "ATTACK"
 		end
-		if plan.aerial then
+		if (not defending) and (not plan.aerial) and bp < 4.6 and bp > 3.4 and len(cvx, cvy) < 4 then
+			action = "DRIBBLE FLICK"
+		end
+		if kickoff and bot.kickStrat == "PANCAKE" and bp < 4.4 and bot.jumpT < 0 then
+			jp = true
+			bot.jumpT = now
+			bot.pancakeUntil = now + 0.85
+			jh = true
+			action = "PANCAKE KICKOFF"
+		elseif kickoff and bot.kickStrat == "GOLD" and bp < 3.2 and bot.jumpT < 0 then
+			jp = true
+			bot.jumpT = now
+			bot.goldUntil = now + 0.6
+			bot.flipped = false
+			action = "GOLD KICKOFF"
+		elseif plan.aerial then
 			if p.t < 0.72 and bp < 7.2 and bot.jumpT < 0 then
 				jp = true
 				bot.jumpT = now
@@ -735,7 +802,7 @@ local function decide(now)
 				bot.stalls = 0
 				jh = true
 			end
-		elseif (d > 9.5 or (kickoff and d > 5.0)) and bot.jumpT < 0 and (now - bot.dashAt) > 1.2 then
+		elseif (d > 9.5 or (kickoff and d > 5.0 and bot.kickStrat == "FAKE")) and bot.jumpT < 0 and (now - bot.dashAt) > 1.2 then
 			jp = true
 			bot.jumpT = now
 			bot.dashAt = now

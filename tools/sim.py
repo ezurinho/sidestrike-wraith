@@ -163,14 +163,27 @@ def main():
     print("check ground hit (13.1,4.5):", scores(0, 1.5, 13.1, 4.5))
 
     rows = [
-        ("ground hit (no boost)", 13.0, 4.0, False, 0.0),
-        ("ground hit + boost", 17.0, 4.5, False, 0.0),
+        ("red / critical shot (ground flip)", 24.0, 1.5, False, 0.0),
+        ("purple / jump shot (underside)", 18.0, 2.0, False, 0.0),
+        ("gold / dodge shot (backward)", 22.0, 2.6, True, 0.0),
+        ("white gold shot", 23.0, 1.6, True, 0.0),
         ("flip shot (red)", 24.0, 1.5, False, 0.0),
-        ("aerial flip", 19.0, 1.0, True, 0.0),
-        ("gold shot", 22.0, 2.6, True, 0.0),
+        ("aerial shot", 19.0, 1.0, True, 0.0),
+        ("white shot (rapid reset)", 21.0, 1.4, True, 0.0),
+        ("ceiling shot", 21.0, 1.5, True, 0.0),
+        ("backboard / rebound", 18.0, 2.2, True, 0.0),
+        ("pinch shot", 21.0, 2.5, False, 0.0),
+        ("dribble flick", 16.0, 2.0, False, 0.0),
+        ("bounce shot", 19.0, 2.0, True, 0.0),
+        ("purple catch + shot", 20.0, 1.6, True, 0.0),
+        ("ceiling reset catch", 20.0, 1.6, True, 0.0),
+        ("gold catch + shot", 20.0, 1.8, True, 0.0),
         ("stall reset + flip", 21.0, 1.0, True, 0.0),
+        ("stall chain shot", 21.0, 0.9, True, 0.0),
         ("ladder stall shot", 20.0, 1.0, True, 0.0),
         ("360 stall shot", 20.0, 1.4, True, 0.0),
+        ("pancake kickoff follow up", 19.0, 2.0, False, 0.0),
+        ("gold kickoff", 21.0, 2.2, False, 0.0),
     ]
     print()
     print("| mechanic | aim center (before) | aim open post (after) |")

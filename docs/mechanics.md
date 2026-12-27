@@ -83,3 +83,32 @@ Simple notes from RLSideSwipe / Sidestrike guides. Sources at the end.
 - **Purple bounce**: same as purple shot but on the ground, it pops the ball up.
 - **Kickoff pancake / fake**: jump on the ball and stay over it (pancake), or drive
   to the ball and turn back (fake) so the rival hits it into you.
+
+## Shot catalog (coverage)
+
+| shot | how | in Sidestrike Wraith |
+|---|---|---|
+| red / critical shot | front flip into the ball | `FLIP SHOT` |
+| purple / jump shot | wheels face the ball, neutral jump | `PURPLE SHOT` |
+| gold / dodge shot | flip away from the ball | `GOLD SHOT` |
+| white gold shot | white shot (rapid reset) then gold | `WHITE SHOT` then `GOLD SHOT` |
+| white shot (rapid reset) | flip into ball upside down, get reset | `WHITE SHOT` |
+| aerial shot | jump, boost, flip into the ball | `AERIAL` |
+| ceiling shot | play the ball high near the ceiling | `CEILING SHOT` (named when ball y >= 18) |
+| backboard / rebound | hit the side wall and follow the rebound | `BACKBOARD` |
+| pinch shot | hit the ball against the wall | `PINCH SHOT` |
+| dribble flick | push the ball and flick it | `DRIBBLE FLICK` |
+| bounce shot | hit the ball after it bounces | `BOUNCE SHOT` |
+| purple catch | catch the falling ball on the wheels | `PURPLE CATCH` |
+| ceiling reset catch | stall near the ceiling | part of `STALL`/`LADDER STALL` (not a full ceiling ride) |
+| gold catch | catch and flip away | `GOLD SHOT` after reset |
+| stall reset | half roll, wheels hit, flip back | `STALL` + `RESET` |
+| stall chain | more stalls in a row | `LADDER STALL` (max 3 per jump) |
+| 360 stall | spin while stalling | `360 STALL` |
+| pancake kickoff | jump and stay over the ball | `PANCAKE KICKOFF` |
+| fake kickoff | drive in and back off | `FAKE KICKOFF` |
+| gold kickoff | jump and flip away at kickoff | `GOLD KICKOFF` |
+
+Status: all names are in the planner and shown in the panel. Ceiling ride, pinch and
+ceiling reset catch are simplified versions: the engine physics is used, but they
+are not validated in a live match yet (see docs/sim-results.md).

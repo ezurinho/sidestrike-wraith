@@ -1,4 +1,4 @@
-# Sidestrike Wraith v2.8.0
+# Sidestrike Wraith v2.9.1
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -73,9 +73,11 @@ The script is built to stay out of the way of the game:
 
 ## Actions shown in the panel
 
-`IDLE`, `LOBBY`, `QUEUE`, `CHASE`, `ATTACK`, `KICKOFF`, `SUPPORT`, `SETUP`, `FLIP SHOT`,
-`AERIAL`, `FLY`, `DASH`, `KEEPER`, `STALL`, `RESET`, `LADDER STALL`,
-`360 STALL`, `GOLD SHOT`, `PAUSE`.
+`IDLE`, `LOBBY`, `QUEUE`, `CHASE`, `ATTACK`, `SUPPORT`, `SETUP`, `FLIP SHOT`,
+`DRIBBLE FLICK`, `AERIAL`, `CEILING SHOT`, `BOUNCE SHOT`, `BACKBOARD`,
+`PINCH SHOT`, `FLY`, `DASH`, `KEEPER`, `STALL`, `PURPLE CATCH`, `RESET`,
+`LADDER STALL`, `360 STALL`, `GOLD SHOT`, `WHITE SHOT`, `PURPLE SHOT`,
+`PANCAKE KICKOFF`, `FAKE KICKOFF`, `GOLD KICKOFF`, `PAUSE`.
 
 ## Tests (local, no game)
 
