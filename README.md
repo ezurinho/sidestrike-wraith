@@ -105,6 +105,36 @@ The panel scales down on small screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
+## Status (v4.22)
+
+Everything below is checked offline: the Lua parser, the panel mount in a
+mock Roblox sandbox, and a 90 s 1v1 / 2v2 / 3v3 match simulator
+(`tools/match_sim.py`, game physics from Tuning.lua). It is a model, not the
+game, so live numbers may differ.
+
+Match simulator, 8 matches per config (AI Brain + mechanics 3 + keeper):
+
+| config | W-D-L | goals for | goals against |
+|---|---|---|---|
+| safe (Auto Play + Auto Keeper) | 8-0-0 | 5.50 | 1.38 |
+| AI Brain (aerials, kickoffs, stalls) | 8-0-0 | 5.38 | 0.75 |
+| AI Brain, no keeper | 6-0-2 | 4.50 | 1.50 |
+| ground only | 5-3-0 | 3.12 | 1.75 |
+| 2v2 safe | 5-1-2 | 3.88 | 2.25 |
+| 3v3 safe | 7-1-1 | 3.75 | 1.38 |
+
+Working well: keeper block with timed jump, air clears away from our goal,
+aerials with the flip aligned to the goal, kickoffs (fake / gold), wall pinch,
+stall chains, learning (bandit with 96 buckets, beats no-learning in the sim:
+24-4-4 vs 20-8-4), coach with tip, stats per mode and per map, rank history.
+
+Still to polish:
+- Live matches: the sim is a model. Everything needs a real match check.
+- Ceiling ride, wall ride, purple bounce and fast fall are not automated yet.
+- Humanizer `precision` and `failRate` are design targets, not measured data.
+- Reaction time log and heat row need real matches to show useful numbers.
+- The learned table needs real games to be worth more than the default prior.
+
 ## How to test in a match
 
 1. Join **Sidestrike Soccer** in Roblox and wait in the lobby.
