@@ -1,40 +1,45 @@
 --[[
-	Sidestrike Wraith v2.0.0
+	Sidestrike Wraith v4.6.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
-	- Utility AI brain: picks the best action every tick (attack, shoot,
-	  aerial, keeper, clear, support, stall reset).
-	- Mechanics: ground hit, flip shot, aerial flip, double jump,
-	  clear, keeper hold/rush, boost control, stall / flip reset.
+	- Safe by default: only Auto Play and Auto Keeper are on.
+	- Turn on AI Brain for the full plan search (aerials, stalls, pinches).
 	- Reads the ball path with the game's own physics to predict the bounce.
 	- Auto queue with mode, size and type (casual / ranked).
 	- In-game panel with toggles, sliders, live action and smooth tweens.
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.5.0"
+local VERSION = "4.6.0"
 
+-- Defaults are safe: basic auto play only. Every advanced feature starts off
+-- and the user turns it on by hand. Choices are saved to disk.
 local CONFIG = {
 	enabled = true,
 	autoPlay = true,
 	autoKeeper = true,
-	aimPost = true,
-	autoQueue = true,
-	aiBrain = true,
-	humanizer = true,
+	aimPost = false,
+	autoQueue = false,
+	aiBrain = false,
+	learn = false,
+	humanizer = false,
 	humanizerLevel = "normal",
 	groundOnly = false,
-	reaction = 0.155,
-	failRate = 0.01,
-	precision = 1.0,
-	mechLevel = 3,
-	aggro = 1.0,
-	rankPreset = "Rush Legend",
-	sound = true,
+	defenseOnly = false,
+	reaction = 0.30,
+	failRate = 0.20,
+	precision = 0.85,
+	mechLevel = 0,
+	aggro = 0.5,
+	rankPreset = "Safe",
+	sound = false,
 	training = false,
-	profile = "balanced",
-	stickPower = 0.9,
-	stickSpeed = 0.55,
+	drill = "free",
+	profile = "Safe",
+	stickPower = 0.85,
+	stickSpeed = 0.5,
+	keyAutoPlay = "LeftShift",
+	keyHide = "RightShift",
 	queueMode = "soccar",
 	queueSize = 2,
 	queueType = "casual",
@@ -42,11 +47,14 @@ local CONFIG = {
 
 local MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
 local SIZES = { 1, 2, 3 }
+local KEYS = { "LeftShift", "RightShift", "T", "F", "G", "H" }
+local DRILLS = { "free", "aerial", "keeper", "stall" }
 -- Rank names confirmed by Esteban from the Ranked 2v2 ladder:
 -- Rush Legend 1700+, Apex III 1560-1699, Apex II 1440-1559, Apex I 1320-1439,
 -- Hyperdrive III 1220-1319, Hyperdrive II 1120-1219. Lower tiers pending.
-local RANKS = { "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
+local RANKS = { "Safe", "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 local RANK_PRESETS = {
+	["Safe"] = { reaction = 0.30, failRate = 0.20, precision = 0.85, mechLevel = 0, aggro = 0.50, stickPower = 0.85, stickSpeed = 0.50, aimPost = false },
 	["Unranked"] = { reaction = 0.30, failRate = 0.20, precision = 0.45, mechLevel = 0, aggro = 0.30, stickPower = 0.70, stickSpeed = 0.35, aimPost = false },
 	["Hyperdrive II"] = { reaction = 0.24, failRate = 0.10, precision = 0.65, mechLevel = 1, aggro = 0.55, stickPower = 0.84, stickSpeed = 0.48, aimPost = true },
 	["Hyperdrive III"] = { reaction = 0.22, failRate = 0.07, precision = 0.75, mechLevel = 2, aggro = 0.65, stickPower = 0.88, stickSpeed = 0.52, aimPost = true },
@@ -54,6 +62,14 @@ local RANK_PRESETS = {
 	["Apex II"] = { reaction = 0.18, failRate = 0.03, precision = 0.90, mechLevel = 3, aggro = 0.82, stickPower = 0.94, stickSpeed = 0.60, aimPost = true },
 	["Apex III"] = { reaction = 0.17, failRate = 0.025, precision = 0.93, mechLevel = 3, aggro = 0.86, stickPower = 0.96, stickSpeed = 0.62, aimPost = true },
 	["Rush Legend"] = { reaction = 0.155, failRate = 0.01, precision = 1.0, mechLevel = 3, aggro = 1.0, stickPower = 1.0, stickSpeed = 0.72, aimPost = true },
+}
+
+-- One click profiles. Each one sets a full play style.
+local PROFILES = {
+	["Safe"] = { aiBrain = false, aimPost = false, learn = false, humanizer = false, autoQueue = false, training = false, mechLevel = 0, aggro = 0.50, autoKeeper = true, defenseOnly = false, groundOnly = false, stickPower = 0.85, stickSpeed = 0.50 },
+	["Aggro"] = { aiBrain = true, aimPost = true, mechLevel = 3, aggro = 1.0, autoKeeper = true, defenseOnly = false, groundOnly = false, stickPower = 1.0, stickSpeed = 0.72 },
+	["Defense"] = { aiBrain = true, aimPost = true, mechLevel = 2, aggro = 0.35, autoKeeper = true, defenseOnly = true, groundOnly = false, stickPower = 0.90, stickSpeed = 0.55 },
+	["Farm"] = { aiBrain = true, aimPost = false, mechLevel = 1, aggro = 0.60, autoKeeper = true, defenseOnly = false, groundOnly = true, stickPower = 0.90, stickSpeed = 0.55 },
 }
 
 local function applyRankPreset(name)
@@ -65,6 +81,17 @@ local function applyRankPreset(name)
 		CONFIG[k] = v
 	end
 	CONFIG.rankPreset = name
+end
+
+local function applyProfile(name)
+	local p = PROFILES[name]
+	if not p then
+		return
+	end
+	for k, v in pairs(p) do
+		CONFIG[k] = v
+	end
+	CONFIG.profile = name
 end
 
 local genv = (getgenv and getgenv()) or _G
@@ -119,6 +146,9 @@ end
 
 -- ======================= online learning (bandit) =======================
 
+-- forward declaration: the learning functions read Stats at runtime
+local Stats
+
 local Learn = {}
 
 local function brainTable()
@@ -149,7 +179,7 @@ function Learn.record(key, action, reward)
 	end
 	a.n = a.n + 1
 	a.s = a.s + reward
-	pcall(Stats.save)
+	Stats.dirty = true
 end
 
 function Learn.count()
@@ -189,11 +219,12 @@ end)
 
 local STATS_FILE = "sidestrike-wraith-stats.json"
 
-local Stats = {
+Stats = {
 	data = { v = 1, total = nil, modes = {} },
 	lastResult = nil,
 	sessionW = 0,
 	sessionL = 0,
+	dirty = false,
 }
 
 local function blankStats()
@@ -227,6 +258,7 @@ local function addOne(t, goals, saves, assists, points, win, lose)
 end
 
 function Stats.save()
+	Stats.dirty = false
 	pcall(function()
 		local cfg = {}
 		for k, v in pairs(CONFIG) do
@@ -235,15 +267,60 @@ function Stats.save()
 			end
 		end
 		Stats.data.config = cfg
+		Stats.data.cv = 2
 		if HttpService and type(writefile) == "function" then
 			writefile(STATS_FILE, HttpService:JSONEncode(Stats.data))
 		end
 	end)
 end
 
+local function todayKey()
+	local ok, d = pcall(function()
+		return os.date("%Y-%m-%d")
+	end)
+	return (ok and type(d) == "string") and d or "today"
+end
+
+-- Highlights: last 12 big moments (goal, save, win, loss) with time and score.
+function Stats.addHighlight(kind, score, mode, clock)
+	if type(Stats.data.highlights) ~= "table" then
+		Stats.data.highlights = {}
+	end
+	local list = Stats.data.highlights
+	table.insert(list, {
+		k = tostring(kind),
+		s = tostring(score or ""),
+		m = tostring(mode or ""),
+		c = tostring(clock or ""),
+		t = os.time(),
+	})
+	while #list > 12 do
+		table.remove(list, 1)
+	end
+	Stats.dirty = true
+end
+
+function Stats.lastHighlight()
+	local list = Stats.data.highlights
+	if type(list) ~= "table" or #list == 0 then
+		return nil
+	end
+	return list[#list]
+end
+
+function Stats.clipText()
+	local h = Stats.lastHighlight()
+	if not h then
+		return nil
+	end
+	local ok, stamp = pcall(function()
+		return os.date("%H:%M:%S", h.t)
+	end)
+	return string.format("Sidestrike Wraith clip: %s %s (%s) at %s", tostring(h.k), tostring(h.s), tostring(h.m), (ok and stamp) or "?")
+end
+
 function Stats.init()
-	Stats.data.total = blankStats()
-	Stats.data.modes = {}
+	Stats.data = { v = 1, cv = 2, total = blankStats(), modes = {} }
 	pcall(function()
 		if HttpService and type(readfile) == "function" and type(isfile) == "function" and isfile(STATS_FILE) then
 			local raw = readfile(STATS_FILE)
@@ -256,7 +333,26 @@ function Stats.init()
 					if type(dec.modes) == "table" then
 						Stats.data.modes = dec.modes
 					end
-					if type(dec.config) == "table" then
+					if type(dec.brain) == "table" then
+						Stats.data.brain = dec.brain
+					end
+					if type(dec.opp) == "table" then
+						Stats.data.opp = dec.opp
+					end
+					if type(dec.history) == "table" then
+						Stats.data.history = dec.history
+					end
+					if type(dec.daily) == "table" then
+						Stats.data.daily = dec.daily
+					end
+					if type(dec.highlights) == "table" then
+						Stats.data.highlights = dec.highlights
+					end
+					if type(dec.ranks) == "table" then
+						Stats.data.ranks = dec.ranks
+					end
+					-- Config version 2 = safe defaults. Older files keep the new defaults.
+					if (tonumber(dec.cv) or 0) >= 2 and type(dec.config) == "table" then
 						for k, v in pairs(dec.config) do
 							if k ~= "enabled" and CONFIG[k] ~= nil and type(CONFIG[k]) == type(v) then
 								CONFIG[k] = v
@@ -304,6 +400,17 @@ function Stats.record(res, session)
 	end
 	addOne(Stats.data.total, goals, saves, assists, points, win, lose)
 	addOne(Stats.data.modes[key], goals, saves, assists, points, win, lose)
+	local dk = todayKey()
+	if type(Stats.data.daily) ~= "table" or Stats.data.daily.d ~= dk then
+		Stats.data.daily = { d = dk, w = 0, l = 0, g = 0 }
+	end
+	local dl = Stats.data.daily
+	if win then
+		dl.w = (dl.w or 0) + 1
+	elseif lose then
+		dl.l = (dl.l or 0) + 1
+	end
+	dl.g = (dl.g or 0) + goals
 	if type(Stats.data.history) ~= "table" then
 		Stats.data.history = {}
 	end
@@ -316,12 +423,19 @@ function Stats.record(res, session)
 	while #Stats.data.history > 8 do
 		table.remove(Stats.data.history, 1)
 	end
+	Stats.addHighlight(win and "WIN" or (lose and "LOSS" or "DRAW"), tostring(myScore) .. "-" .. tostring(opScore), mode, "")
 	Stats.save()
 end
 
 function Stats.reset()
 	Stats.data.total = blankStats()
 	Stats.data.modes = {}
+	Stats.data.history = {}
+	Stats.data.daily = nil
+	Stats.data.brain = {}
+	Stats.data.opp = {}
+	Stats.data.highlights = {}
+	Stats.data.ranks = {}
 	Stats.save()
 end
 
@@ -370,7 +484,12 @@ function Stats.summary()
 		local tag = h.w == 1 and "W" or ((h.d == 1) and "D" or "L")
 		lastTxt = string.format("  |  LAST %s %d-%d", tag, h.my or 0, h.op or 0)
 	end
-	local all = string.format("ALL %d games  %dW %dL  %d goals%s  |  S %dW %dL  |  LEARNED %d/%d", t.m or 0, t.w or 0, t.l or 0, t.g or 0, lastTxt, Stats.sessionW or 0, Stats.sessionL or 0, seenL, statesL * 2)
+	local dl = Stats.data.daily
+	local todayTxt = ""
+	if type(dl) == "table" and dl.d == todayKey() then
+		todayTxt = string.format("  |  TODAY %dW %dL", dl.w or 0, dl.l or 0)
+	end
+	local all = string.format("ALL %d games  %dW %dL  %d goals%s  |  S %dW %dL  |  LEARNED %d/%d%s", t.m or 0, t.w or 0, t.l or 0, t.g or 0, lastTxt, Stats.sessionW or 0, Stats.sessionL or 0, seenL, statesL * 2, todayTxt)
 	local hist = {}
 	for i = 1, 8 do
 		hist[i] = 3
@@ -399,6 +518,9 @@ Stats.init()
 
 -- ======================= humanizer =======================
 
+-- forward declaration: humanize sets state.hesitateUntil at runtime
+local state
+
 local Human = {
 	jumpBlockedUntil = 0,
 	lastJumpAt = -99,
@@ -420,29 +542,38 @@ local function humanizerParams()
 	return { react = CONFIG.reaction or 0.19, err = CONFIG.failRate or 0.05, pauseMin = pauseMin, pauseMax = pauseMax, jitter = jitter }
 end
 
+-- Jump gate: reaction delay + occasional miss for ground jumps.
+-- The brain calls this before it commits a jump, so a blocked or missed press
+-- never sets jumpT. Flip presses in the air pass isFlip = true and skip the
+-- cooldown (the reaction delay is for the first jump only).
+local function jumpGate(now, isFlip)
+	if not CONFIG.humanizer then
+		return true
+	end
+	local hp = humanizerParams()
+	if not isFlip then
+		if now < Human.jumpBlockedUntil then
+			return false
+		end
+		Human.jumpBlockedUntil = now + hp.react + rand(0, 0.03)
+	end
+	Human.lastJumpAt = now
+	if math.random() < hp.err then
+		return false
+	end
+	return true
+end
+
 local function humanize(now, sx, sy, jp, jh, boost, roll, rroll)
 	if not CONFIG.humanizer then
 		return sx, sy, jp, jh, boost, roll, rroll
 	end
 	local hp = humanizerParams()
-	-- reaction + jump cooldown + occasional miss
-	if jp then
-		if now < Human.jumpBlockedUntil then
-			jp = false
-		else
-			Human.jumpBlockedUntil = now + hp.react + rand(0, 0.03)
-			Human.lastJumpAt = now
-			if math.random() < hp.err then
-				jp = false
-			end
-		end
+	-- stick: tiny hand tremor only while the stick is in use
+	if len(sx, sy) > 0.05 then
+		sx = clamp(sx + rand(-hp.jitter, hp.jitter), -1, 1)
+		sy = clamp(sy + rand(-hp.jitter, hp.jitter), -1, 1)
 	end
-	-- stick: tiny hand tremor + keep values away from 0/1 exact copies
-	local jx = rand(-hp.jitter, hp.jitter)
-	local jy = rand(-hp.jitter, hp.jitter)
-	sx = clamp(sx + jx, -1, 1)
-	sy = clamp(sy + jy, -1, 1)
-	-- rate limit: stick may not change more than 60 times per second (30 Hz loop already)
 	-- random micro pauses
 	if now > Human.nextPauseAt then
 		Human.nextPauseAt = now + rand(hp.pauseMin, hp.pauseMax)
@@ -455,7 +586,7 @@ end
 
 -- ======================= state =======================
 
-local state = {
+state = {
 	running = true,
 	cmd = { sx = 0, sy = 0, jump = false, jh = false, boost = false, roll = false, rroll = false },
 	smooth = { x = 0, y = 0 },
@@ -594,7 +725,7 @@ end
 
 -- ======================= plan search (utility) =======================
 
-local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps, airBonus, groundBonus)
+local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps, airBonus, groundBonus, allowAir)
 	local best, bestScore = nil, -1e9
 	local stage, stageDef = nil, 1e9
 	for i = 3, #path, 3 do
@@ -604,7 +735,7 @@ local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps, airBon
 		if dl > 1e-3 then
 			dx, dy = dx / dl, dy / dl
 		end
-		local aerial = p.y >= 4.2
+		local aerial = allowAir and p.y >= 4.2
 		local ground = p.y <= 3.0
 		if aerial or ground then
 			local ax, ay
@@ -791,6 +922,7 @@ local function decide(now)
 		bot.flipped = false
 	end
 	if grounded and now - bot.jumpT > 0.45 then
+		bot.jumpT = -99
 		bot.flipped = false
 		bot.airReset = false
 	end
@@ -854,7 +986,7 @@ local function decide(now)
 		-- stall / flip reset chain (max 3 per jump); if the ball is very close
 		-- skip the extra chain so the shot goes out in the fewest ticks
 		local urgentStall = dBall < 3.0
-		if CONFIG.aiBrain and (CONFIG.mechLevel or 3) >= 2 and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 and not (urgentStall and (bot.stalls or 0) >= 1) then
+		if CONFIG.aiBrain and (CONFIG.mechLevel or 0) >= 2 and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 and not (urgentStall and (bot.stalls or 0) >= 1) then
 			local canChain = me.dodges > 0 and (bot.stalls or 0) >= 1 and (bot.stalls or 0) < 3
 			local catchTxt = (bvy < -0.5) and "PURPLE CATCH" or nil
 			if (me.dodges == 0 or canChain) and not oppNearBall then
@@ -876,12 +1008,12 @@ local function decide(now)
 			end
 		end
 
-		if now < bot.dashUntil and me.dodges > 0 and (now - bot.jumpT) > 0.08 then
+		if now < bot.dashUntil and me.dodges > 0 and (now - bot.jumpT) > 0.08 and jumpGate(now, true) then
 			bot.dashUntil = 0
 			return bot.dashX, bot.dashY, true, false, true, false, false, "DASH"
 		end
 
-		local lead = 0.05
+		local lead = 0.05 + clamp((state.lastPing or 0) / 2000, 0, 0.15)
 		local dx, dy = bx + bvx * lead - cx, by + bvy * lead - cy
 		local d = len(dx, dy)
 		local sx, sy = 0, 0
@@ -896,28 +1028,34 @@ local function decide(now)
 		if now < bot.pancakeUntil then
 			action = "PANCAKE KICKOFF"
 		elseif now < bot.goldUntil and canFlip then
-			jp = true
-			bot.goldUntil = 0
-			sx, sy = -dx / (d + 1e-6), -dy / (d + 1e-6)
-			action = "GOLD KICKOFF"
-		elseif me.us == -1 and d < 3.2 and canFlip then
-			jp = true
-			sx, sy = 0, 0
-			action = "PURPLE SHOT"
-		elseif d < 3.3 and canFlip then
-			jp = true
-			bot.flipped = true
-			if (bot.stalls or 0) >= 1 then
+			if jumpGate(now, true) then
+				jp = true
+				bot.goldUntil = 0
 				sx, sy = -dx / (d + 1e-6), -dy / (d + 1e-6)
-				action = "GOLD SHOT"
-			elseif by > 22 then
-				action = "CEILING PINCH"
-			elseif by < cy - 0.3 then
-				action = "GROUND PINCH"
-			elseif me.us == -1 then
-				action = "WHITE SHOT"
-			else
-				action = "AERIAL"
+				action = "GOLD KICKOFF"
+			end
+		elseif me.us == -1 and d < 3.2 and canFlip then
+			if jumpGate(now, true) then
+				jp = true
+				sx, sy = 0, 0
+				action = "PURPLE SHOT"
+			end
+		elseif d < 3.3 and canFlip then
+			if jumpGate(now, true) then
+				jp = true
+				bot.flipped = true
+				if (bot.stalls or 0) >= 1 then
+					sx, sy = -dx / (d + 1e-6), -dy / (d + 1e-6)
+					action = "GOLD SHOT"
+				elseif by > 22 then
+					action = "CEILING PINCH"
+				elseif by < cy - 0.3 then
+					action = "GROUND PINCH"
+				elseif me.us == -1 then
+					action = "WHITE SHOT"
+				else
+					action = "AERIAL"
+				end
 			end
 		end
 		if action == "AIR" then
@@ -929,10 +1067,21 @@ local function decide(now)
 	-- ============ on the ground ============
 	local defending = threat ~= nil
 	local sign = (team == 1) and 1 or -1
+	if CONFIG.defenseOnly and not defending then
+		local gx = ownGoal and ((ownGoal.x1 + ownGoal.x2) / 2) or (-sign * 25.6)
+		local gy = ownGoal and ((ownGoal.y1 + ownGoal.y2) / 2) or 12.8
+		local hx = gx + sign * 3.5
+		local hdx, hdy = hx - cx, gy - cy
+		local hd = len(hdx, hdy)
+		if hd > 1.5 then
+			return hdx / hd, hdy / hd, false, false, false, false, false, "DEFEND"
+		end
+		return 0, 0, false, false, false, false, false, "DEFEND"
+	end
 	local kickoff = math.abs(bx) < 0.9 and by < 2.6 and math.abs(bvx) < 0.4 and math.abs(bvy) < 0.4
 	if kickoff and not bot.inKickoff then
 		bot.inKickoff = true
-		if (CONFIG.mechLevel or 3) >= 1 then
+		if (CONFIG.mechLevel or 0) >= 1 then
 			local r = math.random()
 			bot.kickStrat = r < 0.34 and "PANCAKE" or (r < 0.67 and "FAKE" or "GOLD")
 		else
@@ -953,7 +1102,7 @@ local function decide(now)
 		local hdx, hdy = homeX - cx, homeY - cy
 		local hd = len(hdx, hdy)
 		if hd > 1.2 then
-			return hdx / hd, hdy / hd, false, false, hd > 6 and me.boost > 20, false, false, "SUPPORT"
+			return hdx / hd, hdy / hd, false, false, false, false, false, "SUPPORT"
 		end
 		return 0, 0, false, false, false, false, false, "SUPPORT"
 	end
@@ -982,27 +1131,32 @@ local function decide(now)
 		end
 		local bpw = len(bx - cx, by - cy)
 		local pjp = false
-		if bpw < 3.4 and bot.jumpT < 0 and (now - bot.flipShotAt) > 0.9 then
+		if bpw < 3.4 and bot.jumpT < 0 and (now - bot.flipShotAt) > 0.9 and jumpGate(now) then
 			pjp = true
 			bot.jumpT = now
 			bot.flipShotAt = now
 			bot.flipped = false
 		end
-		return psx, psy, pjp, pjp, pd > 2 and me.boost > 1, false, false, "WALL PINCH"
+		return psx, psy, pjp, pjp, false, false, false, "WALL PINCH"
 	end
 
+	-- Basic ground plan always runs. Aerials need AI Brain + mechanics.
+	local allowAir = CONFIG.aiBrain and (CONFIG.mechLevel or 0) >= 1 and not CONFIG.groundOnly
 	local plan, stage = nil, nil
-	if CONFIG.aiBrain then
+	do
 		local zone = (bx * sign < -2) and 0 or ((bx * sign > 2) and 2 or 1)
 		local heightB = by >= 4.2 and 1 or 0
 		local distB = len(bx - cx, by - cy) > 10 and 1 or 0
 		local bkey = featureKey(zone, heightB, distB, oppNearBall)
 		bot.bucket = bkey
-		local airB = (Learn.avg(bkey, "aerial") or 0.5) - 0.5
-		local grB = (Learn.avg(bkey, "ground") or 0.5) - 0.5
-		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending, opps, airB * 0.8, grB * 0.8)
+		local airB, grB = 0, 0
+		if CONFIG.aiBrain and CONFIG.learn then
+			airB = ((Learn.avg(bkey, "aerial") or 0.5) - 0.5) * 0.8
+			grB = ((Learn.avg(bkey, "ground") or 0.5) - 0.5) * 0.8
+		end
+		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending, opps, airB, grB, allowAir)
 		if not plan and defending then
-			plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false, opps, airB * 0.8, grB * 0.8)
+			plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false, opps, airB, grB, allowAir)
 		end
 	end
 
@@ -1032,7 +1186,7 @@ local function decide(now)
 					local dxs, dys = sxp - cx, syp - cy
 					local dsl = len(dxs, dys)
 					if dsl > 1e-3 then
-						return dxs / dsl, dys / dsl, false, false, dsl > 5 and me.boost > 10, false, false, "SHADOW"
+						return dxs / dsl, dys / dsl, false, false, false, false, false, "SHADOW"
 					end
 				end
 			end
@@ -1042,7 +1196,7 @@ local function decide(now)
 		if d > 1e-3 then
 			sx, sy = dx / d, dy / d
 		end
-		boost = d > 3.5 and me.boost > 4
+		boost = defending and d > 3.5 and me.boost > 30
 		local bp = len(p.x - cx, p.y - cy)
 		if defending then
 			action = "KEEPER"
@@ -1068,20 +1222,20 @@ local function decide(now)
 		if (not defending) and (not plan.aerial) and bp < 4.6 and bp > 3.4 and len(cvx, cvy) < 4 then
 			action = "DRIBBLE FLICK"
 		end
-		if kickoff and bot.kickStrat == "PANCAKE" and bp < 4.4 and bot.jumpT < 0 then
+		if kickoff and bot.kickStrat == "PANCAKE" and bp < 4.4 and bot.jumpT < 0 and jumpGate(now) then
 			jp = true
 			bot.jumpT = now
 			bot.pancakeUntil = now + 0.85
 			jh = true
 			action = "PANCAKE KICKOFF"
-		elseif kickoff and bot.kickStrat == "GOLD" and bp < 3.2 and bot.jumpT < 0 then
+		elseif kickoff and bot.kickStrat == "GOLD" and bp < 3.2 and bot.jumpT < 0 and jumpGate(now) then
 			jp = true
 			bot.jumpT = now
 			bot.goldUntil = now + 0.6
 			bot.flipped = false
 			action = "GOLD KICKOFF"
 		elseif plan.aerial then
-			if p.t < 0.72 and bp < 7.2 and bot.jumpT < 0 then
+			if p.t < 0.72 and bp < 7.2 and bot.jumpT < 0 and jumpGate(now) then
 				jp = true
 				bot.jumpT = now
 				bot.flipped = false
@@ -1089,7 +1243,7 @@ local function decide(now)
 				bot.stalls = 0
 				jh = true
 			end
-		elseif (CONFIG.mechLevel or 3) >= 1 and (d > 9.5 or (kickoff and d > 5.0 and bot.kickStrat == "FAKE")) and bot.jumpT < 0 and (now - bot.dashAt) > 1.2 then
+		elseif (CONFIG.mechLevel or 0) >= 1 and (d > 9.5 or (kickoff and d > 5.0 and bot.kickStrat == "FAKE")) and bot.jumpT < 0 and (now - bot.dashAt) > 1.2 and jumpGate(now) then
 			jp = true
 			bot.jumpT = now
 			bot.dashAt = now
@@ -1098,7 +1252,7 @@ local function decide(now)
 			bot.dashY = dy / d
 			bot.flipped = true
 			action = "DASH"
-		elseif bp < 3.4 and bot.jumpT < 0 and (now - bot.flipShotAt) > 1.0 then
+		elseif (CONFIG.mechLevel or 0) >= 1 and bp < 3.4 and bot.jumpT < 0 and (now - bot.flipShotAt) > 1.0 and jumpGate(now) then
 			jp = true
 			bot.jumpT = now
 			bot.flipShotAt = now
@@ -1214,8 +1368,13 @@ local function manageQueue(now)
 	end
 	local session = ClientState.session
 	if session == nil then
-		if ClientState.queue == nil and now >= state.queueHoldUntil then
-			state.queueHoldUntil = now + rand(3.0, 6.0)
+		if ClientState.queue ~= nil then
+			state.queueTries = 0
+			return
+		end
+		if now >= state.queueHoldUntil then
+			state.queueTries = (state.queueTries or 0) + 1
+			state.queueHoldUntil = now + math.min(30, 3 + state.queueTries * 2) + rand(0, 2)
 			local size = CONFIG.queueSize
 			local mode = CONFIG.queueMode
 			pcall(function()
@@ -1228,6 +1387,7 @@ local function manageQueue(now)
 		end
 		return
 	end
+	state.queueTries = 0
 
 	if session.phase == "results" and now >= state.resultsHoldUntil then
 		state.resultsHoldUntil = now + rand(2.5, 5.5)
@@ -1282,17 +1442,47 @@ local function step()
 		if session and session.phase == "results" and res then
 			local before = Stats.lastResult
 			Stats.record(res, session)
-			if Stats.lastResult ~= before and UI and UI.notify then
+			if Stats.lastResult ~= before then
 				local win = res.winner ~= nil and res.winner ~= 0 and res.winner == res.myTeam
+				local lose = res.winner ~= nil and res.winner ~= 0 and res.winner ~= res.myTeam
 				local draw = res.winner == 0
 				local sc = ""
 				if type(res.score) == "table" then
 					sc = tostring(res.score[1] or 0) .. " - " .. tostring(res.score[2] or 0)
 				end
-				UI.notify((draw and "DRAW " or (win and "WIN " or "LOSS ")) .. sc, win)
+				if UI and UI.notify then
+					UI.notify((draw and "DRAW " or (win and "WIN " or "LOSS ")) .. sc, win)
+				end
+				-- coach: short report of the match
+				local m = state.match
+				if m and UI and UI.setCoach then
+					local txt = string.format("COACH  boost %d  |  aerials %d/%d  |  touches %d  |  out of pos %.0fs", math.floor(m.boost or 0), m.aerialHits or 0, m.aerials or 0, m.touches or 0, m.outOfPos or 0)
+					UI.setCoach(txt)
+					print("[sidestrike-wraith] " .. txt)
+				end
+				-- bad run: lower aggression and tell the user
+				if lose then
+					state.lossRun = (state.lossRun or 0) + 1
+				elseif win then
+					state.lossRun = 0
+					state.badRunWarned = false
+				end
+				if (state.lossRun or 0) >= 4 and not state.badRunWarned then
+					state.badRunWarned = true
+					CONFIG.aggro = math.max(0.3, (CONFIG.aggro or 0.5) - 0.15)
+					Stats.dirty = true
+					if UI and UI.notify then
+						UI.notify("BAD RUN: AGGRO DOWN", false)
+					end
+				end
 			end
 		end
 	end)
+
+	if Stats.dirty and now - (state.lastSaveAt or 0) > 5 then
+		state.lastSaveAt = now
+		pcall(Stats.save)
+	end
 
 	if now - (state.lastStatsAt or 0) > 1.0 then
 		state.lastStatsAt = now
@@ -1302,6 +1492,27 @@ local function step()
 				if info.sig ~= state.statsSig then
 					state.statsSig = info.sig
 					UI.updateStats(info)
+				end
+				if UI.setRival then
+					local rid = state.rivalId
+					local rec = rid and type(Stats.data.opp) == "table" and Stats.data.opp[tostring(rid)] or nil
+					if rec then
+						UI.setRival(string.format("RIVAL  %s  %d goals (%d high)", tostring(state.rivalName or "rival"), rec.g or 0, rec.high or 0))
+					elseif rid then
+						UI.setRival("RIVAL  " .. tostring(state.rivalName or "rival"))
+					else
+						UI.setRival("")
+					end
+				end
+				if UI.setCoach and CONFIG.training then
+					UI.setCoach("DRILL " .. string.upper(tostring(CONFIG.drill or "free")) .. "  score " .. tostring(state.drillScore or 0))
+				end
+				if UI.setClip then
+					local clip = Stats.clipText()
+					UI.setClip(clip and ("LAST  " .. clip) or "")
+				end
+				if UI.setHeat and state.match then
+					UI.setHeat(state.match.heat)
 				end
 				if UI.setClock then
 					pcall(function()
@@ -1337,8 +1548,18 @@ local function step()
 					UI.setPing(state.lastPing, state.fps)
 				end
 				if info.rank and info.rank ~= "-" then
-					if state.prevRank and info.rank ~= state.prevRank and UI.notify then
-						UI.notify("RANK " .. tostring(info.rank), true)
+					if state.prevRank and info.rank ~= state.prevRank then
+						if type(Stats.data.ranks) ~= "table" then
+							Stats.data.ranks = {}
+						end
+						table.insert(Stats.data.ranks, { r = tostring(info.rank), t = os.time() })
+						while #Stats.data.ranks > 12 do
+							table.remove(Stats.data.ranks, 1)
+						end
+						Stats.dirty = true
+						if UI.notify then
+							UI.notify("RANK " .. tostring(info.rank), true)
+						end
 					end
 					state.prevRank = info.rank
 				end
@@ -1364,20 +1585,32 @@ local function step()
 	state.action = action
 
 	-- ===== state machine: GROUND / AERIAL / KEEPER / ROTATE =====
-	if now > (bot.playUntil or -1) then
-		bot.playUntil = now + 2.2
-		bot.boostUntil = now + 0.75
-	end
 	local brainState = "GROUND"
 	local a = tostring(action)
 	if a == "KEEPER" then
 		brainState = "KEEPER"
-	elseif a == "SUPPORT" or a == "SHADOW" or a == "ROTATE" or a == "SETUP" then
+	elseif a == "SUPPORT" or a == "SHADOW" or a == "ROTATE" or a == "SETUP" or a == "DEFEND" then
 		brainState = "ROTATE"
-	elseif a == "AERIAL" or a == "FLY" or a == "STALL" or a == "RESET" or a == "LADDER STALL" or a == "360 STALL" or a == "GOLD SHOT" or a == "WHITE SHOT" or a == "PURPLE SHOT" or a == "PURPLE CATCH" or a == "GOLD KICKOFF" or a == "CEILING SHOT" or a == "CEILING PINCH" or a == "GROUND PINCH" or a == "BOUNCE SHOT" or a == "BACKBOARD" or a == "PANCAKE KICKOFF" then
+	elseif a == "AERIAL" or a == "FLY" or a == "STALL" or a == "RESET" or a == "LADDER STALL" or a == "360 STALL" or a == "GOLD SHOT" or a == "WHITE SHOT" or a == "PURPLE SHOT" or a == "PURPLE CATCH" or a == "GOLD KICKOFF" or a == "CEILING SHOT" or a == "CEILING PINCH" or a == "GROUND PINCH" or a == "BOUNCE SHOT" or a == "BACKBOARD" or a == "PANCAKE KICKOFF" or a == "DASH" then
 		brainState = "AERIAL"
 	end
 	state.brainState = brainState
+
+	-- coach: per match counters (reset when a new match starts)
+	local sessionNow = ClientState.session
+	if sessionNow and sessionNow.sid ~= state.matchSid then
+		state.matchSid = sessionNow.sid
+		state.match = { boost = 0, aerials = 0, aerialHits = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, heat = { 0, 0, 0, 0, 0, 0 }, at = now }
+		state.lastMyScore = nil
+		state.lastMySaves = nil
+		state.wasNearBall = false
+	end
+	if not state.match then
+		state.match = { boost = 0, aerials = 0, aerialHits = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, at = now }
+	end
+	if jp and action == "AERIAL" and state.brainState ~= "AERIAL" then
+		state.match.aerials = (state.match.aerials or 0) + 1
+	end
 
 	-- opponent model: remember the last ball height and rival near ball
 	pcall(function()
@@ -1390,7 +1623,7 @@ local function step()
 			local teamNow = 1
 			local info = roster[ClientState.mySlot or 0]
 			teamNow = (info and info.team) or 1
-			local bestD, bestId = 1e9, nil
+			local bestD, bestId, bestName = 1e9, nil, nil
 			for i, car in ipairs(w.cars) do
 				local inf = roster[i]
 				if car.body.active and inf and inf.team ~= teamNow then
@@ -1398,12 +1631,19 @@ local function step()
 					if d < bestD then
 						bestD = d
 						bestId = inf.userId or i
+						bestName = inf.name or inf.displayName or inf.username
+						if not bestName and inf.userId then
+							local pl = Players:GetPlayerByUserId(inf.userId)
+							if pl then
+								bestName = pl.DisplayName
+							end
+						end
 					end
 				end
 			end
 			state.rivalId = bestId
+			state.rivalName = bestName
 			local stn = ClientState.state
-			local my = stn and ((teamNow == 1 and stn.s1 or stn.s2) or 0) or 0
 			local op = stn and ((teamNow == 1 and stn.s2 or stn.s1) or 0) or 0
 			if state.lastOpScore and op > state.lastOpScore and bestId then
 				local d2 = Stats.data
@@ -1412,14 +1652,56 @@ local function step()
 				if type(rec) ~= "table" then rec = { g = 0, high = 0 }; d2.opp[tostring(bestId)] = rec end
 				rec.g = (rec.g or 0) + 1
 				if state.lastBallHigh then rec.high = (rec.high or 0) + 1 end
-				Stats.save()
+				Stats.dirty = true
 			end
 			state.lastOpScore = op
+			-- highlights: our goals and saves
+			local slotNow = c.slot or ClientState.mySlot
+			local meInfo = roster[slotNow or 0]
+			local myNow = (stn and ((teamNow == 1 and stn.s1 or stn.s2) or 0)) or 0
+			local opNow = (stn and ((teamNow == 1 and stn.s2 or stn.s1)) or 0) or 0
+			local modeNow = tostring((sessionNow and sessionNow.mode) or CONFIG.queueMode or "soccar")
+			if state.lastMyScore and myNow > state.lastMyScore then
+				Stats.addHighlight("GOAL", tostring(myNow) .. "-" .. tostring(opNow), modeNow, "")
+				state.match.goals = (state.match.goals or 0) + 1
+				if UI and UI.notify then
+					UI.notify("GOAL " .. tostring(myNow) .. "-" .. tostring(opNow), true)
+				end
+			end
+			state.lastMyScore = myNow
+			local savesNow = (meInfo and tonumber(meInfo.saves)) or 0
+			if state.lastMySaves and savesNow > state.lastMySaves then
+				Stats.addHighlight("SAVE", tostring(myNow) .. "-" .. tostring(opNow), modeNow, "")
+				state.match.saves = (state.match.saves or 0) + 1
+			end
+			state.lastMySaves = savesNow
+			-- coach: touches and time out of position
+			local slotC = c.slot or ClientState.mySlot
+			local carC = slotC and w.cars[slotC]
+			if carC then
+				local near = len(carC.body.x - bb.x, carC.body.y - bb.y) < 3.2
+				if near and not state.wasNearBall then
+					state.match.touches = (state.match.touches or 0) + 1
+					local zone = clamp(math.floor((bb.x + 25.6) / 51.2 * 6) + 1, 1, 6)
+					state.match.heat = state.match.heat or { 0, 0, 0, 0, 0, 0 }
+					state.match.heat[zone] = (state.match.heat[zone] or 0) + 1
+					if CONFIG.training then
+						state.drillScore = (state.drillScore or 0) + 1
+					end
+				end
+				state.wasNearBall = near
+				if action == "KEEPER" then
+					local ownLine = (teamNow == 1) and -25.6 or 25.6
+					if math.abs(carC.body.x - ownLine) > 12 then
+						state.match.outOfPos = (state.match.outOfPos or 0) + 1 / 30
+					end
+				end
+			end
 		end
 	end)
 
 	-- learning: record the play (action + outcome) for the bandit
-	if jp and CONFIG.aiBrain then
+	if jp and CONFIG.aiBrain and CONFIG.learn then
 		local teamNow = 1
 		pcall(function()
 			local roster = ClientState.roster or {}
@@ -1458,25 +1740,52 @@ local function step()
 				local pl = state.play
 				state.play = nil
 				Learn.record(pl.key, pl.action, (pl.goal and 1.0 or 0) + (pl.touched and 0.5 or 0))
+				if pl.action == "aerial" and pl.touched then
+					state.match.aerialHits = (state.match.aerialHits or 0) + 1
+				end
 			end
 		end)
 	end
 
-	-- boost governor: only AERIAL / KEEPER, max 30% per play, keep 30% inside
+	-- boost governor: 30 unit tank that refills on the ground (30 per second),
+	-- 30% reserve, only in the air (aerial / keeper) and never when already
+	-- flying fast at the ball
+	local carNow, ballNow = nil, nil
+	pcall(function()
+		local c = NetBridge.client
+		local slot = c and (c.slot or ClientState.mySlot)
+		carNow = c and c.world and slot and c.world.cars[slot] or nil
+		ballNow = c and c.world and c.world.ball or nil
+	end)
+	if carNow and (carNow.grounded or carNow.partial) then
+		state.boostTokens = math.min(30, (state.boostTokens or 30) + 30 * (1 / 30))
+	end
 	if boost then
-		local okb, meCar = pcall(function()
-			local c = NetBridge.client
-			local slot = c and (c.slot or ClientState.mySlot)
-			return c and c.world and c.world.cars[slot] or nil
-		end)
-		local bval = (okb and meCar and meCar.boost) or 0
-		local allow = (brainState == "AERIAL" or brainState == "KEEPER") and bval > 30 and now < (bot.boostUntil or -1)
+		local bval = (carNow and carNow.boost) or 0
+		local allow = false
+		if carNow and ballNow and (brainState == "AERIAL" or brainState == "KEEPER") and bval > 30 and (state.boostTokens or 0) >= 1.3 then
+			if brainState == "KEEPER" then
+				allow = true
+			else
+				local body = carNow.body
+				local bb = ballNow
+				local dx, dy = bb.x - body.x, bb.y - body.y
+				local dl = len(dx, dy)
+				if dl > 1e-3 then
+					local closing = ((body.vx - bb.vx) * dx + (body.vy - bb.vy) * dy) / dl
+					allow = closing < 14
+				end
+			end
+		end
 		if not allow then
 			boost = false
 		end
 	end
 	if boost then
-		state.boostSpent = (state.boostSpent or 0) + 40 * (1 / 30)
+		local spent = 40 * (1 / 30)
+		state.boostTokens = (state.boostTokens or 30) - spent
+		state.boostSpent = (state.boostSpent or 0) + spent
+		state.match.boost = (state.match.boost or 0) + spent
 	end
 
 	local sm = state.smooth
@@ -1532,6 +1841,9 @@ end
 
 UI = nil
 
+-- forward declaration: the panel buttons and the End key call stop()
+local stop
+
 local function makeUI()
 	if not Instance then
 		return nil
@@ -1568,11 +1880,17 @@ local function makeUI()
 			return inst
 		end
 
+		local conns = {}
+		local function track(c)
+			table.insert(conns, c)
+			return c
+		end
+
 		local root = new("Frame", gui, {
 			Name = "Root",
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -18, 0, 18),
-			Size = UDim2.new(0, 300, 0, 420),
+			Size = UDim2.new(0, 300, 0, 480),
 			BackgroundTransparency = 1,
 		})
 		pcall(function()
@@ -1631,20 +1949,20 @@ local function makeUI()
 		end)
 
 		local title = new("TextLabel", header, {
-			Position = UDim2.new(0, 14, 0, 4),
-			Size = UDim2.new(0, 220, 0, 34),
+			Position = UDim2.new(0, 14, 0, 6),
+			Size = UDim2.new(0, 160, 0, 28),
 			BackgroundTransparency = 1,
 			Text = "SIDESTRIKE WRAITH",
 			Font = fTitle,
-			TextSize = 26,
+			TextSize = 19,
 			TextColor3 = C.ink,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local subTitle = new("TextLabel", header, {
-			Position = UDim2.new(0, 16, 0, 36),
-			Size = UDim2.new(0, 200, 0, 16),
+			Position = UDim2.new(0, 16, 0, 34),
+			Size = UDim2.new(0, 170, 0, 16),
 			BackgroundTransparency = 1,
-			Text = "v" .. VERSION .. "  ·  RSHIFT HIDE",
+			Text = "v" .. VERSION .. "  ·  " .. string.upper(CONFIG.keyHide or "RightShift") .. " HIDE",
 			Font = fMono,
 			TextSize = 10,
 			TextColor3 = C.ink,
@@ -1783,7 +2101,7 @@ local function makeUI()
 		end
 
 		local pageY = tabY + 34
-		local pageH = 268
+		local pageH = 328
 		for _, name in ipairs(tabNames) do
 			pages[name] = new("Frame", panel, {
 				Position = UDim2.new(0, 0, 0, pageY),
@@ -1797,8 +2115,8 @@ local function makeUI()
 		local sliders = {}
 		local function newRow(parent, i, h)
 			local row = new("Frame", parent, {
-				Position = UDim2.new(0, 14, 0, (i - 1) * 38),
-				Size = UDim2.new(1, -28, 0, 34),
+				Position = UDim2.new(0, 14, 0, (i - 1) * 32),
+				Size = UDim2.new(1, -28, 0, 30),
 				BackgroundColor3 = C.paper,
 				BorderSizePixel = 0,
 				BackgroundTransparency = 1,
@@ -1999,18 +2317,18 @@ local function makeUI()
 					fromX(input.Position.X)
 				end
 			end)
-			UserInputService.InputChanged:Connect(function(input)
+			track(UserInputService.InputChanged:Connect(function(input)
 				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 					fromX(input.Position.X)
 				end
-			end)
-			UserInputService.InputEnded:Connect(function(input)
+			end))
+			track(UserInputService.InputEnded:Connect(function(input)
 				if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 					dragging = false
 					pcall(Stats.save)
 					TweenService:Create(knob, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 45 }):Play()
 				end
-			end)
+			end))
 			apply(CONFIG[key])
 			sliders[key] = apply
 		end
@@ -2018,13 +2336,15 @@ local function makeUI()
 		-- AUTO page
 		local pA = pages["AUTO"]
 		addToggle(pA, 1, "autoPlay", "Auto Play")
-		addToggle(pA, 2, "aiBrain", "AI Brain")
-		addToggle(pA, 3, "autoKeeper", "Auto Keeper")
+		addToggle(pA, 2, "autoKeeper", "Auto Keeper")
+		addToggle(pA, 3, "aiBrain", "AI Brain")
 		addToggle(pA, 4, "aimPost", "Aim At Post")
-		addToggle(pA, 5, "humanizer", "Humanizer")
-		addToggle(pA, 6, "sound", "Sounds")
-		addToggle(pA, 7, "training", "Training")
-		addToggle(pA, 8, "groundOnly", "Ground Only")
+		addToggle(pA, 5, "learn", "Learning")
+		addToggle(pA, 6, "humanizer", "Humanizer")
+		addToggle(pA, 7, "groundOnly", "Ground Only")
+		addToggle(pA, 8, "defenseOnly", "Defense Only")
+		addToggle(pA, 9, "sound", "Sounds")
+		addToggle(pA, 10, "training", "Training")
 
 		-- QUEUE page
 		local pQ = pages["QUEUE"]
@@ -2050,6 +2370,18 @@ local function makeUI()
 				fn(CONFIG[k])
 			end
 		end)
+		addSelector(pQ, 7, "Profile", { "Safe", "Aggro", "Defense", "Farm" }, "profile", function(v)
+			return string.upper(v)
+		end, function(v)
+			applyProfile(v)
+			for _, fn in pairs(toggles) do
+				fn(true)
+			end
+			for k, fn in pairs(sliders) do
+				fn(CONFIG[k])
+			end
+			pcall(Stats.save)
+		end)
 
 		-- TUNE page
 		local pT = pages["TUNE"]
@@ -2059,11 +2391,82 @@ local function makeUI()
 		addSliderUI(pT, 2, "Stick Speed", "stickSpeed", 0.2, 1, function(v)
 			return tostring(math.floor(v * 100 + 0.5)) .. "%"
 		end)
+		addSelector(pT, 3, "Key Auto Play", KEYS, "keyAutoPlay", function(v)
+			return string.upper(v)
+		end, function(v)
+			if CONFIG.keyHide == v then
+				CONFIG.keyHide = (v == "LeftShift") and "RightShift" or "LeftShift"
+			end
+			subTitle.Text = "v" .. VERSION .. "  ·  " .. string.upper(CONFIG.keyHide or "RightShift") .. " HIDE"
+		end)
+		addSelector(pT, 4, "Key Hide", KEYS, "keyHide", function(v)
+			return string.upper(v)
+		end, function(v)
+			if CONFIG.keyAutoPlay == v then
+				CONFIG.keyAutoPlay = (v == "LeftShift") and "RightShift" or "LeftShift"
+			end
+			subTitle.Text = "v" .. VERSION .. "  ·  " .. string.upper(CONFIG.keyHide or "RightShift") .. " HIDE"
+		end)
+		addSelector(pT, 5, "Drill", DRILLS, "drill", function(v)
+			return string.upper(v)
+		end)
+		local function addButton(parent, x, y, w, label, color, fn)
+			local b = new("TextButton", parent, {
+				Position = UDim2.new(0, x, 0, y),
+				Size = UDim2.new(0, w, 0, 28),
+				BackgroundColor3 = color,
+				BorderSizePixel = 0,
+				Text = label,
+				Font = fTitle,
+				TextSize = 15,
+				TextColor3 = C.ink,
+				AutoButtonColor = false,
+			})
+			new("UICorner", b, { CornerRadius = UDim.new(0, 9) })
+			new("UIStroke", b, { Color = C.ink, Thickness = 2.2 })
+			b.MouseButton1Click:Connect(function()
+				pcall(fn)
+			end)
+			return b
+		end
+		addButton(pT, 16, 166, 120, "EXPORT MODEL", C.cyan, function()
+			if not HttpService then
+				UI.notify("NO HTTP", false)
+				return
+			end
+			local txt = HttpService:JSONEncode({ v = 1, brain = Stats.data.brain or {}, opp = Stats.data.opp or {} })
+			if type(setclipboard) == "function" then
+				setclipboard(txt)
+				UI.notify("MODEL COPIED", true)
+			else
+				UI.notify("NO CLIPBOARD", false)
+			end
+		end)
+		addButton(pT, 146, 166, 120, "IMPORT MODEL", C.cyan, function()
+			if type(getclipboard) ~= "function" then
+				UI.notify("NO CLIPBOARD", false)
+				return
+			end
+			local raw = getclipboard()
+			local ok, dec = pcall(function()
+				return HttpService:JSONDecode(raw)
+			end)
+			if ok and type(dec) == "table" and type(dec.brain) == "table" then
+				Stats.data.brain = dec.brain
+				if type(dec.opp) == "table" then
+					Stats.data.opp = dec.opp
+				end
+				Stats.save()
+				UI.notify("MODEL LOADED", true)
+			else
+				UI.notify("BAD MODEL", false)
+			end
+		end)
 		local infoLbl = new("TextLabel", pT, {
-			Position = UDim2.new(0, 20, 0, 100),
+			Position = UDim2.new(0, 20, 0, 204),
 			Size = UDim2.new(1, -40, 0, 100),
 			BackgroundTransparency = 1,
-			Text = "RShift hide  -  LShift auto play\nHover a row for a hint.\nAll controls are saved to disk.",
+			Text = "End unloads the script.\nKeys and drill are saved to disk.\nTraining + Drill shows a score in STATS.",
 			Font = fMono,
 			TextSize = 11,
 			TextColor3 = C.ink,
@@ -2139,19 +2542,43 @@ local function makeUI()
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local allLbl = new("TextLabel", pS, {
-			Position = UDim2.new(0, 16, 0, 152),
-			Size = UDim2.new(1, -32, 0, 14),
+			Position = UDim2.new(0, 16, 0, 146),
+			Size = UDim2.new(1, -32, 0, 26),
 			BackgroundTransparency = 1,
 			Text = "",
 			Font = fMono,
 			TextSize = 9,
 			TextColor3 = C.ink,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+		})
+		local rivalLbl = new("TextLabel", pS, {
+			Position = UDim2.new(0, 16, 0, 174),
+			Size = UDim2.new(1, -32, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fMono,
+			TextSize = 9,
+			TextColor3 = C.cyan,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local coachLbl = new("TextLabel", pS, {
+			Position = UDim2.new(0, 16, 0, 190),
+			Size = UDim2.new(1, -32, 0, 26),
+			BackgroundTransparency = 1,
+			Text = "COACH  waiting for a match",
+			Font = fMono,
+			TextSize = 9,
+			TextColor3 = C.mint,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
 		})
 		local histBars = {}
 		for i = 1, 8 do
 			local bar = new("Frame", pS, {
-				Position = UDim2.new(0, 16 + (i - 1) * 33, 0, 172),
+				Position = UDim2.new(0, 16 + (i - 1) * 33, 0, 220),
 				Size = UDim2.new(0, 27, 0, 14),
 				BackgroundColor3 = C.dim,
 				BorderSizePixel = 0,
@@ -2161,7 +2588,7 @@ local function makeUI()
 			histBars[i] = bar
 		end
 		local resetBtn = new("TextButton", pS, {
-			Position = UDim2.new(0, 16, 0, 198),
+			Position = UDim2.new(0, 16, 0, 242),
 			Size = UDim2.new(0, 96, 0, 28),
 			BackgroundColor3 = C.pink,
 			BorderSizePixel = 0,
@@ -2176,8 +2603,61 @@ local function makeUI()
 		resetBtn.MouseButton1Click:Connect(function()
 			pcall(Stats.reset)
 		end)
+		local clipBtn = new("TextButton", pS, {
+			Position = UDim2.new(0, 120, 0, 242),
+			Size = UDim2.new(0, 150, 0, 28),
+			BackgroundColor3 = C.cyan,
+			BorderSizePixel = 0,
+			Text = "COPY LAST CLIP",
+			Font = fTitle,
+			TextSize = 15,
+			TextColor3 = C.ink,
+			AutoButtonColor = false,
+		})
+		new("UICorner", clipBtn, { CornerRadius = UDim.new(0, 9) })
+		new("UIStroke", clipBtn, { Color = C.ink, Thickness = 2.2 })
+		clipBtn.MouseButton1Click:Connect(function()
+			pcall(function()
+				local txt = Stats.clipText()
+				if not txt then
+					UI.notify("NO CLIPS YET", false)
+					return
+				end
+				if type(setclipboard) == "function" then
+					setclipboard(txt)
+					UI.notify("CLIP COPIED", true)
+				else
+					UI.notify("NO CLIPBOARD", false)
+				end
+			end)
+		end)
+		local lastClipLbl = new("TextLabel", pS, {
+			Position = UDim2.new(0, 16, 0, 276),
+			Size = UDim2.new(1, -32, 0, 30),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fMono,
+			TextSize = 9,
+			TextColor3 = C.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+		})
+		local heatBars = {}
+		for i = 1, 6 do
+			local hb = new("Frame", pS, {
+				Position = UDim2.new(0, 16 + (i - 1) * 44, 0, 308),
+				Size = UDim2.new(0, 40, 0, 14),
+				BackgroundColor3 = C.dim,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", hb, { CornerRadius = UDim.new(0, 5) })
+			new("UIStroke", hb, { Color = C.ink, Thickness = 1.6 })
+			heatBars[i] = hb
+		end
 
-		-- tab switching with cascade
+		-- tab switching with cascade (items slide back to their saved base spot)
+		local tabBase = {}
 		local function showTab(name)
 			if activeTab == name then
 				return
@@ -2192,14 +2672,13 @@ local function makeUI()
 			local items = pages[name]:GetChildren()
 			for i, it in ipairs(items) do
 				if it:IsA("Frame") or it:IsA("TextLabel") or it:IsA("TextButton") then
-					local basePos = it.Position
-					if it.Name ~= "moved" then
-						it.Name = "moved"
-						it.Position = basePos + UDim2.new(0, 0, 0, 14)
+					if not tabBase[it] then
+						tabBase[it] = it.Position
 					end
-					it.Position = it.Position + UDim2.new(0, 0, 0, 8)
+					local basePos = tabBase[it]
+					it.Position = basePos + UDim2.new(0, 0, 0, 10)
 					task.delay(i * 0.012, function()
-						TweenService:Create(it, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = it.Position - UDim2.new(0, 0, 0, 8) }):Play()
+						TweenService:Create(it, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = basePos }):Play()
 					end)
 				end
 			end
@@ -2345,17 +2824,17 @@ local function makeUI()
 				dragOff = Vector2.new(input.Position.X - root.AbsolutePosition.X, input.Position.Y - root.AbsolutePosition.Y)
 			end
 		end)
-		UserInputService.InputChanged:Connect(function(input)
+		track(UserInputService.InputChanged:Connect(function(input)
 			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 				root.Position = UDim2.new(0, input.Position.X - dragOff.X, 0, input.Position.Y - dragOff.Y)
 			end
-		end)
-		UserInputService.InputEnded:Connect(function(input)
+		end))
+		track(UserInputService.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = false
 			end
-		end)
-		local hovConn = UserInputService.InputChanged:Connect(function(input)
+		end))
+		track(UserInputService.InputChanged:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseMovement and not dragging and state.running then
 				local rx = root.AbsolutePosition.X
 				local rw = root.AbsoluteSize.X
@@ -2364,9 +2843,9 @@ local function makeUI()
 					root.Rotation = rel * 0.9
 				end
 			end
-		end)
+		end))
 
-		local keyConn = UserInputService.InputBegan:Connect(function(input, processed)
+		track(UserInputService.InputBegan:Connect(function(input, processed)
 			if processed then
 				return
 			end
@@ -2376,16 +2855,16 @@ local function makeUI()
 				end)
 				return
 			end
-			if input.KeyCode == Enum.KeyCode.RightShift then
+			if input.KeyCode == Enum.KeyCode[CONFIG.keyHide or "RightShift"] then
 				setCollapsed(not collapsed)
-			elseif input.KeyCode == Enum.KeyCode.LeftShift then
+			elseif input.KeyCode == Enum.KeyCode[CONFIG.keyAutoPlay or "LeftShift"] then
 				CONFIG.autoPlay = not CONFIG.autoPlay
 				if toggles.autoPlay then
 					toggles.autoPlay(true)
 				end
 				pcall(Stats.save)
 			end
-		end)
+		end))
 
 		-- intro
 		scaleP.Scale = 0.82
@@ -2424,7 +2903,41 @@ local function makeUI()
 			end,
 			setRival = function(txt)
 				pcall(function()
-					allLbl.Text = tostring(allLbl.Text) .. "  |  " .. tostring(txt)
+					rivalLbl.Text = tostring(txt or "")
+				end)
+			end,
+			setCoach = function(txt)
+				pcall(function()
+					coachLbl.Text = tostring(txt or "")
+				end)
+			end,
+			setUpdate = function(ver)
+				pcall(function()
+					subTitle.Text = "v" .. VERSION .. "  ->  v" .. tostring(ver) .. " READY"
+					subTitle.TextColor3 = C.mint
+				end)
+			end,
+			setClip = function(txt)
+				pcall(function()
+					lastClipLbl.Text = tostring(txt or "")
+				end)
+			end,
+			setHeat = function(heat)
+				pcall(function()
+					local top = 1
+					if type(heat) == "table" then
+						for i = 1, 6 do
+							local v = tonumber(heat[i]) or 0
+							if v > top then
+								top = v
+							end
+						end
+						for i = 1, 6 do
+							local v = tonumber(heat[i]) or 0
+							local f = v / top
+							heatBars[i].BackgroundColor3 = (f > 0.66 and C.lime) or ((f > 0.33 and C.mint) or ((f > 0 and C.cyan) or C.dim))
+						end
+					end
 				end)
 			end,
 			setBoost = function(used, cur)
@@ -2470,8 +2983,15 @@ local function makeUI()
 					local pct = tonumber(string.match(tostring(info.vals[3] or ""), "(%d+)")) or 0
 					winBar.Size = UDim2.new(math.clamp(pct / 100, 0, 1), 0, 1, 0)
 					winPctLbl.Text = "WIN " .. tostring(pct) .. "%"
-					rankLbl.Text = "RANK  " .. string.upper(tostring(info.rank or "-"))
+					local rankTxt = "RANK  " .. string.upper(tostring(info.rank or "-"))
+					local rk = Stats.data.ranks
+					if type(rk) == "table" and #rk >= 2 and tostring(rk[#rk].r) == tostring(info.rank) then
+						rankTxt = rankTxt .. "  (was " .. string.upper(tostring(rk[#rk - 1].r)) .. ")"
+					end
+					rankLbl.Text = rankTxt
 					allLbl.Text = tostring(info.all or "")
+					local clip = Stats.clipText()
+					lastClipLbl.Text = clip and ("LAST  " .. clip) or ""
 					if type(info.hist) == "table" then
 						for i = 1, 8 do
 							local h = info.hist[i] or 3
@@ -2481,12 +3001,12 @@ local function makeUI()
 				end)
 			end,
 			destroy = function()
-				if keyConn then
-					keyConn:Disconnect()
+				for _, c in ipairs(conns) do
+					pcall(function()
+						c:Disconnect()
+					end)
 				end
-				if hovConn then
-					hovConn:Disconnect()
-				end
+				conns = {}
 				if gui and gui.Parent then
 					gui:Destroy()
 				end
@@ -2520,7 +3040,7 @@ Controls.sample = hookedSample
 local conn
 local stopped = false
 
-local function stop()
+stop = function()
 	if stopped then
 		return
 	end
@@ -2559,6 +3079,33 @@ genv.SidestrikeWraith = {
 
 pcall(makeUI)
 
+-- update check: compare the repo version with this build
+pcall(function()
+	task.spawn(function()
+		pcall(function()
+			local raw = game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/version.txt?v=" .. tostring(math.floor(os.time())))
+			if type(raw) == "string" then
+				local remote = string.match(raw, "([0-9]+%.[0-9]+%.[0-9]+)")
+				if remote and remote ~= VERSION then
+					local function num(v)
+						local a, b, c = string.match(v, "(%d+)%.(%d+)%.(%d+)")
+						return (tonumber(a) or 0) * 10000 + (tonumber(b) or 0) * 100 + (tonumber(c) or 0)
+					end
+					if num(remote) > num(VERSION) then
+						state.updateTo = remote
+						if UI and UI.setUpdate then
+							UI.setUpdate(remote)
+						end
+						if UI and UI.notify then
+							UI.notify("UPDATE v" .. remote .. " READY", true)
+						end
+					end
+				end
+			end
+		end)
+	end)
+end)
+
 conn = RunService.Heartbeat:Connect(function()
 	if not state.running then
 		return
@@ -2580,7 +3127,7 @@ end)
 
 -- load the trained policy (bandit table) if the file has no brain yet
 pcall(function()
-	if type(HttpService) ~= "nil" and HttpService and type(Stats.data.brain) ~= "table" or next(Stats.data.brain or {}) == nil then
+	if HttpService and (type(Stats.data.brain) ~= "table" or next(Stats.data.brain) == nil) then
 		local raw = game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/trained/policy.json?v=" .. tostring(math.floor(os.time())))
 		if type(raw) == "string" and #raw > 10 then
 			local dec = HttpService:JSONDecode(raw)

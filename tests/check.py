@@ -30,10 +30,50 @@ def main():
         print("version mismatch:", version)
     else:
         print("version ok:", version)
-    for needle in ("Stats.record", "Stats.summary", "updateStats", "notify = function", "LeftShift", "Stats.data.history", "humanize(", "RANK_PRESETS", "applyRankPreset", "lowPower", "histBars", "Humanizer", "STALL", "LADDER STALL", "360 STALL", "GOLD SHOT", "FLIP SHOT", "WHITE SHOT", "PURPLE SHOT", "CEILING SHOT", "BOUNCE SHOT", "BACKBOARD", "WALL PINCH", "CEILING PINCH", "GROUND PINCH", "DRIBBLE FLICK", "PANCAKE KICKOFF", "FAKE KICKOFF", "GOLD KICKOFF", "DASH", "SETUP"):
+    vfile = os.path.join(ROOT, "version.txt")
+    if not os.path.isfile(vfile) or open(vfile, encoding="utf-8").read().strip() != version:
+        ok = False
+        print("version.txt mismatch")
+    else:
+        print("version.txt ok")
+    for needle in ("Stats.record", "Stats.summary", "updateStats", "notify = function", "LeftShift", "Stats.data.history", "humanize(", "jumpGate(", "RANK_PRESETS", "applyRankPreset", "applyProfile", "lowPower", "histBars", "Humanizer", "STALL", "LADDER STALL", "360 STALL", "GOLD SHOT", "FLIP SHOT", "WHITE SHOT", "PURPLE SHOT", "CEILING SHOT", "BOUNCE SHOT", "BACKBOARD", "WALL PINCH", "CEILING PINCH", "GROUND PINCH", "DRIBBLE FLICK", "PANCAKE KICKOFF", "FAKE KICKOFF", "GOLD KICKOFF", "DASH", "SETUP", "COACH", "COPY LAST CLIP", "EXPORT MODEL", "IMPORT MODEL", "boostTokens", "Stats.addHighlight", "Stats.clipText", "setUpdate", "setHeat", "defenseOnly", "keyAutoPlay", "version.txt", "Stats.dirty", "todayKey", "DEFEND"):
         if needle not in script:
             ok = False
             print("missing feature:", needle)
+    # safe defaults: only auto play and auto keeper are on
+    cfg = re.search(r"local CONFIG = \{(.*?)\n\}", script, re.S)
+    if not cfg:
+        ok = False
+        print("config block not found")
+    else:
+        body = cfg.group(1)
+        want = {
+            "autoPlay": "true",
+            "autoKeeper": "true",
+            "aiBrain": "false",
+            "aimPost": "false",
+            "autoQueue": "false",
+            "learn": "false",
+            "humanizer": "false",
+            "groundOnly": "false",
+            "defenseOnly": "false",
+            "sound": "false",
+            "training": "false",
+            "mechLevel": "0",
+        }
+        for key, val in want.items():
+            mm = re.search(r"\b%s = ([^,\n]+)" % key, body)
+            got = mm.group(1).strip() if mm else None
+            if got != val:
+                ok = False
+                print("default mismatch:", key, "=", got, "want", val)
+        if 'rankPreset = "Safe"' not in body:
+            ok = False
+            print("default preset is not Safe")
+    # jump reset: jumpT must go back to -99 on the ground
+    if "if grounded and now - bot.jumpT > 0.45 then\n\t\tbot.jumpT = -99" not in script:
+        ok = False
+        print("jumpT ground reset missing")
     print("OK" if ok else "FAILED")
     return 0 if ok else 1
 

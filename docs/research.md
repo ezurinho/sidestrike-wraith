@@ -23,8 +23,8 @@ Collected notes from the game updates, the wiki and player guides. Simple Englis
 
 - Rotation: `mateCloser` makes the second player hold a support position behind
   the ball (SUPPORT), clamped to our own half so the goal is never empty.
-- Boost: boost only when the plan needs it (far from the target point or
-  finishing), not all the time.
+- Boost: 30 unit tank that refills on the ground, 30% reserve, only in the
+  air (aerial / keeper) and only when not already flying fast at the ball.
 - Aerial: boost turns on after a short delay (`0.12 s`) so the jump timing is
   set first.
 - Flip at contact: the flip happens inside 3.3 m of the ball.

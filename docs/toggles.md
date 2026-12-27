@@ -1,0 +1,69 @@
+# Toggles and controls
+
+All controls are saved to disk and loaded on start. Defaults are safe: only
+Auto Play and Auto Keeper are on.
+
+## AUTO tab
+
+| Control | Default | What it does |
+|---|---|---|
+| Auto Play | ON | Master switch. Off = the bot sends nothing. |
+| Auto Keeper | ON | When the ball is heading to your goal, move between the ball and the goal and clear it. |
+| AI Brain | OFF | Advanced play: aerials, flip shots, dashes, kickoff plays, stalls, pinches, wall pinch, shadow defense. Off = simple ground chase and hit. |
+| Aim At Post | OFF | Look at the keeper and aim at the open post. Off = aim at the middle of the goal. |
+| Learning | OFF | Online bandit that learns which play works in each situation. Needs AI Brain. |
+| Humanizer | OFF | Reaction delay, stick tremor, random misses, pauses. See `docs/humanizer.md`. |
+| Ground Only | OFF | Never jump, never boost. |
+| Defense Only | OFF | Stay in front of your goal and only defend. |
+| Sounds | OFF | Panel alert sounds. |
+| Training | OFF | No keeper, no auto queue. Shows a drill score in STATS. |
+
+## QUEUE tab
+
+| Control | Default | What it does |
+|---|---|---|
+| Auto Queue | OFF | Queue the next match by itself. Backs off (3 s up to 30 s) when the queue does not start. |
+| Mode | SOCCAR | soccar, hoops, heatseeker, volleyball, snowday. |
+| Team Size | 2 | 1, 2 or 3. |
+| Type | CASUAL | casual or ranked. |
+| Legit Level | NORMAL | Humanizer strength: low, normal, high. |
+| Rank Preset | SAFE | Sets reaction, fail rate, precision, mechanics level, aggression, stick power and stick speed. |
+| Profile | SAFE | One click play style: Safe, Aggro, Defense, Farm. |
+
+## TUNE tab
+
+| Control | Default | What it does |
+|---|---|---|
+| Stick Power | 85% | Max stick output. Lower = softer turns. |
+| Stick Speed | 50% | How fast the stick follows the target. Lower = smoother. |
+| Key Auto Play | LeftShift | Key that turns Auto Play on and off. |
+| Key Hide | RightShift | Key that hides and shows the panel. |
+| Drill | FREE | Drill focus for Training: free, aerial, keeper, stall. |
+| Export Model | - | Copy the learned model (brain + rival model) to the clipboard. |
+| Import Model | - | Load a model from the clipboard. |
+
+`End` always unloads the script.
+
+## STATS tab
+
+| Control | What it does |
+|---|---|
+| Win bar | Win rate of all games. |
+| 8 cards | Wins, losses, streak, best streak, goals, saves, avg goals, games. |
+| Rank line | Current rank and the last rank change. |
+| All line | All games, session, learned cells, today line. |
+| Rival card | Rival name and what the bot learned (goals, high balls). |
+| Coach line | Last match report: boost, aerials hit, touches, time out of position. |
+| Last 8 | Result bars: green win, cyan draw, red loss. |
+| Reset | Clear stats, brain, rival model, history, highlights and rank history. |
+| Copy Last Clip | Copy a line with the last goal / save / result and its time. |
+| Heat row | 6 cells: where the bot touched the ball in the last match (left to right). |
+
+## Profiles
+
+| Profile | What it sets |
+|---|---|
+| Safe | AI Brain off, no aim at post, mechanics 0, aggro 0.50, keeper on, ground play. |
+| Aggro | AI Brain on, aim at post, mechanics 3, aggro 1.0, fast stick. |
+| Defense | AI Brain on, mechanics 2, aggro 0.35, Defense Only on. |
+| Farm | AI Brain on, mechanics 1, Ground Only on, no aim at post. |

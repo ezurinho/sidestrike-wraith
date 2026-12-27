@@ -1,5 +1,49 @@
 # Changelog
 
+## 4.6.0
+- Safe defaults: only Auto Play and Auto Keeper are on. AI Brain, Aim At Post,
+  Learning, Humanizer, Ground Only, Defense Only, Sounds, Training and Auto
+  Queue start off. New "Safe" preset and profile. Old saved configs are
+  ignored once (config version 2) so everyone starts safe.
+- Fixed: the bot could only jump once. `jumpT` was never reset on the ground,
+  so every ground jump check (`jumpT < 0`) failed after the first jump.
+- Fixed: with Humanizer on the first jump press was dropped while the brain
+  already marked the jump as done, so the bot never jumped or flipped. Jumps
+  now pass a `jumpGate` before the brain commits; flip presses in the air skip
+  the reaction cooldown.
+- Fixed: Humanizer added stick tremor while idle (car drifted). Tremor now
+  only applies while the stick is in use.
+- Fixed: stats file only loaded total and modes. Brain, opponent model,
+  history, daily line, highlights and rank history are loaded now.
+- Fixed: trained policy load condition (operator precedence).
+- Fixed: tab cascade left items 14 px lower after the first switch.
+- Fixed: RESET now clears brain, opponent model, history, highlights and rank
+  history too.
+- Boost governor rewritten: 30 unit tank that refills on the ground, 30%
+  reserve, only in the air (aerial / keeper), never when already flying fast
+  at the ball. No more arbitrary boost window.
+- Basic ground plan always runs; aerials need AI Brain + mechanics level 1.
+  Flip shot, dash and special kickoffs need mechanics level 1+.
+- Ping-aware lead: the ball lead grows with the real ping (up to +150 ms).
+- New: COACH match report (boost, aerials hit, touches, time out of position).
+- New: last match heat row (6 zones, where the bot touched the ball).
+- New: highlights list (goals, saves, results) + COPY LAST CLIP button.
+- New: one click profiles (Safe, Aggro, Defense, Farm).
+- New: Defense Only mode, Drill selector + drill score in Training.
+- New: Export / Import model buttons (clipboard).
+- New: rival card in STATS (name + goals + high balls).
+- New: rank history and "was X" in the rank line.
+- New: daily summary line (TODAY xW yL).
+- New: bad run warning: 4 losses in a row lowers aggression and tells you.
+- New: update check at start (version.txt) with a header notice.
+- New: configurable keys for Auto Play and Hide.
+- New: queue backoff when the queue does not start (3 s up to 30 s).
+- Stats save debounced (dirty flag, at most every 5 s) instead of a disk write
+  on every play.
+- Panel: 480 px tall, 10 toggles on AUTO, Profile on QUEUE, keys/drill/export
+  on TUNE, rival/coach/clip on STATS. All connections are disconnected on stop.
+- Docs: docs/toggles.md, updated README, learning and humanizer notes.
+
 ## 4.5.0
 - Online learning: bandit table by ball zone/height/distance/rival, epsilon-greedy,
   saved in stats JSON; opponent model (rival goals high/low); imitation bucket

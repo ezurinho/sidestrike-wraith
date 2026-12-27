@@ -128,3 +128,22 @@ are not validated in a live match yet (see docs/sim-results.md).
 - Game air roll speed: 525 deg/s. Half roll = 171 ms (10-11 ticks at 60 fps).
 - Fast stall reset total ~ 210-230 ms. 360 stall ~ 700 ms. Ladder adds ~170-200 ms.
 - If the ball is closer than 3 m the planner skips the extra chain and flips now.
+
+## Boost rules (v4.6)
+
+- Boost tank: 30 units. It refills on the ground at 30 per second and does not
+  refill in the air. One boost tick costs 40 * (1/30) = 1.33 units, so a full
+  tank is about 0.75 s of boost.
+- Reserve: the bot never boosts below 30% (30 units) of the game boost meter.
+- Only in the air: `AERIAL` and `KEEPER` states. Ground attack never boosts.
+- Alignment: in the air the bot boosts only when the closing speed toward the
+  ball is under 14 m/s (it is not already flying at the ball fast).
+- Keeper: may boost to get back to the goal.
+
+## Jump gate (v4.6)
+
+- `jumpT` is reset to -99 when the car is on the ground for 0.45 s, so the bot
+  can jump again (before 4.6 it could only jump once).
+- With Humanizer on, a ground jump passes `jumpGate(now)` first: reaction
+  delay + random miss. A blocked press never sets `jumpT`.
+- Flip presses in the air skip the reaction cooldown.

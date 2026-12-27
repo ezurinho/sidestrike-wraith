@@ -17,16 +17,18 @@ Game bots are usually caught by behaviour, not by one single input:
 
 Toggle **Humanizer** and the **Legit Level** selector (low / normal / high):
 
-- Stick tremor: gaussian noise added to the stick every tick, values are never
-  the same twice (0.018 - 0.045 depending on level).
-- Reaction delay per jump/flip: 150 - 300 ms from the rank preset plus a random
-  0 - 30 ms.
-- Jump cooldown: a jump or flip is never pressed again inside the reaction window.
-- Random failures: with `failRate` the bot simply drops the next jump/flip
+- Stick tremor: small noise added to the stick while it is in use, values are
+  never the same twice (0.018 - 0.045 depending on level). Idle stick stays 0.
+- Reaction delay per ground jump: 150 - 300 ms from the rank preset plus a
+  random 0 - 30 ms. The brain asks `jumpGate(now)` before it commits a jump, so
+  a blocked press never marks the jump as done.
+- Flip presses in the air skip the reaction cooldown: the delay is for the
+  first jump only, so the bot still flips at the ball.
+- Random failures: with `failRate` the bot drops the next ground jump
   (constant, never perfect).
 - Real pauses: every 14 - 120 s (level) the bot stops for 0.5 - 2 s.
 - Rate limits: the main loop runs at 30 Hz (20 Hz in low power mode), the stick
-  only goes out when it really changes (quantized to 0.01), no remote spam.
+  only goes out when it really changes (quantized to 0.02), no remote spam.
 - No teleport and no jump in place: only normal inputs through `Controls.sample`
   and the game's own `Input` remote.
 
@@ -51,6 +53,7 @@ mechanics are allowed), `aggro`, `stickPower` and `stickSpeed`.
 
 | preset | reaction | failRate | precision | mechLevel | aggro |
 |---|---|---|---|---|---|
+| Safe | 0.30 s | 0.20 | 0.85 | 0 | 0.50 |
 | Unranked | 0.30 s | 0.20 | 0.45 | 0 | 0.30 |
 | Hyperdrive II | 0.24 s | 0.10 | 0.65 | 1 | 0.55 |
 | Hyperdrive III | 0.22 s | 0.07 | 0.75 | 2 | 0.65 |

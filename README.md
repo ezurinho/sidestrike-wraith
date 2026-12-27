@@ -1,75 +1,84 @@
-# Sidestrike Wraith v4.5.0
+# Sidestrike Wraith v4.6.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
-## What it does
+Safe by default: only **Auto Play** and **Auto Keeper** are on. Every advanced
+feature starts off. Turn on what you want in the panel; your choices are saved.
 
-- **AI brain**: every tick it reads the game (ball, ball speed, path, posts, rival,
-  boost, goals, mode) and picks the best action: attack, shoot, aerial, keeper,
-  clear, support or stall reset.
-- **Mechanics**: ground hit, flip shot (red power shot), aerial flip, double jump,
-  air control, speed flip / dash recovery, clear (up field), keeper hold / keeper
-  rush, boost control, fast stall / flip reset (one chain only when time is short),
-  ladder stall, 360 stall, gold shot, wall / ceiling / ground pinch.
-- **Stats**: career panel with wins, losses, win %, streak, goals, saves, avg goals,
-  best streak, games per mode, all-time line, last result, live match score and rank,
-  last 8 results graph; saved to a local file and with a RESET button.
-- **Saved settings**: toggles, selectors and sliders are saved to the same local file
-  and loaded on start (when the executor has `writefile` / `readfile`).
-- **Ball prediction**: uses the game's own physics to see where the ball will go.
-- **Anticipation**: if an aerial chance is close but not ready yet, it sets up under the
-  ball first (SETUP) and only then jumps and flips.
-- **Auto shot aim**: looks at the keeper and aims at the open post.
-- **Keeper**: stays between the ball and the goal, jumps and clears when needed.
-- **Modes**: 1v1, 2v2, 3v3, casual and ranked; also hoops, heatseeker,
-  volleyball and snow day use the real goal shape. In 2v2 / 3v3 it rotates
-  and supports a teammate that is closer to the ball.
-- **Auto queue**: queue mode, size and type (casual / ranked) are chosen in the panel.
-- **Humanizer**: reaction delay 150-300 ms, stick tremor, random missed jumps,
-  real pauses, rate limits (no remote spam). Level: low / normal / high.
-- **Rank presets** (real ladder names): Unranked, Hyperdrive II, Hyperdrive III,
-  Apex I, Apex II, Apex III and Rush Legend. Each preset sets reaction, fail rate,
-  precision, allowed mechanics, aggression, stick power and stick speed.
-- **Panel**: in-game UI with toggles (Auto Play, AI Brain, Auto Keeper, Aim At Post,
-  Auto Queue, Humanizer, Sounds, Training), selectors (Queue Mode, Team Size, Queue Type,
-  Legit Level, Rank Preset) and sliders (Stick Power, Stick Speed).
-  Hide / show with `RightShift` (or the `–` button). Drag it by the title.
-- **Low power**: if FPS drops below 28 the loop slows down and predicts less often.
-
-## Look
-
-Sticker-arcade HUD: cream paper, thick ink borders, hard shadows, lime / pink /
-cyan stickers, Bangers titles. Tabs AUTO / QUEUE / TUNE / STATS with cascade
-entrance, sliding toggles with a stretchy knob, rotating slider thumbs, win rate
-bar, skewed stat cards, confetti and a shake on a win, soft panel tilt with the
-mouse, animated diagonal stripes in the header.
-
-![arcade](docs/renders/ui-v2-arcade.png)
-
-## How to use
+## Quick start (3 steps)
 
 1. Open **Sidestrike Soccer** in Roblox.
-2. Open **Potassium** and paste this in the console box:
+2. Open **Potassium** and paste this line in the console:
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/loader.luau"))()
 ```
 
-3. Press **Execute**.
+3. Press **Execute**. The panel opens in the top right corner.
 
 The loader always downloads the newest version, so you paste it only once.
 
+## What it does
+
+- **Auto Play** (on): the bot drives to the ball and hits it toward the goal.
+- **Auto Keeper** (on): when the ball is heading to your goal, the bot moves
+  between the ball and the goal and clears it.
+- **AI Brain** (off): advanced play. Aerials, flip shots, dashes, kickoff
+  plays, stalls, pinches, wall pinch and shadow defense. Off = simple ground
+  chase and hit toward the goal.
+- **Aim At Post** (off): looks at the keeper and aims at the open post.
+- **Learning** (off): online bandit that learns which play works in each
+  situation (see `docs/learning.md`).
+- **Humanizer** (off): reaction delay, stick tremor, random misses, pauses
+  (see `docs/humanizer.md`).
+- **Ground Only** (off): never jumps or boosts.
+- **Defense Only** (off): stays in front of your goal and only defends.
+- **Sounds** (off): panel alert sounds.
+- **Training** (off): no keeper, no auto queue; shows a drill score.
+- **Auto Queue** (off): queues the next match with the chosen mode, size and
+  type. Backs off when the queue does not start.
+- **Profiles** (one click): Safe, Aggro, Defense, Farm.
+- **Rank Presets**: Safe, Unranked, Hyperdrive II, Hyperdrive III, Apex I,
+  Apex II, Apex III, Rush Legend.
+- **Coach**: after every match the panel shows a short report: boost spent,
+  aerials hit, touches and time out of position.
+- **Heat row**: 6 cells in STATS show where the bot touched the ball in the
+  last match.
+- **Highlights**: goals, saves and results are saved with time and score.
+  **COPY LAST CLIP** copies a line with the timestamp for recording.
+- **Stats**: wins, losses, win %, streak, goals, saves, avg goals, best streak,
+  games per mode, today line, last 8 results, rank and last rank change.
+- **Rival card**: shows the rival name and what the bot learned about them.
+- **Export / Import model**: copy the learned model to the clipboard or load
+  one from the clipboard.
+- **Update check**: at start the script compares its version with the repo and
+  shows a notice in the header when a newer version is ready.
+- **Keybinds**: Auto Play key and Hide key can be changed in the TUNE tab.
+- **Ball prediction**: uses the game's own physics to see where the ball goes.
+- **Modes**: 1v1, 2v2, 3v3, casual and ranked; hoops, heatseeker, volleyball
+  and snow day use the real goal shape. In 2v2 / 3v3 the bot rotates and
+  supports a teammate that is closer to the ball.
+- **Low power**: if FPS drops below 28 the loop slows down and predicts less.
+
 ## Panel
 
-- RightShift: show / hide the panel.
-- LeftShift: turn Auto Play on / off fast.
-- A small toast shows WIN / LOSS and the score after every game.
-- Drag the header to move it.
-- Toggles: Auto Play, AI Brain, Auto Keeper, Aim At Post, Auto Queue.
-- Selectors: Queue Mode, Team Size, Queue Type.
-- Sliders: Stick Power (40% - 100%) and Stick Speed (20% - 100%).
-- Bottom line shows the game state (live score + clock), FPS and ping, and the action
-  the brain is doing now. The panel scales down on small screens.
+![AUTO tab](docs/renders/ui-v4-auto.png)
+
+![STATS tab](docs/renders/ui-v4-stats.png)
+
+- **AUTO**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning, Humanizer,
+  Ground Only, Defense Only, Sounds, Training.
+- **QUEUE**: Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset, Profile.
+- **TUNE**: Stick Power, Stick Speed, Key Auto Play, Key Hide, Drill,
+  Export Model, Import Model.
+- **STATS**: win bar, 8 stat cards, rank, all time line, rival card, coach line,
+  last 8 results, Reset, Copy Last Clip, last clip.
+
+Keys: the Auto Play key (default `LeftShift`), the Hide key (default
+`RightShift`) and `End` to unload the script. Drag the header to move the panel.
+The panel scales down on small screens.
+
+Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
 ## Stop it
 
@@ -77,9 +86,9 @@ The loader always downloads the newest version, so you paste it only once.
 getgenv().SidestrikeWraith.stop()
 ```
 
-## Performance
+Or press the red **UNLOAD** button in the header, or press `End`.
 
-The script is built to stay out of the way of the game:
+## Performance
 
 - One `RunService.Heartbeat` connection with a 30 Hz throttle (`STEP_EVERY`).
 - Ball prediction runs only every 8 steps (about 4 times per second).
@@ -87,36 +96,47 @@ The script is built to stay out of the way of the game:
 - No instance is created inside the loop.
 - All game reads and the main step are wrapped in `pcall`.
 - If the game is not loaded (lobby, menu, no match) it sends nothing.
-- `getgenv().SidestrikeWraith.stop()` disconnects everything and removes the panel.
+- Stats and the learned model are saved at most every 5 seconds.
+- `stop()` disconnects every connection and removes the panel.
 
 ## Actions shown in the panel
 
-`IDLE`, `LOBBY`, `QUEUE`, `CHASE`, `ATTACK`, `SUPPORT`, `SETUP`, `FLIP SHOT`,
-`DRIBBLE FLICK`, `AERIAL`, `CEILING SHOT`, `BOUNCE SHOT`, `BACKBOARD`,
-`WALL PINCH`, `CEILING PINCH`, `GROUND PINCH`, `FLY`, `DASH`, `KEEPER`, `STALL`, `PURPLE CATCH`, `RESET`,
-`LADDER STALL`, `360 STALL`, `GOLD SHOT`, `WHITE SHOT`, `PURPLE SHOT`,
-`PANCAKE KICKOFF`, `FAKE KICKOFF`, `GOLD KICKOFF`, `PAUSE`.
+`IDLE`, `LOBBY`, `QUEUE`, `CHASE`, `ATTACK`, `SUPPORT`, `SHADOW`, `SETUP`,
+`DEFEND`, `FLIP SHOT`, `DRIBBLE FLICK`, `AERIAL`, `CEILING SHOT`,
+`BOUNCE SHOT`, `BACKBOARD`, `WALL PINCH`, `CEILING PINCH`, `GROUND PINCH`,
+`FLY`, `DASH`, `KEEPER`, `STALL`, `PURPLE CATCH`, `RESET`, `LADDER STALL`,
+`360 STALL`, `GOLD SHOT`, `WHITE SHOT`, `PURPLE SHOT`, `PANCAKE KICKOFF`,
+`FAKE KICKOFF`, `GOLD KICKOFF`, `PAUSE`.
 
 ## Tests (local, no game)
 
 ```bash
-python tests/check.py   # Lua parse + version + feature checks
+python tests/check.py   # Lua parse + version + feature + default checks
 python tools/sim.py     # offline shot conversion table
+python tools/play_sim.py
+python tools/train_bandit.py 4000
+python tools/selfplay.py
 ```
 
 ## Files
 
 - `loader.luau` - short loader for Potassium.
 - `sidestrike.luau` - the full script.
+- `version.txt` - current version, used by the update check.
+- `docs/toggles.md` - what every toggle does.
 - `docs/mechanics.md` - notes on Sideswipe / Sidestrike mechanics and sources.
 - `docs/sim-results.md` - offline shot simulator results table.
 - `docs/humanizer.md` - humanizer and rank preset values with sources.
+- `docs/learning.md` - online learning and offline training notes.
 - `docs/research.md` - update notes and ranked meta used by the AI.
+- `trained/policy.json` - trained policy loaded at start when the brain is empty.
 - `tools/sim.py` - small ballistic simulator for shot tests.
-- `tools/render_ui.py` - renders the panel mockups to PNG.
 - `tools/play_sim.py` - per-play simulator (touches, goals, saves, boost).
+- `tools/train_bandit.py` - offline bandit trainer.
+- `tools/selfplay.py` - quick self-play curve.
+- `tools/render_ui4.py` - renders the current panel to PNG.
 - `docs/renders/` - panel preview images.
-- `tests/check.py` - local parse and feature checks (needs `pip install luaparser`).
+- `tests/check.py` - local parse, version, feature and default checks.
 
 ## Note
 
