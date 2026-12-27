@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.12.0
+- Panel: the status badge pulses while a match is live, and the action text
+  turns mint in a match (back to white in the lobby).
+- Sim: support margin sweep in 2v2 (0 / 2 / 3.25 / 5 m): all close
+  (11-3-2 to 13-1-2), the aggro based margin stays.
+- Docs: the sweep numbers are in docs/mechanics.md.
+
 ## 4.11.0
 - Kickoff GOLD: the bot now jumps at 2.4 m from the ball (was 3.2 m). Sim
   16 matches per config: 14-0-2 with 4.50 goals for (was 12-4-0, 3.44).

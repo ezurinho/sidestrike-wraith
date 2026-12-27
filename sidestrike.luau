@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.11.0
+	Sidestrike Wraith v4.12.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.11.0"
+local VERSION = "4.12.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3725,6 +3725,7 @@ local function makeUI()
 		TweenService:Create(scaleP, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		TweenService:Create(scaleS, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 
+		local badgePulse = nil
 		UI = {
 			gui = gui,
 			setAction = function(txt)
@@ -3734,7 +3735,21 @@ local function makeUI()
 			end,
 			setStatus = function(txt)
 				pcall(function()
-					subLbl.Text = tostring(txt)
+					local t = tostring(txt)
+					subLbl.Text = t
+					local inMatch = string.sub(t, 1, 5) == "MATCH"
+					if inMatch and not badgePulse then
+						badgePulse = TweenService:Create(statBadge, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.45 })
+						table.insert(tweens, badgePulse)
+						badgePulse:Play()
+					elseif (not inMatch) and badgePulse then
+						pcall(function()
+							badgePulse:Cancel()
+						end)
+						badgePulse = nil
+						statBadge.BackgroundTransparency = 0
+					end
+					actionLbl.TextColor3 = inMatch and C.mint or C.ink
 				end)
 			end,
 			setPing = function(ms, fps)

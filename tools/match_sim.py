@@ -327,7 +327,7 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
         return 0.0, 0.0, False, False, False, "FAKE KICKOFF"
     if team_size > 1 and (not defending) and mates and cfg.get("support", True):
         my_d = length(bx - cx, by - cy)
-        margin = 4.5 - 2.5 * cfg.get("aggro", 1.0)
+        margin = cfg.get("support_margin", 4.5 - 2.5 * cfg.get("aggro", 1.0))
         closer = False
         for m in mates:
             if length(m.x - bx, m.y - by) + margin < my_d:

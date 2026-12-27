@@ -327,3 +327,17 @@ plays the keeper block. 16 matches per config:
 
 Not adopted: in this model two defenders near the ball stop more shots than
 one.
+
+## Support margin sweep (v4.12)
+
+2v2, 16 matches per row (support margin = how much closer a teammate must be
+to take the ball):
+
+| margin | W-D-L | goals for | goals against |
+|---|---|---|---|
+| 0.0 | 12-2-2 | 4.25 | 1.88 |
+| 2.0 | 11-3-2 | 3.75 | 1.62 |
+| 3.25 (aggro 0.5) | 13-1-2 | 4.75 | 2.19 |
+| 5.0 | 12-3-1 | 4.69 | 2.06 |
+
+All close; the aggro based margin stays.
