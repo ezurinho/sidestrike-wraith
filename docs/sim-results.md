@@ -116,3 +116,15 @@ Run: `python tools/match_sim.py --matches 8`.
 
 Before the v4.7 flight fixes, AI Brain lost 2-1-3 (2.17 goals for, 2.33
 against) because the bot flipped under the ball and hit it into its own goal.
+
+## Match simulator v4.10 (8 matches per config)
+
+| config | W-D-L | goals for | goals against | touches | aerial tries | aerial hits | boost | keeper touches | out of pos |
+|---|---|---|---|---|---|---|---|---|---|
+| safe (ground, keeper) | 8-0-0 | 5.75 | 1.50 | 27.9 | 0.00 | 0.00 | 183 | 0.8 | 3.1s |
+| ai brain (aerial) | 8-0-0 | 5.00 | 0.88 | 33.9 | 3.88 | 3.62 | 451 | 0.2 | 2.5s |
+| ai brain, no keeper | 5-0-3 | 4.38 | 1.50 | 30.8 | 5.38 | 4.50 | 340 | 0.0 | 0.0s |
+| safe, no keeper | 8-0-0 | 4.75 | 1.38 | 25.2 | 0.00 | 0.00 | 0 | 0.0 | 0.0s |
+| ground only | 4-1-3 | 2.75 | 2.00 | 27.5 | 0.00 | 0.00 | 0 | 1.8 | 2.9s |
+| 2v2 safe | 4-2-2 | 3.12 | 2.12 | 11.2 | 0.00 | 0.00 | 218 | 0.4 | 3.2s |
+| 3v3 safe | 6-1-1 | 3.62 | 1.50 | 7.8 | 0.00 | 0.00 | 204 | 0.4 | 3.3s |
