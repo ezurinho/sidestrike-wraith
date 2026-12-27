@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.22.0
+	Sidestrike Wraith v4.23.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.22.0"
+local VERSION = "4.23.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1217,6 +1217,12 @@ local function decide(now)
 		if action == "AIR" then
 			action = "FLY"
 		end
+		-- fast fall: drop faster when the ball is well below us and we are not
+		-- about to reach it (stick straight down, Vehicle fastFallSpeedMin 4.5)
+		if by < cy - 3.0 and cvy < -1.0 and d0 > 4.0 then
+			sx, sy = 0, -1
+			action = "FAST FALL"
+		end
 		return sx, sy, jp, jh, boost, false, false, action
 	end
 
@@ -1264,6 +1270,13 @@ local function decide(now)
 		end
 		local boost = (high or dk > 4) and me.boost > 30
 		return sxk, syk, jp, jh, boost, false, false, "KEEPER"
+	end
+	-- purple bounce: ball right above the car, jump with no stick to pop it up
+	if CONFIG.aiBrain and (CONFIG.mechLevel or 0) >= 1 and math.abs(bx - cx) < 1.6 and by > cy + 1.4 and by < cy + 4.5 and bot.jumpT < 0 and jumpGate(now) then
+		bot.jumpT = now
+		bot.flipped = false
+		bot.airReset = false
+		return 0, 0, true, false, false, false, false, "PURPLE BOUNCE"
 	end
 	local kickoff = math.abs(bx) < 0.9 and by < 2.6 and math.abs(bvx) < 0.4 and math.abs(bvy) < 0.4
 	if kickoff and not bot.inKickoff then

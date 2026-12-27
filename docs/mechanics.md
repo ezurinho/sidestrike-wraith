@@ -417,7 +417,9 @@ What the planner really does today:
 | backboard | real branch: aerial plan with the ball at the wall (|x| > 22) |
 | dribble flick | real branch: jump-flip at 2.8 - 3.6 m, car slow, rival near the ball |
 | purple shot | real only when the car is upside down (me us -1) |
-| ceiling ride, wall ride, purple bounce, fast fall | not automated |
+| fast fall | real (Lua): stick down when the ball is 3 m below and far |
+| purple bounce | real (Lua): jump with no stick when the ball is right above |
+| ceiling ride, wall ride | not automated |
 
 So the planner uses every shot that needs a different decision, and the
 labels that only change the name are listed above.
@@ -481,3 +483,16 @@ Tried against the aerial rival (16 matches): keeper jump boost gate 0 / 10 /
 of 1.3 s) -> 9-3-0 (3.50 / 1.00) vs 9-3-0 (3.67 / 0.92), no change; aerial
 reach cap 10.5 m -> see above, no change. Nothing moved the numbers, so the
 planner keeps its defaults.
+
+## Fast fall and purple bounce (v4.23)
+
+- Fast fall: Vehicle.lua fires a "fastfall" event when the stick points down
+  (within 17.5 degrees) and the car falls faster than 450 UU/s (4.5 m/s); the
+  event has a 0.4 s buffer. The bot sets the stick straight down in the air
+  when the ball is 3 m below the car, the car is falling and the ball is 4 m+
+  away (so it does not cancel a flip), and labels it FAST FALL.
+- Purple bounce: with the ball right above the car (inside 1.6 m, 1.4 - 4.5 m
+  up) the bot jumps with no stick, which pops the ball up. Needs AI Brain and
+  mechanics level 1.
+- The match simulator does not model these two branches yet; they are only
+  in the Lua brain.

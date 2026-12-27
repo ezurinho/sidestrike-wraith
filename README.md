@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.22.0
+# Sidestrike Wraith v4.23.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -105,7 +105,7 @@ The panel scales down on small screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.22)
+## Status (v4.23)
 
 Everything below is checked offline: the Lua parser, the panel mount in a
 mock Roblox sandbox, and a 90 s 1v1 / 2v2 / 3v3 match simulator
@@ -130,7 +130,8 @@ stall chains, learning (bandit with 96 buckets, beats no-learning in the sim:
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
-- Ceiling ride, wall ride, purple bounce and fast fall are not automated yet.
+- Ceiling ride and wall ride are not automated yet. Fast fall and purple
+  bounce now have a branch in the brain but are not measured in the sim.
 - Humanizer `precision` and `failRate` are design targets, not measured data.
 - Reaction time log and heat row need real matches to show useful numbers.
 - The learned table needs real games to be worth more than the default prior.

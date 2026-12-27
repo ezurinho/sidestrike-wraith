@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.23.0
+- Fast fall: in the air, when the ball is more than 3 m below the car, the car
+  is falling and we are not about to reach it (4 m+ away), the stick goes
+  straight down so the game gives the fast fall (Vehicle fastFallSpeedMin 4.5),
+  and the action shows FAST FALL.
+- Purple bounce: ball right above the car (inside 1.6 m, 1.4 - 4.5 m high):
+  jump with no stick to pop it up. Needs AI Brain + mechanics level 1.
+- Both are new branches in the Lua brain; the match simulator does not model
+  them yet (see docs/mechanics.md).
+- README status section updated.
+
 ## 4.22.0
 - Home hero shows the active setup at a glance: "SAFE · BRAIN OFF · KEEPER
   ON". It updates when AI Brain or Auto Keeper is toggled and on profile
