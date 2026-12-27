@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.9.1"
+local VERSION = "2.10.0"
 
 local CONFIG = {
 	enabled = true,
@@ -525,6 +525,19 @@ local function readEnv(now)
 	local team = (info and info.team) or 1
 	local myScore = (st and (team == 1 and st.s1 or st.s2)) or 0
 	local opScore = (st and (team == 1 and st.s2 or st.s1)) or 0
+	local clockTxt = ""
+	if st then
+		local remaining = nil
+		if type(st.clockEnd) == "number" and st.clockEnd > 0 then
+			remaining = st.clockEnd - workspace:GetServerTimeNow()
+		elseif type(st.clock) == "number" then
+			remaining = st.clock
+		end
+		if remaining then
+			local secs = math.max(0, math.floor(remaining))
+			clockTxt = string.format("  %d:%02d", secs // 60, secs % 60)
+		end
+	end
 	return {
 		w = w,
 		slot = slot,
@@ -533,7 +546,7 @@ local function readEnv(now)
 		mode = session.mode or "soccar",
 		session = session,
 		now = now,
-		scoreTxt = tostring(math.floor(tonumber(myScore) or 0)) .. " - " .. tostring(math.floor(tonumber(opScore) or 0)),
+		scoreTxt = tostring(math.floor(tonumber(myScore) or 0)) .. " - " .. tostring(math.floor(tonumber(opScore) or 0)) .. clockTxt,
 	}, session
 end
 
@@ -1116,6 +1129,12 @@ local function makeUI()
 			BackgroundTransparency = 1,
 			ClipsDescendants = false,
 		})
+		pcall(function()
+			local vh = workspace.CurrentCamera.ViewportSize.Y
+			local rootScale = Instance.new("UIScale")
+			rootScale.Parent = root
+			rootScale.Scale = clamp(vh / 830, 0.72, 1)
+		end)
 
 		local panel = new("Frame", root, {
 			Name = "Panel",
