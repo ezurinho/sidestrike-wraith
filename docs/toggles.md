@@ -38,13 +38,16 @@ Auto Play and Auto Keeper are on.
 |---|---|---|
 | Stick Power | 85% | Max stick output. Lower = softer turns. |
 | Stick Speed | 50% | How fast the stick follows the target. Lower = smoother. |
-| Key Auto Play | LeftShift | Key that turns Auto Play on and off. |
-| Key Hide | RightShift | Key that hides and shows the panel. |
+| Key Auto Play | LeftShift | Key that turns Auto Play on and off. Click SET, then press any key. |
+| Key Hide | RightShift | Key that cycles the panel: panel -> mini HUD -> hidden. Click SET, then press any key. |
+| Key Mini | F2 | Key that switches between the panel and the mini HUD. Click SET, then press any key. |
+| Key Warmup | F3 | Key that starts and stops the warmup. Click SET, then press any key. |
 | Drill | FREE | Drill focus for Training: free (normal play), aerial (always try aerials), keeper (always play keeper), stall (always try stall resets, can start from the ground and chains up to 5), attack (never defends), defense (always defends). Works only with Training on. STATS shows the drill score and goals (attack), saves (defense) or the best stall chain and last timing (stall). |
 | Export Model | - | Copy the learned model (brain + rival model) to the clipboard. |
 | Import Model | - | Load a model from the clipboard. |
 
-`End` always unloads the script.
+Keys are saved per player. If the key you press is already used by another
+action, the two actions swap keys. `End` always unloads the script.
 
 ## TRAIN tab
 
@@ -72,8 +75,8 @@ Auto Play and Auto Keeper are on.
 | Stall chain trainer | Ideal timing (A ~0.2 s + LT), current chain, best chain, last timing in ms, 5 chain bars, feedback (PERFECT, TOO FAST, TOO SLOW, OFF CENTER, PURPLE CATCH, CHAIN xN) and totals. Best chain and total stalls are saved. |
 | Rank goal | Current rank and MMR, the goal rank, a progress bar, the progress text (tiers climbed or MMR current / goal) and the games played since the goal was set. Set the goal in QUEUE. |
 | Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |
-| Last 8 | Result bars: green win, cyan draw, red loss. |
-| Reset | Clear stats, brain, rival model, history, highlights, arenas and rank history. |
+| Match history | Last 6 matches: W/L/D (blue win, orange loss, gray draw), score, goals / saves / stalls and the MMR change (blue +, orange -). The last 20 are saved. |
+| Reset | Clear this player's stats, brain, rival model, history, matches, highlights, arenas, rank history, shots, stall, last session, last warmup and rank goal (click twice). |
 | Copy Last Clip | Copy the last three goals / saves / results with their times. |
 | Copy Stats | Copy the all-time line, rank, rank history and maps line to the clipboard. |
 | Heat row | 6 cells: where the bot touched the ball in the last match (left to right). |
@@ -95,3 +98,21 @@ Auto Play and Auto Keeper are on.
 | Aggro | AI Brain on, aim at post, mechanics 3, aggro 1.0, fast stick. |
 | Defense | AI Brain on, mechanics 2, aggro 0.35, Defense Only on. |
 | Farm | AI Brain on, mechanics 1, Ground Only on, no aim at post. |
+
+## Mini HUD
+
+A compact strip in the top right with the W mark, FPS, ping, W-L and the win
+streak. Use it to play without the big panel.
+
+- Header MINI button, the Mini HUD key (default `F2`) or the Hide key
+  (default `RightShift`) cycle: panel -> mini HUD -> hidden.
+- Click the strip to open the panel again.
+- The small x on the strip hides it; the Hide key brings the panel back.
+
+## ABOUT tab (BACKUP)
+
+| Control | What it does |
+|---|---|
+| Export All | Copy settings and stats as one JSON text to the clipboard. |
+| Import All | Read that text back from the clipboard and apply settings and stats. |
+| Reset Player | Clear only this player's stats file (click twice). |

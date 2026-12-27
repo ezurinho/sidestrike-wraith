@@ -66,16 +66,18 @@ env.UserInputService = setmetatable({ TouchEnabled = false }, { __index = functi
 	if k == "InputChanged" or k == "InputBegan" or k == "InputEnded" then return mkEvent() end
 	return nil
 end })
-env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", autoPlay = true, autoKeeper = true, aiBrain = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, training = false, shotTrainer = false, shot = "FLIP SHOT", shotAutoNext = false, queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", rankGoal = "None", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free" }
+env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", keyMini = "F2", keyWarmup = "F3", autoPlay = true, autoKeeper = true, aiBrain = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, training = false, shotTrainer = false, shot = "FLIP SHOT", shotAutoNext = false, queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", rankGoal = "None", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free" }
 env.VERSION = "test"
 env.MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
 env.SIZES = { 1, 2, 3 }
-env.KEYS = { "LeftShift", "RightShift", "T", "F", "G", "H" }
+env.KEYS = { "LeftShift", "RightShift", "T", "F", "G", "H", "M", "K", "F2", "F3" }
 env.DRILLS = { "free", "aerial", "keeper", "stall" }
 env.RANKS = { "Safe", "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 env.RANK_GOALS = { "None", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 env.LADDER = { "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 env.rankInfo = function() return { label = "-", mmr = nil, raw = "-" } end
+env.ladderIndex = function() return 0 end
+env.STATS_FILE = "sidestrike-wraith-stats-1.json"
 env.diagText = function() return "diag" end
 env.SHOTS = {
 	{ name = "FLIP SHOT", actions = { "FLIP SHOT" }, timing = "jump + flip at 2.8 m", keys = "A + direction", hint = "jump, then flip into the ball" },
@@ -86,7 +88,8 @@ env.SHOT_DEF = { ["FLIP SHOT"] = env.SHOTS[1], ["DASH"] = env.SHOTS[2] }
 env.shotPeek = function(name) return { a = 0, h = 0, best = 0 } end
 env.shotRec = function(name) return { a = 0, h = 0, best = 0 } end
 env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0, stall = { chain = 0, best = 0, lastMs = 0, feedback = "HOLD JUMP ~0.2 s, THEN LT" }, shot = { name = "", on = false, active = false, hit = false, streak = 0, feedback = "PICK A SHOT AND PRESS PLAY" }, session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, startedAt = 0 }, warmup = { active = false, summary = "" } }
-env.Stats = { data = { total = { m = 3 }, react = { avg = 120, last = 100, log = { 100, 120 } } }, save = function() end, reset = function() end, clipText = function() return nil end, summary = function() return { vals = {}, hist = {} } end }
+env.Stats = { data = { total = { m = 3 }, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
+env.Learn = { count = function() return 4, 20 end }
 env.applyRankPreset = function() end
 env.applyProfile = function() end
 env.stop = function() end
@@ -137,7 +140,10 @@ local ok2, err2 = pcall(function()
 	env.UI.setClip("clip")
 	env.UI.setRival("RIVAL x")
 	env.UI.setCoach("COACH x")
-	env.UI.updateStats({ vals = { "1", "2", "50%", "3", "4", "5", "1.0", "6" }, hist = { 1, 2, 3, 4, 5, 6, 7, 8 }, all = "ALL", rank = "Apex II" })
+	env.UI.updateStats({ vals = { "1", "2", "50%", "3", "4", "5", "1.0", "6" }, hist = { 1, 2, 3, 4, 5, 6, 7, 8 }, all = "ALL", rank = "Apex II", matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 }, { w = 0, d = 0, my = 1, op = 2, g = 0, s = 2, st = 1, mmr0 = 1218, mmr1 = 1204, t = 2 } } })
+env.UI.setStatus("LOBBY")
+env.UI.setPing(nil, nil, nil)
+env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = {} })
 	env.UI.notify("HI", true)
 	env.UI.setUpdate("9.9.9")
 	env.UI.destroy()

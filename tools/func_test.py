@@ -291,6 +291,34 @@ ok(nextShotName("FLIP SHOT") == "PURPLE SHOT", "next shot flip")
 ok(nextShotName("DASH") == "FLIP SHOT", "next shot wraps")
 ok(nextShotName("NO SUCH SHOT") == "FLIP SHOT", "next shot unknown")
 
+-- match history: last 20, score, goals, saves, stalls, mmr before/after
+Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
+Stats.lastResult = nil
+local function fakeRes(winner, myTeam, s1, s2, goals, saves)
+	return { winner = winner, myTeam = myTeam, score = { [1] = s1, [2] = s2 }, mode = "soccar", teamSize = 2, ranked = true, mySlot = 1, players = { [1] = { goals = goals, saves = saves, assists = 0, points = 0 } } }
+end
+for i = 1, 25 do
+	Stats.matchExtra = { st = i, bc = 2, mmr0 = 1200 + i }
+	Stats.record(fakeRes((i % 2 == 0) and 1 or 2, 1, 3, 1, 2, 1), { mode = "soccar", teamSize = 2 })
+end
+ok(#Stats.data.matches == 20, "match history keeps 20")
+local lastM = Stats.data.matches[20]
+ok(lastM.w == 0 and lastM.d == 0, "match history loss flag")
+ok(lastM.my == 3 and lastM.op == 1, "match history score")
+ok(lastM.g == 2 and lastM.s == 1, "match history goals saves")
+ok(lastM.st == 25 and lastM.bc == 2, "match history stalls")
+ok(lastM.mmr0 == 1225 and lastM.mmr1 == nil, "match history mmr before")
+ok(Stats.data.matches[1].st == 6, "match history trims oldest")
+ok(type(lastM.t) == "number", "match history time")
+local minfo = Stats.summary()
+ok(type(minfo.matches) == "table" and #minfo.matches == 6, "summary matches list")
+ok(minfo.matches[1].st == 25, "summary matches newest first")
+ok(Stats.exportText() == nil, "export needs http")
+ok(Stats.importText("{}") == false, "import needs http")
+Stats.reset()
+ok(#Stats.data.matches == 0, "reset clears matches")
+ok(Stats.data.total.m == 0, "reset clears total")
+
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
 ok(sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256 abc")
@@ -362,7 +390,7 @@ def main():
         cut(script, "local Human = {", "-- ======================= state"),
         cut(script, "local function jumpTimeForHeight", "-- ======================= game state reading"),
         cut(script, "local function stallFeedback(dt, offCenter, falling)", "-- returns sx, sy, jp, jh, boost, roll, rroll, action"),
-        cut(script, "function Stats.clipText(n)", "function Stats.init()"),
+        cut(script, "local USER_ID = tostring(", "-- ======================= humanizer ======================="),
         cut(loader, "local function sha256(msg)", "local src, got"),
     ]
     body = "\n".join(parts) + "\n" + TESTS.replace("__PAYLOAD__", payload).replace("__EXPECTED__", expected)

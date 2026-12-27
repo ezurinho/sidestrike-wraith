@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.35.0
+# Sidestrike Wraith v4.36.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.35.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.36.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -73,9 +73,9 @@ The loader always downloads the newest version, so you paste it only once.
   timing, the keys, a hint and live feedback (READY, GO, HIT!, GOAL!, MISS),
   plus hits / attempts, best streak and a hit bar. Each shot in the catalog
   shows its saved hits / attempts. Progress is saved to disk. Feedback has
-  its own colors (cyan GO, mint HIT, gold GOAL, red MISS) and sounds when
+  its own colors (blue GOAL, white HIT / GO, orange MISS) and sounds when
   Sounds is on (higher ping for a hit, two-tone for a goal, low ping for a
-  miss). The hit bar turns mint at 70% and cyan at 40%.
+  miss). The hit bar turns bright blue at 70% and mid blue at 40%.
 - **Warmup Routine** (TRAIN tab, WARMUP button): a 2:30 automatic warmup in
   three phases: free play (45 s), catalog shots (60 s, 4 shots x 15 s: flip,
   purple, gold, aerial) and stall chain (45 s). The TRAIN header shows the
@@ -107,13 +107,31 @@ The loader always downloads the newest version, so you paste it only once.
   (average and the worst of the last 5 seconds as the recent minimum). Ping
   comes from the game network stats (`Stats.Network.ServerStatsItem["Data
   Ping"]:GetValue()`), with the client RTT as fallback. Both refresh every
-  second and change color (mint good, gold ok, red bad).
+  second and change color (white good, orange bad).
 - **Shot Auto Next** (off, Toggles): after 3 hits in a row the Shot Trainer
   moves to the next shot in the catalog.
 - **COPY DIAG** (About): copies a short text dump of what the script sees
   (session phase, ranked profile fields, rank label / MMR, goal, shots) to
   the clipboard. It is also printed when the script stops. Useful to check
   the real game fields without guessing.
+- **Match history**: the last 20 matches per player are saved (W/L/D, score,
+  goals, saves, stalls, best chain, MMR before and after, time). STATS shows
+  the last 6 with the MMR change (blue +, orange -). HOME shows the last 6
+  results as a FORM strip. The MMR after is filled in when the ladder
+  updates after the match.
+- **Mini HUD**: a compact strip with FPS, ping, W-L and streak for playing
+  without the big panel. Press MINI in the header, the Mini HUD key (default
+  `F2`) or the Hide key (default `RightShift`): panel -> mini -> hidden.
+  Click the strip to open the panel again; the small x hides it.
+- **Key editor**: TUNE tab. Click SET next to Auto Play, Hide Panel, Mini HUD
+  or Warmup and press any key. Keys are saved per player. If the key is
+  already used by another action, the two actions swap keys. `End` always
+  unloads.
+- **Export / Import all + Reset player**: ABOUT tab, BACKUP section. EXPORT
+  ALL copies settings and stats as one JSON text to the clipboard. IMPORT
+  ALL reads it back (settings and stats). RESET PLAYER clears only this
+  player's file (click twice). EXPORT MODEL / IMPORT MODEL in TUNE still
+  copy only the learned model.
 - **Auto Queue** (off): queues the next match with the chosen mode, size and
   type. Backs off when the queue does not start.
 - **Profiles** (one click): Safe, Aggro, Defense, Farm.
@@ -139,7 +157,7 @@ The loader always downloads the newest version, so you paste it only once.
   one from the clipboard.
 - **Update check**: at start the script compares its version with the repo and
   shows a notice in the header when a newer version is ready.
-- **Keybinds**: Auto Play key and Hide key can be changed in the TUNE tab.
+- **Keybinds**: Auto Play, Hide Panel, Mini HUD and Warmup keys can be changed in the TUNE tab (press SET, then any key).
 - **Ball prediction**: uses the game's own physics to see where the ball goes.
 - **Ping aware**: the ball lead grows with your ping (up to +150 ms), so hits
   land later on high ping. The panel shows ping and FPS on the Home card.
@@ -158,40 +176,51 @@ The loader always downloads the newest version, so you paste it only once.
 
 ![STATS page](docs/renders/ui-v4-stats.png)
 
-Dark glass window with an icon sidebar on the left:
+![Mini HUD](docs/renders/ui-v4-mini.png)
 
-- **Home**: hero card with your avatar, "Hi, <name>", game status, clock and
-  action, a line with the active profile / AI Brain / keeper state, plus
-  Copy loader and GitHub buttons. Server card (players, ping, FPS,
-  boost used, running for), You card (executor, device, version, matches,
-  mode), Quick actions (Copy loader, Hide panel, Reset stats, Unload) and
-  Modes we support (click a tile to pick the queue mode).
+Broadcast scoreboard look (see [docs/ui.md](docs/ui.md)): flat charcoal
+plates, hairline rules, condensed italic display type for names and big
+numbers, mono for data, two team accents (home blue, away orange) and
+neutrals. No blur, no gradients, no glow, no rounded cards, no rainbow tiles.
+
+- **Home**: score bug with your initial, your name, status dot and status,
+  the active profile / AI Brain / keeper line, the clock and the action in
+  the right cell. Server list (players, ping, FPS, boost used, running for),
+  You list (executor, device, version, matches, mode), Quick actions (Copy
+  loader, GitHub, Mini HUD, Unload), Mode strip (SOC, HOO, HEA, VOL, SNO;
+  click one to pick the queue mode), FPS / ping line, key hint and the FORM
+  strip (last 6 results).
 - **Toggles**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning,
-  Humanizer, Ground Only, Defense Only, Sounds, Training, Shot Auto Next.
+  Humanizer, Ground Only, Defense Only, Sounds, Training, Shot Auto Next,
+  plus a Current setup strip (profile, rank preset, AI Brain, Humanizer).
 - **Queue**: Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset,
-  Profile, Rank Goal.
-- **Tune**: Stick Power, Stick Speed, Key Auto Play, Key Hide, Drill,
-  Export Model, Import Model.
+  Profile, Rank Goal, plus the Ladder strip with the current rank lit.
+- **Tune**: Stick Power, Stick Speed, the key editor (Auto Play, Hide Panel,
+  Mini HUD, Warmup; SET then press a key), Drill, Export Model, Import Model
+  and the player / stats file line.
 - **Train**: WARMUP button (and countdown / last warmup summary), Shot
   Trainer toggle, Shot selector, the shot card (name, timing, keys, hint,
   live feedback, hits / attempts, best streak, hit bar) and the 16 shot
-  catalog buttons with saved hits / attempts. Click a shot to pick it and
-  turn the trainer on.
-- **Stats**: win bar, 8 stat cards, rank, rank history line, all time line,
-  maps line, learned cells, last 8 results, Reset, Copy Last Clip, last clip,
-  heat row, rank goal card, rival card, coach line, the reaction time card
-  and the stall chain trainer card.
+  catalog rows with saved hits / attempts. Click a shot to pick it and turn
+  the trainer on.
+- **Stats**: win bar, 8 stat cells, rank line, all time line, match history
+  (last 6: W/L/D, score, goals / saves / stalls, MMR change), rank goal card,
+  rival line, coach line, reaction time card, learned cells, rank history,
+  maps line, stall chain trainer card, Reset, Copy Last Clip, Copy Stats,
+  heat row and last clip.
 - **About**: version, update check, last session card (stalls, best chain,
   goals, saves, shots, minutes, shots used, sessions saved), loader line,
-  repo link, Copy loader, Copy repo link, Unload and Copy Diag.
+  repo link, Copy loader, Copy repo link, Unload, Backup (Export All, Import
+  All, Reset Player), Copy Diag and the key summary.
 
-Keys: the Auto Play key (default `LeftShift`), the Hide key (default
-`RightShift`) and `End` to unload the script. Drag the header to move the panel.
-The panel scales down on small screens.
+Keys: Auto Play (default `LeftShift`), Hide Panel (default `RightShift`),
+Mini HUD (default `F2`), Warmup (default `F3`) and `End` to unload the
+script. Drag the header to move the panel. The panel scales down on small
+screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.35)
+## Status (v4.36)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -221,7 +250,9 @@ shots and stall line, stall chain trainer, Shot Trainer with 16 shots and
 saved progress (colors and sounds), Warmup Routine (2:30, 3 phases), Rank
 Goal tracker (MMR fallback, goal reached toast, games since set), Shot Auto
 Next, COPY DIAG, per-player stats files, real FPS (average + recent minimum)
-and real ping, Session Summary, stats per mode and per map, rank history.
+and real ping, Session Summary, stats per mode and per map, rank history,
+match history (last 20, MMR before/after), mini HUD, key editor, export /
+import all and per-player reset, broadcast scoreboard UI.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -251,12 +282,18 @@ Still to polish:
 8. Press **WARMUP** in TRAIN during free play: the header counts down 2:30
    through free play, shots and stall chain, then shows the summary.
 9. Pick a **Rank Goal** in QUEUE and check the Rank goal card in STATS.
-10. Check the Home card: your name in the greeting, real FPS (average and
-    recent minimum) and real ping, refreshed every second.
-11. Press UNLOAD (or the End key): the console prints one `SESSION` line, a
+10. Check the Home card: your name, real FPS (average and recent minimum)
+    and real ping, refreshed every second. Play a match and check the FORM
+    strip on HOME and the MATCH HISTORY list in STATS (W/L, score, goals /
+    saves / stalls, MMR change).
+11. Press MINI (or the Mini HUD key) to switch to the compact strip with
+    FPS, ping, W-L and streak; click it to open the panel again.
+12. Open TUNE, click SET next to a key, press a new key and check it works.
+    In ABOUT, press EXPORT ALL, then IMPORT ALL, then RESET PLAYER twice.
+13. Press UNLOAD (or the End key): the console prints one `SESSION` line, a
     `DIAG` block and ABOUT shows the last session card. Or press COPY DIAG in
     ABOUT and paste it.
-12. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
+14. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
     the executor console, press UNLOAD (or the End key) and send them.
 
 ## Stop it
@@ -291,7 +328,7 @@ Or press the red **UNLOAD** button in the header, or press `End`.
 
 ```bash
 python tests/check.py   # runs all the checks below: parse, compile, version, loader hash, func_test, ui_mount, sim smoke
-python tools/func_test.py   # pure logic in luau.exe (rank presets, learning, humanizer, jump time, clip text, loader hash and good/bad body)
+python tools/func_test.py   # pure logic in luau.exe (rank presets, learning, humanizer, jump time, clip text, match history, loader hash and good/bad body)
 python tools/ui_mount.py   # builds the panel in a mock Roblox sandbox (no game)
 python tools/match_sim.py --smoke   # one quick 1v1 match for safe and AI Brain
 python tools/sim.py     # offline shot conversion table
@@ -311,6 +348,7 @@ set `LUAU_BIN`).
 - `sidestrike.luau` - the full script.
 - `version.txt` - current version, used by the update check.
 - `docs/toggles.md` - what every toggle does.
+- `docs/ui.md` - the broadcast scoreboard design: palette, type, layout, motion.
 - `docs/mechanics.md` - notes on Sideswipe / Sidestrike mechanics and sources.
 - `docs/sim-results.md` - offline shot simulator results table.
 - `docs/humanizer.md` - humanizer and rank preset values with sources.
@@ -322,7 +360,7 @@ set `LUAU_BIN`).
 - `tools/train_bandit.py` - offline bandit trainer.
 - `tools/selfplay.py` - quick self-play curve.
 - `tools/match_sim.py` - offline 1v1 / 2v2 / 3v3 match simulator (90 s matches, game physics).
-- `tools/render_ui4.py` - renders the current panel (7 pages) to PNG.
+- `tools/render_ui4.py` - renders the current panel (7 pages + mini HUD) to PNG.
 - `tools/ui_mount.py` - builds the panel in a mock Roblox sandbox (needs luau.exe).
 - `tools/func_test.py` - functional tests of the pure logic and the loader hash check (needs luau.exe).
 - `docs/renders/` - panel preview images.

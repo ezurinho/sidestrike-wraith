@@ -1,5 +1,38 @@
 # Changelog
 
+## 4.36.0
+- New look: "Broadcast Scoreboard". The dark glass, lime neon, rounded cards
+  and rainbow mode tiles are gone. Flat charcoal plates, hairline rules,
+  straight corners, condensed italic display type (Oswald bold italic via
+  FontFace, with fallback), mono data (Roboto Mono), two team accents (home
+  blue 47, 140, 255 and away orange 255, 106, 43) and neutrals. No blur, no
+  gradients, no glow, no diffuse shadows. New layout: score bug hero with the
+  clock and action in a separate cell, list rows instead of cards, text tabs
+  with a blue marker, a FORM strip on HOME, a Current setup strip on TOGGLES,
+  a Ladder strip on QUEUE, fader sliders and key rows on TUNE. Motion is
+  short and purposeful: numbers count up, bars fill, toggles slide 120 ms,
+  pages settle 6 px, toast slides 8 px. Confetti and bounce easing removed.
+  See docs/ui.md.
+- Match history: the last 20 matches per player are saved (W/L/D, score,
+  goals, saves, stalls, best chain, MMR before and after, time). STATS shows
+  the last 6 with the MMR change; HOME shows the last 6 as a FORM strip. The
+  MMR after is filled in when the ladder updates.
+- Mini HUD: compact strip with FPS, ping, W-L and streak. Header MINI button,
+  Mini HUD key (default F2) or the Hide key (default RightShift) cycle panel
+  -> mini -> hidden. Click the strip to open the panel; the small x hides it.
+- Key editor: TUNE tab, click SET next to Auto Play, Hide Panel, Mini HUD or
+  Warmup and press any key. Saved per player; a key already in use swaps the
+  two actions. New keys: keyMini (F2) and keyWarmup (F3).
+- Export / Import all + Reset player: ABOUT tab, BACKUP section. EXPORT ALL
+  copies settings and stats as one JSON text; IMPORT ALL loads it back;
+  RESET PLAYER clears only this player's file (click twice). Stats.reset now
+  also clears matches, stall, shots, last session, last warmup, rank goal and
+  the session count.
+- Tests: func_test adds match history checks (20 kept, score, goals, saves,
+  stalls, MMR before, trim, summary list, reset) for 614 checks; ui_mount
+  calls updateStats with matches and the new keys; check.py checks the new
+  features and the new palette; renderer draws the new look and the mini HUD.
+
 ## 4.35.0
 - Visual redesign: new "Night Signal" look. Deep navy glass (11, 18, 32)
   with a blue-black gradient, lime (201, 255, 61) accent, cyan (90, 215, 255)
