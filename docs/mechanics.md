@@ -459,3 +459,25 @@ The aerial rival is the hardest (more draws) and the keeper rival cuts the
 score (2.33 goals per match against it), but the bot still wins most games.
 Aim At Post against the keeper rival: 2.50 goals for and 0.50 against (2.33 /
 0.25 without), so it is about even in this model.
+
+## Aerial rival diagnosis (v4.18)
+
+24 matches per row, AI Brain, rival styles:
+
+| rival | reach cap | W-D-L | goals for | goals against |
+|---|---|---|---|---|
+| chaser | 30 m | 20-3-1 | 4.50 | 0.79 |
+| chaser | 10.5 m | 20-2-2 | 3.88 | 0.75 |
+| aerial | 30 m | 21-3-0 | 3.96 | 1.12 |
+| aerial | 10.5 m | 20-4-0 | 3.92 | 1.04 |
+
+The aerial rival is only a little harder than the chaser (more draws, +0.3
+goals against). The goals against it come from the bot flying high for an
+aerial and landing late, and from the keeper being away from the goal when
+the rival heads the ball.
+
+Tried against the aerial rival (16 matches): keeper jump boost gate 0 / 10 /
+30 -> same result (13-3-0); longer look-ahead only for the threat (2 s instead
+of 1.3 s) -> 9-3-0 (3.50 / 1.00) vs 9-3-0 (3.67 / 0.92), no change; aerial
+reach cap 10.5 m -> see above, no change. Nothing moved the numbers, so the
+planner keeps its defaults.

@@ -10,6 +10,10 @@
 - Sim: aim_at_post vs the keeper rival is about even (2.50 vs 2.33 goals,
   0.50 vs 0.25 against).
 - Docs: rival style table in docs/mechanics.md.
+- Sim: aerial rival diagnosis (24 matches): chaser 20-3-1 (4.50 / 0.79),
+  aerial rival 21-3-0 (3.96 / 1.12) - only a little harder. Tried the aerial
+  reach cap, a 2 s threat look-ahead and the keeper boost gate: no change in
+  results, defaults stay. `keep_boost` key in the sim.
 
 ## 4.17.0
 - Mechanics that were labels now have a real branch in the planner (Lua and
