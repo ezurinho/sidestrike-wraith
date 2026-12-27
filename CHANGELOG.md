@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.18.0
+- Sim: rival styles (`rival_style`): chaser (default), aerial (jumps for high
+  balls 85% of the time) and keeper (waits in front of its goal and blocks).
+  12 matches per row, bot with AI Brain / safe:
+  chaser 12-0-0 (5.58 / 0.58) and 12-0-0 (5.08 / 1.33);
+  aerial 9-3-0 (3.67 / 0.92) and 11-0-1 (5.50 / 0.92);
+  keeper 11-1-0 (2.33 / 0.25) and 10-2-0 (1.67 / 0.00).
+- Sim: aim_at_post vs the keeper rival is about even (2.50 vs 2.33 goals,
+  0.50 vs 0.25 against).
+- Docs: rival style table in docs/mechanics.md.
+
 ## 4.17.0
 - Mechanics that were labels now have a real branch in the planner (Lua and
   the match sim):

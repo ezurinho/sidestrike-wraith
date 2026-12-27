@@ -439,3 +439,23 @@ Sim measurements (16 matches, AI Brain):
 So the branches exist and are reachable, but in this model the bounce bonus
 and the reach cap hurt and the gated flick almost never fires. They stay as
 branches with safe defaults.
+
+## Rival styles (v4.18)
+
+`rival_style` in the match simulator: chaser (default), aerial (jumps for
+high balls 85% of the time) and keeper (stays in front of its goal, blocks
+and only leaves it when the ball is close). 12 matches per row:
+
+| rival | bot | W-D-L | goals for | goals against |
+|---|---|---|---|---|
+| chaser | AI Brain | 12-0-0 | 5.58 | 0.58 |
+| chaser | safe | 12-0-0 | 5.08 | 1.33 |
+| aerial | AI Brain | 9-3-0 | 3.67 | 0.92 |
+| aerial | safe | 11-0-1 | 5.50 | 0.92 |
+| keeper | AI Brain | 11-1-0 | 2.33 | 0.25 |
+| keeper | safe | 10-2-0 | 1.67 | 0.00 |
+
+The aerial rival is the hardest (more draws) and the keeper rival cuts the
+score (2.33 goals per match against it), but the bot still wins most games.
+Aim At Post against the keeper rival: 2.50 goals for and 0.50 against (2.33 /
+0.25 without), so it is about even in this model.

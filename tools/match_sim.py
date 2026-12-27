@@ -473,11 +473,21 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
     return sx, sy, jp, jh, boost, action
 
 
-def decide_rival(car, ball, path, now, rng, skill=1.0):
+def decide_rival(car, ball, path, now, rng, skill=1.0, style="chaser"):
     cx, cy = car.x, car.y
     bx, by, bvx, bvy = ball
     own_line = GOAL_X if car.team == 2 else -GOAL_X
     target_x = -GOAL_X if car.team == 2 else GOAL_X
+    if style == "keeper":
+        sign = 1 if car.team == 2 else -1
+        if abs(bx - own_line) < 6.0 and by < 8.0:
+            tx, ty = bx, by
+        else:
+            tx, ty = own_line - sign * 2.5, clamp(by, CAR_Y, 10.5)
+        dx, dy = tx - cx, ty - cy
+        d = length(dx, dy)
+        sx, sy = (dx / d, dy / d) if d > 1e-3 else (0.0, 0.0)
+        return sx, sy, False, False, d > 4.0 and car.boost > 30, "RIVAL KEEPER"
     # intercept: first path point we can reach
     best, best_t = None, 1e9
     for i in range(1, len(path), 6):
@@ -500,7 +510,8 @@ def decide_rival(car, ball, path, now, rng, skill=1.0):
             jp = True
         boost = car.boost > 10 and by > cy
     else:
-        if by > 4.5 and length(bx - cx, by - cy) < 7.0 and car.jumpT < 0 and rng.random() < 0.5 * skill:
+        jump_p = 0.85 if style == "aerial" else 0.5
+        if by > 4.5 and length(bx - cx, by - cy) < 7.0 and car.jumpT < 0 and rng.random() < jump_p * skill:
             jp = True
             car.jumpT = now
             jh = True
@@ -692,7 +703,7 @@ def run_match(cfg, seed=1):
             elif rival.grounded:
                 rival.boost_tokens = min(30.0, rival.boost_tokens + 30.0 * DT)
         else:
-            rsx, rsy, rjp, rjh, rboost, _ = decide_rival(rival, ball, path, now, rng, cfg.get("rival_skill", 1.0))
+            rsx, rsy, rjp, rjh, rboost, _ = decide_rival(rival, ball, path, now, rng, cfg.get("rival_skill", 1.0), cfg.get("rival_style", "chaser"))
         mate_dec = []
         for mi, mc in enumerate(mates):
             others = [bot] + [o for oi, o in enumerate(mates) if oi != mi]
