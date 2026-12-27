@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "3.7.0"
+local VERSION = "3.7.1"
 
 local CONFIG = {
 	enabled = true,
@@ -1228,6 +1228,22 @@ local function step()
 				if info.sig ~= state.statsSig then
 					state.statsSig = info.sig
 					UI.updateStats(info)
+				end
+				if UI.setClock then
+					pcall(function()
+						local st = ClientState.state
+						local slot = ClientState.mySlot
+						local roster = ClientState.roster or {}
+						local info = slot and roster[slot]
+						local team = (info and info.team) or 1
+						if st then
+							local my = (team == 1 and st.s1 or st.s2) or 0
+							local op = (team == 1 and st.s2 or st.s1) or 0
+							local rem = (type(st.clockEnd) == "number" and st.clockEnd > 0) and (st.clockEnd - workspace:GetServerTimeNow()) or (tonumber(st.clock) or 0)
+							local secs = math.max(0, math.floor(rem))
+							UI.setClock(string.format("%d - %d   %d:%02d", math.floor(my), math.floor(op), secs // 60, secs % 60))
+						end
+					end)
 				end
 				if UI.setPing then
 					local okp, rtt = pcall(function()

@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.7.1
+- Live score + match clock inside the HUD v3 status card.
+
 ## 3.7.0
 - New sticker-arcade panel (HUD v3): cream paper, ink borders, hard shadows,
   lime/pink/cyan, Bangers font, tabs AUTO / QUEUE / TUNE / STATS with cascade,
