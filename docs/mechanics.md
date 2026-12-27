@@ -65,3 +65,21 @@ Simple notes from RLSideSwipe / Sidestrike guides. Sources at the end.
 - Defense guide (Aoeah): https://www.aoeah.com/news/779--rocket-league-sideswipe-defense-guide--best-defending-tips-and-tricks-in-rl-sideswipe
 - Shot types: https://gamerjournalist.com/rocket-league-sideswipe-shot-types-red-purple-gold-guide/
 - Ceiling shot: https://learnrl.com/mechanics/ceiling-shot
+
+## More mechanics (from guides)
+
+- **Turtling**: jump, half air roll, then hold jump. The car stays upside down and
+  falls slower. Used to stall in the air and to face the wheels to the ball.
+  In Sidestrike Wraith: the `STALL` action rolls to wheels-up and holds position.
+- **Purple flick**: ball on the roof, jump, half air roll, then purple shot (jump with
+  no stick). It flicks the ball up and beats a close defender.
+- **Killipop**: purple flick followed by a fast aerial. Sneaky attack.
+- **Ceiling stall / pinch**: drive up the wall to the ceiling; tap jump to stay
+  on the ceiling and wait for the ball. A ceiling pinch hits the ball with the side
+  of the car while driving on the ceiling. Not automated yet.
+- **Handcams**: fast 360 air rolls around the ball to line up a shot or a stall.
+- **Shadow defense**: follow the attacker on the same speed instead of sitting deep
+  in the goal; block the shot path and clear.
+- **Purple bounce**: same as purple shot but on the ground, it pops the ball up.
+- **Kickoff pancake / fake**: jump on the ball and stay over it (pancake), or drive
+  to the ball and turn back (fake) so the rival hits it into you.

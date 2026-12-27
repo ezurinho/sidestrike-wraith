@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.4.1"
+local VERSION = "2.5.0"
 
 local CONFIG = {
 	enabled = true,
@@ -598,14 +598,19 @@ local function decide(now)
 		end
 		bot.lastDodges = me.dodges
 
-		-- stall / flip reset attempt (can chain up to 3 times per jump)
-		if CONFIG.aiBrain and me.dodges == 0 and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 then
-			if me.us == 1 then
-				action = "STALL"
-				local boost = me.boost > 1 and (by - cy) > 2.0
-				return 0, 0, false, (now - bot.jumpT) < 0.22, boost, true, false, action
-			else
-				if dBall < 3.6 then
+		-- stall / flip reset chain (max 3 per jump)
+		if CONFIG.aiBrain and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 then
+			local canChain = me.dodges > 0 and (bot.stalls or 0) >= 1 and (bot.stalls or 0) < 3
+			if me.dodges == 0 or canChain then
+				if (bot.stalls or 0) >= 2 then
+					-- 360 stall: keep spinning around the ball
+					action = "360 STALL"
+					return 0, 0, false, false, me.boost > 1, true, false, action
+				elseif me.us == 1 then
+					action = (bot.stalls or 0) >= 1 and "LADDER STALL" or "STALL"
+					local boost = me.boost > 1 and (by - cy) > 2.0
+					return 0, 0, false, (now - bot.jumpT) < 0.22, boost, true, false, action
+				elseif dBall < 3.6 then
 					action = "RESET"
 					return 0, 0, false, false, false, false, false, action
 				end
@@ -630,7 +635,13 @@ local function decide(now)
 		if d < 3.3 and me.dodges > 0 and (now - bot.jumpT) > 0.12 then
 			jp = true
 			bot.flipped = true
-			action = "AERIAL"
+			if (bot.stalls or 0) >= 1 then
+				-- gold shot: flip away from the ball after a stall reset
+				sx, sy = -dx / (d + 1e-6), -dy / (d + 1e-6)
+				action = "GOLD SHOT"
+			else
+				action = "AERIAL"
+			end
 		end
 		if action == "AIR" then
 			action = "FLY"

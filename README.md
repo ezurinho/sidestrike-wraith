@@ -1,4 +1,4 @@
-# Sidestrike Wraith v2.4.1
+# Sidestrike Wraith v2.5.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -9,7 +9,7 @@ Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
   clear, support or stall reset.
 - **Mechanics**: ground hit, flip shot (red power shot), aerial flip, double jump,
   air control, speed flip / dash recovery, clear (up field), keeper hold / keeper
-  rush, boost control, stall / flip reset with chains.
+  rush, boost control, stall / flip reset, ladder stall, 360 stall, gold shot.
 - **Stats**: career panel with wins, losses, win %, streak, goals, saves, avg goals,
   best streak, games per mode and rank; saved to a local file and with a RESET button.
 - **Saved settings**: toggles, selectors and sliders are saved to the same local file
@@ -72,6 +72,9 @@ The script is built to stay out of the way of the game:
 - `loader.luau` - short loader for Potassium.
 - `sidestrike.luau` - the full script.
 - `docs/mechanics.md` - notes on Sideswipe / Sidestrike mechanics and sources.
+- `docs/sim-results.md` - offline shot simulator results table.
+- `tools/sim.py` - small ballistic simulator for shot tests.
+- `tests/check.py` - local parse and feature checks.
 
 ## Note
 
