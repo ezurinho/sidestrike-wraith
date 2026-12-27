@@ -216,6 +216,37 @@ def jump_time_for_height(y):
     return t1 + (-v1 + math.sqrt(disc)) / a2
 
 
+def bucket_key(car, ball, opps=None):
+    bx, by, bvx, bvy = ball
+    cx, cy = car.x, car.y
+    sign = 1 if car.team == 1 else -1
+    zone = 0 if bx * sign < -2 else (2 if bx * sign > 2 else 1)
+    height = 1 if by >= 4.2 else 0
+    dist = 1 if length(bx - cx, by - cy) > 10 else 0
+    near = "N"
+    for ox, oy in (opps or []):
+        if length(ox - bx, oy - by) < 4.5:
+            near = "R"
+            break
+    fast = "F" if length(bvx, bvy) > 14 else "S"
+    deep = "D" if bx * sign < -12 else "A"
+    return "%d%d%d%s%s%s" % (zone, height, dist, near, fast, deep)
+
+
+def learn_avg(table, key, action):
+    row = table.get(key)
+    if not row:
+        return 0.5
+    n, s = row.get(action, (0, 0.0))
+    return (s + 0.5) / (n + 1)
+
+
+def learn_record(table, key, action, reward):
+    row = table.setdefault(key, {})
+    n, s = row.get(action, (0, 0.0))
+    row[action] = (n + 1, s + reward)
+
+
 def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
     """Port of the Lua decide() for 1v1 / 2v2. Returns sx, sy, jp, jh, boost, action."""
     cx, cy, cvx, cvy = car.x, car.y, car.vx, car.vy
@@ -227,7 +258,7 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
     tx, ty = opp_line, 12.8
     if cfg.get("aim_post"):
         ty = GOAL_BOTTOM + 1.9 if (bx + by) % 2 < 1 else GOAL_TOP - 1.9
-    opps = []
+    opps = cfg.get("_opps") or []
     threat = threat_time(path, own_line) if cfg.get("keeper", True) else None
     defending = threat is not None
     if not defending and cfg.get("keeper", True):
@@ -344,7 +375,17 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
             if hd > 1.2:
                 return hx / hd, hy / hd, False, False, False, "SUPPORT"
             return 0.0, 0.0, False, False, False, "SUPPORT"
-    plan, stage = search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air)
+    air_bonus, ground_bonus = 0.0, 0.0
+    table = cfg.get("_learn")
+    if cfg.get("learn") and table is not None:
+        bkey = bucket_key(car, ball, opps)
+        av = learn_avg(table, bkey, "aerial")
+        gv = learn_avg(table, bkey, "ground")
+        air_bonus = (av - 0.5) * 0.8
+        ground_bonus = (gv - 0.5) * 0.8
+        if av < 0.42 and gv > av:
+            allow_air = False
+    plan, stage = search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_bonus, ground_bonus)
 
     sx, sy, jp, jh, boost = 0.0, 0.0, False, False, False
     action = "CHASE"
@@ -566,14 +607,26 @@ def run_match(cfg, seed=1):
     path_age = 99
     last_my = 0
     last_op = 0
+    play = None
+    last_rec = None
     for tick in range(TICKS):
         now = tick * DT
+        if cfg.get("learn"):
+            cfg["_opps"] = [(rival.x, rival.y)]
         if path_age >= 2 or path is None:
             path = predict_ball(*ball)
             path_age = 0
         path_age += 1
         # bot
         sx, sy, jp, jh, boost, action = decide_bot(bot, ball, path, cfg, now, mates if mates else None, team_size)
+        if jp and cfg.get("learn"):
+            play = {
+                "t": now,
+                "key": bucket_key(bot, ball, cfg.get("_opps")),
+                "action": "aerial" if action == "AERIAL" else "ground",
+                "touched": False,
+                "gf0": goals_for,
+            }
         if cfg.get("ground_only"):
             jp = jh = boost = False
         # boost governor (token bucket)
@@ -627,6 +680,8 @@ def run_match(cfg, seed=1):
             ball, hit_b = hit_ball(bot, ball, now, rng, noise=cfg.get("noise", 1.5))
             if hit_b:
                 bot.touches += 1
+                if play is not None:
+                    play["touched"] = True
                 if action == "KEEPER":
                     bot.keeper_touches += 1
                 if bot.play_aerial and not bot.play_touched:
@@ -637,6 +692,15 @@ def run_match(cfg, seed=1):
                 ball, _ = hit_ball(mc, ball, now, rng, noise=2.0)
             for rc in rivals_extra:
                 ball, _ = hit_ball(rc, ball, now, rng, noise=3.0)
+        if cfg.get("learn") and play is not None and now - play["t"] > 1.3:
+            reward = (1.0 if goals_for > play["gf0"] else 0.0) + (0.5 if play["touched"] else 0.0)
+            lt = cfg.get("_learn")
+            if lt is None:
+                lt = {}
+                cfg["_learn"] = lt
+            learn_record(lt, play["key"], play["action"], reward)
+            last_rec = {"key": play["key"], "action": play["action"], "at": now}
+            play = None
         bot.hit_cd = max(0.0, bot.hit_cd - DT)
         rival.hit_cd = max(0.0, rival.hit_cd - DT)
         for mc in mates:
@@ -661,6 +725,13 @@ def run_match(cfg, seed=1):
             path = None
         elif bx <= -GOAL_X and GOAL_Y1 <= by <= GOAL_Y2:
             goals_against += 1
+            if cfg.get("learn") and last_rec and now - last_rec["at"] < 2.5:
+                lt = cfg.get("_learn")
+                if lt is None:
+                    lt = {}
+                    cfg["_learn"] = lt
+                learn_record(lt, last_rec["key"], last_rec["action"], -0.5)
+                last_rec = None
             reset_cars = [(bot, -12.0), (rival, 12.0)]
             for i, mc in enumerate(mates):
                 reset_cars.append((mc, -8.0 + 4.0 * i))

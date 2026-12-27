@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.13.0
+- Sim: the bandit learning now runs in the match simulator too (same 96
+  buckets, reward 1.0 goal + 0.5 touch, -0.5 when the rival scores within
+  2.5 s, the aero-drop rule). 24 matches: learning off 20-2-2 (4.17 goals for,
+  1.04 against), learning on 22-0-2 (4.33 / 0.875; blocks 7-0-1, 8-0-0,
+  7-0-1 while the table grew from 29 to 42 cells).
+- Sim: the rival position is passed to the brain (rival near bit in the
+  bucket, pressure penalty in the plan score).
+- Docs: sim learning numbers in docs/learning.md.
+
 ## 4.12.0
 - Panel: the status badge pulses while a match is live, and the action text
   turns mint in a match (back to white in the lobby).

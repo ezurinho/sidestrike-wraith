@@ -67,3 +67,19 @@ the win rate and the learned cells).
 
 `RESET` in the STATS tab clears stats, brain, opponent model, history,
 highlights and rank history. `Stats.reset()` does the same from the console.
+
+## Sim test with the bandit (v4.13)
+
+`tools/match_sim.py` now runs the same bandit: bucket key, reward (1.0 goal +
+0.5 touch), the -0.5 penalty when the rival scores within 2.5 s, and the rule
+that drops the aerial when its value is under 0.42 and ground is better.
+AI Brain, 24 matches, seeds 2000..2023:
+
+| mode | W-D-L | goals for | goals against |
+|---|---|---|---|
+| learning off | 20-2-2 | 4.17 | 1.04 |
+| learning on (all 24) | 22-0-2 | 4.33 | 0.875 |
+
+Blocks of 8 matches with learning on: 7-0-1 (29 cells), 8-0-0 (36 cells),
+7-0-1 (42 cells). The sim rival is simple, so the gain is small, but the
+bandit does not hurt and the table fills up the way the game script expects.
