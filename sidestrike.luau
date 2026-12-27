@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.5.0"
+local VERSION = "2.6.0"
 
 local CONFIG = {
 	enabled = true,
@@ -244,11 +244,13 @@ function Stats.summary()
 		string.format("%.1f", avg),
 		tostring(t.best or 0),
 	}
+	local all = string.format("ALL %d games  %dW %dL  %d goals", t.m or 0, t.w or 0, t.l or 0, t.g or 0)
 	return {
 		vals = vals,
 		line = line,
+		all = all,
 		rank = rk,
-		sig = table.concat(vals, "|") .. "|" .. line .. "|" .. rk,
+		sig = table.concat(vals, "|") .. "|" .. line .. "|" .. rk .. "|" .. all,
 	}
 end
 
@@ -489,14 +491,18 @@ local function readEnv(now)
 	end
 	local roster = ClientState.roster or {}
 	local info = roster[slot]
+	local team = (info and info.team) or 1
+	local myScore = (st and (team == 1 and st.s1 or st.s2)) or 0
+	local opScore = (st and (team == 1 and st.s2 or st.s1)) or 0
 	return {
 		w = w,
 		slot = slot,
-		team = (info and info.team) or 1,
+		team = team,
 		teamSize = session.teamSize or 1,
 		mode = session.mode or "soccar",
 		session = session,
 		now = now,
+		scoreTxt = tostring(math.floor(tonumber(myScore) or 0)) .. " - " .. tostring(math.floor(tonumber(opScore) or 0)),
 	}, session
 end
 
@@ -522,7 +528,7 @@ local function decide(now)
 		return 0, 0, false, false, false, false, false, "IDLE"
 	end
 
-	state.status = "MATCH"
+	state.status = "MATCH  " .. tostring(env.scoreTxt or "")
 	local w, slot, team, teamSize, mode = env.w, env.slot, env.team, env.teamSize, env.mode
 	local me = w.cars[slot]
 	local ball = w.ball
@@ -1333,7 +1339,7 @@ local function makeUI()
 		-- stats
 		local statsBox = new("Frame", panel, {
 			Position = UDim2.new(0, 12, 0, y),
-			Size = UDim2.new(1, -24, 0, 106),
+			Size = UDim2.new(1, -24, 0, 118),
 			BackgroundColor3 = C.row,
 			BackgroundTransparency = 0.35,
 			BorderSizePixel = 0,
@@ -1404,6 +1410,16 @@ local function makeUI()
 			TextColor3 = C.muted,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
+		local allLine = new("TextLabel", statsBox, {
+			Position = UDim2.new(0, 12, 0, 102),
+			Size = UDim2.new(1, -24, 0, 12),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fontMed,
+			TextSize = 9,
+			TextColor3 = C.cool,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
 		resetBtn.MouseButton1Click:Connect(function()
 			pcall(function()
 				Stats.reset()
@@ -1413,7 +1429,7 @@ local function makeUI()
 				TweenService:Create(resetBtn, TweenInfo.new(0.18), { BackgroundColor3 = C.off }):Play()
 			end)
 		end)
-		y = y + 112
+		y = y + 124
 
 		-- footer
 		y = y + 4
@@ -1602,6 +1618,7 @@ local function makeUI()
 						local streak = tonumber(info.vals[4]) or 0
 						statCells[4].TextColor3 = (streak >= 2) and C.warm or C.text
 						statsLine.Text = tostring(info.line or "") .. "  -  RANK " .. tostring(info.rank or "-")
+						allLine.Text = tostring(info.all or "")
 					end
 				end)
 			end,

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v2.5.0
+# Sidestrike Wraith v2.6.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -11,7 +11,8 @@ Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
   air control, speed flip / dash recovery, clear (up field), keeper hold / keeper
   rush, boost control, stall / flip reset, ladder stall, 360 stall, gold shot.
 - **Stats**: career panel with wins, losses, win %, streak, goals, saves, avg goals,
-  best streak, games per mode and rank; saved to a local file and with a RESET button.
+  best streak, games per mode, all-time line, live match score and rank; saved to a
+  local file and with a RESET button.
 - **Saved settings**: toggles, selectors and sliders are saved to the same local file
   and loaded on start (when the executor has `writefile` / `readfile`).
 - **Ball prediction**: uses the game's own physics to see where the ball will go.
@@ -47,7 +48,7 @@ The loader always downloads the newest version, so you paste it only once.
 - Toggles: Auto Play, AI Brain, Auto Keeper, Aim At Post, Auto Queue.
 - Selectors: Queue Mode, Team Size, Queue Type.
 - Sliders: Stick Power (40% - 100%) and Stick Speed (20% - 100%).
-- Bottom line shows the game state, ping and the action the brain is doing now.
+- Bottom line shows the game state (with live score), ping and the action the brain is doing now.
 
 ## Stop it
 
