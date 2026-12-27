@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.3.0
+- Fast stall priority: no extra stall chain when the ball is closer than 3 m
+  (fewest ticks to shoot). Stall time measured (~210-230 ms).
+- Wall pinch, ceiling pinch and ground pinch branches + names.
+
 ## 3.1.0
 - Real ladder rank names in the presets: Unranked, Hyperdrive II, Hyperdrive III,
   Apex I, Apex II, Apex III, Rush Legend (Rush Legend 1700+, Apex III 1560-1699,

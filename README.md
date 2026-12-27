@@ -1,4 +1,4 @@
-# Sidestrike Wraith v3.1.0
+# Sidestrike Wraith v3.3.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -9,7 +9,8 @@ Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
   clear, support or stall reset.
 - **Mechanics**: ground hit, flip shot (red power shot), aerial flip, double jump,
   air control, speed flip / dash recovery, clear (up field), keeper hold / keeper
-  rush, boost control, stall / flip reset, ladder stall, 360 stall, gold shot.
+  rush, boost control, fast stall / flip reset (one chain only when time is short),
+  ladder stall, 360 stall, gold shot, wall / ceiling / ground pinch.
 - **Stats**: career panel with wins, losses, win %, streak, goals, saves, avg goals,
   best streak, games per mode, all-time line, last result, live match score and rank,
   last 8 results graph; saved to a local file and with a RESET button.
@@ -82,7 +83,7 @@ The script is built to stay out of the way of the game:
 
 `IDLE`, `LOBBY`, `QUEUE`, `CHASE`, `ATTACK`, `SUPPORT`, `SETUP`, `FLIP SHOT`,
 `DRIBBLE FLICK`, `AERIAL`, `CEILING SHOT`, `BOUNCE SHOT`, `BACKBOARD`,
-`PINCH SHOT`, `FLY`, `DASH`, `KEEPER`, `STALL`, `PURPLE CATCH`, `RESET`,
+`WALL PINCH`, `CEILING PINCH`, `GROUND PINCH`, `FLY`, `DASH`, `KEEPER`, `STALL`, `PURPLE CATCH`, `RESET`,
 `LADDER STALL`, `360 STALL`, `GOLD SHOT`, `WHITE SHOT`, `PURPLE SHOT`,
 `PANCAKE KICKOFF`, `FAKE KICKOFF`, `GOLD KICKOFF`, `PAUSE`.
 

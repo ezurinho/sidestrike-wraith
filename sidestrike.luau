@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "3.1.0"
+local VERSION = "3.3.0"
 
 local CONFIG = {
 	enabled = true,
@@ -415,6 +415,8 @@ local bot = {
 	targetSetAt = 0,
 	airReset = false,
 	stallUntil = 0,
+	stallStart = nil,
+	lastStallMs = 0,
 	dashAt = -99,
 	dashUntil = 0,
 	dashX = 0,
@@ -776,14 +778,23 @@ local function decide(now)
 
 		if bot.lastDodges == 0 and me.dodges > 0 then
 			bot.stalls = (bot.stalls or 0) + 1
+			if bot.stallStart then
+				bot.lastStallMs = math.floor((now - bot.stallStart) * 1000 + 0.5)
+				bot.stallStart = nil
+			end
 		end
 		bot.lastDodges = me.dodges
 
-		-- stall / flip reset chain (max 3 per jump)
-		if CONFIG.aiBrain and (CONFIG.mechLevel or 3) >= 2 and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 then
+		-- stall / flip reset chain (max 3 per jump); if the ball is very close
+		-- skip the extra chain so the shot goes out in the fewest ticks
+		local urgentStall = dBall < 3.0
+		if CONFIG.aiBrain and (CONFIG.mechLevel or 3) >= 2 and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 and not (urgentStall and (bot.stalls or 0) >= 1) then
 			local canChain = me.dodges > 0 and (bot.stalls or 0) >= 1 and (bot.stalls or 0) < 3
 			local catchTxt = (bvy < -0.5) and "PURPLE CATCH" or nil
 			if (me.dodges == 0 or canChain) and not oppNearBall then
+				if (bot.stalls or 0) == 0 and bot.stallStart == nil then
+					bot.stallStart = now
+				end
 				if (bot.stalls or 0) >= 2 then
 					-- 360 stall: keep spinning around the ball
 					action = "360 STALL"
@@ -832,6 +843,10 @@ local function decide(now)
 			if (bot.stalls or 0) >= 1 then
 				sx, sy = -dx / (d + 1e-6), -dy / (d + 1e-6)
 				action = "GOLD SHOT"
+			elseif by > 22 then
+				action = "CEILING PINCH"
+			elseif by < cy - 0.3 then
+				action = "GROUND PINCH"
 			elseif me.us == -1 then
 				action = "WHITE SHOT"
 			else
@@ -882,6 +897,26 @@ local function decide(now)
 		if al > 1e-3 then
 			return ax / al, ay / al, false, false, false, false, false, "FAKE KICKOFF"
 		end
+	end
+
+	if CONFIG.aiBrain and math.abs(bx) > 21.0 and by < 3.6 and (not defending) then
+		local wdir = (bx > 0) and 1 or -1
+		local ax, ay = bx - wdir * 2.45, math.max(0.6, by - 0.8)
+		local pdx, pdy = ax - cx, ay - cy
+		local pd = len(pdx, pdy)
+		local psx, psy = 0, 0
+		if pd > 1e-3 then
+			psx, psy = pdx / pd, pdy / pd
+		end
+		local bpw = len(bx - cx, by - cy)
+		local pjp = false
+		if bpw < 3.4 and bot.jumpT < 0 and (now - bot.flipShotAt) > 0.9 then
+			pjp = true
+			bot.jumpT = now
+			bot.flipShotAt = now
+			bot.flipped = false
+		end
+		return psx, psy, pjp, pjp, pd > 2 and me.boost > 1, false, false, "WALL PINCH"
 	end
 
 	local plan, stage = nil, nil

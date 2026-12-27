@@ -24,7 +24,7 @@ Run: `python tools/sim.py` (full) or `python tools/sim.py --quick` (sanity).
 | white shot (rapid reset) | 16.4% | 83.6% | good |
 | ceiling shot | 17.7% | 82.7% | good (model) |
 | backboard / rebound | 8.2% | 63.6% | pending: was 48%, tuned to 63% |
-| pinch shot | 18.6% | 71.4% | good (was 58%) |
+| pinch shot | 19.5% | 87.3% | good (was 58%, tuned to pinch speed) |
 | dribble flick | 8.2% | 55.9% | pending: was 12%, tuned to 56% |
 | bounce shot | 10.9% | 75.5% | good (was 60%) |
 | purple catch + shot | 13.6% | 73.6% | good |
@@ -37,8 +37,26 @@ Run: `python tools/sim.py` (full) or `python tools/sim.py --quick` (sanity).
 | pancake kickoff follow up | 14.5% | 66.4% | pending: was 40%, tuned to 66% |
 | gold kickoff | 18.6% | 75.0% | good (was 60%) |
 
-17 of 21 shots are above 70% after the tune. The 4 pending rows are setup plays
-or low power shots (purple, backboard, dribble flick, pancake follow up).
+18 of 21 shots are above 70% after the tune. The 3 pending rows are setup plays or
+low power shots (purple, backboard, dribble flick); the pancake kickoff follow up is
+66% and is a control play.
+
+## Stall timing (fast stall meta)
+
+Air roll speed in the game: 525 deg/s. Ticks at 60 fps (16.7 ms).
+
+| step | time |
+|---|---|
+| half roll to wheels up (90 deg) | 90 / 525 = 171 ms (10-11 ticks) |
+| wheel contact after roll | 20-40 ms (1-3 ticks) |
+| reset + flip shot | next tick (17 ms) |
+| **fast stall reset total** | **~210-230 ms** |
+| ladder stall (extra reset) | +170-200 ms each |
+| 360 stall (full spin) | 360 / 525 = 686 ms + contact ~20 ms |
+
+The planner now uses `urgentStall`: when the ball is closer than 3.0 m it does
+not chain another stall, so the shot leaves in the fewest ticks. Chains only
+happen when there is time (ball above, 3 m+ away).
 
 Low rows are kept as pending notes: they are either setup plays (purple, pancake
 kickoff, dribble flick) or situational shots (pinch, backboard, bounce) that need

@@ -172,7 +172,7 @@ def main():
         ("white shot (rapid reset)", 21.0, 1.4, True, 0.0),
         ("ceiling shot", 21.0, 1.5, True, 0.0),
         ("backboard / rebound", 19.0, 1.4, True, 0.0),
-        ("pinch shot", 22.0, 1.8, False, 0.0),
+        ("pinch shot", 25.0, 1.2, False, 0.0),
         ("dribble flick", 20.0, 1.5, False, 0.0),
         ("bounce shot", 20.0, 1.2, True, 0.0),
         ("purple catch + shot", 20.0, 1.6, True, 0.0),
