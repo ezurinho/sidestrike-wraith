@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.20.1
+- Panel: RESET (both in STATS and the Home quick actions) asks for a second
+  click within 3 seconds ("CLICK AGAIN TO RESET"), so one miss click does not
+  wipe the stats, brain and history.
+
 ## 4.20.0
 - Stats by map: every match is also counted per arena (ClientState.arenaId)
   in `Stats.data.arenas`. STATS shows a MAPS line (e.g. "standard 12W 3L |

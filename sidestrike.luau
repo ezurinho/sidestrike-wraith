@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.20.0
+	Sidestrike Wraith v4.20.1
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.20.0"
+local VERSION = "4.20.1"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -2174,6 +2174,22 @@ local function makeUI()
 			table.insert(conns, c)
 			return c
 		end
+		local resetClickAt = 0
+		local function confirmReset(fn)
+			local t = os.clock()
+			if t - resetClickAt < 3 then
+				resetClickAt = 0
+				pcall(fn)
+				if UI and UI.notify then
+					UI.notify("STATS RESET", true)
+				end
+			else
+				resetClickAt = t
+				if UI and UI.notify then
+					UI.notify("CLICK AGAIN TO RESET", false)
+				end
+			end
+		end
 		local function hover(btn, onCol, offCol, onBg, offBg)
 			btn.MouseEnter:Connect(function()
 				TweenService:Create(btn, TweenInfo.new(0.12), { TextColor3 = onCol, BackgroundTransparency = onBg }):Play()
@@ -2713,8 +2729,7 @@ local function makeUI()
 			end
 		end)
 		qaBtn(3, "Reset stats", function()
-			Stats.reset()
-			UI.notify("STATS RESET", true)
+			confirmReset(Stats.reset)
 		end)
 		qaBtn(4, "Unload", function()
 			stop()
@@ -3370,7 +3385,7 @@ local function makeUI()
 		resetGrad.Parent = resetBtn
 		new("UIStroke", resetBtn, { Color = C.lime, Transparency = 0.4, Thickness = 1 })
 		resetBtn.MouseButton1Click:Connect(function()
-			pcall(Stats.reset)
+			confirmReset(Stats.reset)
 		end)
 		local clipBtn = new("TextButton", pS, {
 			Position = UDim2.new(0, 120, 0, 268),
