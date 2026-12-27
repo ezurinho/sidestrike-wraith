@@ -10,6 +10,15 @@ from PIL import Image, ImageDraw, ImageFont
 S = 2
 W, H = 560, 420
 
+def _ver():
+    try:
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "version.txt"), encoding="utf-8") as f:
+            return f.read().strip()
+    except Exception:
+        return "4.0.0"
+
+VERSION = _ver()
+
 INK = (237, 239, 244)
 CREAM = (7, 7, 11)
 PAPER = (23, 24, 32)
@@ -166,7 +175,7 @@ def panel(img, d, x0, y0, page):
         txt(d, x0 + 38, ny + 8, label, "ui", 9, INK if on else MUTED)
         ny += 32
     txt(d, x0 + 12, y0 + H - 8 - 34, "Sidestrike Soccer", "ui", 7, MUTED)
-    txt(d, x0 + 12, y0 + H - 8 - 22, "v4.20.0  |  RSHIFT to hide", "ui", 7, MUTED)
+    txt(d, x0 + 12, y0 + H - 8 - 22, "v" + VERSION + "  |  RSHIFT to hide", "ui", 7, MUTED)
 
     px = x0 + 112
     py = y0 + 34
@@ -265,7 +274,7 @@ def panel(img, d, x0, y0, page):
         txt(d, px + 228, py + 240, "MAPS  standard 12W 3L  |  hoops 2W 1L", "mono", 7, MUTED)
         wrap(d, px + 228, py + 140, "Reaction time = time from the ball entering 10 m to the first jump, flip, boost or touch. The log keeps the last 8.", "ui", 7, MUTED, 208, 10)
     elif page == "about":
-        txt(d, px + 14, py + 12, "Sidestrike Wraith v4.20.0", "ui", 13, INK)
+        txt(d, px + 14, py + 12, "Sidestrike Wraith v" + VERSION, "ui", 13, INK)
         txt(d, px + 14, py + 34, "Free auto play bot for Sidestrike Soccer. No key, no ads.", "ui", 8, MUTED)
         txt(d, px + 14, py + 54, "Update check: up to date", "mono", 8, MINT)
         txt(d, px + 14, py + 76, "Loader: loadstring(game:HttpGet(...loader.luau))()", "mono", 8, MUTED)
