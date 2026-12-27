@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.27.0
+	Sidestrike Wraith v4.28.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.27.0"
+local VERSION = "4.28.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -48,7 +48,7 @@ local CONFIG = {
 local MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
 local SIZES = { 1, 2, 3 }
 local KEYS = { "LeftShift", "RightShift", "T", "F", "G", "H" }
-local DRILLS = { "free", "aerial", "keeper", "stall" }
+local DRILLS = { "free", "aerial", "keeper", "stall", "attack", "defense" }
 -- Rank names confirmed by Esteban from the Ranked 2v2 ladder:
 -- Rush Legend 1700+, Apex III 1560-1699, Apex II 1440-1559, Apex I 1320-1439,
 -- Hyperdrive III 1220-1319, Hyperdrive II 1120-1219. Lower tiers pending.
@@ -1066,15 +1066,20 @@ local function decide(now)
 	local tx, ty = bot.targetX, bot.targetY
 	local drill = CONFIG.training and CONFIG.drill or "free"
 	local keeperDrill = drill == "keeper"
-	local keeperOn = (CONFIG.autoKeeper and (not CONFIG.training)) or keeperDrill
+	local defenseDrill = drill == "defense"
+	local attackDrill = drill == "attack"
+	local keeperOn = (CONFIG.autoKeeper and (not CONFIG.training)) or keeperDrill or defenseDrill
 	local threat = keeperOn and threatTime(bot.path, ownGoal)
 	local defending = threat ~= nil
-	if keeperDrill and ownGoal then
+	if (keeperDrill or defenseDrill) and ownGoal then
 		defending = true
 	elseif (not defending) and keeperOn and ownGoal then
 		if math.abs(bx - ownGoal.line) < 7.0 and by < 12.0 then
 			defending = true
 		end
+	end
+	if attackDrill then
+		defending = false
 	end
 	local opps = {}
 	local oppNearBall = false
@@ -1782,7 +1787,15 @@ TIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials o
 					end
 				end
 				if UI.setCoach and CONFIG.training then
-					UI.setCoach("DRILL " .. string.upper(tostring(CONFIG.drill or "free")) .. "  score " .. tostring(state.drillScore or 0))
+					local dName = tostring(CONFIG.drill or "free")
+					local line = "DRILL " .. string.upper(dName) .. "  score " .. tostring(state.drillScore or 0)
+					local mm = state.match or {}
+					if dName == "attack" then
+						line = line .. "  goals " .. tostring(mm.goals or 0)
+					elseif dName == "defense" then
+						line = line .. "  saves " .. tostring(mm.saves or 0)
+					end
+					UI.setCoach(line)
 				end
 				if UI.setClip then
 					local clip = Stats.clipText()
@@ -3924,7 +3937,12 @@ local function makeUI()
 			gui = gui,
 			setAction = function(txt)
 				pcall(function()
-					actionLbl.Text = tostring(txt)
+					local t = tostring(txt)
+					if actionLbl.Text ~= t then
+						actionLbl.Text = t
+						actionLbl.TextColor3 = C.cyan
+						TweenService:Create(actionLbl, TweenInfo.new(0.35), { TextColor3 = C.ink }):Play()
+					end
 				end)
 			end,
 			setStatus = function(txt)

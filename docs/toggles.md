@@ -38,7 +38,7 @@ Auto Play and Auto Keeper are on.
 | Stick Speed | 50% | How fast the stick follows the target. Lower = smoother. |
 | Key Auto Play | LeftShift | Key that turns Auto Play on and off. |
 | Key Hide | RightShift | Key that hides and shows the panel. |
-| Drill | FREE | Drill focus for Training: free (normal play), aerial (always try aerials), keeper (always play keeper), stall (always try stall resets). Works only with Training on. |
+| Drill | FREE | Drill focus for Training: free (normal play), aerial (always try aerials), keeper (always play keeper), stall (always try stall resets), attack (never defends), defense (always defends). Works only with Training on. STATS shows the drill score and goals (attack) or saves (defense). |
 | Export Model | - | Copy the learned model (brain + rival model) to the clipboard. |
 | Import Model | - | Load a model from the clipboard. |
 

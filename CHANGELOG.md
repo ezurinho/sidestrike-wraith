@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.28.0
+- Two new training drills: attack (the bot never defends, it only pushes to
+  score) and defense (it always plays keeper). STATS shows the drill score
+  plus goals for the attack drill or saves for the defense drill.
+- Panel: the action word in the hero flashes cyan when the action changes, so
+  the panel feels alive during a match.
+- Docs: toggles.md drill row and README Training line.
+
 ## 4.27.0
 - Sounds: the toggle now does something. Every panel toast (win, loss, goal,
   rank, streak) plays a short ping (Roblox built in sound, higher pitch for
