@@ -1,0 +1,629 @@
+"""Offline 1v1 match simulator for Sidestrike Wraith.
+
+It is a model, not the game: the ball uses the same gravity, restitution and
+goal mouth as tools/sim.py, the cars use the same jump, boost and drive values
+as Tuning.lua, and the bot runs a Python port of the Lua controller (plan
+search, aerial jump, flip alignment, steer behind the ball, keeper block,
+boost governor). The rival is a simple chaser that hits toward our goal.
+
+Use it to compare settings offline:
+    python tools/match_sim.py --matches 8   # table of configs
+    python tools/match_sim.py --sweep       # parameter sweep
+
+Metrics per match: goals for, goals against, touches, aerial tries / hits,
+boost spent, keeper touches, time out of position.
+"""
+import math
+import random
+import sys
+
+import sim
+
+G = 9.81 * 0.9
+DT = 1.0 / 30.0
+SUB = 2  # physics substeps per tick
+GOAL_X = 25.6
+GOAL_Y1, GOAL_Y2 = 7.12, 18.63
+GOAL_BOTTOM, GOAL_TOP = 7.68, 17.92
+BALL_R = 1.5
+CAR_R = 0.8
+CAR_Y = 0.9
+SOFT_CAP = 13.8
+SOFT_DRAG = 220.0 * 0.0333333333
+WALL_TOP = 26.9
+E = 0.5
+MATCH_TIME = 90.0
+TICKS = int(MATCH_TIME / DT)
+
+
+class Car:
+    def __init__(self, x, y, team):
+        self.x, self.y = x, y
+        self.vx, self.vy = 0.0, 0.0
+        self.team = team
+        self.boost = 100.0
+        self.dodges = 1
+        self.jumpT = -99.0
+        self.grounded = True
+        self.flipUntil = 0.0
+        self.hit_cd = 0.0
+        self.boost_tokens = 30.0
+        self.boost_spent = 0.0
+        self.touches = 0
+        self.aerial_tries = 0
+        self.aerial_hits = 0
+        self.keeper_touches = 0
+        self.out_of_pos = 0.0
+        self.play_touched = False
+        self.play_aerial = False
+
+
+def clamp(v, a, b):
+    return a if v < a else (b if v > b else v)
+
+
+def length(x, y):
+    return math.sqrt(x * x + y * y)
+
+
+CELL = 4.0
+_GRID = {}
+for _s in sim.SEGS:
+    for _gx in range(int(math.floor(_s[6] / CELL)), int(math.floor(_s[7] / CELL)) + 1):
+        for _gy in range(int(math.floor(_s[8] / CELL)), int(math.floor(_s[9] / CELL)) + 1):
+            _GRID.setdefault((_gx, _gy), []).append(_s)
+
+
+def _near_segs(x, y):
+    return _GRID.get((int(math.floor(x / CELL)), int(math.floor(y / CELL))), ())
+
+
+def _ball_walls(x, y, vx, vy):
+    for s in _near_segs(x, y):
+        if x < s[6] or x > s[7] or y < s[8] or y > s[9]:
+            continue
+        qx, qy = sim._closest(x, y, s)
+        ddx, ddy = x - qx, y - qy
+        d = math.hypot(ddx, ddy)
+        if d < BALL_R:
+            nx, ny = (ddx / d, ddy / d) if d > 1e-6 else (0.0, 1.0)
+            x = qx + nx * BALL_R
+            y = qy + ny * BALL_R
+            vn = vx * nx + vy * ny
+            if vn < 0:
+                vx -= (1 + E) * vn * nx
+                vy -= (1 + E) * vn * ny
+    return x, y, vx, vy
+
+
+def predict_ball(bx, by, bvx, bvy, steps=78, dt=1.0 / 60.0):
+    x, y, vx, vy = bx, by, bvx, bvy
+    path = []
+    for i in range(1, steps + 1):
+        vy -= G * dt
+        x += vx * dt
+        y += vy * dt
+        sp = length(vx, vy)
+        if sp > SOFT_CAP:
+            drag = SOFT_DRAG * dt
+            vx -= vx / sp * drag
+            vy -= vy / sp * drag
+        x, y, vx, vy = _ball_walls(x, y, vx, vy)
+        path.append((x, y, vx, vy, i * dt))
+    return path
+
+
+def search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air, air_bonus=0.0, ground_bonus=0.0):
+    best, best_score = None, -1e9
+    stage, stage_def = None, 1e9
+    for i in range(1, len(path), 4):
+        px, py, pvx, pvy, pt = path[i]
+        dx, dy = tx - px, ty - py
+        dl = length(dx, dy)
+        if dl > 1e-3:
+            dx, dy = dx / dl, dy / dl
+        aerial = allow_air and py >= 4.2
+        ground = py <= 3.0
+        if not (aerial or ground):
+            continue
+        if aerial:
+            ux, uy = dx, dy + 0.05
+            ul = length(ux, uy)
+            ux, uy = ux / ul, uy / ul
+            ax, ay = px - ux * 3.0, py - uy * 3.0
+        else:
+            ax, ay = px - dx * 2.35, py - dy * 2.35
+        if not (-24.5 < ax < 24.5 and 0.4 < ay < 12.0):
+            continue
+        d = length(ax - cx, ay - cy)
+        est = (d / 15.5 + 0.35) if aerial else (d / 15.0 + 0.10)
+        if est <= pt:
+            score = (1.0 + min(py, 12.0) * 0.02 - pt * 0.30 + air_bonus) if aerial else (0.55 - pt * 0.30 + ground_bonus)
+            if defending and own_line is not None:
+                before_own = (px > own_line) if own_line < 0 else (px < own_line)
+                score = score + 0.5 if before_own else -1e9
+            for ox, oy in opps:
+                if length(ox - ax, oy - ay) < d - 1.2:
+                    score -= 0.3
+                    break
+            if score > best_score:
+                best_score = score
+                best = (ax, ay, px, py, pt, aerial)
+        elif aerial and not defending:
+            deficit = est - pt
+            if deficit <= 0.75 and deficit < stage_def:
+                stage_def = deficit
+                stage = (ax, ay, px, py, pt, True)
+    return best, stage
+
+
+def threat_time(path, own_line):
+    for px, py, pvx, pvy, pt in path:
+        if GOAL_Y1 - 0.4 <= py <= GOAL_Y2 + 0.4:
+            if own_line < 0 and px <= own_line:
+                return pt
+            if own_line > 0 and px >= own_line:
+                return pt
+    return None
+
+
+def steer_behind(cx, cy, bx, by, ux, uy, behind_d=2.4):
+    """Steer to a point behind the ball (opposite the target) without crossing it."""
+    tx, ty = bx - ux * behind_d, by - uy * behind_d
+    dx, dy = tx - cx, ty - cy
+    d = length(dx, dy)
+    if d < 1e-3:
+        return 0.0, 0.0
+    sx, sy = dx / d, dy / d
+    rx, ry = cx - bx, cy - by
+    rd = length(rx, ry)
+    dot = rx * ux + ry * uy
+    if dot > 0.0 and rd < 6.0:
+        px, py = rx - dot * ux, ry - dot * uy
+        pl = length(px, py)
+        if pl < 0.6:
+            side = 1.0 if by < 12.8 else -1.0
+            px, py = -uy * side, ux * side
+            pl = 1.0
+        sx, sy = px / pl + sx * 0.35, py / pl + sy * 0.35
+        sl = length(sx, sy)
+        if sl > 1e-3:
+            sx, sy = sx / sl, sy / sl
+    return sx, sy
+
+
+def jump_time_for_height(y):
+    """Time for a held jump + boost to raise the car center from CAR_Y to y."""
+    if y <= CAR_Y:
+        return 0.0
+    t1 = 0.233
+    a1 = 24.0 + 21.5 - G
+    y1 = CAR_Y + 4.0 * t1 + 0.5 * a1 * t1 * t1
+    v1 = 4.0 + a1 * t1
+    if y <= y1:
+        disc = 16.0 + 2.0 * a1 * (y - CAR_Y)
+        return (-4.0 + math.sqrt(disc)) / a1
+    a2 = 21.5 - G
+    disc = v1 * v1 + 2.0 * a2 * (y - y1)
+    if disc < 0:
+        return None
+    return t1 + (-v1 + math.sqrt(disc)) / a2
+
+
+def decide_bot(car, ball, path, cfg, now):
+    """Port of the Lua decide() for 1v1. Returns sx, sy, jp, jh, boost, action."""
+    cx, cy, cvx, cvy = car.x, car.y, car.vx, car.vy
+    bx, by, bvx, bvy = ball
+    grounded = car.grounded
+    in_air = not grounded
+    own_line = -GOAL_X if car.team == 1 else GOAL_X
+    opp_line = GOAL_X if car.team == 1 else -GOAL_X
+    tx, ty = opp_line, 12.8
+    if cfg.get("aim_post"):
+        ty = GOAL_BOTTOM + 1.9 if (bx + by) % 2 < 1 else GOAL_TOP - 1.9
+    opps = []
+    threat = threat_time(path, own_line) if cfg.get("keeper", True) else None
+    defending = threat is not None
+
+    if in_air:
+        action = "AIR"
+        gdx, gdy = tx - bx, ty - by
+        gl = length(gdx, gdy)
+        ux, uy = (gdx / gl, gdy / gl) if gl > 1e-3 else (0.0, 0.0)
+        dx, dy = bx + bvx * 0.05 - cx, by + bvy * 0.05 - cy
+        d = length(dx, dy)
+        align = ((dx / d) * ux + (dy / d) * uy) if d > 1e-3 else 0.0
+        nx, ny = (dx / d, dy / d) if d > 1e-3 else (0.0, 0.0)
+        n_align = nx * ux + ny * uy
+        if defending:
+            sx, sy = nx, ny
+        elif d < 3.3 and n_align > 0.5:
+            sx, sy = nx, ny
+        else:
+            sx, sy = steer_behind(cx, cy, bx, by, ux, uy)
+        reserve = 10 if d < 6 else 30
+        boost = car.boost > reserve and d > 1.5 and (n_align > 0.5 or d > 5.0) and ((now - car.jumpT) > 0.12 or d > 2.5)
+        jh = (now - car.jumpT) < 0.22
+        jp = False
+        can_flip = car.dodges > 0 and (now - car.jumpT) > 0.12
+        if d < 3.3 and can_flip and n_align > cfg.get("flip_align", 0.85):
+            jp = True
+            action = "AERIAL"
+        if action == "AIR":
+            action = "FLY"
+        return sx, sy, jp, jh, boost, action
+
+    sign = 1 if car.team == 1 else -1
+    allow_air = cfg.get("allow_air", cfg.get("ai_brain", False) and cfg.get("mech", 0) >= 1)
+    flip_shot = cfg.get("flip_shot", cfg.get("mech", 0) >= 1)
+    if defending and cfg.get("keeper_block", True):
+        gx = own_line + sign * 2.5
+        cross_y, cross_t = None, None
+        for px, py, pvx, pvy, pt in path:
+            if (sign == 1 and px <= gx) or (sign == -1 and px >= gx):
+                cross_y, cross_t = py, pt
+                break
+        cy_cross = cross_y if cross_y is not None else by
+        want_y = clamp(cy_cross, CAR_Y, 10.5)
+        dxk, dyk = gx - cx, want_y - cy
+        dk = length(dxk, dyk)
+        high = cy_cross > 4.2
+        jp = jh = False
+        jt = jump_time_for_height(cy_cross) if high else None
+        if cfg.get("keeper_jump", True) and high and jt is not None and car.jumpT < 0 and cross_t is not None and cross_t <= jt + 0.05 and dk < 14.0 and car.boost > 30:
+            jp = True
+            jh = True
+            car.jumpT = now
+        sxk, syk = (dxk / dk, dyk / dk) if dk > 0.8 else (0.0, 0.0)
+        boost = (high or dk > 4.0) and car.boost > 30
+        return sxk, syk, jp, jh, boost, "KEEPER"
+    plan, stage = search_plan(path, cx, cy, tx, ty, own_line, defending, opps, allow_air)
+
+    sx, sy, jp, jh, boost = 0.0, 0.0, False, False, False
+    action = "CHASE"
+    if plan:
+        ax, ay, px, py, pt, aerial = plan
+        dx, dy = ax - cx, ay - cy
+        d = length(dx, dy)
+        if d > 1e-3:
+            sx, sy = dx / d, dy / d
+        boost = defending and d > 3.5 and car.boost > 30
+        bp = length(px - cx, py - cy)
+        gdx, gdy = tx - bx, ty - by
+        gl = length(gdx, gdy)
+        ux, uy = (gdx / gl, gdy / gl) if gl > 1e-3 else (0.0, 0.0)
+        tbx, tby = bx - cx, by - cy
+        tbd = length(tbx, tby)
+        align = ((tbx / tbd) * ux + (tby / tbd) * uy) if tbd > 1e-3 else 0.0
+        if defending:
+            action = "KEEPER"
+        elif aerial:
+            action = "AERIAL"
+        else:
+            action = "ATTACK"
+        if aerial:
+            if pt < cfg.get("jump_t", 0.72) and bp < cfg.get("jump_bp", 7.2) and car.jumpT < 0:
+                jp = True
+                car.jumpT = now
+                jh = True
+        elif flip_shot and bp < cfg.get("flip_bp", 2.8) and car.jumpT < 0 and (now - car.flipShotAt) > 1.0 and align > 0.5:
+            jp = True
+            car.jumpT = now
+            car.flipShotAt = now
+            jh = False
+            action = "FLIP SHOT"
+    else:
+        gdx, gdy = tx - bx, ty - by
+        gl = length(gdx, gdy)
+        ux, uy = (gdx / gl, gdy / gl) if gl > 1e-3 else (0.0, 0.0)
+        tbx, tby = bx - cx, by - cy
+        tbd = length(tbx, tby)
+        align = ((tbx / tbd) * ux + (tby / tbd) * uy) if tbd > 1e-3 else 0.0
+        if by <= 3.5 and align < 0.2:
+            sx, sy = steer_behind(cx, cy, bx, by, ux, uy)
+        else:
+            dx, dy = bx - cx, by - cy
+            d = length(dx, dy)
+            if d > 1e-3:
+                sx, sy = dx / d, dy / d
+        boost = defending and car.boost > 30
+        if defending:
+            action = "KEEPER"
+    return sx, sy, jp, jh, boost, action
+
+
+def decide_rival(car, ball, path, now, rng, skill=1.0):
+    cx, cy = car.x, car.y
+    bx, by, bvx, bvy = ball
+    own_line = GOAL_X if car.team == 2 else -GOAL_X
+    target_x = -GOAL_X if car.team == 2 else GOAL_X
+    # intercept: first path point we can reach
+    best, best_t = None, 1e9
+    for i in range(1, len(path), 6):
+        px, py, pvx, pvy, pt = path[i]
+        if py > 12:
+            continue
+        d = length(px - cx, py - cy)
+        if d / 14.0 + 0.12 <= pt and pt < best_t:
+            best_t = pt
+            best = (px, py)
+    if best is None:
+        best = (bx, by)
+    dx, dy = best[0] - cx, best[1] - cy
+    d = length(dx, dy)
+    sx, sy = (dx / d, dy / d) if d > 1e-3 else (0.0, 0.0)
+    jp, jh, boost = False, False, False
+    if not car.grounded:
+        jh = (now - car.jumpT) < 0.22
+        if length(bx - cx, by - cy) < 3.3 and car.dodges > 0 and (now - car.jumpT) > 0.12:
+            jp = True
+        boost = car.boost > 10 and by > cy
+    else:
+        if by > 4.5 and length(bx - cx, by - cy) < 7.0 and car.jumpT < 0 and rng.random() < 0.5 * skill:
+            jp = True
+            car.jumpT = now
+            jh = True
+    return sx, sy, jp, jh, boost, "RIVAL"
+
+
+def step_car(car, sx, sy, jp, jh, boost, now, dt, tokens_on=True):
+    # Tuning.lua: jumpImpulseScale 4, jumpForceScale 24, jumpForceTime 0.233,
+    # maxDriveSpeed 14.5, boostForceScale 21.5, maxBoostSpeed 22, boostBurnRate 40,
+    # boostRegenRate 45 on the ground, gravity 9.81 * 0.9.
+    if jp:
+        if car.grounded:
+            car.vy = 4.0
+            car.grounded = False
+            car.dodges = 1
+            car.jumpT = now
+        elif car.dodges > 0 and (now - car.jumpT) > 0.12:
+            car.dodges = 0
+            car.vx += sx * 10.0
+            car.vy += sy * 10.0
+            car.flipUntil = now + 0.2
+    if car.grounded:
+        car.vx += sx * 38.0 * dt
+        car.vy = 0.0
+        maxv = 14.5
+        sp = abs(car.vx)
+        if sp > maxv:
+            car.vx = math.copysign(maxv, car.vx)
+        if abs(sx) < 0.05:
+            car.vx *= 0.97
+        car.y = CAR_Y
+        car.boost = min(100.0, car.boost + 45.0 * dt)
+    else:
+        car.vy -= G * dt
+        if jh and (now - car.jumpT) <= 0.233:
+            car.vy += 24.0 * dt
+        car.vx += sx * 12.0 * dt
+        car.vy += sy * 12.0 * dt
+        if boost and car.boost > 0:
+            car.vx += sx * 21.5 * dt
+            car.vy += sy * 21.5 * dt
+            car.boost = max(0.0, car.boost - 40.0 * dt)
+        sp = length(car.vx, car.vy)
+        if sp > 22.0:
+            car.vx *= 22.0 / sp
+            car.vy *= 22.0 / sp
+        if car.y <= CAR_Y and car.vy <= 0:
+            car.y = CAR_Y
+            car.vy = 0.0
+            car.grounded = True
+            car.dodges = 1
+    car.x += car.vx * dt
+    car.y += car.vy * dt
+    if car.x < -24.6:
+        car.x = -24.6
+        car.vx = 0.0
+    if car.x > 24.6:
+        car.x = 24.6
+        car.vx = 0.0
+    if car.y > WALL_TOP - 1.5:
+        car.y = WALL_TOP - 1.5
+        car.vy = min(0.0, car.vy)
+    if car.grounded:
+        car.jumpT = -99.0 if (now - car.jumpT) > 0.45 else car.jumpT
+
+
+def hit_ball(car, ball, now, rng, noise=0.0):
+    """Vehicle.actionShot: ball.v += normal * force (dodge 20, jump 15)."""
+    bx, by, bvx, bvy = ball
+    dx, dy = bx - car.x, by - car.y
+    d = length(dx, dy)
+    if d > BALL_R + CAR_R or car.hit_cd > 0:
+        return ball, False
+    nx, ny = (dx / d, dy / d) if d > 1e-6 else (0.0, 1.0)
+    flipping = now < car.flipUntil
+    force = 20.0 if flipping else 15.0
+    ang = math.atan2(ny, nx) + math.radians(rng.gauss(0, noise))
+    bvx += math.cos(ang) * force
+    bvy += math.sin(ang) * force
+    sp = length(bvx, bvy)
+    if sp > 28.0:
+        bvx *= 28.0 / sp
+        bvy *= 28.0 / sp
+    ball = (bx + nx * 0.3, by + ny * 0.3, bvx, bvy)
+    car.vx *= 0.7
+    car.vy *= 0.7
+    car.hit_cd = 0.15
+    return ball, True
+
+
+def step_ball(ball, dt):
+    bx, by, bvx, bvy = ball
+    bvy -= G * dt
+    bx += bvx * dt
+    by += bvy * dt
+    sp = length(bvx, bvy)
+    if sp > SOFT_CAP:
+        drag = SOFT_DRAG * dt
+        bvx -= bvx / sp * drag
+        bvy -= bvy / sp * drag
+    bx, by, bvx, bvy = _ball_walls(bx, by, bvx, bvy)
+    return (bx, by, bvx, bvy)
+
+
+def run_match(cfg, seed=1):
+    rng = random.Random(seed)
+    bot = Car(-12.0, CAR_Y, 1)
+    bot.flipShotAt = -99.0
+    rival = Car(12.0, CAR_Y, 2)
+    ball = (0.0, 1.5, 0.0, 0.0)
+    goals_for = goals_against = 0
+    path = None
+    path_age = 99
+    last_my = 0
+    last_op = 0
+    for tick in range(TICKS):
+        now = tick * DT
+        if path_age >= 2 or path is None:
+            path = predict_ball(*ball)
+            path_age = 0
+        path_age += 1
+        # bot
+        sx, sy, jp, jh, boost, action = decide_bot(bot, ball, path, cfg, now)
+        if cfg.get("ground_only"):
+            jp = jh = boost = False
+        # boost governor (token bucket)
+        if bot.grounded:
+            bot.boost = min(100.0, bot.boost + 45.0 * DT)
+        if boost:
+            bval = bot.boost
+            allow = False
+            if (action in ("AERIAL", "FLY", "KEEPER")) and bval > 30 and bot.boost_tokens >= 1.3:
+                if action == "KEEPER":
+                    allow = True
+                else:
+                    dx, dy = ball[0] - bot.x, ball[1] - bot.y
+                    dl = length(dx, dy)
+                    if dl > 1e-3:
+                        closing = ((bot.vx - ball[2]) * dx + (bot.vy - ball[3]) * dy) / dl
+                        allow = closing < cfg.get("closing", 14.0)
+            boost = allow
+        if boost:
+            bot.boost_tokens -= 40.0 * DT
+            bot.boost_spent += 40.0 * DT
+        elif bot.grounded:
+            bot.boost_tokens = min(30.0, bot.boost_tokens + 30.0 * DT)
+        if jp and action == "AERIAL" and not bot.grounded:
+            pass
+        if jp and action == "AERIAL" and bot.grounded:
+            bot.aerial_tries += 1
+            bot.play_aerial = True
+            bot.play_touched = False
+        # rival
+        rsx, rsy, rjp, rjh, rboost, _ = decide_rival(rival, ball, path, now, rng, cfg.get("rival_skill", 1.0))
+        # physics substeps
+        for _ in range(SUB):
+            sdt = DT / SUB
+            step_car(bot, sx, sy, jp if _ == 0 else False, jh, boost, now, sdt)
+            step_car(rival, rsx, rsy, rjp if _ == 0 else False, rjh, rboost, now, sdt)
+            ball = step_ball(ball, sdt)
+            ball, hit_b = hit_ball(bot, ball, now, rng, noise=cfg.get("noise", 1.5))
+            if hit_b:
+                bot.touches += 1
+                if action == "KEEPER":
+                    bot.keeper_touches += 1
+                if bot.play_aerial and not bot.play_touched:
+                    bot.aerial_hits += 1
+                bot.play_touched = True
+            ball, hit_r = hit_ball(rival, ball, now, rng, noise=3.0)
+        bot.hit_cd = max(0.0, bot.hit_cd - DT)
+        rival.hit_cd = max(0.0, rival.hit_cd - DT)
+        if action == "KEEPER" and abs(bot.x - (-GOAL_X)) > 12:
+            bot.out_of_pos += DT
+        # goals
+        bx, by, bvx, bvy = ball
+        if bx >= GOAL_X and GOAL_Y1 <= by <= GOAL_Y2:
+            goals_for += 1
+            bot.x, bot.y, bot.vx, bot.vy = -12.0, CAR_Y, 0.0, 0.0
+            bot.grounded, bot.dodges, bot.jumpT, bot.boost = True, 1, -99.0, 100.0
+            rival.x, rival.y, rival.vx, rival.vy = 12.0, CAR_Y, 0.0, 0.0
+            rival.grounded, rival.dodges, rival.jumpT, rival.boost = True, 1, -99.0, 100.0
+            ball = (0.0, 1.5, 0.0, 0.0)
+            path = None
+        elif bx <= -GOAL_X and GOAL_Y1 <= by <= GOAL_Y2:
+            goals_against += 1
+            bot.x, bot.y, bot.vx, bot.vy = -12.0, CAR_Y, 0.0, 0.0
+            bot.grounded, bot.dodges, bot.jumpT, bot.boost = True, 1, -99.0, 100.0
+            rival.x, rival.y, rival.vx, rival.vy = 12.0, CAR_Y, 0.0, 0.0
+            rival.grounded, rival.dodges, rival.jumpT, rival.boost = True, 1, -99.0, 100.0
+            ball = (0.0, 1.5, 0.0, 0.0)
+            path = None
+    return {
+        "gf": goals_for,
+        "ga": goals_against,
+        "touches": bot.touches,
+        "aerial_tries": bot.aerial_tries,
+        "aerial_hits": bot.aerial_hits,
+        "boost": bot.boost_spent,
+        "keeper_touches": bot.keeper_touches,
+        "out_of_pos": bot.out_of_pos,
+    }
+
+
+def summarize(cfg, matches=60):
+    tot = {"gf": 0, "ga": 0, "touches": 0, "aerial_tries": 0, "aerial_hits": 0, "boost": 0, "keeper_touches": 0, "out_of_pos": 0}
+    wins = draws = losses = 0
+    for m in range(matches):
+        r = run_match(cfg, seed=1000 + m)
+        for k in tot:
+            tot[k] += r[k]
+        if r["gf"] > r["ga"]:
+            wins += 1
+        elif r["gf"] == r["ga"]:
+            draws += 1
+        else:
+            losses += 1
+    n = float(matches)
+    return {
+        "wins": wins, "draws": draws, "losses": losses,
+        "gf": tot["gf"] / n, "ga": tot["ga"] / n,
+        "touches": tot["touches"] / n,
+        "aerial_tries": tot["aerial_tries"] / n,
+        "aerial_hits": tot["aerial_hits"] / n,
+        "boost": tot["boost"] / n,
+        "keeper_touches": tot["keeper_touches"] / n,
+        "out_of_pos": tot["out_of_pos"] / n,
+    }
+
+
+CONFIGS = [
+    ("safe (ground, keeper)", {"ai_brain": False, "mech": 0, "keeper": True}),
+    ("ai brain (aerial)", {"ai_brain": True, "mech": 3, "keeper": True}),
+    ("ai brain, no keeper", {"ai_brain": True, "mech": 3, "keeper": False}),
+    ("safe, no keeper", {"ai_brain": False, "mech": 0, "keeper": False}),
+    ("ground only", {"ai_brain": True, "mech": 3, "keeper": True, "ground_only": True}),
+]
+
+
+def main():
+    matches = 24
+    if "--matches" in sys.argv:
+        matches = int(sys.argv[sys.argv.index("--matches") + 1])
+    if "--sweep" in sys.argv:
+        base = {"ai_brain": True, "mech": 3, "keeper": True}
+        rows = []
+        for key, vals in (("jump_t", [0.5, 0.6, 0.72, 0.85]), ("jump_bp", [5.5, 6.5, 7.2, 8.5]), ("closing", [8.0, 11.0, 14.0, 20.0])):
+            for v in vals:
+                cfg = dict(base)
+                cfg[key] = v
+                rows.append(("%s=%s" % (key, v), cfg))
+        print("| setting | W-D-L | goals for | goals against | touches | aerial tries | aerial hits | boost | keeper touches |")
+        print("|---|---|---|---|---|---|---|---|---|")
+        for name, cfg in rows:
+            r = summarize(cfg, matches)
+            print("| %s | %d-%d-%d | %.2f | %.2f | %.1f | %.2f | %.2f | %.0f | %.1f |" % (
+                name, r["wins"], r["draws"], r["losses"], r["gf"], r["ga"], r["touches"], r["aerial_tries"], r["aerial_hits"], r["boost"], r["keeper_touches"]), flush=True)
+        return
+    print("| config | W-D-L | goals for | goals against | touches | aerial tries | aerial hits | boost | keeper touches | out of pos |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for name, cfg in CONFIGS:
+        r = summarize(cfg, matches)
+        print("| %s | %d-%d-%d | %.2f | %.2f | %.1f | %.2f | %.2f | %.0f | %.1f | %.1fs |" % (
+            name, r["wins"], r["draws"], r["losses"], r["gf"], r["ga"], r["touches"], r["aerial_tries"], r["aerial_hits"], r["boost"], r["keeper_touches"], r["out_of_pos"]), flush=True)
+
+
+if __name__ == "__main__":
+    main()

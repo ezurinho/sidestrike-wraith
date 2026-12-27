@@ -7,11 +7,15 @@ AUTO tab to use it.
 
 1. **Bandit table** (`Stats.data.brain`, saved in the stats JSON):
    bucket = zone (defend / mid / attack) + ball height (ground / high) +
-   distance (near / far) + rival near (R / N). Actions: `ground`, `aerial`.
+   distance (near / far) + rival near (R / N) + ball speed (slow S / fast F,
+   over 14 m/s). 48 buckets. Actions: `ground`, `aerial`.
    Outcome reward: 1.0 for a goal + 0.5 for a touch, 0 for a miss.
    The value of an action is `(s + 0.5) / (n + 1)` (a small prior so a new
    action is not zero). The plan search adds `(value - 0.5) * 0.8` to the
    score of ground and aerial plans, so a bucket that works gets picked more.
+   Credit assignment: if the rival scores within 2.5 s after a recorded play,
+   the same bucket and action get a -0.5 penalty, so risky plays that lead to
+   a goal against lose value.
 2. **Opponent model** (`Stats.data.opp[userId]`): goals and whether the goal
    came from a high ball (aerial) or a low ball. The STATS tab shows the rival
    name and these numbers (rival card).
@@ -28,16 +32,22 @@ written at most every 5 seconds, not on every play.
 simulator (`tools/sim.py`) and writes `trained/policy.json`. The script loads
 it at start when the local brain is empty.
 
-Result of `python tools/train_bandit.py 4000`: 24 buckets, 8000 episodes
+Result of `python tools/train_bandit.py 4000`: 48 buckets, 8000 episodes
 (4000 ground + 4000 aerial). Ground and aerial both convert about 82 - 83% on
 the open post in the simulator, so the trained policy is a **neutral prior**
 (about 0.92 reward for both actions in every bucket). The real signal comes
 from online play, where the rival, the keeper and the ping change the outcome.
 
+The offline match simulator (`tools/match_sim.py`) shows the same thing from
+the other side: with AI Brain on, aerials win the ball (4.5 of 5.0 tries per
+match) and the bot wins 7-1-0 with 4.50 goals for and 1.25 against, close to
+the safe ground play (7-0-1, 4.25 / 1.38). The learned bias is a small nudge,
+not a replacement for the plan search.
+
 ## Self-play curve (sanity check only)
 
-`tools/selfplay.py` runs a small bandit against a fixed rival (83% win chance
-per shot) and prints the win rate after N training plays:
+`tools/selfplay.py` runs a small bandit (48 buckets) against a fixed rival
+(83% win chance per shot) and prints the win rate after N training plays:
 
 | plays | win rate |
 |---|---|

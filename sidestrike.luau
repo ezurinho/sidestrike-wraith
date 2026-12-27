@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.6.0
+	Sidestrike Wraith v4.7.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.6.0"
+local VERSION = "4.7.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -206,8 +206,8 @@ function Learn.reset()
 	pcall(Stats.save)
 end
 
-local function featureKey(zone, heightB, distB, rivalNear)
-	return string.format("%d%d%d%s", zone, heightB, distB, rivalNear and "R" or "N")
+local function featureKey(zone, heightB, distB, rivalNear, fastB)
+	return string.format("%d%d%d%s%s", zone, heightB, distB, rivalNear and "R" or "N", fastB and "F" or "S")
 end
 
 -- ======================= stats =======================
@@ -808,6 +808,66 @@ local function threatTime(path, ownGoal)
 	return nil
 end
 
+-- steer to a point behind the ball (opposite the target goal) without
+-- crossing the ball. A touch from the front sends the ball back toward
+-- our own goal, so when we are in front we go around it.
+local function steerBehind(cx, cy, bx, by, ux, uy, behindD)
+	local bd = behindD or 2.4
+	local tx, ty = bx - ux * bd, by - uy * bd
+	local dx, dy = tx - cx, ty - cy
+	local d = len(dx, dy)
+	if d < 1e-3 then
+		return 0, 0
+	end
+	local sx, sy = dx / d, dy / d
+	local rx, ry = cx - bx, cy - by
+	local rd = len(rx, ry)
+	local dot = rx * ux + ry * uy
+	if dot > 0 and rd < 6 then
+		local px, py = rx - dot * ux, ry - dot * uy
+		local pl = len(px, py)
+		if pl < 0.6 then
+			local side = (by < 12.8) and 1 or -1
+			px, py = -uy * side, ux * side
+			pl = 1
+		end
+		sx, sy = px / pl + sx * 0.35, py / pl + sy * 0.35
+		local sl = len(sx, sy)
+		if sl > 1e-3 then
+			sx, sy = sx / sl, sy / sl
+		end
+	end
+	return sx, sy
+end
+
+-- time for a held jump + boost to raise the car center from the ground to y.
+-- Values from Tuning.lua: jumpImpulseScale 4, jumpForceScale 24,
+-- jumpForceTime 0.25, boostForceScale 21.5, gravity 9.81 * 0.9.
+local function jumpTimeForHeight(y)
+	local carY = 0.9
+	if y <= carY then
+		return 0
+	end
+	local g = 9.81 * 0.9
+	local t1 = 0.233
+	local a1 = 24 + 21.5 - g
+	local y1 = carY + 4 * t1 + 0.5 * a1 * t1 * t1
+	local v1 = 4 + a1 * t1
+	if y <= y1 then
+		local disc = 16 + 2 * a1 * (y - carY)
+		if disc < 0 then
+			return nil
+		end
+		return (-4 + math.sqrt(disc)) / a1
+	end
+	local a2 = 21.5 - g
+	local disc = v1 * v1 + 2 * a2 * (y - y1)
+	if disc < 0 then
+		return nil
+	end
+	return t1 + (-v1 + math.sqrt(disc)) / a2
+end
+
 -- ======================= game state reading =======================
 
 local function readEnv(now)
@@ -935,6 +995,7 @@ local function decide(now)
 	local oppGoal = goalShape(w, team == 1 and 2 or 1)
 	local tx, ty = bot.targetX, bot.targetY
 	local threat = CONFIG.autoKeeper and (not CONFIG.training) and threatTime(bot.path, ownGoal)
+	local defending = threat ~= nil
 	local opps = {}
 	local oppNearBall = false
 	local roster0 = ClientState.roster or {}
@@ -1016,12 +1077,32 @@ local function decide(now)
 		local lead = 0.05 + clamp((state.lastPing or 0) / 2000, 0, 0.15)
 		local dx, dy = bx + bvx * lead - cx, by + bvy * lead - cy
 		local d = len(dx, dy)
+		local d0 = len(bx - cx, by - cy)
+		local nx, ny = 0, 0
+		if d0 > 1e-3 then
+			nx, ny = (bx - cx) / d0, (by - cy) / d0
+		end
+		local gdx, gdy = tx - bx, ty - by
+		local gl = len(gdx, gdy)
+		local ux, uy = 0, 0
+		if gl > 1e-3 then
+			ux, uy = gdx / gl, gdy / gl
+		end
+		local nAlign = nx * ux + ny * uy
 		local sx, sy = 0, 0
-		if d > 1e-3 then
-			sx, sy = dx / d, dy / d
+		if defending then
+			if d > 1e-3 then
+				sx, sy = dx / d, dy / d
+			end
+		elseif d0 < 3.3 and nAlign > 0.5 then
+			if d > 1e-3 then
+				sx, sy = dx / d, dy / d
+			end
+		else
+			sx, sy = steerBehind(cx, cy, bx, by, ux, uy)
 		end
 		local reserve = (d < 6) and 10 or 30
-		local boost = me.boost > reserve and d > 1.5 and ((now - bot.jumpT) > 0.12 or d > 2.5)
+		local boost = me.boost > reserve and d > 1.5 and (nAlign > 0.5 or d > 5) and ((now - bot.jumpT) > 0.12 or d > 2.5)
 		local jh = (now - bot.jumpT) < 0.22
 		local jp = false
 		local canFlip = me.dodges > 0 and (now - bot.jumpT) > 0.12
@@ -1041,7 +1122,8 @@ local function decide(now)
 				action = "PURPLE SHOT"
 			end
 		elseif d < 3.3 and canFlip then
-			if jumpGate(now, true) then
+			local special = (bot.stalls or 0) >= 1 or by > 22 or by < cy - 0.3 or me.us == -1
+			if (special or nAlign > 0.85) and jumpGate(now, true) then
 				jp = true
 				bot.flipped = true
 				if (bot.stalls or 0) >= 1 then
@@ -1065,7 +1147,6 @@ local function decide(now)
 	end
 
 	-- ============ on the ground ============
-	local defending = threat ~= nil
 	local sign = (team == 1) and 1 or -1
 	if CONFIG.defenseOnly and not defending then
 		local gx = ownGoal and ((ownGoal.x1 + ownGoal.x2) / 2) or (-sign * 25.6)
@@ -1077,6 +1158,38 @@ local function decide(now)
 			return hdx / hd, hdy / hd, false, false, false, false, false, "DEFEND"
 		end
 		return 0, 0, false, false, false, false, false, "DEFEND"
+	end
+	if defending and ownGoal and CONFIG.autoKeeper then
+		local gx = ownGoal.line + sign * 2.5
+		local crossY, crossT = nil, nil
+		for i = 1, #bot.path do
+			local p = bot.path[i]
+			if (sign == 1 and p.x <= gx) or (sign == -1 and p.x >= gx) then
+				crossY, crossT = p.y, p.t
+				break
+			end
+		end
+		local cyCross = crossY or by
+		local wantY = clamp(cyCross, 0.9, 10.5)
+		local dxk, dyk = gx - cx, wantY - cy
+		local dk = len(dxk, dyk)
+		local high = cyCross > 4.2
+		local jp, jh = false, false
+		local jt = high and jumpTimeForHeight(cyCross) or nil
+		if jt and bot.jumpT < 0 and crossT and crossT <= jt + 0.05 and dk < 14 and me.boost > 30 and jumpGate(now) then
+			jp = true
+			jh = true
+			bot.jumpT = now
+			bot.flipped = false
+			bot.airReset = false
+			bot.stalls = 0
+		end
+		local sxk, syk = 0, 0
+		if dk > 0.8 then
+			sxk, syk = dxk / dk, dyk / dk
+		end
+		local boost = (high or dk > 4) and me.boost > 30
+		return sxk, syk, jp, jh, boost, false, false, "KEEPER"
 	end
 	local kickoff = math.abs(bx) < 0.9 and by < 2.6 and math.abs(bvx) < 0.4 and math.abs(bvy) < 0.4
 	if kickoff and not bot.inKickoff then
@@ -1147,7 +1260,8 @@ local function decide(now)
 		local zone = (bx * sign < -2) and 0 or ((bx * sign > 2) and 2 or 1)
 		local heightB = by >= 4.2 and 1 or 0
 		local distB = len(bx - cx, by - cy) > 10 and 1 or 0
-		local bkey = featureKey(zone, heightB, distB, oppNearBall)
+		local fastB = len(bvx, bvy) > 14
+		local bkey = featureKey(zone, heightB, distB, oppNearBall, fastB)
 		bot.bucket = bkey
 		local airB, grB = 0, 0
 		if CONFIG.aiBrain and CONFIG.learn then
@@ -1198,6 +1312,18 @@ local function decide(now)
 		end
 		boost = defending and d > 3.5 and me.boost > 30
 		local bp = len(p.x - cx, p.y - cy)
+		local gdx, gdy = tx - bx, ty - by
+		local gl = len(gdx, gdy)
+		local ux, uy = 0, 0
+		if gl > 1e-3 then
+			ux, uy = gdx / gl, gdy / gl
+		end
+		local tbx, tby = bx - cx, by - cy
+		local tbd = len(tbx, tby)
+		local align = 0
+		if tbd > 1e-3 then
+			align = (tbx / tbd) * ux + (tby / tbd) * uy
+		end
 		if defending then
 			action = "KEEPER"
 		elseif plan.aerial then
@@ -1252,7 +1378,7 @@ local function decide(now)
 			bot.dashY = dy / d
 			bot.flipped = true
 			action = "DASH"
-		elseif (CONFIG.mechLevel or 0) >= 1 and bp < 3.4 and bot.jumpT < 0 and (now - bot.flipShotAt) > 1.0 and jumpGate(now) then
+		elseif (CONFIG.mechLevel or 0) >= 1 and bp < 2.8 and bot.jumpT < 0 and (now - bot.flipShotAt) > 1.0 and align > 0.5 and jumpGate(now) then
 			jp = true
 			bot.jumpT = now
 			bot.flipShotAt = now
@@ -1271,10 +1397,26 @@ local function decide(now)
 		boost = false
 		action = "SETUP"
 	else
-		local dx, dy = bx - cx, by - cy
-		local d = len(dx, dy)
-		if d > 1e-3 then
-			sx, sy = dx / d, dy / d
+		local gdx, gdy = tx - bx, ty - by
+		local gl = len(gdx, gdy)
+		local ux, uy = 0, 0
+		if gl > 1e-3 then
+			ux, uy = gdx / gl, gdy / gl
+		end
+		local tbx, tby = bx - cx, by - cy
+		local tbd = len(tbx, tby)
+		local align = 0
+		if tbd > 1e-3 then
+			align = (tbx / tbd) * ux + (tby / tbd) * uy
+		end
+		if by <= 3.5 and align < 0.2 then
+			sx, sy = steerBehind(cx, cy, bx, by, ux, uy)
+		else
+			local dx, dy = bx - cx, by - cy
+			local d = len(dx, dy)
+			if d > 1e-3 then
+				sx, sy = dx / d, dy / d
+			end
 		end
 		boost = defending and me.boost > 30
 		if defending then
@@ -1645,6 +1787,13 @@ local function step()
 			state.rivalName = bestName
 			local stn = ClientState.state
 			local op = stn and ((teamNow == 1 and stn.s2 or stn.s1) or 0) or 0
+			if state.lastOpScore and op > state.lastOpScore then
+				local lp = state.lastPlayRec
+				if lp and now - lp.at < 2.5 then
+					Learn.record(lp.key, lp.action, -0.5)
+					state.lastPlayRec = nil
+				end
+			end
 			if state.lastOpScore and op > state.lastOpScore and bestId then
 				local d2 = Stats.data
 				if type(d2.opp) ~= "table" then d2.opp = {} end
@@ -1740,6 +1889,7 @@ local function step()
 				local pl = state.play
 				state.play = nil
 				Learn.record(pl.key, pl.action, (pl.goal and 1.0 or 0) + (pl.touched and 0.5 or 0))
+				state.lastPlayRec = { key = pl.key, action = pl.action, at = now }
 				if pl.action == "aerial" and pl.touched then
 					state.match.aerialHits = (state.match.aerialHits or 0) + 1
 				end

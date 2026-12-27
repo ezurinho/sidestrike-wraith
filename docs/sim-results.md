@@ -99,3 +99,20 @@ real in-game tests once Esteban agrees.
 
 Boost governor in the script: AERIAL / KEEPER only, max 30 units per play
 (0.75 s), 30% reserve always inside. Ground plays use zero boost.
+
+## Match simulator (v4.7)
+
+`tools/match_sim.py` runs full 90 s 1v1 matches offline with the game physics
+(Tuning.lua) and a Python port of the bot brain. It is a model, not the game.
+Run: `python tools/match_sim.py --matches 8`.
+
+| config | W-D-L | goals for | goals against | touches | aerial tries | aerial hits | boost | keeper touches | out of pos |
+|---|---|---|---|---|---|---|---|---|---|
+| safe (ground, keeper) | 7-0-1 | 4.25 | 1.38 | 24.6 | 0.00 | 0.00 | 26 | 0.0 | 0.7s |
+| ai brain (aerial) | 7-1-0 | 4.50 | 1.25 | 35.2 | 5.00 | 4.50 | 381 | 0.0 | 0.2s |
+| ai brain, no keeper | 7-1-0 | 4.12 | 1.50 | 34.0 | 5.50 | 4.62 | 355 | 0.0 | 0.0s |
+| safe, no keeper | 8-0-0 | 4.75 | 1.38 | 25.2 | 0.00 | 0.00 | 0 | 0.0 | 0.0s |
+| ground only | 2-1-5 | 2.12 | 2.38 | 26.5 | 0.00 | 0.00 | 0 | 0.0 | 1.6s |
+
+Before the v4.7 flight fixes, AI Brain lost 2-1-3 (2.17 goals for, 2.33
+against) because the bot flipped under the ball and hit it into its own goal.

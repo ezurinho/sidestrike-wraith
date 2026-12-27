@@ -8,7 +8,7 @@ Auto Play and Auto Keeper are on.
 | Control | Default | What it does |
 |---|---|---|
 | Auto Play | ON | Master switch. Off = the bot sends nothing. |
-| Auto Keeper | ON | When the ball is heading to your goal, move between the ball and the goal and clear it. |
+| Auto Keeper | ON | When the ball is heading to your goal, move to the ball's crossing point 2.5 m in front of the goal and block it. Jumps with boost only when the ball's height is reachable. |
 | AI Brain | OFF | Advanced play: aerials, flip shots, dashes, kickoff plays, stalls, pinches, wall pinch, shadow defense. Off = simple ground chase and hit. |
 | Aim At Post | OFF | Look at the keeper and aim at the open post. Off = aim at the middle of the goal. |
 | Learning | OFF | Online bandit that learns which play works in each situation. Needs AI Brain. |

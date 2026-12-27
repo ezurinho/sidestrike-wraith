@@ -36,7 +36,7 @@ def main():
         print("version.txt mismatch")
     else:
         print("version.txt ok")
-    for needle in ("Stats.record", "Stats.summary", "updateStats", "notify = function", "LeftShift", "Stats.data.history", "humanize(", "jumpGate(", "RANK_PRESETS", "applyRankPreset", "applyProfile", "lowPower", "histBars", "Humanizer", "STALL", "LADDER STALL", "360 STALL", "GOLD SHOT", "FLIP SHOT", "WHITE SHOT", "PURPLE SHOT", "CEILING SHOT", "BOUNCE SHOT", "BACKBOARD", "WALL PINCH", "CEILING PINCH", "GROUND PINCH", "DRIBBLE FLICK", "PANCAKE KICKOFF", "FAKE KICKOFF", "GOLD KICKOFF", "DASH", "SETUP", "COACH", "COPY LAST CLIP", "EXPORT MODEL", "IMPORT MODEL", "boostTokens", "Stats.addHighlight", "Stats.clipText", "setUpdate", "setHeat", "defenseOnly", "keyAutoPlay", "version.txt", "Stats.dirty", "todayKey", "DEFEND"):
+    for needle in ("Stats.record", "Stats.summary", "updateStats", "notify = function", "LeftShift", "Stats.data.history", "humanize(", "jumpGate(", "RANK_PRESETS", "applyRankPreset", "applyProfile", "lowPower", "histBars", "Humanizer", "STALL", "LADDER STALL", "360 STALL", "GOLD SHOT", "FLIP SHOT", "WHITE SHOT", "PURPLE SHOT", "CEILING SHOT", "BOUNCE SHOT", "BACKBOARD", "WALL PINCH", "CEILING PINCH", "GROUND PINCH", "DRIBBLE FLICK", "PANCAKE KICKOFF", "FAKE KICKOFF", "GOLD KICKOFF", "DASH", "SETUP", "COACH", "COPY LAST CLIP", "EXPORT MODEL", "IMPORT MODEL", "boostTokens", "Stats.addHighlight", "Stats.clipText", "setUpdate", "setHeat", "defenseOnly", "keyAutoPlay", "version.txt", "Stats.dirty", "todayKey", "DEFEND", "steerBehind", "jumpTimeForHeight", "nAlign", "lastPlayRec", "fastB", "ownGoal.line + sign * 2.5"):
         if needle not in script:
             ok = False
             print("missing feature:", needle)

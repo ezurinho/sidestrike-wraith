@@ -1,5 +1,33 @@
 # Changelog
 
+## 4.7.0
+- New: `tools/match_sim.py`, an offline 1v1 match simulator (90 s matches,
+  30 Hz, game physics from Tuning.lua, Python port of the bot brain). It
+  compares settings without touching the game: wins, goals, touches, aerials,
+  boost and keeper touches.
+- Fixed: the air flip from under the ball sent it straight up (the kickoff
+  flip shot did this every time). The bot now flips only when the contact
+  normal points at the goal (`nAlign > 0.85`).
+- Fixed: in the air the bot flew through the ball to get behind it and hit it
+  toward its own goal. It now goes around the ball (`steerBehind`) when it is
+  in front of it, and boosts only when aligned or far from the ball.
+- Fixed: the ground flip shot jumped at 3.4 m and flipped under the ball. It
+  now jumps at 2.8 m and only when behind the ball (`align > 0.5`).
+- Fixed: the ground chase fallback ran through the ball when in front of it.
+  It now goes around the ball when the ball is low and `align < 0.2`.
+- New keeper block: when the ball is heading into our goal mouth, the bot
+  stands 2.5 m in front of the goal at the ball's crossing point. It jumps
+  with boost only when the crossing height is reachable and the time matches
+  `jumpTimeForHeight(y)` (solved from the Tuning.lua jump and boost values).
+  It never jumps at unreachable high balls, which used to hit the ball up into
+  the goal.
+- Learning: 48 buckets now (ball speed fast / slow added). A play followed by
+  a goal against within 2.5 s gets a -0.5 penalty (credit assignment).
+- Offline policy retrained with 48 buckets (`trained/policy.json`).
+- Docs: flight, flip alignment, jump height math and keeper block in
+  `docs/mechanics.md`; new buckets, penalty and simulator results in
+  `docs/learning.md`.
+
 ## 4.6.0
 - Safe defaults: only Auto Play and Auto Keeper are on. AI Brain, Aim At Post,
   Learning, Humanizer, Ground Only, Defense Only, Sounds, Training and Auto

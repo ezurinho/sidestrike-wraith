@@ -147,3 +147,65 @@ are not validated in a live match yet (see docs/sim-results.md).
 - With Humanizer on, a ground jump passes `jumpGate(now)` first: reaction
   delay + random miss. A blocked press never sets `jumpT`.
 - Flip presses in the air skip the reaction cooldown.
+
+## Flight and flip alignment (v4.7)
+
+- The hit impulse goes along the line from the car center to the ball center
+  (Vehicle.actionShot; Tuning.lua `dodgeShotForceMinScaler = 20`,
+  `jumpShotForceMinScaler = 15`). A touch from the front of the ball sends it
+  back toward your own goal, and a flip from under the ball sends it straight
+  up.
+- Rule: the bot only flips when the contact normal points at the goal
+  (`nAlign = dot(normal, ball -> goal) > 0.85`). Otherwise it steers around
+  the ball to a point 2.4 m behind it (`steerBehind`) instead of flying
+  through it.
+- Boost in the air only when aligned (`nAlign > 0.5`) or far from the ball
+  (`d > 5`).
+- Ground flip shot: jumps at 2.8 m (was 3.4 m) and only when behind the ball
+  (`align > 0.5`), so the flip hits the ball forward, not up.
+- Chase fallback: when the ball is on the ground and the bot is in front of it
+  (`align < 0.2`) it goes around the ball.
+
+## Jump height and keeper block (v4.7)
+
+- Tuning.lua: gravity -9.81, jumpImpulseScale 4, jumpForceScale 24,
+  jumpForceTime 0.25, boostForceScale 21.5, boostBurnRate 40, maxBoostFuel 100.
+- A held jump without boost reaches about 5.2 m (car center); with boost about
+  10.2 m. The goal mouth is 7.68 - 17.92 m, so the top of the goal is out of
+  reach from the ground.
+- Keeper block: when the predicted ball path crosses our goal mouth, the bot
+  stands 2.5 m in front of the goal line at the crossing point (x fixed, y
+  clamped to 0.9 - 10.5 m). It jumps with boost only when the crossing height
+  is reachable and the time to the crossing matches `jumpTimeForHeight(y)`
+  (solved from the jump + boost equations). It never jumps at unreachable high
+  balls (that used to hit the ball up into the goal).
+
+## Offline match simulator (v4.7)
+
+`tools/match_sim.py` runs 90 s 1v1 matches at 30 Hz with 2 physics substeps.
+It uses the same gravity, jump, boost, ball caps and arena walls as the game
+(Tuning.lua and ArenaProfile), a Python port of `decide()` and a simple rival
+chaser. It is a model, not the game: use it to compare settings, not as proof
+of live results.
+
+Results with 8 matches per config (seed 1000 + match number):
+
+| config | W-D-L | goals for | goals against | touches | aerial tries | aerial hits | boost | keeper touches | out of pos |
+|---|---|---|---|---|---|---|---|---|---|
+| safe (ground, keeper) | 7-0-1 | 4.25 | 1.38 | 24.6 | 0.00 | 0.00 | 26 | 0.0 | 0.7s |
+| ai brain (aerial) | 7-1-0 | 4.50 | 1.25 | 35.2 | 5.00 | 4.50 | 381 | 0.0 | 0.2s |
+| ai brain, no keeper | 7-1-0 | 4.12 | 1.50 | 34.0 | 5.50 | 4.62 | 355 | 0.0 | 0.0s |
+| safe, no keeper | 8-0-0 | 4.75 | 1.38 | 25.2 | 0.00 | 0.00 | 0 | 0.0 | 0.0s |
+| ground only | 2-1-5 | 2.12 | 2.38 | 26.5 | 0.00 | 0.00 | 0 | 0.0 | 1.6s |
+
+What the simulator showed (before -> after the v4.7 fixes):
+
+- AI Brain with aerials lost 2-1-3 (2.17 goals for, 2.33 against) because the
+  bot flipped under the ball and hit it into its own goal. After the flip
+  alignment and `steerBehind` fixes it wins 7-1-0 (4.50 for, 1.25 against).
+- The ground flip shot cut goals from 4.17 to 2.33 when it jumped at 3.4 m.
+  With the 2.8 m jump and `align > 0.5` gate it is close to the safe ground
+  play again.
+- The keeper block never touched the ball in the simulator: the normal chase
+  reaches the ball before it becomes a goal threat. It still helps the AI
+  Brain config (1.25 vs 1.50 goals against without keeper).

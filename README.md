@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.6.0
+# Sidestrike Wraith v4.7.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -22,13 +22,16 @@ The loader always downloads the newest version, so you paste it only once.
 
 - **Auto Play** (on): the bot drives to the ball and hits it toward the goal.
 - **Auto Keeper** (on): when the ball is heading to your goal, the bot moves
-  between the ball and the goal and clears it.
+  to the ball's crossing point 2.5 m in front of the goal and blocks it. It
+  jumps with boost only when the ball's height is reachable.
 - **AI Brain** (off): advanced play. Aerials, flip shots, dashes, kickoff
-  plays, stalls, pinches, wall pinch and shadow defense. Off = simple ground
-  chase and hit toward the goal.
+  plays, stalls, pinches, wall pinch and shadow defense. In the air the bot
+  goes around the ball to get behind it and only flips when the hit points at
+  the goal. Off = simple ground chase and hit toward the goal.
 - **Aim At Post** (off): looks at the keeper and aims at the open post.
 - **Learning** (off): online bandit that learns which play works in each
-  situation (see `docs/learning.md`).
+  situation. 48 buckets: zone, height, distance, rival near and ball speed.
+  A play followed by a goal against gets a penalty (see `docs/learning.md`).
 - **Humanizer** (off): reaction delay, stick tremor, random misses, pauses
   (see `docs/humanizer.md`).
 - **Ground Only** (off): never jumps or boosts.
@@ -116,6 +119,7 @@ python tools/sim.py     # offline shot conversion table
 python tools/play_sim.py
 python tools/train_bandit.py 4000
 python tools/selfplay.py
+python tools/match_sim.py --matches 8   # offline 1v1 match simulator
 ```
 
 ## Files
@@ -134,6 +138,7 @@ python tools/selfplay.py
 - `tools/play_sim.py` - per-play simulator (touches, goals, saves, boost).
 - `tools/train_bandit.py` - offline bandit trainer.
 - `tools/selfplay.py` - quick self-play curve.
+- `tools/match_sim.py` - offline 1v1 match simulator (90 s matches, game physics).
 - `tools/render_ui4.py` - renders the current panel to PNG.
 - `docs/renders/` - panel preview images.
 - `tests/check.py` - local parse, version, feature and default checks.
