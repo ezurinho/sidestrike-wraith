@@ -16,14 +16,24 @@ Simple notes from RLSideSwipe / Sidestrike guides. Sources at the end.
 
 - **Flip reset**: touch the ball with all four wheels in the air. It gives the flip back.
 - **Stall reset**: line up the center of the car with the center of the ball, jump
-  (twice if from the ground), half air roll so the underside faces the ball,
-  wait for the wheels hit (white flash), roll again and shoot.
-- **Stall chain**: do stall after stall. Hold jump so the ball stays close.
-  Use it to carry the ball forward without boost and finish with a gold shot.
+  (twice if from the ground), half roll so the underside faces the ball, wait
+  for the wheels hit (white flash), half roll again and jump to chain.
+- **Half roll**: the default Roll button is the side flip (`sflip`): 180 deg
+  at 2100 deg/s, applied in the same tick (`sideFlipInstant`). The held air
+  roll (`roll` / `rroll`) is slower: 525 deg/s, 343 ms for 180 deg.
+- **Stall chain**: do stall after stall. Hold jump ~0.2 s so the ball travels
+  further and the car reaches it again. If the car goes off center, feather
+  boost to realign before the next stall. Use it to carry the ball forward
+  without boost and finish with a gold shot (flip away) or a purple shot
+  (neutral jump, underside to the ball).
 - **Ladder stall / 360 stall**: chains in a row (up / around the ball).
-  They need fast and clean air roll taps.
-- In Sidestrike Wraith: `STALL` (air roll to face the wheels to the ball),
-  `RESET` (wait for the wheel touch) and a chain limit of 3 stalls per jump.
+  They need fast and clean half roll taps.
+- In Sidestrike Wraith: `STALL` (jump + side flip to face the wheels to the
+  ball), `RESET` (wait for the wheel touch), `LADDER STALL` (chain after a
+  reset: half roll back up, jump + side flip again), `360 STALL` (chain 2+),
+  `GOLD SHOT` / `PURPLE SHOT` after a stall when the ball is close and lined
+  up with the goal. Chain limit: 3 in a match, 5 in the stall drill, and
+  less with Humanizer (low 1, normal 2, high 3).
 
 ## Movement
 
@@ -31,7 +41,9 @@ Simple notes from RLSideSwipe / Sidestrike guides. Sources at the end.
   and to reach the ball first.
   In Sidestrike Wraith: `DASH`.
 - **Double jump**: second jump in the air gives extra height and reach.
-- **Air roll**: `Controls.sample` field 6 / 7 (`roll` / `rroll`), used by the stall.
+- **Air roll**: `Controls.sample` field 6 / 7 (`roll` / `rroll`) is the held air
+  roll (525 deg/s). Field 8 (`sflip`) is the side flip (2100 deg/s, instant),
+  the default Roll button. The bot uses `sflip` for the stall half roll.
 - **Wall and ceiling**: the walls curve up; a car can ride them and jump from them.
   The ceiling can be used with jump taps. Not automated yet.
 
@@ -59,6 +71,9 @@ Simple notes from RLSideSwipe / Sidestrike guides. Sources at the end.
 ## Sources
 
 - Flip Reset wiki: https://rlsideswipe.fandom.com/wiki/Flip_Reset
+- Turbo stall chain (Aoeah): https://www.aoeah.com/news/964--rocket-league-sideswipe-turbo-stall-chain--tips-training-routines--how-to-stall-chains
+- Sideways stall chain (mtmmo): https://www.mtmmo.com/news/1083--rocket-league-sideswipe-sideways-stall-chain-guide-best-tips-steps--training-routines-to-do
+- Sidestrike Soccer updates (Nov 20 and Nov 30 2026): https://sidestrike-soccer.wiki/updates
 - Purple Shot wiki: https://rlsideswipe.fandom.com/wiki/Purple_Shot
 - Stall guide (Aoeah): https://www.aoeah.com/news/833--rocket-league-sideswipe-stall-guide--how-to-stall-in-sideswipe-touch--controller
 - Kickoff guide (Aoeah): https://www.aoeah.com/news/729--rocket-league-sideswipe-kickoff-guide--top-3-best-kickoffs-in-rl-sideswipe
@@ -78,6 +93,8 @@ Simple notes from RLSideSwipe / Sidestrike guides. Sources at the end.
   on the ceiling and wait for the ball. A ceiling pinch hits the ball with the side
   of the car while driving on the ceiling. Not automated yet.
 - **Handcams**: fast 360 air rolls around the ball to line up a shot or a stall.
+- **Maktuf reset**: manual flick to get a reset. The wiki says it is a slower
+  stall and only used for freestyling, so it is not automated.
 - **Shadow defense**: follow the attacker on the same speed instead of sitting deep
   in the goal; block the shot path and clear.
 - **Purple bounce**: same as purple shot but on the ground, it pops the ball up.
@@ -102,9 +119,11 @@ Simple notes from RLSideSwipe / Sidestrike guides. Sources at the end.
 | purple catch | catch the falling ball on the wheels | `PURPLE CATCH` |
 | ceiling reset catch | stall near the ceiling | part of `STALL`/`LADDER STALL` (not a full ceiling ride) |
 | gold catch | catch and flip away | `GOLD SHOT` after reset |
-| stall reset | half roll, wheels hit, flip back | `STALL` + `RESET` |
-| stall chain | more stalls in a row | `LADDER STALL` (max 3 per jump) |
-| 360 stall | spin while stalling | `360 STALL` |
+| stall reset | jump, side flip (half roll), wheels hit, flip back | `STALL` + `RESET` |
+| stall chain | more stalls in a row | `LADDER STALL` (max 3, 5 in the stall drill) |
+| 360 stall | spin while stalling | `360 STALL` (chain 2+) |
+| stall to gold | stall, then flip away from the ball | `GOLD SHOT` after a stall |
+| stall to purple | stall, then neutral jump | `PURPLE SHOT` after a stall |
 | pancake kickoff | jump and stay over the ball | `PANCAKE KICKOFF` |
 | fake kickoff | drive in and back off | `FAKE KICKOFF` |
 | gold kickoff | jump and flip away at kickoff | `GOLD KICKOFF` |
@@ -125,9 +144,18 @@ are not validated in a live match yet (see docs/sim-results.md).
 
 ## Fast stall timing
 
-- Game air roll speed: 525 deg/s. Half roll = 171 ms (10-11 ticks at 60 fps).
-- Fast stall reset total ~ 210-230 ms. 360 stall ~ 700 ms. Ladder adds ~170-200 ms.
+- Held air roll: 525 deg/s -> 180 deg = 343 ms. Side flip (`sflip`): 2100 deg/s
+  -> 180 deg = 86 ms, and `sideFlipInstant` applies it in the same tick.
+- Jump hold: `jumpForceTime` 0.25 s; the bot holds ~0.22 s (the "A ~0.2 s" in
+  the trainer). Ideal stall: hold jump ~0.2 s, then LT (side flip), wheels
+  touch -> reset. Fast stall reset total ~ 210-230 ms.
+- The trainer measures the time from the last stall input (jump or side flip)
+  to the reset: 150-320 ms = PERFECT, under 150 ms = TOO FAST, over 320 ms =
+  TOO SLOW, and |ball x - car x| > 1 m = OFF CENTER.
 - If the ball is closer than 3 m the planner skips the extra chain and flips now.
+- Sidestrike Soccer updates: Nov 20 2026 (flips no longer bounce cars upward
+  when they hit the floor, wall, nose or roof) and Nov 30 2026 (faster and
+  more accurate stalls, Roll button, optional combined Jump and Boost).
 
 ## Boost rules (v4.6)
 

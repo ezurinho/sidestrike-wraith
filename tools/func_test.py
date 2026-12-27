@@ -134,6 +134,18 @@ ok(humanizerParams().err == 0.6, "humanizer error cap")
 CONFIG.failRate = 0.2
 CONFIG.humanizerLevel = "normal"
 
+-- humanizer stall timing: low is slower and chains less, high is faster and chains more
+CONFIG.humanizerLevel = "low"
+local sl = humanizerParams()
+CONFIG.humanizerLevel = "normal"
+local sn = humanizerParams()
+CONFIG.humanizerLevel = "high"
+local sh = humanizerParams()
+ok(sl.stallDelay > sn.stallDelay and sn.stallDelay > sh.stallDelay, "humanizer stall delay order")
+ok(sl.stallMax < sn.stallMax and sn.stallMax < sh.stallMax, "humanizer stall chain order")
+ok(sl.stallMax == 1 and sn.stallMax == 2 and sh.stallMax == 3, "humanizer stall chain values")
+CONFIG.humanizerLevel = "normal"
+
 -- humanize: zero stick stays zero, stick stays in [-1, 1]
 math.randomseed(5)
 for i = 1, 100 do
@@ -178,6 +190,16 @@ ok(c2:find("Sidestrike Wraith clips: ", 1, true) == 1, "clip many prefix")
 ok(c2:find(" | ", 1, true) ~= nil, "clip many separator")
 local c3 = Stats.clipText(3)
 ok(c3:find("GOLD SHOT", 1, true) ~= nil and c3:find("DASH", 1, true) ~= nil, "clip n larger than list")
+
+-- stall trainer feedback: ideal 150-320 ms, off center, falling ball
+ok(stallFeedback(0.2, false, false) == "PERFECT", "stall feedback perfect")
+ok(stallFeedback(0.15, false, false) == "PERFECT", "stall feedback low edge")
+ok(stallFeedback(0.32, false, false) == "PERFECT", "stall feedback high edge")
+ok(stallFeedback(0.1, false, false) == "TOO FAST", "stall feedback too fast")
+ok(stallFeedback(0.4, false, false) == "TOO SLOW", "stall feedback too slow")
+ok(stallFeedback(0.2, true, false) == "OFF CENTER", "stall feedback off center")
+ok(stallFeedback(0.2, false, true) == "PURPLE CATCH", "stall feedback purple catch")
+ok(stallFeedback(0.1, true, true) == "PURPLE CATCH", "stall feedback falling wins")
 
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
@@ -248,6 +270,7 @@ def main():
         cut(script, "local function featureKey", "-- ======================= stats"),
         cut(script, "local Human = {", "-- ======================= state"),
         cut(script, "local function jumpTimeForHeight", "-- ======================= game state reading"),
+        cut(script, "local function stallFeedback(dt, offCenter, falling)", "-- returns sx, sy, jp, jh, boost, roll, rroll, action"),
         cut(script, "function Stats.clipText(n)", "function Stats.init()"),
         cut(loader, "local function sha256(msg)", "local src, got"),
     ]

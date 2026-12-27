@@ -22,6 +22,10 @@ Toggle **Humanizer** and the **Legit Level** selector (low / normal / high):
 - Legit Level scales everything: low = 0.9x reaction, 0.8x fail rate, tremor
   0.018, pause every 60-120 s; normal = 1.0x / 1.0x, tremor 0.03, pause every
   28-60 s; high = 1.1x / 1.2x, tremor 0.045, pause every 14-30 s.
+- Stall timing: the half roll (side flip) waits a small delay after the jump
+  or the reset: low 60 ms, normal 40 ms, high 20 ms. Legit Level also caps the
+  stall chain: low 1 stall, normal 2, high 3 (the stall drill still allows 5
+  when Humanizer is off).
 - When Humanizer is on, the Home hero line shows "HUMANIZER LOW / NORMAL /
   HIGH" in place of the keeper state.
 - Reaction delay per ground jump: the rank preset value (150 - 300 ms) with a
@@ -29,7 +33,8 @@ Toggle **Humanizer** and the **Legit Level** selector (low / normal / high):
   trials add another 60 - 120 ms (slow trial). The brain asks `jumpGate(now)`
   before it commits a jump, so a blocked press never marks the jump as done.
 - Flip presses in the air skip the reaction cooldown: the delay is for the
-  first jump only, so the bot still flips at the ball.
+  first jump only, so the bot still flips at the ball. The stall jump uses the
+  same gate, so a blocked press never starts a stall.
 - Random failures: with `failRate` the bot drops the next ground jump
   (constant, never perfect).
 - Real pauses: every 14 - 120 s (level) the bot stops for 0.5 - 2 s.

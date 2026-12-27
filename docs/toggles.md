@@ -12,7 +12,7 @@ Auto Play and Auto Keeper are on.
 | AI Brain | OFF | Advanced play: aerials, flip shots, dashes, kickoff plays, stalls, pinches, wall pinch, shadow defense. Off = simple ground chase and hit. |
 | Aim At Post | OFF | Look at the keeper and aim at the open post. Off = aim at the middle of the goal. |
 | Learning | OFF | Online bandit that learns which play works in each situation. Needs AI Brain. |
-| Humanizer | OFF | Reaction delay, stick tremor, random misses, pauses. See `docs/humanizer.md`. |
+| Humanizer | OFF | Reaction delay, stick tremor, random misses, pauses, stall roll delay and stall chain cap. See `docs/humanizer.md`. |
 | Ground Only | OFF | Never jump, never boost. |
 | Defense Only | OFF | Stay in front of your goal and only defend. |
 | Sounds | OFF | Play a short ping on every panel toast (win, loss, goal). |
@@ -38,7 +38,7 @@ Auto Play and Auto Keeper are on.
 | Stick Speed | 50% | How fast the stick follows the target. Lower = smoother. |
 | Key Auto Play | LeftShift | Key that turns Auto Play on and off. |
 | Key Hide | RightShift | Key that hides and shows the panel. |
-| Drill | FREE | Drill focus for Training: free (normal play), aerial (always try aerials), keeper (always play keeper), stall (always try stall resets), attack (never defends), defense (always defends). Works only with Training on. STATS shows the drill score and goals (attack) or saves (defense). |
+| Drill | FREE | Drill focus for Training: free (normal play), aerial (always try aerials), keeper (always play keeper), stall (always try stall resets, can start from the ground and chains up to 5), attack (never defends), defense (always defends). Works only with Training on. STATS shows the drill score and goals (attack), saves (defense) or the best stall chain and last timing (stall). |
 | Export Model | - | Copy the learned model (brain + rival model) to the clipboard. |
 | Import Model | - | Load a model from the clipboard. |
 
@@ -55,8 +55,9 @@ Auto Play and Auto Keeper are on.
 | All line | All games, session, learned cells, today line. |
 | Maps line | Wins and losses per arena (e.g. "standard 12W 3L | hoops 2W 1L"). |
 | Rival card | Rival name and what the bot learned (goals, high balls). |
-| Coach line | Last match report: result and score, goals, saves, aerials hit, touches, time out of position, boost spent, and a TIP line. |
+| Coach line | Last match report: result and score, goals, saves, aerials hit, stalls and best chain, touches, time out of position, boost spent, and a TIP line. |
 | Reaction time | Time from the ball entering 10 m to the first jump, flip, boost or touch: average, last and the last 8. |
+| Stall chain trainer | Ideal timing (A ~0.2 s + LT), current chain, best chain, last timing in ms, 5 chain bars, feedback (PERFECT, TOO FAST, TOO SLOW, OFF CENTER, PURPLE CATCH, CHAIN xN) and totals. Best chain and total stalls are saved. |
 | Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |
 | Last 8 | Result bars: green win, cyan draw, red loss. |
 | Reset | Clear stats, brain, rival model, history, highlights, arenas and rank history. |

@@ -73,7 +73,7 @@ env.SIZES = { 1, 2, 3 }
 env.KEYS = { "LeftShift", "RightShift", "T", "F", "G", "H" }
 env.DRILLS = { "free", "aerial", "keeper", "stall" }
 env.RANKS = { "Safe", "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
-env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0 }
+env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0, stall = { chain = 0, best = 0, lastMs = 0, feedback = "HOLD JUMP ~0.2 s, THEN LT" } }
 env.Stats = { data = { total = { m = 3 }, react = { avg = 120, last = 100, log = { 100, 120 } } }, save = function() end, reset = function() end, clipText = function() return nil end, summary = function() return { vals = {}, hist = {} } end }
 env.applyRankPreset = function() end
 env.applyProfile = function() end
@@ -104,6 +104,8 @@ local ok2, err2 = pcall(function()
 	env.UI.setClock("2 - 1  1:12")
 	env.UI.setReact(120, 100, { 100, 120 })
 	env.UI.setHeat({ 1, 2, 3, 4, 5, 6 })
+	env.UI.setStall(2, 3, 210, "PERFECT", 12, 7, 2)
+	env.UI.setStall(0, 3, 0, "HOLD JUMP ~0.2 s, THEN LT", 12, 7, 2)
 	env.UI.setBoost(18, 50)
 	env.UI.setClip("clip")
 	env.UI.setRival("RIVAL x")

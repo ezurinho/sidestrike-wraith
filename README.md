@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.31.0
+# Sidestrike Wraith v4.32.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -38,29 +38,44 @@ The loader always downloads the newest version, so you paste it only once.
   plays, stalls, pinches, wall pinch and shadow defense. In the air the bot
   goes around the ball to get behind it and only flips when the hit points at
   the goal. Off = simple ground chase and hit toward the goal.
+- **Stall chain** (AI Brain + mechanics 2+): jump, hold jump ~0.2 s and half
+  roll with the side flip (the default Roll button, `sflip`) so the wheels
+  face the ball. On the wheel touch (reset) the bot half rolls back up and
+  jumps again to chain (up to 3 in a match, 5 in the stall drill). When the
+  ball is close and lined up with the goal it skips the chain and takes the
+  shot: purple shot (upside down, neutral jump) or gold shot (flip away).
 - **Aim At Post** (off): looks at the keeper and aims at the open post.
 - **Learning** (off): online bandit that learns which play works in each
   situation. 96 buckets: zone, height, distance, rival near, ball speed and
   deep defense (ball in our third). A play followed by a goal against gets a
   penalty (see `docs/learning.md`).
-- **Humanizer** (off): reaction delay, stick tremor, random misses, pauses
-  (see `docs/humanizer.md`).
+- **Humanizer** (off): reaction delay, stick tremor, random misses, pauses,
+  and a small delay before the stall half roll (low 60 ms, normal 40 ms, high
+  20 ms). Legit Level also caps the stall chain (low 1, normal 2, high 3).
+  See `docs/humanizer.md`.
 - **Ground Only** (off): never jumps or boosts.
 - **Defense Only** (off): stays in front of your goal and only defends.
 - **Sounds** (off): plays a short ping on every panel toast (win, loss, goal).
 - **Training** (off): no keeper, no auto queue; shows a drill score. The
   Drill selector picks what to practice: free, aerial, keeper, stall, attack
   (never defends) or defense (always defends). STATS shows the drill score
-  plus goals (attack) or saves (defense).
+  plus goals (attack), saves (defense) or the best stall chain and last timing
+  (stall). In the stall drill the bot can start the chain from the ground
+  (jump twice, then half roll) and chains up to 5 stalls.
+- **Stall chain trainer** (STATS): shows the ideal timing (`A ~0.2 s + LT`),
+  the current chain, the best chain, the last timing in ms, 5 chain bars and
+  feedback (PERFECT, TOO FAST, TOO SLOW, OFF CENTER, PURPLE CATCH, CHAIN xN).
+  Best chain and total stalls are saved to disk.
 - **Auto Queue** (off): queues the next match with the chosen mode, size and
   type. Backs off when the queue does not start.
 - **Profiles** (one click): Safe, Aggro, Defense, Farm.
 - **Rank Presets**: Safe, Unranked, Hyperdrive II, Hyperdrive III, Apex I,
   Apex II, Apex III, Rush Legend.
 - **Coach**: after every match the panel shows a report with the result and
-  score, goals, saves, aerials hit, touches, time out of position and boost
-  spent, plus one tip (stay near the goal, skip aerials, run sooner, save
-  boost, keep going).
+  score, goals, saves, aerials hit, stalls and best chain, touches, time out
+  of position and boost spent, plus one tip (stay near the goal, skip aerials,
+  realign before the next stall, chain the stall with jump ~0.2 s + LT, nice
+  stall chain, run sooner, save boost, keep going).
 - **Heat row**: 6 cells in STATS show where the bot touched the ball in the
   last match.
 - **Highlights**: goals, saves and results are saved with time and score.
@@ -107,7 +122,8 @@ Dark glass window with an icon sidebar on the left:
   Export Model, Import Model.
 - **Stats**: win bar, 8 stat cards, rank, rank history line, all time line,
   maps line, learned cells, last 8 results, Reset, Copy Last Clip, last clip,
-  heat row, rival card, coach line and the reaction time card.
+  heat row, rival card, coach line, the reaction time card and the stall chain
+  trainer card.
 - **About**: version, update check, loader line, repo link, Copy loader,
   Copy repo link and Unload.
 
@@ -117,7 +133,7 @@ The panel scales down on small screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.31)
+## Status (v4.32)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -140,13 +156,16 @@ Match simulator, 8 matches per config:
 
 Working well: keeper block with timed jump, air clears away from our goal,
 aerials with the flip aligned to the goal, kickoffs (fake / gold), wall pinch,
-stall chains, learning (bandit with 96 buckets, beats no-learning in the sim:
-24-4-4 vs 20-8-4), coach with tip, stats per mode and per map, rank history.
+stall chains with the fast side flip half roll (jump ~0.2 s + LT, half roll
+back up, jump again), stall to gold / purple shots, learning (bandit with 96
+buckets, beats no-learning in the sim: 24-4-4 vs 20-8-4), coach with tip and
+stall line, stall chain trainer, stats per mode and per map, rank history.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
-- Ceiling ride and wall ride are not automated yet. Fast fall and purple
-  bounce now have a branch in the brain but are not measured in the sim.
+- Ceiling ride and wall ride are not automated yet. Fast fall, purple bounce
+  and the stall chain have a branch in the brain but are not measured in the
+  sim (it does not model wheel contact on the ball).
 - Humanizer `precision` and `failRate` are design targets, not measured data.
 - Reaction time log and heat row need real matches to show useful numbers.
 - The learned table needs real games to be worth more than the default prior.

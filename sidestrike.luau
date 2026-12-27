@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.31.0
+	Sidestrike Wraith v4.32.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.31.0"
+local VERSION = "4.32.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -366,6 +366,9 @@ function Stats.init()
 					if type(dec.react) == "table" then
 						Stats.data.react = dec.react
 					end
+					if type(dec.stall) == "table" then
+						Stats.data.stall = dec.stall
+					end
 					-- Config version 2 = safe defaults. Older files keep the new defaults.
 					if (tonumber(dec.cv) or 0) >= 2 and type(dec.config) == "table" then
 						for k, v in pairs(dec.config) do
@@ -586,14 +589,17 @@ local function humanizerParams()
 	local jitter = 0.03
 	local pauseMin, pauseMax = 28, 60
 	local reactScale, errScale = 1.0, 1.0
+	local stallDelay, stallMax = 0.04, 2
 	if lvl == "high" then
 		jitter = 0.045
 		pauseMin, pauseMax = 14, 30
 		reactScale, errScale = 1.1, 1.2
+		stallDelay, stallMax = 0.02, 3
 	elseif lvl == "low" then
 		jitter = 0.018
 		pauseMin, pauseMax = 60, 120
 		reactScale, errScale = 0.9, 0.8
+		stallDelay, stallMax = 0.06, 1
 	end
 	return {
 		react = (CONFIG.reaction or 0.19) * reactScale,
@@ -601,6 +607,8 @@ local function humanizerParams()
 		pauseMin = pauseMin,
 		pauseMax = pauseMax,
 		jitter = jitter,
+		stallDelay = stallDelay,
+		stallMax = stallMax,
 	}
 end
 
@@ -656,7 +664,7 @@ end
 
 state = {
 	running = true,
-	cmd = { sx = 0, sy = 0, jump = false, jh = false, boost = false, roll = false, rroll = false },
+	cmd = { sx = 0, sy = 0, jump = false, jh = false, boost = false, roll = false, rroll = false, sflip = false },
 	smooth = { x = 0, y = 0 },
 	sent = { sx = 0, sy = 0, jh = false, boost = false, roll = false, rroll = false },
 	lastQueueCheck = 0,
@@ -668,6 +676,15 @@ state = {
 	action = "IDLE",
 	dirtyAction = false,
 	startedAt = os.clock(),
+	stall = {
+		chain = 0,
+		best = (type(Stats.data.stall) == "table" and tonumber(Stats.data.stall.best)) or 0,
+		lastMs = 0,
+		feedback = "HOLD JUMP ~0.2 s, THEN LT",
+		total = (type(Stats.data.stall) == "table" and tonumber(Stats.data.stall.total)) or 0,
+		perfect = 0,
+		offCenter = 0,
+	},
 }
 
 local bot = {
@@ -690,6 +707,10 @@ local bot = {
 	flipShotAt = -99,
 	stalls = 0,
 	lastDodges = 1,
+	lastJumps = 1,
+	lastResetAt = 0,
+	stallActAt = -99,
+	sflipAt = -99,
 	inKickoff = false,
 	kickStrat = "PANCAKE",
 	fakeArmed = false,
@@ -1000,6 +1021,20 @@ local function dbOu(now)
 	return now > bot.stallUntil
 end
 
+-- stall chain trainer feedback: ideal timing is jump ~0.2 s + side flip (LT)
+local function stallFeedback(dt, offCenter, falling)
+	if falling then
+		return "PURPLE CATCH"
+	elseif offCenter then
+		return "OFF CENTER"
+	elseif dt < 0.15 then
+		return "TOO FAST"
+	elseif dt > 0.32 then
+		return "TOO SLOW"
+	end
+	return "PERFECT"
+end
+
 -- returns sx, sy, jp, jh, boost, roll, rroll, action
 local function decide(now)
 	local env, session = readEnv(now)
@@ -1055,6 +1090,13 @@ local function decide(now)
 		bot.jumpT = -99
 		bot.flipped = false
 		bot.airReset = false
+	end
+	if grounded and (bot.stalls or 0) > 0 and now - (bot.lastResetAt or 0) > 1.2 then
+		bot.stalls = 0
+	end
+	if grounded then
+		bot.lastJumps = me.jumps or 0
+		bot.lastDodges = me.dodges or 0
 	end
 
 	if state.hesitateUntil > now then
@@ -1120,37 +1162,136 @@ local function decide(now)
 		local dBall = len(bx - cx, by - cy)
 		local action = "AIR"
 
-		if bot.lastDodges == 0 and me.dodges > 0 then
+		-- reset gained (dodge back after a flip, or jump back after a reset
+		-- jump): count the stall and give the trainer feedback
+		local gotReset = (bot.lastDodges == 0 and me.dodges > 0) or (bot.lastJumps == 0 and (me.jumps or 0) > 0)
+		if gotReset then
 			bot.stalls = (bot.stalls or 0) + 1
-			if bot.stallStart then
-				bot.lastStallMs = math.floor((now - bot.stallStart) * 1000 + 0.5)
-				bot.stallStart = nil
+			bot.lastResetAt = now
+			local dt = now - ((bot.stallActAt or -99) > 0 and bot.stallActAt or (bot.stallStart or now))
+			bot.lastStallMs = math.floor(dt * 1000 + 0.5)
+			bot.stallStart = nil
+			local st = state.stall
+			if st then
+				local fb = stallFeedback(dt, math.abs(bx - cx) > 1.0, bvy < -0.5)
+				if fb == "OFF CENTER" then
+					st.offCenter = (st.offCenter or 0) + 1
+				elseif fb == "PERFECT" then
+					st.perfect = (st.perfect or 0) + 1
+				end
+				st.chain = bot.stalls
+				st.lastMs = bot.lastStallMs
+				st.feedback = fb
+				st.total = (st.total or 0) + 1
+				if bot.stalls > (st.best or 0) then
+					st.best = bot.stalls
+					if bot.stalls >= 2 and UI and UI.notify then
+						UI.notify("STALL CHAIN x" .. tostring(bot.stalls), true)
+					end
+				end
+				if type(Stats.data.stall) ~= "table" then
+					Stats.data.stall = {}
+				end
+				Stats.data.stall.best = math.max(tonumber(Stats.data.stall.best) or 0, st.best or 0)
+				Stats.data.stall.total = (tonumber(Stats.data.stall.total) or 0) + 1
+				Stats.dirty = true
+				local mm = state.match
+				if mm then
+					mm.stalls = (mm.stalls or 0) + 1
+					if bot.stalls > (mm.bestChain or 0) then
+						mm.bestChain = bot.stalls
+					end
+					if fb == "OFF CENTER" then
+						mm.offCenter = (mm.offCenter or 0) + 1
+					end
+				end
 			end
 		end
 		bot.lastDodges = me.dodges
+		bot.lastJumps = me.jumps or 0
 
-		-- stall / flip reset chain (max 3 per jump); if the ball is very close
-		-- skip the extra chain so the shot goes out in the fewest ticks
+		-- stall / flip reset chain. A stall is: jump (hold ~0.2 s), half roll
+		-- (side flip, the default Roll button) so the wheels face the ball, and
+		-- wait for the wheel touch (reset). After the reset half roll back up
+		-- and jump again to chain. If the ball is very close and lined up with
+		-- the goal, skip the chain and take the shot (stall to purple / gold).
 		local urgentStall = dBall < 3.0
 		local stallDrill = CONFIG.training and CONFIG.drill == "stall"
-		if ((CONFIG.aiBrain and (CONFIG.mechLevel or 0) >= 2) or stallDrill) and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < 3 and not (urgentStall and (bot.stalls or 0) >= 1) then
-			local canChain = me.dodges > 0 and (bot.stalls or 0) >= 1 and (bot.stalls or 0) < 3
+		local stallMax = stallDrill and 5 or 3
+		local hp = nil
+		if CONFIG.humanizer then
+			hp = humanizerParams()
+			stallMax = math.min(stallMax, hp.stallMax or stallMax)
+		end
+		if (bot.stalls or 0) > 0 and now - (bot.lastResetAt or 0) > 1.2 then
+			bot.stalls = 0
+		end
+		local goalAlign = 0
+		do
+			local gdx, gdy = tx - bx, ty - by
+			local gl = len(gdx, gdy)
+			local bdx, bdy = bx - cx, by - cy
+			local bl = len(bdx, bdy)
+			if gl > 1e-3 and bl > 1e-3 then
+				goalAlign = (bdx / bl) * (gdx / gl) + (bdy / bl) * (gdy / gl)
+			end
+		end
+		local shotReady = (not stallDrill) and (bot.stalls or 0) >= 1 and dBall < 3.2 and goalAlign > 0.5
+		local stallEntry = me.dodges == 0 or (me.dodges > 0 and (bot.stalls or 0) >= 1) or stallDrill
+		if ((CONFIG.aiBrain and (CONFIG.mechLevel or 0) >= 2) or stallDrill) and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < stallMax and not (urgentStall and (bot.stalls or 0) >= 1) and not shotReady and stallEntry then
+			local canChain = me.dodges > 0 and (bot.stalls or 0) >= 1 and (bot.stalls or 0) < stallMax
 			local catchTxt = (bvy < -0.5) and "PURPLE CATCH" or nil
-			if (me.dodges == 0 or canChain) and not oppNearBall then
+			local chainTxt = (bot.stalls or 0) >= 2 and "360 STALL" or ((bot.stalls or 0) >= 1 and "LADDER STALL" or "STALL")
+			local hasJump = me.jumps == nil or me.jumps > 0
+			if not oppNearBall then
 				if (bot.stalls or 0) == 0 and bot.stallStart == nil then
 					bot.stallStart = now
 				end
-				if (bot.stalls or 0) >= 2 then
-					-- 360 stall: keep spinning around the ball
-					action = "360 STALL"
-					return 0, 0, false, false, me.boost > 1, true, false, action
-				elseif me.us == 1 then
-					action = catchTxt or ((bot.stalls or 0) >= 1 and "LADDER STALL" or "STALL")
-					local boost = me.boost > 1 and (by - cy) > 2.0
-					return 0, 0, false, (now - bot.jumpT) < 0.22, boost, true, false, action
+				local rollDelay = hp and hp.stallDelay or 0
+				local canFlipNow = now - (bot.sflipAt or -99) > 0.12
+				local offX = math.abs(bx - cx) > 0.8
+				local realign = clamp((bx - cx) / 2.5, -1, 1)
+				if me.us == 1 then
+					-- upright below the ball: close in, jump (hold ~0.2 s), half roll
+					local near = dBall < 3.3
+					local jp = false
+					local jh = (now - bot.jumpT) < 0.22
+					if near and hasJump and (now - bot.jumpT) > 0.12 and jumpGate(now) then
+						jp = true
+						bot.jumpT = now
+						bot.stallActAt = now
+						jh = true
+					end
+					local sf = false
+					if canFlipNow and (near or jp) and (now - (bot.stallActAt or -99)) >= rollDelay then
+						sf = true
+						bot.sflipAt = now
+						bot.stallActAt = now
+					end
+					local boost = me.boost > 1 and (by - cy) > 1.0 and (not near or (offX and (bx - cx) * (me.fs or 1) > 0))
+					local sx2, sy2 = 0, 0
+					if not near then
+						local dx2, dy2 = bx - cx, by - cy
+						local dl2 = len(dx2, dy2)
+						if dl2 > 1e-3 then
+							sx2, sy2 = dx2 / dl2, dy2 / dl2
+						end
+					elseif offX then
+						sx2 = realign
+					end
+					return sx2, sy2, jp, jh, boost, false, false, catchTxt or chainTxt, sf
+				elseif canChain then
+					-- upside down with a fresh reset: half roll back upright to chain
+					local sf = false
+					if canFlipNow and (now - (bot.lastResetAt or now)) >= rollDelay then
+						sf = true
+						bot.sflipAt = now
+						bot.stallActAt = now
+					end
+					return (offX and realign or 0), 0, false, false, false, false, false, catchTxt or chainTxt, sf
 				elseif dBall < 3.6 then
 					action = "RESET"
-					return 0, 0, false, false, false, false, false, action
+					return (offX and realign or 0), 0, false, false, false, false, false, action
 				end
 			end
 		end
@@ -1565,7 +1706,7 @@ local function fire(name, arg)
 	end)
 end
 
-local function pushCmd(sx, sy, jp, jh, boost, roll, rroll)
+local function pushCmd(sx, sy, jp, jh, boost, roll, rroll, sflip)
 	local cmd = state.cmd
 	cmd.sx = clamp(sx, -1, 1)
 	cmd.sy = clamp(sy, -1, 1)
@@ -1577,13 +1718,17 @@ local function pushCmd(sx, sy, jp, jh, boost, roll, rroll)
 		cmd.jump = true
 		fire("j", nil)
 	end
+	if sflip then
+		cmd.sflip = true
+		fire("sflip", nil)
+	end
 end
 
 local function neutral()
 	local cmd = state.cmd
 	cmd.sx, cmd.sy = 0, 0
 	cmd.jump, cmd.jh, cmd.boost = false, false, false
-	cmd.roll, cmd.rroll = false, false
+	cmd.roll, cmd.rroll, cmd.sflip = false, false, false
 end
 
 local function mirror()
@@ -1725,11 +1870,19 @@ local function step()
 				if m and UI and UI.setCoach then
 					local resTxt = draw and "D" or (win and "W" or "L")
 					local tryRate = (m.aerials or 0) > 0 and ((m.aerialHits or 0) / (m.aerials or 1)) or 1
+					local stalls = m.stalls or 0
+					local bestChain = m.bestChain or 0
 					local tip = "keep this preset"
 					if (m.outOfPos or 0) > 4 then
 						tip = "stay nearer your goal"
 					elseif (m.aerials or 0) >= 3 and tryRate < 0.5 then
 						tip = "skip aerials, play ground"
+					elseif (m.offCenter or 0) >= 2 and (m.offCenter or 0) * 2 >= stalls then
+						tip = "realign with a small boost before the next stall"
+					elseif stalls >= 2 and bestChain >= 2 then
+						tip = "nice stall chain, keep it"
+					elseif stalls > 0 and bestChain < 2 then
+						tip = "chain the stall: hold jump ~0.2 s then LT"
 					elseif (m.touches or 0) < 4 then
 						tip = "run to the ball sooner"
 					elseif (m.boost or 0) > 60 then
@@ -1737,7 +1890,8 @@ local function step()
 					elseif (m.goals or 0) >= 2 then
 						tip = "nice goals, keep going"
 					end
-					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d  |  touches %d  |  out of pos %.0fs  |  boost %d\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, m.touches or 0, m.outOfPos or 0, math.floor(m.boost or 0), tip)
+					local stallTxt = stalls > 0 and string.format("  |  stalls %d (best x%d)", stalls, bestChain) or ""
+					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s  |  touches %d  |  out of pos %.0fs  |  boost %d\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, m.touches or 0, m.outOfPos or 0, math.floor(m.boost or 0), tip)
 					UI.setCoach(txt)
 					print("[sidestrike-wraith] " .. txt)
 				end
@@ -1793,6 +1947,8 @@ local function step()
 						line = line .. "  goals " .. tostring(mm.goals or 0)
 					elseif dName == "defense" then
 						line = line .. "  saves " .. tostring(mm.saves or 0)
+					elseif dName == "stall" and state.stall then
+						line = line .. "  best chain x" .. tostring(state.stall.best or 0) .. "  last " .. tostring(state.stall.lastMs or 0) .. " ms"
 					end
 					UI.setCoach(line)
 				end
@@ -1802,6 +1958,13 @@ local function step()
 				end
 				if UI.setHeat and state.match then
 					UI.setHeat(state.match.heat)
+				end
+				if UI.setStall and state.stall then
+					local sig = tostring(state.stall.chain) .. "|" .. tostring(state.stall.best) .. "|" .. tostring(state.stall.lastMs) .. "|" .. tostring(state.stall.feedback) .. "|" .. tostring(state.stall.total) .. "|" .. tostring(state.stall.perfect) .. "|" .. tostring(state.stall.offCenter)
+					if sig ~= state.stallSig then
+						state.stallSig = sig
+						UI.setStall(state.stall.chain, state.stall.best, state.stall.lastMs, state.stall.feedback, state.stall.total, state.stall.perfect, state.stall.offCenter)
+					end
 				end
 				if UI.setClock then
 					pcall(function()
@@ -1863,15 +2026,26 @@ local function step()
 		end
 	end
 
-	local sx, sy, jp, jh, boost, roll, rroll, action = decide(now)
+	local sx, sy, jp, jh, boost, roll, rroll, action, sflip = decide(now)
 	if CONFIG.groundOnly then
 		jp = false
 		jh = false
 		boost = false
 		roll = false
 		rroll = false
+		sflip = false
 	end
 	state.action = action
+	if state.stall and (state.stall.chain or 0) > 0 and now - (bot.lastResetAt or 0) > 1.5 then
+		local n = state.stall.chain
+		state.stall.chain = 0
+		bot.stalls = 0
+		if n >= 2 then
+			state.stall.feedback = "CHAIN x" .. tostring(n) .. "  BEST x" .. tostring(state.stall.best or n)
+		else
+			state.stall.feedback = "CHAIN END x1  TRY AGAIN"
+		end
+	end
 
 	-- ===== state machine: GROUND / AERIAL / KEEPER / ROTATE =====
 	local brainState = "GROUND"
@@ -1889,13 +2063,13 @@ local function step()
 	local sessionNow = ClientState.session
 	if sessionNow and sessionNow.sid ~= state.matchSid then
 		state.matchSid = sessionNow.sid
-		state.match = { boost = 0, aerials = 0, aerialHits = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, heat = { 0, 0, 0, 0, 0, 0 }, at = now }
+		state.match = { boost = 0, aerials = 0, aerialHits = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, heat = { 0, 0, 0, 0, 0, 0 }, at = now }
 		state.lastMyScore = nil
 		state.lastMySaves = nil
 		state.wasNearBall = false
 	end
 	if not state.match then
-		state.match = { boost = 0, aerials = 0, aerialHits = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, at = now }
+		state.match = { boost = 0, aerials = 0, aerialHits = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, at = now }
 	end
 	if jp and action == "AERIAL" and state.brainState ~= "AERIAL" then
 		state.match.aerials = (state.match.aerials or 0) + 1
@@ -2145,7 +2319,7 @@ local function step()
 		end
 	end
 
-	pushCmd(nx, ny, jp, jh, boost, roll, rroll)
+	pushCmd(nx, ny, jp, jh, boost, roll, rroll, sflip)
 	mirror()
 
 	if action ~= state.dirtyAction then
@@ -3603,6 +3777,78 @@ local function makeUI()
 			TextColor3 = C.muted,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
+		local stallCard = new("Frame", pS, {
+			Position = UDim2.new(0, 228, 0, 268),
+			Size = UDim2.new(0, 208, 0, 116),
+			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.35,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", stallCard, { CornerRadius = UDim.new(0, 10) })
+		local stallStroke = new("UIStroke", stallCard, { Color = C.mint, Transparency = 0.6, Thickness = 1 })
+		new("TextLabel", stallCard, {
+			Position = UDim2.new(0, 10, 0, 7),
+			Size = UDim2.new(1, -20, 0, 12),
+			BackgroundTransparency = 1,
+			Text = "Stall chain trainer",
+			Font = fUI,
+			TextSize = 9,
+			TextColor3 = C.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		new("TextLabel", stallCard, {
+			Position = UDim2.new(0, 10, 0, 21),
+			Size = UDim2.new(1, -20, 0, 12),
+			BackgroundTransparency = 1,
+			Text = "TIMING  A ~0.2 s + LT",
+			Font = fMono,
+			TextSize = 7,
+			TextColor3 = C.cyan,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local stallChainLbl = new("TextLabel", stallCard, {
+			Position = UDim2.new(0, 10, 0, 35),
+			Size = UDim2.new(1, -20, 0, 12),
+			BackgroundTransparency = 1,
+			Text = "CHAIN 0   BEST 0   LAST - ms",
+			Font = fMono,
+			TextSize = 8,
+			TextColor3 = C.mint,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local stallBars = {}
+		for i = 1, 5 do
+			local sb = new("Frame", stallCard, {
+				Position = UDim2.new(0, 10 + (i - 1) * 18, 0, 51),
+				Size = UDim2.new(0, 14, 0, 6),
+				BackgroundColor3 = C.dim,
+				BorderSizePixel = 0,
+			})
+			new("UICorner", sb, { CornerRadius = UDim.new(0, 3) })
+			stallBars[i] = sb
+		end
+		local stallFbLbl = new("TextLabel", stallCard, {
+			Position = UDim2.new(0, 10, 0, 62),
+			Size = UDim2.new(1, -20, 0, 34),
+			BackgroundTransparency = 1,
+			Text = "HOLD JUMP ~0.2 s, THEN LT",
+			Font = fMono,
+			TextSize = 7,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+		})
+		local stallTotalLbl = new("TextLabel", stallCard, {
+			Position = UDim2.new(0, 10, 0, 100),
+			Size = UDim2.new(1, -20, 0, 12),
+			BackgroundTransparency = 1,
+			Text = "TOTAL 0   PERFECT 0   OFF 0",
+			Font = fMono,
+			TextSize = 7,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
 		local learnLbl = new("TextLabel", pS, {
 			Position = UDim2.new(0, 228, 0, 204),
 			Size = UDim2.new(0, 208, 0, 14),
@@ -4046,6 +4292,25 @@ local function makeUI()
 					reactLogLbl.Text = "LOG  " .. (#parts > 0 and table.concat(parts, "  ") or "-")
 				end)
 			end,
+			setStall = function(chain, best, lastMs, feedback, total, perfect, offCenter)
+				pcall(function()
+					local c = tonumber(chain) or 0
+					local b = tonumber(best) or 0
+					local ms = tonumber(lastMs) or 0
+					stallChainLbl.Text = string.format("CHAIN %d   BEST %d   LAST %s", c, b, ms > 0 and (tostring(math.floor(ms + 0.5)) .. " ms") or "- ms")
+					stallTotalLbl.Text = string.format("TOTAL %d   PERFECT %d   OFF %d", tonumber(total) or 0, tonumber(perfect) or 0, tonumber(offCenter) or 0)
+					for i = 1, 5 do
+						stallBars[i].BackgroundColor3 = (i <= c and C.mint) or C.dim
+					end
+					local fb = tostring(feedback or "")
+					stallFbLbl.Text = fb
+					local good = string.find(fb, "PERFECT", 1, true) or string.find(fb, "CHAIN x", 1, true) or string.find(fb, "PURPLE", 1, true)
+					local bad = string.find(fb, "TOO ", 1, true) or string.find(fb, "OFF CENTER", 1, true)
+					stallFbLbl.TextColor3 = good and C.mint or (bad and C.lime or C.muted)
+					stallStroke.Color = (c >= 2 and C.mint) or C.cyan
+					stallStroke.Transparency = (c >= 2 and 0.35) or 0.6
+				end)
+			end,
 			setHeat = function(heat)
 				pcall(function()
 					local top = 1
@@ -4160,6 +4425,9 @@ local function makeUI()
 			if type(rc) == "table" then
 				UI.setReact(rc.avg, rc.last, rc.log)
 			end
+			if state.stall then
+				UI.setStall(state.stall.chain, state.stall.best, state.stall.lastMs, state.stall.feedback, state.stall.total, state.stall.perfect, state.stall.offCenter)
+			end
 			if Stats.data.total then
 				youGames.Text = tostring(Stats.data.total.m or 0)
 			end
@@ -4178,8 +4446,10 @@ local origSample = Controls.sample
 local function hookedSample()
 	local cmd = state.cmd
 	local jp = cmd.jump
+	local sf = cmd.sflip
 	cmd.jump = false
-	return cmd.sx, cmd.sy, jp, cmd.jh, cmd.boost, cmd.roll, cmd.rroll, false
+	cmd.sflip = false
+	return cmd.sx, cmd.sy, jp, cmd.jh, cmd.boost, cmd.roll, cmd.rroll, sf
 end
 
 Controls.sample = hookedSample

@@ -1,4 +1,4 @@
-"""Render the current Sidestrike Wraith panel (dark glass, v4.8) to PNG.
+"""Render the current Sidestrike Wraith panel (dark glass, v4.32) to PNG.
 
 Draws the six pages: HOME, TOGGLES, QUEUE, TUNE, STATS, ABOUT.
 Run: python tools/render_ui4.py <out_dir>
@@ -193,7 +193,7 @@ def panel(img, d, x0, y0, page):
         button(d, px + pw - 14 - 88, py + 58, 88, 24, "Copy loader", WHITE, 8)
         button(d, px + pw - 108 - 88, py + 58, 88, 24, "GitHub", WHITE, 8)
         data_card(img, d, px + 12, py + 104, "Server", [("Players", "22"), ("Ping", "40 ms"), ("FPS", "60"), ("Boost used", "18"), ("Running for", "12m 04s")])
-        data_card(img, d, px + 228, py + 104, "You", [("Executor", "Potassium"), ("Device", "PC"), ("Version", "v4.20.0"), ("Matches", "48"), ("Mode", "SOCCAR")])
+        data_card(img, d, px + 228, py + 104, "You", [("Executor", "Potassium"), ("Device", "PC"), ("Version", "v" + VERSION), ("Matches", "48"), ("Mode", "SOCCAR")])
         card(img, d, px + 12, py + 240, 208, 112, r=12)
         txt(d, px + 24, py + 249, "Quick actions", "ui", 11, INK)
         for i, label in enumerate(["Copy loader", "Hide panel", "Reset stats", "Unload"]):
@@ -265,11 +265,19 @@ def panel(img, d, x0, y0, page):
         for i in range(6):
             rr(d, px + 12 + i * 35, py + 330, 31, 12, 4, fill=(RED if i == 2 else (MINT if i == 4 else DIM)))
         txt(d, px + 228, py + 10, "RIVAL  stbn  3 goals (2 high)", "ui", 8, CYAN)
-        wrap(d, px + 228, py + 28, "COACH  boost 18  |  aerials 2/3  |  touches 9  |  out of pos 2s", "mono", 7, MINT, 208, 10)
+        wrap(d, px + 228, py + 28, "COACH  W 3-1  goals 2  saves 1  |  aerials 2/3  |  stalls 3 (best x2)  |  boost 18", "mono", 7, MINT, 208, 10)
         card(img, d, px + 228, py + 74, 208, 58, r=10, accent=CYAN)
         txt(d, px + 238, py + 81, "Reaction time", "ui", 9, INK)
         txt(d, px + 238, py + 95, "avg 182 ms   last 160 ms", "mono", 8, CYAN)
         txt(d, px + 238, py + 109, "LOG  160  182  210  150  190  175", "mono", 7, MUTED)
+        card(img, d, px + 228, py + 268, 208, 116, r=10, accent=MINT)
+        txt(d, px + 238, py + 275, "Stall chain trainer", "ui", 9, INK)
+        txt(d, px + 238, py + 289, "TIMING  A ~0.2 s + LT", "mono", 7, CYAN)
+        txt(d, px + 238, py + 303, "CHAIN 2   BEST 3   LAST 210 ms", "mono", 8, MINT)
+        for i in range(5):
+            rr(d, px + 238 + i * 18, py + 318, 14, 6, 3, fill=(MINT if i < 2 else DIM))
+        wrap(d, px + 238, py + 330, "PERFECT 210 ms  |  hold jump ~0.2 s, then LT", "mono", 7, MUTED, 188, 10)
+        txt(d, px + 238, py + 368, "TOTAL 12   PERFECT 7   OFF 2", "mono", 7, MUTED)
         txt(d, px + 228, py + 204, "LEARNED 24 of 96 cells", "mono", 8, MINT)
         txt(d, px + 228, py + 222, "HYPERDRIVE III  >  APEX I  >  APEX II", "mono", 7, MUTED)
         txt(d, px + 228, py + 240, "MAPS  standard 12W 3L  |  hoops 2W 1L", "mono", 7, MUTED)

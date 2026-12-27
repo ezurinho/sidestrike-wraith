@@ -1,5 +1,32 @@
 # Changelog
 
+## 4.32.0
+- Controller: the side flip input (`sflip`, the default Roll button) is wired
+  through the input bridge. The stall half roll now uses the fast side flip
+  (2100 deg/s, instant) instead of the slow held air roll (525 deg/s).
+- Stall chain: after a reset the bot half rolls back upright and jumps again
+  to chain (before it waited and the chain stopped at 1). It holds jump ~0.2 s,
+  realigns with the stick and a small boost when off center, and the stall
+  drill can start from the ground (jump twice, then half roll) with up to 5
+  stalls. Matches cap at 3.
+- Stall to purple / gold: after a stall, if the ball is close and lined up
+  with the goal, the bot skips the chain and takes the purple shot (upside
+  down, neutral jump) or the gold shot (flip away).
+- Stall chain trainer in STATS: ideal timing (A ~0.2 s + LT), chain, best,
+  last timing in ms, 5 chain bars, feedback (PERFECT, TOO FAST, TOO SLOW,
+  OFF CENTER, PURPLE CATCH, CHAIN xN) and totals. Best chain and total stalls
+  are saved to disk.
+- Humanizer: Legit Level now also sets the stall roll delay (low 60 ms,
+  normal 40 ms, high 20 ms) and the max stall chain (low 1, normal 2, high 3).
+- Coach: shows stalls and best chain, plus new tips (nice stall chain, chain
+  the stall with jump ~0.2 s + LT, realign before the next stall). The stall
+  drill line shows the best chain and the last timing.
+- Research: sources in docs/mechanics.md (Flip Reset wiki, Aoeah turbo stall
+  chain, mtmmo sideways stall chain, Sidestrike updates Nov 20 and Nov 30
+  2026: flips no longer bounce, faster and more accurate stalls, Roll button).
+- Tests: func_test adds humanizer stall delay, chain and stall feedback checks (422 checks);
+  ui_mount calls setStall; check.py passes.
+
 ## 4.31.0
 - Fixed: a raw newline inside the COACH string (since 4.6.0) broke the real
   Luau compiler. luaparser accepted it, so the old check passed while the
