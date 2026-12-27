@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.7.0
+- New sticker-arcade panel (HUD v3): cream paper, ink borders, hard shadows,
+  lime/pink/cyan, Bangers font, tabs AUTO / QUEUE / TUNE / STATS with cascade,
+  stretchy toggle knob, rotating slider thumb, win rate bar, skewed stat cards,
+  confetti + shake on wins, mouse tilt, animated header stripes.
+
 ## 3.6.0
 - New panel look: graphite + amber identity, mint/coral states, "W" mark,
   section captions with thin dividers, custom toggles and sliders.

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v3.6.0
+# Sidestrike Wraith v3.7.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -38,14 +38,13 @@ Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
 ## Look
 
-Graphite deck with amber accent, mint for wins and coral for losses. The header has
-a small hand-made "W" mark, sections are cut by thin lines, toggles slide, sliders
-are custom and the stats card shows the last 8 results as small bars.
+Sticker-arcade HUD: cream paper, thick ink borders, hard shadows, lime / pink /
+cyan stickers, Bangers titles. Tabs AUTO / QUEUE / TUNE / STATS with cascade
+entrance, sliding toggles with a stretchy knob, rotating slider thumbs, win rate
+bar, skewed stat cards, confetti and a shake on a win, soft panel tilt with the
+mouse, animated diagonal stripes in the header.
 
-![panel](docs/renders/ui-v1-panel.png)
-![stats](docs/renders/ui-v1-stats.png)
-![states](docs/renders/ui-v1-states.png)
-![minimized](docs/renders/ui-v1-minimized.png)
+![arcade](docs/renders/ui-v2-arcade.png)
 
 ## How to use
 
