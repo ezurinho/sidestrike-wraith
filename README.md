@@ -126,6 +126,8 @@ Match simulator, 8 matches per config:
 | ground only | 5-3-0 | 3.12 | 1.75 |
 | 2v2 safe | 5-1-2 | 3.88 | 2.25 |
 | 3v3 safe | 7-1-1 | 3.75 | 1.38 |
+| 2v2 AI Brain | 12-0-0 | 5.50 | 0.92 |
+| 3v3 AI Brain | 8-2-2 | 3.17 | 1.50 |
 
 Working well: keeper block with timed jump, air clears away from our goal,
 aerials with the flip aligned to the goal, kickoffs (fake / gold), wall pinch,
