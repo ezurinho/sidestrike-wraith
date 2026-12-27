@@ -2964,6 +2964,9 @@ local function makeUI()
 					knobStroke.Transparency = strokeTr
 					trackGrad.Transparency = gradSeq
 				end
+				if (key == "aiBrain" or key == "autoKeeper") and cfgLbl then
+					cfgLbl.Text = heroCfgText()
+				end
 			end
 			track.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -2974,11 +2977,6 @@ local function makeUI()
 			end)
 			refresh(false)
 			toggles[key] = refresh
-			if key == "aiBrain" or key == "autoKeeper" then
-				if cfgLbl then
-					cfgLbl.Text = heroCfgText()
-				end
-			end
 		end
 		local function addSelector(parent, x, y, w, label, values, key, display, onChange)
 			local row = newRow(parent, x, y, w)
