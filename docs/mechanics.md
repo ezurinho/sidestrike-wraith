@@ -112,3 +112,19 @@ Simple notes from RLSideSwipe / Sidestrike guides. Sources at the end.
 Status: all names are in the planner and shown in the panel. Ceiling ride, pinch and
 ceiling reset catch are simplified versions: the engine physics is used, but they
 are not validated in a live match yet (see docs/sim-results.md).
+
+## Pinches (details)
+
+- **Wall pinch**: push the ball against the side wall with the car so it squeezes
+  out fast (Kuxir pinch style). In Sidestrike Wraith: `WALL PINCH` drives at the
+  ball from the field side when the ball is near x = +-21 m on the ground.
+- **Ceiling pinch**: hit the ball while it touches the ceiling. Named
+  `CEILING PINCH` when the ball is above y = 22 m.
+- **Ground pinch**: come down over the ball as it touches the floor and flip.
+  Named `GROUND PINCH` when the ball is below the car inside 3.3 m.
+
+## Fast stall timing
+
+- Game air roll speed: 525 deg/s. Half roll = 171 ms (10-11 ticks at 60 fps).
+- Fast stall reset total ~ 210-230 ms. 360 stall ~ 700 ms. Ladder adds ~170-200 ms.
+- If the ball is closer than 3 m the planner skips the extra chain and flips now.
