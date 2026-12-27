@@ -1,5 +1,32 @@
 # Changelog
 
+## 4.34.0
+- Warmup Routine (TRAIN tab, WARMUP button): a 2:30 automatic warmup in three
+  phases: free play (45 s), catalog shots (60 s, 4 shots x 15 s: flip,
+  purple, gold, aerial) and stall chain (45 s). The TRAIN header shows the
+  countdown and the phase; the button turns into STOP. The countdown pauses
+  in the lobby and in results. At the end it shows and prints a summary
+  (time, shots hit / attempts, goals, stalls, best chain) and saves it to
+  disk (Stats.data.lastWarmup). During the warmup the bot plays with the
+  full brain (mechanics 3, no keeper, no auto queue) and the phases control
+  the shot trainer / stall drill.
+- Rank Goal tracker (QUEUE tab, off by default): pick a target rank from
+  Hyperdrive II to Rush Legend. STATS shows a Rank goal card with the
+  current rank and MMR, the goal, a progress bar and the progress text
+  (tiers climbed, or MMR current / goal when the goal MMR is known from rank
+  history). The goal and its start rank / MMR are saved to disk
+  (Stats.data.rankGoal). Rank history entries now also store the MMR.
+- Shot Trainer polish: feedback colors (cyan GO, mint HIT, gold GOAL, red
+  MISS), card stroke color by state, hit bar color by rate (mint 70%+, cyan
+  40%+, red below), progress label color, and sounds when Sounds is on
+  (hit 1.3x, goal 1.6x, miss 0.7x). notify() takes a silent flag so shot
+  events do not play the generic toast sound twice.
+- Tests: func_test adds ladderIndex, rankGoalProgress and warmupSummaryText
+  checks (582 checks); ui_mount calls setWarmup, setRankGoal and playShot;
+  check.py checks the new default (rankGoal None) and the new features;
+  renderer draws the WARMUP button, the Rank Goal selector and the Rank goal
+  card.
+
 ## 4.33.0
 - Shot Trainer (new TRAIN tab, off by default): trains one shot at a time.
   Catalog of 16 shots (flip, purple, gold, white, aerial, ceiling, backboard,

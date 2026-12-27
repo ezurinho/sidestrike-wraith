@@ -1,4 +1,4 @@
-"""Render the current Sidestrike Wraith panel (dark glass, v4.33) to PNG.
+"""Render the current Sidestrike Wraith panel (dark glass, v4.34) to PNG.
 
 Draws the seven pages: HOME, TOGGLES, QUEUE, TUNE, TRAIN, STATS, ABOUT.
 Run: python tools/render_ui4.py <out_dir>
@@ -232,6 +232,7 @@ def panel(img, d, x0, y0, page):
         selector(d, px + 12, py + 154, 424, "Legit Level", "NORMAL")
         selector(d, px + 12, py + 190, 424, "Rank Preset", "SAFE")
         selector(d, px + 12, py + 226, 424, "Profile", "SAFE")
+        selector(d, px + 12, py + 262, 424, "Rank Goal", "APEX II")
     elif page == "tune":
         slider(d, px + 12, py + 10, 424, "Stick Power", 0.85, "85%")
         slider(d, px + 12, py + 46, 424, "Stick Speed", 0.5, "50%")
@@ -242,7 +243,8 @@ def panel(img, d, x0, y0, page):
         button(d, px + 228, py + 194, 208, 28, "IMPORT MODEL", CYAN)
         txt(d, px + 14, py + 234, "End unloads the script. Keys and drill are saved to disk.", "ui", 8, MUTED)
     elif page == "train":
-        wrap(d, px + 14, py + 8, "Pick one shot. The bot repeats it and gives live feedback. Progress is saved.", "ui", 8, MUTED, 424, 10)
+        wrap(d, px + 14, py + 8, "Pick one shot. The bot repeats it and gives live feedback.", "ui", 8, MUTED, 296, 10)
+        button(d, px + 322, py + 6, 114, 24, "WARMUP", MINT, 8)
         card(None, d, px + 12, py + 36, 424, 30, r=11)
         txt(d, px + 24, py + 44, "Shot Trainer", "ui", 10, INK)
         toggle(d, px + 12 + 424 - 8 - 42, py + 40, 1)
@@ -291,6 +293,12 @@ def panel(img, d, x0, y0, page):
         txt(d, px + 12, py + 298, "LAST  Sidestrike Wraith clip: GOAL 2-1 (soccar)", "mono", 7, MUTED)
         for i in range(6):
             rr(d, px + 12 + i * 35, py + 330, 31, 12, 4, fill=(RED if i == 2 else (MINT if i == 4 else DIM)))
+        card(img, d, px + 12, py + 348, 208, 42, r=10, accent=CYAN)
+        txt(d, px + 22, py + 353, "Rank goal", "ui", 8, INK)
+        txt(d, px + 210, py + 353, "APEX II", "ui", 8, CYAN, anchor="ra")
+        rr(d, px + 22, py + 367, 188, 5, 2, fill=DIM)
+        rr(d, px + 22, py + 367, 94, 5, 2, fill=CYAN)
+        txt(d, px + 22, py + 375, "NOW APEX I 1320  |  1 of 2 tiers", "mono", 7, MUTED)
         txt(d, px + 228, py + 10, "RIVAL  stbn  3 goals (2 high)", "ui", 8, CYAN)
         wrap(d, px + 228, py + 28, "COACH  W 3-1  goals 2  saves 1  |  aerials 2/3  |  stalls 3 (best x2)  |  shots 5  |  boost 18", "mono", 7, MINT, 208, 10)
         card(img, d, px + 228, py + 74, 208, 58, r=10, accent=CYAN)

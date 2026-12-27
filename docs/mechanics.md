@@ -559,3 +559,19 @@ With the brain the rotation clearly pays: fewer goals against in both modes
 - Coach: the match report adds shots used and two tips (try the Shot Trainer
   when many shots and no goals; shots are landing when goals come from
   shots). The shot trainer shows its own coach line.
+
+## Warmup routine and Rank Goal (v4.34)
+
+- Warmup Routine: 2:30 in three phases: free play (45 s), catalog shots
+  (60 s, 4 shots x 15 s: FLIP SHOT, PURPLE SHOT, GOLD SHOT, AERIAL) and
+  stall chain (45 s). During the warmup the bot plays with the full brain
+  (mechanics 3, no keeper, no auto queue) and the phases control the shot
+  trainer / stall drill. The countdown pauses outside a match (lobby,
+  results). At the end the summary (time, shots hit / attempts, goals,
+  stalls, best chain) is shown, printed and saved in Stats.data.lastWarmup.
+- Rank Goal: the game profile exposes the ranked entry (label, mmr, games,
+  placed) in ClientState.profile.ranked[size] (or "m" for mutators). The
+  goal is one of the ladder names (Hyperdrive II up to Rush Legend). Progress
+  is tiers climbed from the start rank to the goal, or MMR current / goal
+  when the goal MMR is known from rank history (entries now store mmr). The
+  goal, start rank and start MMR are saved in Stats.data.rankGoal.

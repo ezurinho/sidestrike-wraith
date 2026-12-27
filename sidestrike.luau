@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.33.0
+	Sidestrike Wraith v4.34.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.33.0"
+local VERSION = "4.34.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -32,6 +32,7 @@ local CONFIG = {
 	mechLevel = 0,
 	aggro = 0.5,
 	rankPreset = "Safe",
+	rankGoal = "None",
 	sound = false,
 	training = false,
 	shotTrainer = false,
@@ -55,6 +56,13 @@ local DRILLS = { "free", "aerial", "keeper", "stall", "attack", "defense" }
 -- Rush Legend 1700+, Apex III 1560-1699, Apex II 1440-1559, Apex I 1320-1439,
 -- Hyperdrive III 1220-1319, Hyperdrive II 1120-1219. Lower tiers pending.
 local RANKS = { "Safe", "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
+local RANK_GOALS = { "None", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
+local LADDER = { "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
+local WARMUP_T_FREE = 45
+local WARMUP_T_SHOTS = 60
+local WARMUP_T_STALL = 45
+local WARMUP_T_SHOT = 15
+local WARMUP_LIST = { "FLIP SHOT", "PURPLE SHOT", "GOLD SHOT", "AERIAL" }
 local RANK_PRESETS = {
 	["Safe"] = { reaction = 0.30, failRate = 0.20, precision = 0.85, mechLevel = 0, aggro = 0.50, stickPower = 0.85, stickSpeed = 0.50, aimPost = false },
 	["Unranked"] = { reaction = 0.30, failRate = 0.20, precision = 0.45, mechLevel = 0, aggro = 0.30, stickPower = 0.70, stickSpeed = 0.35, aimPost = false },
@@ -376,6 +384,12 @@ function Stats.init()
 					end
 					if type(dec.lastSession) == "table" then
 						Stats.data.lastSession = dec.lastSession
+					end
+					if type(dec.lastWarmup) == "table" then
+						Stats.data.lastWarmup = dec.lastWarmup
+					end
+					if type(dec.rankGoal) == "table" then
+						Stats.data.rankGoal = dec.rankGoal
 					end
 					-- Config version 2 = safe defaults. Older files keep the new defaults.
 					if (tonumber(dec.cv) or 0) >= 2 and type(dec.config) == "table" then
@@ -704,6 +718,22 @@ state = {
 		goalsAt = 0,
 	},
 	session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, startedAt = os.clock() },
+	warmup = {
+		active = false,
+		startedAt = 0,
+		phase = "",
+		phaseIdx = 0,
+		phaseEndsAt = 0,
+		shot = "",
+		shotIdx = 0,
+		shotEndsAt = 0,
+		attempts = 0,
+		hits = 0,
+		goals = 0,
+		stalls = 0,
+		stallBest = 0,
+		summary = "",
+	},
 }
 
 local bot = {
@@ -1145,6 +1175,100 @@ local function sessionSummary(s, mins)
 	return txt
 end
 
+-- rank ladder position (1 = lowest, #LADDER = top). Accepts the ladder names
+-- and loose game labels (gold, plat, diamond, champ).
+local function ladderIndex(label)
+	local s = string.lower(tostring(label or ""))
+	if s == "" or s == "-" then
+		return 0
+	end
+	for i = 1, #LADDER do
+		if s == string.lower(LADDER[i]) then
+			return i
+		end
+	end
+	for i = #LADDER, 1, -1 do
+		if string.find(s, string.lower(LADDER[i]), 1, true) then
+			return i
+		end
+	end
+	if string.find(s, "rush", 1, true) or string.find(s, "champ", 1, true) then
+		return #LADDER
+	end
+	if string.find(s, "apex", 1, true) or string.find(s, "diamond", 1, true) then
+		return 5
+	end
+	if string.find(s, "plat", 1, true) then
+		return 3
+	end
+	if string.find(s, "hyper", 1, true) or string.find(s, "gold", 1, true) then
+		return 2
+	end
+	if string.find(s, "silver", 1, true) or string.find(s, "bronze", 1, true) then
+		return 1
+	end
+	return 0
+end
+
+-- rank goal progress: returns pct (0..1) and a short text
+local function rankGoalProgress(goal, curLabel, curMmr, startLabel, goalMmr, startMmr)
+	local gi = ladderIndex(goal)
+	if gi == 0 then
+		return 0, "NO GOAL"
+	end
+	local ci = ladderIndex(curLabel)
+	if ci >= gi then
+		return 1, "GOAL REACHED"
+	end
+	if goalMmr and curMmr and goalMmr > 0 then
+		local sm = tonumber(startMmr) or curMmr
+		local p = clamp((curMmr - sm) / math.max(1, goalMmr - sm), 0, 1)
+		return p, string.format("MMR %d / %d", math.floor(curMmr + 0.5), math.floor(goalMmr + 0.5))
+	end
+	local si = ladderIndex(startLabel)
+	if si < 1 then
+		si = 1
+	end
+	if si >= gi then
+		si = gi - 1
+	end
+	if ci < si then
+		ci = si
+	end
+	local p = (ci - si) / (gi - si)
+	return clamp(p, 0, 1), string.format("%d of %d tiers", ci - si, gi - si)
+end
+
+-- one line summary for the end of a warmup
+local function warmupSummaryText(w, secs)
+	w = w or {}
+	local total = math.floor((tonumber(secs) or 0) + 0.5)
+	return string.format("WARMUP DONE  %dm%02ds  shots %d/%d  goals %d  stalls %d (best chain x%d)", total // 60, total % 60, tonumber(w.hits) or 0, tonumber(w.attempts) or 0, tonumber(w.goals) or 0, tonumber(w.stalls) or 0, tonumber(w.stallBest) or 0)
+end
+
+-- current ranked entry from the game profile (label, mmr, games, placed)
+local function rankInfo()
+	local out = { label = "-", mmr = nil, games = nil, placed = false }
+	pcall(function()
+		local prof = ClientState.profile
+		if prof and type(prof.ranked) == "table" then
+			local mode = tostring(CONFIG.queueMode or "soccar")
+			local size = tostring(CONFIG.queueSize or 2)
+			local rkey = (mode == "mutators") and "m" or size
+			local entry = prof.ranked[rkey]
+			if type(entry) == "string" then
+				out.label = entry
+			elseif type(entry) == "table" then
+				out.label = tostring(entry.label or entry.name or entry.tier or entry.rank or "-")
+				out.mmr = tonumber(entry.mmr)
+				out.games = tonumber(entry.games)
+				out.placed = entry.placed == true
+			end
+		end
+	end)
+	return out
+end
+
 -- returns sx, sy, jp, jh, boost, roll, rroll, action, sflip
 local function decide(now)
 	local env, session = readEnv(now)
@@ -1216,11 +1340,23 @@ local function decide(now)
 	local ownGoal = goalShape(w, team)
 	local oppGoal = goalShape(w, team == 1 and 2 or 1)
 	local tx, ty = bot.targetX, bot.targetY
-	local shotTrainer = CONFIG.shotTrainer and true or false
-	local shotName = shotTrainer and (CONFIG.shot or SHOT_NAMES[1]) or nil
-	local mech = shotTrainer and 3 or (CONFIG.mechLevel or 0)
-	local trainingOn = CONFIG.training or shotTrainer
-	local drill = CONFIG.training and CONFIG.drill or "free"
+	local warm = (state.warmup and state.warmup.active) and state.warmup.phase or nil
+	local brainOn = CONFIG.aiBrain or warm ~= nil
+	local shotTrainer = false
+	if warm then
+		shotTrainer = (warm == "shots")
+	else
+		shotTrainer = CONFIG.shotTrainer and true or false
+	end
+	local shotName = shotTrainer and ((warm == "shots" and state.warmup.shot) or CONFIG.shot or SHOT_NAMES[1]) or nil
+	local mech = (shotTrainer or warm ~= nil) and 3 or (CONFIG.mechLevel or 0)
+	local trainingOn = CONFIG.training or shotTrainer or warm ~= nil
+	local drill = "free"
+	if warm then
+		drill = (warm == "stall") and "stall" or "free"
+	elseif CONFIG.training then
+		drill = CONFIG.drill or "free"
+	end
 	local keeperDrill = drill == "keeper"
 	local defenseDrill = drill == "defense"
 	local attackDrill = drill == "attack"
@@ -1288,6 +1424,13 @@ local function decide(now)
 				ss.stalls = (ss.stalls or 0) + 1
 				if bot.stalls > (ss.bestChain or 0) then
 					ss.bestChain = bot.stalls
+				end
+			end
+			local wu = state.warmup
+			if wu and wu.active and wu.phase == "stall" then
+				wu.stalls = (wu.stalls or 0) + 1
+				if bot.stalls > (wu.stallBest or 0) then
+					wu.stallBest = bot.stalls
 				end
 			end
 			local dt = now - ((bot.stallActAt or -99) > 0 and bot.stallActAt or (bot.stallStart or now))
@@ -1361,7 +1504,7 @@ local function decide(now)
 		end
 		local shotReady = (not stallDrill) and (bot.stalls or 0) >= 1 and dBall < 3.2 and goalAlign > 0.5
 		local stallEntry = me.dodges == 0 or (me.dodges > 0 and (bot.stalls or 0) >= 1) or stallDrill
-		if stallShot and ((CONFIG.aiBrain and mech >= 2) or stallDrill) and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < stallMax and not (urgentStall and (bot.stalls or 0) >= 1) and not shotReady and stallEntry then
+		if stallShot and ((brainOn and mech >= 2) or stallDrill) and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < stallMax and not (urgentStall and (bot.stalls or 0) >= 1) and not shotReady and stallEntry then
 			local canChain = me.dodges > 0 and (bot.stalls or 0) >= 1 and (bot.stalls or 0) < stallMax
 			local catchTxt = (bvy < -0.5) and "PURPLE CATCH" or nil
 			local chainTxt = (bot.stalls or 0) >= 2 and "360 STALL" or ((bot.stalls or 0) >= 1 and "LADDER STALL" or "STALL")
@@ -1573,7 +1716,7 @@ local function decide(now)
 		return sxk, syk, jp, jh, boost, false, false, "KEEPER"
 	end
 	-- purple bounce: ball right above the car, jump with no stick to pop it up
-	if CONFIG.aiBrain and (CONFIG.mechLevel or 0) >= 1 and math.abs(bx - cx) < 1.6 and by > cy + 1.4 and by < cy + 4.5 and bot.jumpT < 0 and jumpGate(now) then
+	if brainOn and mech >= 1 and math.abs(bx - cx) < 1.6 and by > cy + 1.4 and by < cy + 4.5 and bot.jumpT < 0 and jumpGate(now) then
 		bot.jumpT = now
 		bot.flipped = false
 		bot.airReset = false
@@ -1625,7 +1768,7 @@ local function decide(now)
 		end
 	end
 
-	if CONFIG.aiBrain and math.abs(bx) > 21.0 and by < 3.6 and (not defending) then
+	if brainOn and math.abs(bx) > 21.0 and by < 3.6 and (not defending) then
 		local wdir = (bx > 0) and 1 or -1
 		local ax, ay = bx - wdir * 2.45, math.max(0.6, by - 0.8)
 		local pdx, pdy = ax - cx, ay - cy
@@ -1646,7 +1789,7 @@ local function decide(now)
 	end
 
 	-- Basic ground plan always runs. Aerials need AI Brain + mechanics.
-	local allowAir = CONFIG.aiBrain and mech >= 1 and not CONFIG.groundOnly
+	local allowAir = brainOn and mech >= 1 and not CONFIG.groundOnly
 	if CONFIG.training and CONFIG.drill == "aerial" then
 		allowAir = true
 	end
@@ -1673,7 +1816,7 @@ local function decide(now)
 				grB = grB + 0.3
 			end
 		end
-		if CONFIG.aiBrain and CONFIG.learn then
+		if brainOn and CONFIG.learn then
 			local av = Learn.avg(bkey, "aerial") or 0.5
 			local gv = Learn.avg(bkey, "ground") or 0.5
 			airB = (av - 0.5) * 0.8 + rand(-0.05, 0.05)
@@ -1988,6 +2131,132 @@ local function manageQueue(now)
 	end
 end
 
+-- ======================= warmup routine =======================
+
+local function warmupStart()
+	local now = os.clock()
+	local wu = state.warmup
+	wu.active = true
+	wu.startedAt = now
+	wu.phase = "free"
+	wu.phaseIdx = 1
+	wu.phaseEndsAt = now + WARMUP_T_FREE
+	wu.shotIdx = 1
+	wu.shot = WARMUP_LIST[1]
+	wu.shotEndsAt = now + WARMUP_T_FREE + WARMUP_T_SHOT
+	wu.attempts = 0
+	wu.hits = 0
+	wu.goals = 0
+	wu.stalls = 0
+	wu.stallBest = 0
+	wu.summary = ""
+	state.shot.active = false
+	state.shot.streak = 0
+	if UI and UI.notify then
+		UI.notify("WARMUP START  2:30", true)
+	end
+end
+
+local function warmupStop(quiet)
+	local wu = state.warmup
+	if not wu or not wu.active then
+		return
+	end
+	wu.active = false
+	wu.phase = ""
+	if not quiet and UI and UI.notify then
+		UI.notify("WARMUP STOPPED", false)
+	end
+end
+
+local function warmupTick(now)
+	local wu = state.warmup
+	if not wu or not wu.active then
+		return
+	end
+	local inMatch = false
+	pcall(function()
+		local s = ClientState.session
+		inMatch = s ~= nil and s.phase == "match"
+	end)
+	if not inMatch then
+		-- pause the countdown outside a match (lobby, results)
+		local dt = now - (wu.lastTick or now)
+		wu.lastTick = now
+		if dt > 0 and dt < 1 then
+			wu.startedAt = (wu.startedAt or now) + dt
+			wu.phaseEndsAt = (wu.phaseEndsAt or now) + dt
+			wu.shotEndsAt = (wu.shotEndsAt or now) + dt
+		end
+		return
+	end
+	wu.lastTick = now
+	if now < (wu.phaseEndsAt or 0) then
+		if wu.phase == "shots" and now >= (wu.shotEndsAt or 0) then
+			wu.shotIdx = (wu.shotIdx or 1) + 1
+			if wu.shotIdx > #WARMUP_LIST then
+				wu.shotIdx = 1
+			end
+			wu.shot = WARMUP_LIST[wu.shotIdx]
+			wu.shotEndsAt = now + WARMUP_T_SHOT
+			state.shot.active = false
+			if UI and UI.notify then
+				UI.notify("WARMUP  " .. tostring(wu.shot), true)
+			end
+		end
+		return
+	end
+	if wu.phase == "free" then
+		wu.phase = "shots"
+		wu.phaseIdx = 2
+		wu.phaseEndsAt = wu.startedAt + WARMUP_T_FREE + WARMUP_T_SHOTS
+		wu.shotIdx = 1
+		wu.shot = WARMUP_LIST[1]
+		wu.shotEndsAt = now + WARMUP_T_SHOT
+		state.shot.active = false
+		if UI and UI.notify then
+			UI.notify("WARMUP  SHOTS", true)
+		end
+	elseif wu.phase == "shots" then
+		wu.phase = "stall"
+		wu.phaseIdx = 3
+		wu.phaseEndsAt = wu.startedAt + WARMUP_T_FREE + WARMUP_T_SHOTS + WARMUP_T_STALL
+		state.shot.active = false
+		if UI and UI.notify then
+			UI.notify("WARMUP  STALL CHAIN", true)
+		end
+	else
+		wu.active = false
+		wu.phase = ""
+		local secs = now - (wu.startedAt or now)
+		wu.summary = warmupSummaryText(wu, secs)
+		Stats.data.lastWarmup = { at = os.time(), secs = math.floor(secs + 0.5), attempts = wu.attempts or 0, hits = wu.hits or 0, goals = wu.goals or 0, stalls = wu.stalls or 0, stallBest = wu.stallBest or 0 }
+		Stats.dirty = true
+		if UI and UI.notify then
+			UI.notify("WARMUP DONE", true)
+		end
+		if UI and UI.setCoach then
+			UI.setCoach(wu.summary)
+		end
+		print("[sidestrike-wraith] " .. wu.summary)
+	end
+end
+
+local function warmupLabel(now)
+	local wu = state.warmup
+	if not wu or not wu.active then
+		return nil
+	end
+	local left = math.max(0, math.ceil((wu.phaseEndsAt or now) - now))
+	local phaseTxt = "FREE PLAY"
+	if wu.phase == "shots" then
+		phaseTxt = "SHOTS  " .. tostring(wu.shot)
+	elseif wu.phase == "stall" then
+		phaseTxt = "STALL CHAIN"
+	end
+	return string.format("WARMUP %d:%02d  %d/3  %s", left // 60, left % 60, wu.phaseIdx or 1, phaseTxt)
+end
+
 -- ======================= main loop =======================
 
 local lastStepAt = 0
@@ -2006,6 +2275,8 @@ local function step()
 		return
 	end
 	lastStepAt = now
+
+	warmupTick(now)
 
 	if CONFIG.autoQueue and now - state.lastQueueCheck > 0.75 then
 		state.lastQueueCheck = now
@@ -2162,6 +2433,52 @@ local function step()
 						UI.setShotList(list)
 					end
 				end
+				if UI.setWarmup then
+					local wl = warmupLabel(now)
+					local wsum = (state.warmup and state.warmup.summary) or ""
+					local wsig = tostring(wl or "") .. "|" .. tostring(wsum)
+					if wsig ~= state.warmupSig then
+						state.warmupSig = wsig
+						UI.setWarmup(wl, wsum)
+					end
+				end
+				if UI.setRankGoal then
+					local goal = tostring(CONFIG.rankGoal or "None")
+					local ri = rankInfo()
+					local rg = type(Stats.data.rankGoal) == "table" and Stats.data.rankGoal or {}
+					if rg.rank ~= goal then
+						rg.rank = goal
+						rg.startRank = ri.label
+						rg.startMmr = ri.mmr
+						rg.setAt = os.time()
+						Stats.data.rankGoal = rg
+						Stats.dirty = true
+					end
+					local goalMmr = nil
+					if type(Stats.data.ranks) == "table" then
+						for i = #Stats.data.ranks, 1, -1 do
+							local r = Stats.data.ranks[i]
+							if r and tostring(r.r or "") == goal and tonumber(r.mmr) then
+								goalMmr = tonumber(r.mmr)
+								break
+							end
+						end
+					end
+					local pct, txt = 0, "SET A GOAL IN QUEUE"
+					if goal ~= "None" then
+						pct, txt = rankGoalProgress(goal, ri.label, ri.mmr, rg.startRank, goalMmr, rg.startMmr)
+						local nowTxt = string.upper(tostring(ri.label or "-"))
+						if ri.mmr then
+							nowTxt = nowTxt .. " " .. tostring(math.floor(ri.mmr + 0.5))
+						end
+						txt = "NOW " .. nowTxt .. "  |  " .. txt
+					end
+					local rsig = goal .. "|" .. tostring(ri.label) .. "|" .. tostring(ri.mmr) .. "|" .. tostring(pct) .. "|" .. txt
+					if rsig ~= state.rankGoalSig then
+						state.rankGoalSig = rsig
+						UI.setRankGoal(goal, ri.label, ri.mmr, pct, txt)
+					end
+				end
 				if UI.setClock then
 					pcall(function()
 						local st = ClientState.state
@@ -2200,7 +2517,8 @@ local function step()
 						if type(Stats.data.ranks) ~= "table" then
 							Stats.data.ranks = {}
 						end
-						table.insert(Stats.data.ranks, { r = tostring(info.rank), t = os.time() })
+						local ri = rankInfo()
+						table.insert(Stats.data.ranks, { r = tostring(info.rank), mmr = ri.mmr, t = os.time() })
 						while #Stats.data.ranks > 12 do
 							table.remove(Stats.data.ranks, 1)
 						end
@@ -2244,8 +2562,14 @@ local function step()
 	end
 
 	-- shot trainer: one shot at a time, live feedback, saved progress
-	local shotOn = CONFIG.shotTrainer and true or false
-	local shotNow = tostring(CONFIG.shot or SHOT_NAMES[1])
+	local warmPhase = (state.warmup and state.warmup.active) and state.warmup.phase or nil
+	local shotOn = false
+	if warmPhase then
+		shotOn = (warmPhase == "shots")
+	else
+		shotOn = CONFIG.shotTrainer and true or false
+	end
+	local shotNow = tostring((warmPhase == "shots" and state.warmup.shot) or CONFIG.shot or SHOT_NAMES[1])
 	if not SHOT_DEF[shotNow] then
 		shotNow = SHOT_NAMES[1]
 	end
@@ -2257,7 +2581,7 @@ local function step()
 		state.shot.streak = 0
 		state.shot.feedback = shotOn and ("READY  " .. tostring((SHOT_DEF[shotNow] or SHOTS[1]).hint or "")) or "PICK A SHOT AND PRESS PLAY"
 	end
-	if shotOn and not CONFIG.training then
+	if shotOn and ((not CONFIG.training) or warmPhase == "shots") then
 		local rec = shotRec(shotNow)
 		local isStall = (shotNow == "STALL CHAIN")
 		if state.shot.active then
@@ -2290,13 +2614,25 @@ local function step()
 				end
 				state.shot.feedback = (goalNow and "GOAL!  " or "HIT!  ") .. shotNow .. "  STREAK x" .. tostring(state.shot.streak)
 				Stats.dirty = true
+				if warmPhase == "shots" then
+					state.warmup.hits = (state.warmup.hits or 0) + 1
+					if goalNow then
+						state.warmup.goals = (state.warmup.goals or 0) + 1
+					end
+				end
 				if UI and UI.notify then
-					UI.notify((goalNow and "GOAL! " or "HIT! ") .. shotNow, true)
+					UI.notify((goalNow and "GOAL! " or "HIT! ") .. shotNow, true, true)
+				end
+				if UI and UI.playShot then
+					UI.playShot(goalNow and "goal" or "hit")
 				end
 			elseif dt > 1.5 then
 				state.shot.active = false
 				state.shot.streak = 0
 				state.shot.feedback = "MISS  " .. shotNow .. "  TRY AGAIN"
+				if UI and UI.playShot then
+					UI.playShot("miss")
+				end
 			end
 		elseif shotIs(shotNow, action) then
 			state.shot.active = true
@@ -2306,6 +2642,9 @@ local function step()
 			rec.a = (rec.a or 0) + 1
 			state.shot.feedback = "GO!  " .. tostring(action)
 			Stats.dirty = true
+			if warmPhase == "shots" then
+				state.warmup.attempts = (state.warmup.attempts or 0) + 1
+			end
 			if shotNow == "FAKE KICKOFF" then
 				-- the fake kickoff is a movement play: the action itself is the hit
 				state.shot.active = false
@@ -2316,8 +2655,14 @@ local function step()
 					rec.best = state.shot.streak
 				end
 				state.shot.feedback = "HIT!  " .. shotNow .. "  STREAK x" .. tostring(state.shot.streak)
+				if warmPhase == "shots" then
+					state.warmup.hits = (state.warmup.hits or 0) + 1
+				end
 				if UI and UI.notify then
-					UI.notify("HIT! " .. shotNow, true)
+					UI.notify("HIT! " .. shotNow, true, true)
+				end
+				if UI and UI.playShot then
+					UI.playShot("hit")
 				end
 			end
 		end
@@ -2649,6 +2994,7 @@ UI = nil
 
 -- forward declaration: the panel buttons and the End key call stop()
 local stop
+local toggleWarmup
 
 local function makeUI()
 	if not Instance then
@@ -2669,6 +3015,7 @@ local function makeUI()
 			accent2 = Color3.fromRGB(255, 106, 94),
 			glass = Color3.fromRGB(18, 19, 25),
 			soft = Color3.fromRGB(255, 184, 176),
+			gold = Color3.fromRGB(255, 209, 102),
 		}
 		local fTitle = Enum.Font.Bangers
 		local fUI = Enum.Font.GothamBold
@@ -3754,6 +4101,22 @@ local function makeUI()
 			end
 			pcall(Stats.save)
 		end)
+		addSelector(pQ, 12, 262, 424, "Rank Goal", RANK_GOALS, "rankGoal", function(v)
+			return string.upper(v)
+		end, function(v)
+			local rg = type(Stats.data.rankGoal) == "table" and Stats.data.rankGoal or {}
+			local ri = rankInfo()
+			rg.rank = v
+			rg.startRank = ri.label
+			rg.startMmr = ri.mmr
+			rg.setAt = os.time()
+			Stats.data.rankGoal = rg
+			Stats.dirty = true
+			pcall(Stats.save)
+			if UI and UI.notify then
+				UI.notify(v == "None" and "RANK GOAL OFF" or ("RANK GOAL  " .. string.upper(v)), true)
+			end
+		end)
 
 		-- ===== TUNE page =====
 		local pTu = pages["TUNE"]
@@ -3830,9 +4193,9 @@ local function makeUI()
 
 		-- ===== TRAIN page =====
 		local pTr = pages["TRAIN"]
-		new("TextLabel", pTr, {
+		local trainHintLbl = new("TextLabel", pTr, {
 			Position = UDim2.new(0, 14, 0, 8),
-			Size = UDim2.new(1, -28, 0, 22),
+			Size = UDim2.new(0, 300, 0, 22),
 			BackgroundTransparency = 1,
 			Text = "Pick one shot. The bot repeats it and gives live feedback. Progress is saved.",
 			Font = fUI,
@@ -3842,6 +4205,25 @@ local function makeUI()
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextWrapped = true,
 		})
+		local warmBtn = new("TextButton", pTr, {
+			Position = UDim2.new(0, 322, 0, 6),
+			Size = UDim2.new(0, 114, 0, 24),
+			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.2,
+			BorderSizePixel = 0,
+			Text = "WARMUP",
+			Font = fUI,
+			TextSize = 8,
+			TextColor3 = C.mint,
+			AutoButtonColor = false,
+		})
+		new("UICorner", warmBtn, { CornerRadius = UDim.new(0, 8) })
+		local warmStroke = new("UIStroke", warmBtn, { Color = C.mint, Transparency = 0.5, Thickness = 1 })
+		warmBtn.MouseButton1Click:Connect(function()
+			if toggleWarmup then
+				toggleWarmup()
+			end
+		end)
 		addToggle(pTr, 12, 36, 424, "shotTrainer", "Shot Trainer")
 		addSelector(pTr, 12, 72, 424, "Shot", SHOT_NAMES, "shot", function(v)
 			return tostring(v)
@@ -4222,6 +4604,59 @@ local function makeUI()
 			new("UIStroke", hb, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.9, Thickness = 1 })
 			heatBars[i] = hb
 		end
+		local rankGoalCard = new("Frame", pS, {
+			Position = UDim2.new(0, 12, 0, 348),
+			Size = UDim2.new(0, 208, 0, 42),
+			BackgroundColor3 = C.paper,
+			BackgroundTransparency = 0.35,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", rankGoalCard, { CornerRadius = UDim.new(0, 10) })
+		new("UIStroke", rankGoalCard, { Color = C.cyan, Transparency = 0.6, Thickness = 1 })
+		new("TextLabel", rankGoalCard, {
+			Position = UDim2.new(0, 10, 0, 5),
+			Size = UDim2.new(0, 100, 0, 10),
+			BackgroundTransparency = 1,
+			Text = "Rank goal",
+			Font = fUI,
+			TextSize = 8,
+			TextColor3 = C.ink,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		local rankGoalLbl = new("TextLabel", rankGoalCard, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -10, 0, 5),
+			Size = UDim2.new(0, 120, 0, 10),
+			BackgroundTransparency = 1,
+			Text = "NONE",
+			Font = fUI,
+			TextSize = 8,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		})
+		local rankGoalBarBg = new("Frame", rankGoalCard, {
+			Position = UDim2.new(0, 10, 0, 19),
+			Size = UDim2.new(1, -20, 0, 5),
+			BackgroundColor3 = C.dim,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", rankGoalBarBg, { CornerRadius = UDim.new(1, 0) })
+		local rankGoalBar = new("Frame", rankGoalBarBg, {
+			Size = UDim2.new(0, 0, 1, 0),
+			BackgroundColor3 = C.mint,
+			BorderSizePixel = 0,
+		})
+		new("UICorner", rankGoalBar, { CornerRadius = UDim.new(1, 0) })
+		local rankGoalTxt = new("TextLabel", rankGoalCard, {
+			Position = UDim2.new(0, 10, 0, 27),
+			Size = UDim2.new(1, -20, 0, 12),
+			BackgroundTransparency = 1,
+			Text = "SET A GOAL IN QUEUE",
+			Font = fMono,
+			TextSize = 7,
+			TextColor3 = C.muted,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		})
 		local rivalLbl = new("TextLabel", pS, {
 			Position = UDim2.new(0, 228, 0, 10),
 			Size = UDim2.new(0, 208, 0, 14),
@@ -4764,6 +5199,24 @@ local function makeUI()
 				end)
 			end)
 		end
+		local function playShot(kind)
+			if not CONFIG.sound or not SoundService then
+				return
+			end
+			pcall(function()
+				local s = Instance.new("Sound")
+				s.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+				s.Volume = 0.5
+				s.PlaybackSpeed = (kind == "goal" and 1.6) or ((kind == "hit" and 1.3) or ((kind == "miss" and 0.7) or 1.0))
+				s.Parent = SoundService
+				s:Play()
+				task.delay(1, function()
+					pcall(function()
+						s:Destroy()
+					end)
+				end)
+			end)
+		end
 		local badgePulse = nil
 		UI = {
 			gui = gui,
@@ -4880,19 +5333,68 @@ local function makeUI()
 					shotHintLbl.Text = tostring(hint or "")
 					local fb = tostring(feedback or "")
 					shotFbLbl.Text = fb
-					local good = string.find(fb, "HIT", 1, true) or string.find(fb, "GOAL", 1, true)
-					local bad = string.find(fb, "MISS", 1, true)
-					shotFbLbl.TextColor3 = good and C.mint or (bad and C.lime or C.muted)
+					local isGoal = string.find(fb, "GOAL", 1, true) ~= nil
+					local isHit = string.find(fb, "HIT", 1, true) ~= nil
+					local isMiss = string.find(fb, "MISS", 1, true) ~= nil
+					local isGo = string.find(fb, "GO!", 1, true) ~= nil
+					shotFbLbl.TextColor3 = isGoal and C.gold or (isHit and C.mint or (isMiss and C.lime or (isGo and C.cyan or C.muted)))
 					local h = tonumber(hits) or 0
 					local a = tonumber(attempts) or 0
 					shotProgLbl.Text = string.format("HITS %d / %d   BEST x%d", h, a, tonumber(best) or 0)
+					shotProgLbl.TextColor3 = (h > 0) and C.mint or C.muted
 					local pct = (a > 0) and (h / a) or 0
 					shotBarFill.Size = UDim2.new(math.clamp(pct, 0, 1), 0, 1, 0)
-					shotStroke.Color = on and C.lime or C.cyan
-					shotStroke.Transparency = on and 0.35 or 0.6
+					local barCol = (pct >= 0.7 and C.mint) or ((pct >= 0.4 and C.cyan) or C.lime)
+					shotBarGrad.Color = ColorSequence.new(barCol, barCol)
+					if isGoal or isHit then
+						shotStroke.Color = isGoal and C.gold or C.mint
+						shotStroke.Transparency = 0.2
+					elseif isMiss then
+						shotStroke.Color = C.lime
+						shotStroke.Transparency = 0.35
+					elseif isGo then
+						shotStroke.Color = C.cyan
+						shotStroke.Transparency = 0.3
+					else
+						shotStroke.Color = on and C.lime or C.cyan
+						shotStroke.Transparency = on and 0.35 or 0.6
+					end
 					shotNameLbl.TextColor3 = on and C.ink or C.muted
 				end)
 			end,
+			setWarmup = function(label, summary)
+				pcall(function()
+					if label then
+						trainHintLbl.Text = tostring(label)
+						trainHintLbl.TextColor3 = C.mint
+						warmBtn.Text = "STOP"
+						warmBtn.TextColor3 = C.lime
+						warmStroke.Color = C.lime
+					else
+						warmBtn.Text = "WARMUP"
+						warmBtn.TextColor3 = C.mint
+						warmStroke.Color = C.mint
+						if summary and summary ~= "" then
+							trainHintLbl.Text = tostring(summary)
+							trainHintLbl.TextColor3 = C.cyan
+						else
+							trainHintLbl.Text = "Pick one shot. The bot repeats it and gives live feedback. Progress is saved."
+							trainHintLbl.TextColor3 = C.muted
+						end
+					end
+				end)
+			end,
+			setRankGoal = function(goal, curLabel, curMmr, pct, text)
+				pcall(function()
+					local g = tostring(goal or "None")
+					rankGoalLbl.Text = string.upper(g)
+					rankGoalLbl.TextColor3 = (g ~= "None") and C.cyan or C.muted
+					rankGoalBar.Size = UDim2.new(math.clamp(tonumber(pct) or 0, 0, 1), 0, 1, 0)
+					rankGoalBar.BackgroundColor3 = ((tonumber(pct) or 0) >= 1) and C.mint or C.cyan
+					rankGoalTxt.Text = tostring(text or "")
+				end)
+			end,
+			playShot = playShot,
 			setShotList = function(list)
 				pcall(function()
 					if type(list) == "table" then
@@ -4936,9 +5438,11 @@ local function makeUI()
 					end
 				end)
 			end,
-			notify = function(text, good)
+			notify = function(text, good, silent)
 				pcall(function()
-					playNotif(good and true or false)
+					if not silent then
+						playNotif(good and true or false)
+					end
 					toastLbl.Text = tostring(text)
 					local col = good and C.mint or C.lime
 					toastLbl.TextColor3 = col
@@ -5044,6 +5548,12 @@ local function makeUI()
 			if Stats.data.total then
 				youGames.Text = tostring(Stats.data.total.m or 0)
 			end
+			if UI.setWarmup then
+				UI.setWarmup(nil, (state.warmup and state.warmup.summary) or "")
+			end
+			if UI.setRankGoal then
+				UI.setRankGoal(CONFIG.rankGoal or "None", "-", nil, 0, "SET A GOAL IN QUEUE")
+			end
 		end)
 	end)
 	if not ok then
@@ -5118,10 +5628,19 @@ stop = function()
 	genv.SidestrikeWraith = nil
 end
 
+toggleWarmup = function()
+	if state.warmup and state.warmup.active then
+		warmupStop(false)
+	else
+		warmupStart()
+	end
+end
+
 genv.SidestrikeWraith = {
 	version = VERSION,
 	running = true,
 	stop = stop,
+	warmup = toggleWarmup,
 	config = CONFIG,
 	action = function()
 		return state.action

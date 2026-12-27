@@ -240,6 +240,41 @@ ok(ss:find("goals 1", 1, true) ~= nil and ss:find("saves 2", 1, true) ~= nil, "s
 ok(ss:find("shots 6", 1, true) ~= nil, "session summary shot total")
 ok(ss:find("FLIP SHOT x4", 1, true) ~= nil and ss:find("DASH x2", 1, true) ~= nil, "session summary shot list")
 
+-- rank ladder and goal progress
+ok(ladderIndex("Unranked") == 1, "ladder unranked")
+ok(ladderIndex("Hyperdrive II") == 2, "ladder hyperdrive 2")
+ok(ladderIndex("Hyperdrive III") == 3, "ladder hyperdrive 3")
+ok(ladderIndex("Apex I") == 4, "ladder apex 1")
+ok(ladderIndex("Apex II") == 5, "ladder apex 2")
+ok(ladderIndex("Apex III") == 6, "ladder apex 3")
+ok(ladderIndex("Rush Legend") == 7, "ladder rush legend")
+ok(ladderIndex("apex ii") == 5, "ladder case")
+ok(ladderIndex("plat1") == 3, "ladder plat")
+ok(ladderIndex("diamond") == 5, "ladder diamond")
+ok(ladderIndex("champ") == 7, "ladder champ")
+ok(ladderIndex("gold 2") == 2, "ladder gold")
+ok(ladderIndex("-") == 0 and ladderIndex("") == 0, "ladder empty")
+local gp, gt = rankGoalProgress("None", "Apex I", 1300, "Hyperdrive III", nil, nil)
+ok(gp == 0 and gt == "NO GOAL", "goal none")
+local gp2, gt2 = rankGoalProgress("Apex II", "Apex II", 1450, "Apex I", nil, nil)
+ok(gp2 == 1 and gt2 == "GOAL REACHED", "goal reached")
+local gp3, gt3 = rankGoalProgress("Apex II", "Apex I", 1320, "Hyperdrive III", nil, nil)
+ok(gp3 == 0.5 and gt3 == "1 of 2 tiers", "goal tiers half")
+local gp4, gt4 = rankGoalProgress("Apex II", "Hyperdrive III", 1200, "Hyperdrive III", nil, nil)
+ok(gp4 == 0 and gt4 == "0 of 2 tiers", "goal tiers start")
+local gp5, gt5 = rankGoalProgress("Apex II", "Apex I", 1320, "Hyperdrive III", 1440, 1200)
+ok(gt5 == "MMR 1320 / 1440", "goal mmr text")
+ok(gp5 == 0.5, "goal mmr pct")
+local gp6, gt6 = rankGoalProgress("Apex II", "Apex I", 1500, "Hyperdrive III", 1440, 1200)
+ok(gp6 == 1, "goal mmr capped")
+-- warmup summary
+local ws = warmupSummaryText({ hits = 8, attempts = 14, goals = 2, stalls = 5, stallBest = 2 }, 150)
+ok(ws:find("WARMUP DONE  2m30s", 1, true) == 1, "warmup summary time")
+ok(ws:find("shots 8/14", 1, true) ~= nil, "warmup summary shots")
+ok(ws:find("goals 2", 1, true) ~= nil, "warmup summary goals")
+ok(ws:find("stalls 5 (best chain x2)", 1, true) ~= nil, "warmup summary stalls")
+ok(warmupSummaryText(nil, 0):find("0m00s", 1, true) ~= nil, "warmup summary empty")
+
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
 ok(sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256 abc")
@@ -301,6 +336,7 @@ def main():
     parts = [
         "local state = {}\nlocal Stats = { data = {}, dirty = false, save = function() end }\n",
         cut(script, "local CONFIG = {", "local MODES ="),
+        cut(script, "local LADDER = {", "local WARMUP_T_FREE"),
         cut(script, "local RANK_PRESETS = {", "-- One click profiles"),
         cut(script, "local PROFILES = {", "local function applyRankPreset"),
         cut(script, "local function applyRankPreset", "local genv = "),

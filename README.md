@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.33.0
+# Sidestrike Wraith v4.34.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.33.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.34.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -72,11 +72,27 @@ The loader always downloads the newest version, so you paste it only once.
   to purple, gold kickoff, fake kickoff, dash). The card shows the name, the
   timing, the keys, a hint and live feedback (READY, GO, HIT!, GOAL!, MISS),
   plus hits / attempts, best streak and a hit bar. Each shot in the catalog
-  shows its saved hits / attempts. Progress is saved to disk.
+  shows its saved hits / attempts. Progress is saved to disk. Feedback has
+  its own colors (cyan GO, mint HIT, gold GOAL, red MISS) and sounds when
+  Sounds is on (higher ping for a hit, two-tone for a goal, low ping for a
+  miss). The hit bar turns mint at 70% and cyan at 40%.
+- **Warmup Routine** (TRAIN tab, WARMUP button): a 2:30 automatic warmup in
+  three phases: free play (45 s), catalog shots (60 s, 4 shots x 15 s: flip,
+  purple, gold, aerial) and stall chain (45 s). The TRAIN header shows the
+  countdown and the phase; the button turns into STOP. The countdown pauses
+  in the lobby and in results. At the end it shows and prints a summary
+  (time, shots hit / attempts, goals, stalls, best chain) and saves it to
+  disk (Stats.data.lastWarmup). During the warmup the bot plays with the
+  full brain (mechanics 3, no keeper, no auto queue).
 - **Session Summary**: when you stop the script (UNLOAD, End or stop()) it
   saves the session (stalls, best chain, goals, saves, shots used per shot,
   minutes) and prints one line to the console. The ABOUT tab shows the last
   session card and how many sessions are saved.
+- **Rank Goal** (QUEUE tab, off by default): pick a target rank (Hyperdrive
+  II up to Rush Legend). STATS shows a Rank goal card with the current rank
+  and MMR, the goal, a progress bar and the progress text (tiers climbed, or
+  MMR current / goal when the goal MMR is known from rank history). The goal
+  and its start rank / MMR are saved to disk (Stats.data.rankGoal).
 - **Auto Queue** (off): queues the next match with the chosen mode, size and
   type. Backs off when the queue does not start.
 - **Profiles** (one click): Safe, Aggro, Defense, Farm.
@@ -131,17 +147,19 @@ Dark glass window with an icon sidebar on the left:
   Modes we support (click a tile to pick the queue mode).
 - **Toggles**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning,
   Humanizer, Ground Only, Defense Only, Sounds, Training.
-- **Queue**: Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset, Profile.
+- **Queue**: Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset,
+  Profile, Rank Goal.
 - **Tune**: Stick Power, Stick Speed, Key Auto Play, Key Hide, Drill,
   Export Model, Import Model.
-- **Train**: Shot Trainer toggle, Shot selector, the shot card (name, timing,
-  keys, hint, live feedback, hits / attempts, best streak, hit bar) and the
-  16 shot catalog buttons with saved hits / attempts. Click a shot to pick it
-  and turn the trainer on.
+- **Train**: WARMUP button (and countdown / last warmup summary), Shot
+  Trainer toggle, Shot selector, the shot card (name, timing, keys, hint,
+  live feedback, hits / attempts, best streak, hit bar) and the 16 shot
+  catalog buttons with saved hits / attempts. Click a shot to pick it and
+  turn the trainer on.
 - **Stats**: win bar, 8 stat cards, rank, rank history line, all time line,
   maps line, learned cells, last 8 results, Reset, Copy Last Clip, last clip,
-  heat row, rival card, coach line, the reaction time card and the stall chain
-  trainer card.
+  heat row, rank goal card, rival card, coach line, the reaction time card
+  and the stall chain trainer card.
 - **About**: version, update check, last session card (stalls, best chain,
   goals, saves, shots, minutes, shots used, sessions saved), loader line,
   repo link, Copy loader, Copy repo link and Unload.
@@ -152,7 +170,7 @@ The panel scales down on small screens.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.33)
+## Status (v4.34)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -179,7 +197,8 @@ stall chains with the fast side flip half roll (jump ~0.2 s + LT, half roll
 back up, jump again), stall to gold / purple shots, learning (bandit with 96
 buckets, beats no-learning in the sim: 24-4-4 vs 20-8-4), coach with tip,
 shots and stall line, stall chain trainer, Shot Trainer with 16 shots and
-saved progress, Session Summary, stats per mode and per map, rank history.
+saved progress (colors and sounds), Warmup Routine (2:30, 3 phases), Rank
+Goal tracker, Session Summary, stats per mode and per map, rank history.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -206,10 +225,13 @@ Still to polish:
 7. Open **TRAIN**, pick a shot (for example FLIP SHOT) and press play: the
    card shows the timing, the keys and live feedback (GO, HIT!, MISS), and
    the catalog keeps hits / attempts.
-8. Press UNLOAD (or the End key): the console prints one `SESSION` line and
-   ABOUT shows the last session card.
-9. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
-   the executor console, press UNLOAD (or the End key) and send them.
+8. Press **WARMUP** in TRAIN during free play: the header counts down 2:30
+   through free play, shots and stall chain, then shows the summary.
+9. Pick a **Rank Goal** in QUEUE and check the Rank goal card in STATS.
+10. Press UNLOAD (or the End key): the console prints one `SESSION` line and
+    ABOUT shows the last session card.
+11. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
+    the executor console, press UNLOAD (or the End key) and send them.
 
 ## Stop it
 

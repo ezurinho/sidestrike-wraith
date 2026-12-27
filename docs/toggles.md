@@ -29,6 +29,7 @@ Auto Play and Auto Keeper are on.
 | Legit Level | NORMAL | Humanizer strength: low, normal, high. |
 | Rank Preset | SAFE | Sets reaction, fail rate, precision, mechanics level, aggression, stick power and stick speed. |
 | Profile | SAFE | One click play style: Safe, Aggro, Defense, Farm. |
+| Rank Goal | NONE | Target rank for the Rank goal card in STATS: None, Hyperdrive II, Hyperdrive III, Apex I, Apex II, Apex III, Rush Legend. |
 
 ## TUNE tab
 
@@ -48,6 +49,7 @@ Auto Play and Auto Keeper are on.
 
 | Control | Default | What it does |
 |---|---|---|
+| WARMUP | - | 2:30 automatic warmup: free play (45 s), catalog shots (60 s, 4 shots x 15 s), stall chain (45 s). Shows a countdown and a summary at the end. Pauses in the lobby and in results. |
 | Shot Trainer | OFF | Trains one shot at a time. Turns off Training, the keeper and auto queue, and forces mechanics level 3. |
 | Shot | FLIP SHOT | The shot to train (16 shots in the catalog). |
 | Shot card | - | Name, timing, keys, hint, live feedback (READY, GO, HIT!, GOAL!, MISS), hits / attempts, best streak and a hit bar. |
@@ -67,6 +69,7 @@ Auto Play and Auto Keeper are on.
 | Coach line | Last match report: result and score, goals, saves, aerials hit, stalls and best chain, shots used, touches, time out of position, boost spent, and a TIP line. |
 | Reaction time | Time from the ball entering 10 m to the first jump, flip, boost or touch: average, last and the last 8. |
 | Stall chain trainer | Ideal timing (A ~0.2 s + LT), current chain, best chain, last timing in ms, 5 chain bars, feedback (PERFECT, TOO FAST, TOO SLOW, OFF CENTER, PURPLE CATCH, CHAIN xN) and totals. Best chain and total stalls are saved. |
+| Rank goal | Current rank and MMR, the goal rank, a progress bar and the progress text (tiers climbed or MMR current / goal). Set the goal in QUEUE. |
 | Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |
 | Last 8 | Result bars: green win, cyan draw, red loss. |
 | Reset | Clear stats, brain, rival model, history, highlights, arenas and rank history. |
