@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.16.0
+- Sim: mirror self-play (selfplay key): the rival runs the same brain as the
+  bot (same keeper, aerials and boost governor). 12 matches: AI Brain 7-3-2
+  (2.08 goals for, 1.25 against, 4-11 aerial tries per match), safe 4-3-5
+  (0.75 / 0.92). Against the simple chaser the bot is 11-0-1 (4.75 / 0.75).
+- Docs: mechanics audit in docs/mechanics.md: which mechanics the planner
+  really uses and which are label-only or still missing.
+
 ## 4.15.0
 - Spacing: the SUPPORT spot in 2v2 / 3v3 is now 4 m behind the ball toward
   our side (was 7 m). Sim 2v2, 24 matches: support_x 4 -> 18-2-4 (4.17 for,

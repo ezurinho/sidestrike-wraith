@@ -379,3 +379,43 @@ Keeper jump margin (how early the keeper may jump), AI Brain, 16 matches:
 | 0.15 | 13-1-2 | 4.38 | 0.88 | 0.50 |
 
 No clear change; the margin stays at 0.05 s.
+
+## Mirror self-play (v4.16)
+
+`selfplay: True` makes the rival use the same brain (same keeper block,
+aerials, boost governor and kickoff). 12 matches:
+
+| config | W-D-L | goals for | goals against |
+|---|---|---|---|
+| AI Brain mirror | 7-3-2 | 2.08 | 1.25 |
+| safe mirror | 4-3-5 | 0.75 | 0.92 |
+| AI Brain vs simple chaser | 11-0-1 | 4.75 | 0.75 |
+
+In the mirror the bot is about even (20-17 goals over 12 matches), so the
+brain holds up against itself and the defense is not the weak side. Mirror
+matches are low scoring (0.75 - 2 goals per match): the keeper block and the
+near-goal zone cut most shots.
+
+## Mechanics audit (v4.16)
+
+What the planner really does today:
+
+| mechanic | state |
+|---|---|
+| ground hit to the open post | real (plan search, offset 2.35 m behind the ball) |
+| aerial hit (jump, boost, flip aligned) | real (plan search + align gate) |
+| keeper block + clear | real (near-goal zone 7 m, block 2.5 m, timed jump) |
+| air clear while defending | real (clear direction from the goal, steer behind) |
+| stall / flip reset chain, 360 stall | real (mech level 2+, air roll) |
+| wall pinch | real (branch near |x| > 21 on the ground) |
+| flip shot | real (bp < 2.8, align > 0.5, mech level 1+) |
+| dash / speed flip | real (mech level 1+, d > 9.5) |
+| kickoff fake / gold | real (fake 55%, gold 45%, mech level 1+) |
+| support rotation, shadow defense | real |
+| bounce shot, ceiling shot, backboard | label only (same aerial plan) |
+| dribble flick | label only |
+| purple shot | real only when the car is upside down (me us -1) |
+| ceiling ride, wall ride, purple bounce, fast fall | not automated |
+
+So the planner uses every shot that needs a different decision, and the
+labels that only change the name are listed above.

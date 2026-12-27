@@ -588,6 +588,20 @@ def step_ball(ball, dt):
     return (bx, by, bvx, bvy)
 
 
+def govern_boost(car, ball, action, want, cfg):
+    if not want:
+        return False
+    if action in ("AERIAL", "FLY", "KEEPER") and car.boost > 30 and car.boost_tokens >= 1.3:
+        if action == "KEEPER":
+            return True
+        dx, dy = ball[0] - car.x, ball[1] - car.y
+        dl = length(dx, dy)
+        if dl > 1e-3:
+            closing = ((car.vx - ball[2]) * dx + (car.vy - ball[3]) * dy) / dl
+            return closing < cfg.get("closing", 14.0)
+    return False
+
+
 def run_match(cfg, seed=1):
     rng = random.Random(seed)
     cfg["_rng"] = rng
@@ -595,6 +609,7 @@ def run_match(cfg, seed=1):
     bot = Car(-12.0, CAR_Y, 1)
     bot.flipShotAt = -99.0
     rival = Car(12.0, CAR_Y, 2)
+    rival.flipShotAt = -99.0
     mates = []
     rivals_extra = []
     if team_size >= 2:
@@ -638,19 +653,7 @@ def run_match(cfg, seed=1):
         # boost governor (token bucket)
         if bot.grounded:
             bot.boost = min(100.0, bot.boost + 45.0 * DT)
-        if boost:
-            bval = bot.boost
-            allow = False
-            if (action in ("AERIAL", "FLY", "KEEPER")) and bval > 30 and bot.boost_tokens >= 1.3:
-                if action == "KEEPER":
-                    allow = True
-                else:
-                    dx, dy = ball[0] - bot.x, ball[1] - bot.y
-                    dl = length(dx, dy)
-                    if dl > 1e-3:
-                        closing = ((bot.vx - ball[2]) * dx + (bot.vy - ball[3]) * dy) / dl
-                        allow = closing < cfg.get("closing", 14.0)
-            boost = allow
+        boost = govern_boost(bot, ball, action, boost, cfg)
         if boost:
             bot.boost_tokens -= 40.0 * DT
             bot.boost_spent += 40.0 * DT
@@ -663,7 +666,17 @@ def run_match(cfg, seed=1):
             bot.play_aerial = True
             bot.play_touched = False
         # rival
-        rsx, rsy, rjp, rjh, rboost, _ = decide_rival(rival, ball, path, now, rng, cfg.get("rival_skill", 1.0))
+        if cfg.get("selfplay"):
+            rsx, rsy, rjp, rjh, rboost, raction = decide_bot(rival, ball, path, cfg, now)
+            if rival.grounded:
+                rival.boost = min(100.0, rival.boost + 45.0 * DT)
+            rboost = govern_boost(rival, ball, raction, rboost, cfg)
+            if rboost:
+                rival.boost_tokens -= 40.0 * DT
+            elif rival.grounded:
+                rival.boost_tokens = min(30.0, rival.boost_tokens + 30.0 * DT)
+        else:
+            rsx, rsy, rjp, rjh, rboost, _ = decide_rival(rival, ball, path, now, rng, cfg.get("rival_skill", 1.0))
         mate_dec = []
         for mi, mc in enumerate(mates):
             others = [bot] + [o for oi, o in enumerate(mates) if oi != mi]
