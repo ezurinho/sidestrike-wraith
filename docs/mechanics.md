@@ -209,3 +209,17 @@ What the simulator showed (before -> after the v4.7 fixes):
 - The keeper block never touched the ball in the simulator: the normal chase
   reaches the ball before it becomes a goal threat. It still helps the AI
   Brain config (1.25 vs 1.50 goals against without keeper).
+
+## Defense: clear direction (v4.9)
+
+- Near-goal zone: if the ball is within 7 m of our goal line and below 12 m,
+  the bot plays keeper even when the predicted path is not heading in yet.
+- In the air while defending the bot pushes the ball away from our goal:
+  direction u = (ball - own goal center) / len. It steers behind the ball on
+  the goal side (`steerBehind` with u) and only flips when the contact normal
+  points along u (nAlign > 0.85). Before it flew at the ball and a flip sent
+  the ball into our own goal.
+- Sim (8 matches per config, tools/match_sim.py): safe 8-0-0 (5.75 for, 1.50
+  against, 0.8 keeper touches), ai brain 7-1-0 (3.88 for, 1.12 against),
+  ground only 4-1-3 (2.75 / 2.00). The keeper block now touches the ball
+  (0.8 - 1.8 per match; before 0).

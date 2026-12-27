@@ -9,14 +9,14 @@ def run(plays, matches=800):
     rng = random.Random(3)
     table = {}
     for _ in range(plays):
-        key = "%d%d%d%s%s" % (rng.choice([0,1,2]), rng.choice([0,1]), rng.choice([0,1]), rng.choice(["N","R"]), rng.choice(["S","F"]))
+        key = "%d%d%d%s%s%s" % (rng.choice([0,1,2]), rng.choice([0,1]), rng.choice([0,1]), rng.choice(["N","R"]), rng.choice(["S","F"]), rng.choice(["D","A"]))
         act = rng.choice(["ground", "aerial"])
         cell = table.setdefault(key, {}).setdefault(act, [0, 0.0])
         cell[0] += 1
         cell[1] += 1 if rng.random() < rates[act] else 0
     wins = 0
     for _ in range(matches):
-        key = "%d%d%d%s%s" % (rng.choice([0,1,2]), rng.choice([0,1]), rng.choice([0,1]), rng.choice(["N","R"]), rng.choice(["S","F"]))
+        key = "%d%d%d%s%s%s" % (rng.choice([0,1,2]), rng.choice([0,1]), rng.choice([0,1]), rng.choice(["N","R"]), rng.choice(["S","F"]), rng.choice(["D","A"]))
         row = table.get(key, {})
         if rng.random() < 0.15 or not row:
             act = rng.choice(["ground", "aerial"])

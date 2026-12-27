@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.8.1
+	Sidestrike Wraith v4.9.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.8.1"
+local VERSION = "4.9.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -206,8 +206,8 @@ function Learn.reset()
 	pcall(Stats.save)
 end
 
-local function featureKey(zone, heightB, distB, rivalNear, fastB)
-	return string.format("%d%d%d%s%s", zone, heightB, distB, rivalNear and "R" or "N", fastB and "F" or "S")
+local function featureKey(zone, heightB, distB, rivalNear, fastB, deepDef)
+	return string.format("%d%d%d%s%s%s", zone, heightB, distB, rivalNear and "R" or "N", fastB and "F" or "S", deepDef and "D" or "A")
 end
 
 -- ======================= stats =======================
@@ -1001,6 +1001,11 @@ local function decide(now)
 	local tx, ty = bot.targetX, bot.targetY
 	local threat = CONFIG.autoKeeper and (not CONFIG.training) and threatTime(bot.path, ownGoal)
 	local defending = threat ~= nil
+	if (not defending) and CONFIG.autoKeeper and (not CONFIG.training) and ownGoal then
+		if math.abs(bx - ownGoal.line) < 7.0 and by < 12.0 then
+			defending = true
+		end
+	end
 	local opps = {}
 	local oppNearBall = false
 	local roster0 = ClientState.roster or {}
@@ -1094,12 +1099,20 @@ local function decide(now)
 			ux, uy = gdx / gl, gdy / gl
 		end
 		local nAlign = nx * ux + ny * uy
-		local sx, sy = 0, 0
-		if defending then
-			if d > 1e-3 then
-				sx, sy = dx / d, dy / d
+		if defending and ownGoal then
+			-- clear the ball away from our goal: push it from the goal side
+			local ox, oy = ownGoal.line, (ownGoal.y1 + ownGoal.y2) / 2
+			local cdx, cdy = bx - ox, by - oy
+			local cl = len(cdx, cdy)
+			if cl > 1e-3 then
+				ux, uy = cdx / cl, cdy / cl
+			else
+				ux, uy = (ownGoal.sign == -1) and 1 or -1, 0
 			end
-		elseif d0 < 3.3 and nAlign > 0.5 then
+			nAlign = nx * ux + ny * uy
+		end
+		local sx, sy = 0, 0
+		if d0 < 3.3 and nAlign > 0.5 then
 			if d > 1e-3 then
 				sx, sy = dx / d, dy / d
 			end
@@ -1266,7 +1279,8 @@ local function decide(now)
 		local heightB = by >= 4.2 and 1 or 0
 		local distB = len(bx - cx, by - cy) > 10 and 1 or 0
 		local fastB = len(bvx, bvy) > 14
-		local bkey = featureKey(zone, heightB, distB, oppNearBall, fastB)
+		local deepDef = (bx * sign) < -12
+		local bkey = featureKey(zone, heightB, distB, oppNearBall, fastB, deepDef)
 		bot.bucket = bkey
 		local airB, grB = 0, 0
 		if CONFIG.aiBrain and CONFIG.learn then

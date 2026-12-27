@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.8.1
+# Sidestrike Wraith v4.9.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,17 +21,20 @@ The loader always downloads the newest version, so you paste it only once.
 ## What it does
 
 - **Auto Play** (on): the bot drives to the ball and hits it toward the goal.
-- **Auto Keeper** (on): when the ball is heading to your goal, the bot moves
-  to the ball's crossing point 2.5 m in front of the goal and blocks it. It
-  jumps with boost only when the ball's height is reachable.
+- **Auto Keeper** (on): when the ball is heading to your goal, or it is close
+  to the goal (7 m), the bot moves to the ball's crossing point 2.5 m in front
+  of the goal and blocks it. It jumps with boost only when the ball's height
+  is reachable. In the air while defending it goes behind the ball on the goal
+  side and clears it outward, never into our goal.
 - **AI Brain** (off): advanced play. Aerials, flip shots, dashes, kickoff
   plays, stalls, pinches, wall pinch and shadow defense. In the air the bot
   goes around the ball to get behind it and only flips when the hit points at
   the goal. Off = simple ground chase and hit toward the goal.
 - **Aim At Post** (off): looks at the keeper and aims at the open post.
 - **Learning** (off): online bandit that learns which play works in each
-  situation. 48 buckets: zone, height, distance, rival near and ball speed.
-  A play followed by a goal against gets a penalty (see `docs/learning.md`).
+  situation. 96 buckets: zone, height, distance, rival near, ball speed and
+  deep defense (ball in our third). A play followed by a goal against gets a
+  penalty (see `docs/learning.md`).
 - **Humanizer** (off): reaction delay, stick tremor, random misses, pauses
   (see `docs/humanizer.md`).
 - **Ground Only** (off): never jumps or boosts.

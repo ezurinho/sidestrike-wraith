@@ -1,7 +1,7 @@
 """Offline bandit training: runs GROUND vs AERIAL plays and writes trained/policy.json.
 
 Bucket = zone (ball side) + height (ground/high) + distance + rival near +
-ball speed (slow / fast). 48 buckets.
+ball speed (slow / fast) + deep defense (our third / other). 96 buckets.
 The reward is 1.0 for a goal + 0.5 for a touch (same as the game script).
 Run: python tools/train_bandit.py [plays]
 """
@@ -38,7 +38,8 @@ def main():
             dist = rng.choice([0, 1])
             rival = rng.choice(["N", "R"])
             fast = rng.random() < 0.5
-            key = "%d%d%d%s%s" % (zone, height, dist, rival, "F" if fast else "S")
+            deep = rng.choice(["D", "A"])
+            key = "%d%d%d%s%s%s" % (zone, height, dist, rival, "F" if fast else "S", deep)
             row = table.setdefault(key, {})
             cell = row.setdefault(kind, {"n": 0, "s": 0})
             cell["n"] += 1

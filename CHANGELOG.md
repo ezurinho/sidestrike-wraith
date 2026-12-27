@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.9.0
+- Defense: when the ball is within 7 m of our goal (and below 12 m) the bot
+  plays keeper even if the ball path is not heading in yet.
+- Defense: in the air while defending, the bot now goes behind the ball on
+  the goal side and clears it outward (new clear direction from the goal
+  center to the ball). Before it flew at the ball and flips sent it into our
+  own goal.
+- Sim results with 8 matches per config (tools/match_sim.py):
+  safe 8-0-0 (5.75 goals for, 1.50 against, 0.8 keeper touches; before
+  7-0-1 / 4.25 / 1.38 / 0 keeper touches), ai brain 7-1-0 (3.88 / 1.12,
+  before 4.50 / 1.25), ground only 4-1-3 (2.75 / 2.00, before 2-1-5).
+- Learning: 96 buckets now (new deep defense bit: ball in our third).
+  Offline policy retrained (trained/policy.json, 96 buckets).
+- Docs: clear direction and near-goal defense in docs/mechanics.md; 96
+  buckets in docs/learning.md.
+
 ## 4.8.1
 - Fixed: the panel did not load in 4.8.0 (Potassium: "attempt to call a Instance value"
   at the slider row). The slider code named its bar `track`, which shadowed the

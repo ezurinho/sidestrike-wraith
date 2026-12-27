@@ -224,6 +224,9 @@ def decide_bot(car, ball, path, cfg, now):
     opps = []
     threat = threat_time(path, own_line) if cfg.get("keeper", True) else None
     defending = threat is not None
+    if not defending and cfg.get("keeper", True):
+        if abs(bx - own_line) < 7.0 and by < 12.0:
+            defending = True
 
     if in_air:
         action = "AIR"
@@ -234,13 +237,22 @@ def decide_bot(car, ball, path, cfg, now):
         d = length(dx, dy)
         align = ((dx / d) * ux + (dy / d) * uy) if d > 1e-3 else 0.0
         nx, ny = (dx / d, dy / d) if d > 1e-3 else (0.0, 0.0)
-        n_align = nx * ux + ny * uy
         if defending:
-            sx, sy = nx, ny
-        elif d < 3.3 and n_align > 0.5:
+            # clear the ball away from our goal: push from the goal side
+            ox, oy = own_line, 12.8
+            cdx, cdy = bx - ox, by - oy
+            cl = length(cdx, cdy)
+            cux, cuy = (cdx / cl, cdy / cl) if cl > 1e-3 else (1.0 if own_line < 0 else -1.0, 0.0)
+            n_align = nx * cux + ny * cuy
+        else:
+            n_align = nx * ux + ny * uy
+        if d < 3.3 and n_align > 0.5:
             sx, sy = nx, ny
         else:
-            sx, sy = steer_behind(cx, cy, bx, by, ux, uy)
+            if defending:
+                sx, sy = steer_behind(cx, cy, bx, by, cux, cuy)
+            else:
+                sx, sy = steer_behind(cx, cy, bx, by, ux, uy)
         reserve = 10 if d < 6 else 30
         boost = car.boost > reserve and d > 1.5 and (n_align > 0.5 or d > 5.0) and ((now - car.jumpT) > 0.12 or d > 2.5)
         jh = (now - car.jumpT) < 0.22

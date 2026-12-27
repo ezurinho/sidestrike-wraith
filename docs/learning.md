@@ -8,7 +8,8 @@ AUTO tab to use it.
 1. **Bandit table** (`Stats.data.brain`, saved in the stats JSON):
    bucket = zone (defend / mid / attack) + ball height (ground / high) +
    distance (near / far) + rival near (R / N) + ball speed (slow S / fast F,
-   over 14 m/s). 48 buckets. Actions: `ground`, `aerial`.
+   over 14 m/s) + deep defense (ball in our third D / other A). 96 buckets.
+   Actions: `ground`, `aerial`.
    Outcome reward: 1.0 for a goal + 0.5 for a touch, 0 for a miss.
    The value of an action is `(s + 0.5) / (n + 1)` (a small prior so a new
    action is not zero). The plan search adds `(value - 0.5) * 0.8` to the
@@ -32,7 +33,7 @@ written at most every 5 seconds, not on every play.
 simulator (`tools/sim.py`) and writes `trained/policy.json`. The script loads
 it at start when the local brain is empty.
 
-Result of `python tools/train_bandit.py 4000`: 48 buckets, 8000 episodes
+Result of `python tools/train_bandit.py 4000`: 96 buckets, 8000 episodes
 (4000 ground + 4000 aerial). Ground and aerial both convert about 82 - 83% on
 the open post in the simulator, so the trained policy is a **neutral prior**
 (about 0.92 reward for both actions in every bucket). The real signal comes
@@ -46,16 +47,16 @@ not a replacement for the plan search.
 
 ## Self-play curve (sanity check only)
 
-`tools/selfplay.py` runs a small bandit (48 buckets) against a fixed rival
+`tools/selfplay.py` runs a small bandit (96 buckets) against a fixed rival
 (83% win chance per shot) and prints the win rate after N training plays:
 
 | plays | win rate |
 |---|---|
-| 0 | 11.8% |
-| 100 | 16.1% |
-| 500 | 13.1% |
-| 2000 | 16.4% |
-| 4000 | 13.9% |
+| 0 | 14.5% |
+| 100 | 14.9% |
+| 500 | 15.2% |
+| 2000 | 15.2% |
+| 4000 | 12.8% |
 
 This is a **toy model**: the rival is a constant, so the curve is flat and it
 is not a measurement of real skill. It only checks that the bandit code runs
