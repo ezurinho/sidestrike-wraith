@@ -1958,7 +1958,8 @@ local function step()
 			state.reactAt = nil
 			state.reactLast = ms
 			if type(state.reactLog) ~= "table" then
-				state.reactLog = {}
+				local saved = Stats.data.react
+				state.reactLog = (type(saved) == "table" and type(saved.log) == "table") and saved.log or {}
 			end
 			table.insert(state.reactLog, 1, ms)
 			while #state.reactLog > 8 do
@@ -2338,11 +2339,20 @@ local function makeUI()
 			navs[name] = { btn = b, icon = ic, iconStroke = icStroke, iconLbl = icLbl, lbl = lbl, y = navY }
 			navY = navY + 32
 		end
+		local function keyShort(k)
+			local s = string.upper(tostring(k or "RightShift"))
+			if s == "RIGHTSHIFT" then
+				return "RSHIFT"
+			elseif s == "LEFTSHIFT" then
+				return "LSHIFT"
+			end
+			return s
+		end
 		local sideHint = new("TextLabel", side, {
 			Position = UDim2.new(0, 12, 1, -34),
 			Size = UDim2.new(1, -20, 0, 28),
 			BackgroundTransparency = 1,
-			Text = "Sidestrike Soccer\nv" .. VERSION .. "  |  " .. string.upper(CONFIG.keyHide or "RightShift") .. " to hide",
+			Text = "Sidestrike Soccer\nv" .. VERSION .. "  |  " .. keyShort(CONFIG.keyHide) .. " to hide",
 			Font = fUI,
 			TextSize = 7,
 			TextColor3 = C.muted,
@@ -2689,6 +2699,9 @@ local function makeUI()
 				CONFIG.queueMode = m
 				youMode.Text = string.upper(m)
 				refreshModeTiles()
+				if refreshers.queueMode then
+					refreshers.queueMode()
+				end
 				pcall(Stats.save)
 				UI.notify("MODE " .. string.upper(m), true)
 			end)
@@ -2709,6 +2722,7 @@ local function makeUI()
 		-- ===== shared rows =====
 		local toggles = {}
 		local sliders = {}
+		local refreshers = {}
 		local function newRow(parent, x, y, w)
 			local row = new("Frame", parent, {
 				Position = UDim2.new(0, x, 0, y),
@@ -2886,6 +2900,7 @@ local function makeUI()
 				move(1)
 			end)
 			show()
+			refreshers[key] = show
 		end
 		local function addSliderUI(parent, x, y, w, label, key, minV, maxV, fmt)
 			local row = newRow(parent, x, y, w)
@@ -3087,7 +3102,7 @@ local function makeUI()
 			if CONFIG.keyHide == v then
 				CONFIG.keyHide = (v == "LeftShift") and "RightShift" or "LeftShift"
 			end
-			sideHint.Text = "Sidestrike Soccer\nv" .. VERSION .. "  |  " .. string.upper(CONFIG.keyHide or "RightShift") .. " to hide"
+			sideHint.Text = "Sidestrike Soccer\nv" .. VERSION .. "  |  " .. keyShort(CONFIG.keyHide) .. " to hide"
 		end)
 		addSelector(pTu, 12, 118, 424, "Key Hide", KEYS, "keyHide", function(v)
 			return string.upper(v)
@@ -3095,7 +3110,7 @@ local function makeUI()
 			if CONFIG.keyAutoPlay == v then
 				CONFIG.keyAutoPlay = (v == "LeftShift") and "RightShift" or "LeftShift"
 			end
-			sideHint.Text = "Sidestrike Soccer\nv" .. VERSION .. "  |  " .. string.upper(CONFIG.keyHide or "RightShift") .. " to hide"
+			sideHint.Text = "Sidestrike Soccer\nv" .. VERSION .. "  |  " .. keyShort(CONFIG.keyHide) .. " to hide"
 		end)
 		addSelector(pTu, 12, 154, 424, "Drill", DRILLS, "drill", function(v)
 			return string.upper(v)
@@ -3690,7 +3705,7 @@ local function makeUI()
 			end,
 			setStatus = function(txt)
 				pcall(function()
-					subLbl.Text = "Sidestrike Soccer  ·  " .. tostring(txt)
+					subLbl.Text = tostring(txt)
 				end)
 			end,
 			setPing = function(ms, fps)
