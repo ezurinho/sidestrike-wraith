@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.27.0
+- Sounds: the toggle now does something. Every panel toast (win, loss, goal,
+  rank, streak) plays a short ping (Roblox built in sound, higher pitch for
+  good news, lower for bad). Off by default.
+
 ## 4.26.0
 - Humanizer levels now scale the reaction time and fail rate as well as the
   tremor: low 0.9x reaction / 0.8x fail rate, normal 1.0x, high 1.1x / 1.2x.

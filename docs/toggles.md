@@ -15,7 +15,7 @@ Auto Play and Auto Keeper are on.
 | Humanizer | OFF | Reaction delay, stick tremor, random misses, pauses. See `docs/humanizer.md`. |
 | Ground Only | OFF | Never jump, never boost. |
 | Defense Only | OFF | Stay in front of your goal and only defend. |
-| Sounds | OFF | Panel alert sounds. |
+| Sounds | OFF | Play a short ping on every panel toast (win, loss, goal). |
 | Training | OFF | No keeper, no auto queue. Shows a drill score in STATS. |
 
 ## QUEUE tab

@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.26.0
+	Sidestrike Wraith v4.27.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.26.0"
+local VERSION = "4.27.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3897,6 +3897,28 @@ local function makeUI()
 		TweenService:Create(scaleP, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		TweenService:Create(scaleS, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 
+		local SoundService = nil
+		pcall(function()
+			SoundService = game:GetService("SoundService")
+		end)
+		local function playNotif(good)
+			if not CONFIG.sound or not SoundService then
+				return
+			end
+			pcall(function()
+				local s = Instance.new("Sound")
+				s.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+				s.Volume = 0.45
+				s.PlaybackSpeed = good and 1.15 or 0.85
+				s.Parent = SoundService
+				s:Play()
+				task.delay(1, function()
+					pcall(function()
+						s:Destroy()
+					end)
+				end)
+			end)
+		end
 		local badgePulse = nil
 		UI = {
 			gui = gui,
@@ -4012,6 +4034,7 @@ local function makeUI()
 			end,
 			notify = function(text, good)
 				pcall(function()
+					playNotif(good and true or false)
 					toastLbl.Text = tostring(text)
 					local col = good and C.mint or C.lime
 					toastLbl.TextColor3 = col
