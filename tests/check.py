@@ -30,7 +30,7 @@ def main():
         print("version mismatch:", version)
     else:
         print("version ok:", version)
-    for needle in ("Stats.record", "Stats.summary", "updateStats", "STALL", "LADDER STALL", "360 STALL", "GOLD SHOT", "FLIP SHOT", "DASH", "SETUP"):
+    for needle in ("Stats.record", "Stats.summary", "updateStats", "notify = function", "LeftShift", "Stats.data.history", "STALL", "LADDER STALL", "360 STALL", "GOLD SHOT", "FLIP SHOT", "DASH", "SETUP"):
         if needle not in script:
             ok = False
             print("missing feature:", needle)

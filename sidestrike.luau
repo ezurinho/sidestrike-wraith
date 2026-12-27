@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.6.0"
+local VERSION = "2.7.0"
 
 local CONFIG = {
 	enabled = true,
@@ -197,6 +197,18 @@ function Stats.record(res, session)
 	end
 	addOne(Stats.data.total, goals, saves, assists, points, win, lose)
 	addOne(Stats.data.modes[key], goals, saves, assists, points, win, lose)
+	if type(Stats.data.history) ~= "table" then
+		Stats.data.history = {}
+	end
+	local myScore, opScore = 0, 0
+	if type(res.score) == "table" and res.myTeam then
+		myScore = tonumber(res.score[res.myTeam]) or 0
+		opScore = tonumber(res.score[res.myTeam == 1 and 2 or 1]) or 0
+	end
+	table.insert(Stats.data.history, { w = win and 1 or 0, d = (not win and not lose) and 1 or 0, my = myScore, op = opScore, m = mode })
+	while #Stats.data.history > 8 do
+		table.remove(Stats.data.history, 1)
+	end
 	Stats.save()
 end
 
@@ -244,7 +256,13 @@ function Stats.summary()
 		string.format("%.1f", avg),
 		tostring(t.best or 0),
 	}
-	local all = string.format("ALL %d games  %dW %dL  %d goals", t.m or 0, t.w or 0, t.l or 0, t.g or 0)
+	local lastTxt = ""
+	if type(Stats.data.history) == "table" and #Stats.data.history > 0 then
+		local h = Stats.data.history[#Stats.data.history]
+		local tag = h.w == 1 and "W" or ((h.d == 1) and "D" or "L")
+		lastTxt = string.format("  |  LAST %s %d-%d", tag, h.my or 0, h.op or 0)
+	end
+	local all = string.format("ALL %d games  %dW %dL  %d goals%s", t.m or 0, t.w or 0, t.l or 0, t.g or 0, lastTxt)
 	return {
 		vals = vals,
 		line = line,
@@ -888,7 +906,17 @@ local function step()
 		local session = ClientState.session
 		local res = ClientState.results
 		if session and session.phase == "results" and res then
+			local before = Stats.lastResult
 			Stats.record(res, session)
+			if Stats.lastResult ~= before and UI and UI.notify then
+				local win = res.winner ~= nil and res.winner ~= 0 and res.winner == res.myTeam
+				local draw = res.winner == 0
+				local sc = ""
+				if type(res.score) == "table" then
+					sc = tostring(res.score[1] or 0) .. " - " .. tostring(res.score[2] or 0)
+				end
+				UI.notify((draw and "DRAW " or (win and "WIN " or "LOSS ")) .. sc, win)
+			end
 		end
 	end)
 
@@ -1518,6 +1546,26 @@ local function makeUI()
 		local scalePill = Instance.new("UIScale")
 		scalePill.Parent = pill
 
+		local toast = new("Frame", root, {
+			Name = "Toast",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, -40),
+			Size = UDim2.new(0, 180, 0, 30),
+			BackgroundColor3 = C.surface,
+			BorderSizePixel = 0,
+			Visible = false,
+		})
+		new("UICorner", toast, { CornerRadius = UDim.new(0, 10) })
+		local toastStroke = new("UIStroke", toast, { Color = C.cool, Thickness = 1.2, Transparency = 0.2 })
+		local toastLbl = new("TextLabel", toast, {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = fontBold,
+			TextSize = 12,
+			TextColor3 = C.text,
+		})
+
 		local collapsed = false
 		local function setCollapsed(v, anim)
 			collapsed = v
@@ -1586,6 +1634,12 @@ local function makeUI()
 			end
 			if input.KeyCode == Enum.KeyCode.RightShift then
 				setCollapsed(not collapsed, true)
+			elseif input.KeyCode == Enum.KeyCode.LeftShift then
+				CONFIG.autoPlay = not CONFIG.autoPlay
+				if toggles and toggles.autoPlay then
+					toggles.autoPlay(true)
+				end
+				pcall(Stats.save)
 			end
 		end)
 
@@ -1605,6 +1659,21 @@ local function makeUI()
 			setPing = function(ms)
 				pcall(function()
 					pingLbl.Text = (ms and (tostring(ms) .. " ms")) or ""
+				end)
+			end,
+			notify = function(text, good)
+				pcall(function()
+					toastLbl.Text = tostring(text)
+					toastStroke.Color = good and C.cool or C.warm
+					toast.Visible = true
+					toast.Position = UDim2.new(1, 0, 0, -40)
+					TweenService:Create(toast, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, 0, 0, 8) }):Play()
+					task.delay(2.4, function()
+						TweenService:Create(toast, TweenInfo.new(0.22), { Position = UDim2.new(1, 0, 0, -40) }):Play()
+						task.delay(0.24, function()
+							toast.Visible = false
+						end)
+					end)
 				end)
 			end,
 			updateStats = function(info)
