@@ -51,11 +51,11 @@ not a replacement for the plan search.
 
 | plays | win rate |
 |---|---|
-| 0 | 14.4% |
-| 100 | 12.6% |
-| 500 | 12.5% |
-| 2000 | 15.1% |
-| 4000 | 13.2% |
+| 0 | 11.8% |
+| 100 | 16.1% |
+| 500 | 13.1% |
+| 2000 | 16.4% |
+| 4000 | 13.9% |
 
 This is a **toy model**: the rival is a constant, so the curve is flat and it
 is not a measurement of real skill. It only checks that the bandit code runs
