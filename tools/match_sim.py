@@ -225,7 +225,7 @@ def decide_bot(car, ball, path, cfg, now):
     threat = threat_time(path, own_line) if cfg.get("keeper", True) else None
     defending = threat is not None
     if not defending and cfg.get("keeper", True):
-        if abs(bx - own_line) < 7.0 and by < 12.0:
+        if abs(bx - own_line) < cfg.get("near_goal", 7.0) and by < 12.0:
             defending = True
 
     if in_air:
@@ -269,7 +269,7 @@ def decide_bot(car, ball, path, cfg, now):
     allow_air = cfg.get("allow_air", cfg.get("ai_brain", False) and cfg.get("mech", 0) >= 1)
     flip_shot = cfg.get("flip_shot", cfg.get("mech", 0) >= 1)
     if defending and cfg.get("keeper_block", True):
-        gx = own_line + sign * 2.5
+        gx = own_line + sign * cfg.get("block_depth", 2.5)
         cross_y, cross_t = None, None
         for px, py, pvx, pvy, pt in path:
             if (sign == 1 and px <= gx) or (sign == -1 and px >= gx):
