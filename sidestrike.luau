@@ -12,7 +12,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "2.4.0"
+local VERSION = "2.4.1"
 
 local CONFIG = {
 	enabled = true,
@@ -1586,6 +1586,10 @@ local function makeUI()
 						for i = 1, math.min(#statCells, #info.vals) do
 							statCells[i].Text = tostring(info.vals[i])
 						end
+						local pct = tonumber(string.match(tostring(info.vals[3] or ""), "(%d+)")) or 0
+						statCells[3].TextColor3 = (pct >= 50) and C.cool or C.warm
+						local streak = tonumber(info.vals[4]) or 0
+						statCells[4].TextColor3 = (streak >= 2) and C.warm or C.text
 						statsLine.Text = tostring(info.line or "") .. "  -  RANK " .. tostring(info.rank or "-")
 					end
 				end)
