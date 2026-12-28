@@ -270,6 +270,7 @@ def main():
     "Leaving ranked counts as a loss.", "PAUSED  the match keeps running for everyone else", "state.pausedSeen", "pausedNow",
     "Stop Watching skips", "WATCHING  you are watching this match", "state.spectateSeen", "specNow", "session.ranked == true",
     "FREEPLAY  practice is waiting for you", "state.freeplaySeen", "fpNow", "DRILL  retry shot is in the game menu", "state.drillSeen", "drillNow",
+    "NO REWARDS  no toolbox this match", "reset car and ball in the game menu",
     "Camera %s  ·  Zoom %.1f  ·  Smooth %s  ·  Side %s", "Aim %s  ·  Roll %s  ·  Stick roll %s  ·  Jump boost %s",
     "Effects %s  ·  Low fx %s  ·  Shake %s  ·  Goal fx %s  ·  Music %s",
     "Quick chat %s  ·  Popups %s  ·  Trades %s  ·  Help %s", 'Title = "Game settings"', "setGameSettings",

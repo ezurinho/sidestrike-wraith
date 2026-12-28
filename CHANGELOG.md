@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.66.0
+- No rewards toast: when a match ends with no reward and it was not ended
+  early or finished by a bot, the bot toasts "NO REWARDS  no toolbox this
+  match" (ResultsScreen.lua "No Rewards This Match" / "No Toolbox").
+- Freeplay reset hint: the freeplay toast now says "FREEPLAY  practice is
+  waiting for you  ·  reset car and ball in the game menu" (ClientHUD.lua
+  "Reset Car And Ball").
+- UI: the Stats render Coach card adds a second line "event pts 190  ·
+  dodges 4  ·  power 2  flip 5", same as the panel Coach line.
+- Tests: check.py adds 4.66.0 needles. Loader pinned to v4.66.0.
+
 ## 4.65.0
 - Match drop toolbox: rewardText says "TOOLBOX  match drop" for a normal
   toolbox drop (ResultsScreen.lua "Match Drop").

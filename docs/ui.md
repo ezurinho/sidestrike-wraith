@@ -560,3 +560,12 @@ right: charcoal box, orange bar, title with the version, the message "UI
 library failed to load. The bot is still running. Press End to unload." and
 an UNLOAD button. Every UI setter becomes a no-op and `notify` writes the
 text into the notice, so the bot keeps running.
+
+## No rewards toast, freeplay reset hint and coach render (4.66.0)
+
+- Stats render Coach card: second mono line `event pts 190  ·  dodges 4  ·
+  power 2  flip 5` under the score line, then the TIP line. Card height
+  42 -> 54, page height unchanged (stats margin 25 -> 13).
+- Panel Coach line already shows event pts, dodges and power/flip counts;
+  the render now matches it.
+- Freeplay toast text updated to include the reset hint.

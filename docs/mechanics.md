@@ -933,3 +933,15 @@ With the brain the rotation clearly pays: fewer goals against in both modes
 - Boost: the keeper jump, keeper boost, plan boost and fallback boost
   checks use boostReserve(w.mut, 10) (30 * maxBoostScale, clamped
   0.25..4.0) instead of the fixed 30.
+
+## No rewards toast, freeplay reset hint and coach render (v4.66)
+
+- No rewards toast: when the results event has no reward table and the
+  match was not ended early and not finished by a bot, the bot toasts
+  `NO REWARDS  no toolbox this match` (ResultsScreen.lua "No Rewards This
+  Match" / "No Toolbox").
+- Freeplay reset hint: the freeplay toast now says `FREEPLAY  practice is
+  waiting for you  ·  reset car and ball in the game menu` (ClientHUD.lua
+  "Reset Car And Ball").
+- Coach render: the Stats render Coach card adds a second line `event pts
+  190  ·  dodges 4  ·  power 2  flip 5`, same as the panel Coach line.

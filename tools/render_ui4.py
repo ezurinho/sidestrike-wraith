@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.65) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.66) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -577,11 +577,12 @@ def page_stats(d, x, y, w):
     y = section(d, x, y, w, "Rank Goal")
     y = progress_card(d, x, y, w, "Rank goal APEX II", "NOW APEX I 1320  |  1 of 2 tiers", 0.5, "50%")
     y = section(d, x, y, w, "Coach")
-    card(d, x, y, w, 42)
+    card(d, x, y, w, 54)
     txt(d, x + 12, y + 3, "Coach", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 17, "WIN 3-1  ·  goals 2  ·  saves 1  ·  hits 5  top 38 m/s", "mono", 8.5, TEXT)
-    txt(d, x + 12, y + 29, "TIP  chain the stall with jump ~0.2 s + LT", "mono", 8.5, BLUE)
-    y += 44
+    txt(d, x + 12, y + 29, "event pts 190  ·  dodges 4  ·  power 2  flip 5", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 41, "TIP  chain the stall with jump ~0.2 s + LT", "mono", 8.5, BLUE)
+    y += 56
     card(d, x, y, w, 28)
     txt(d, x + 12, y + 3, "Rival", "semi", 11, TEXT)
     txt(d, x + 12, y + 15, "RIVAL  shadow  ·  Rookie  ·  streak 3  ·  3 goals (1 high)  ·  2W 1L", "mono", 8.5, MUTED)

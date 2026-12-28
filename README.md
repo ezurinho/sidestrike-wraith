@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.65.0
+# Sidestrike Wraith v4.66.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.65.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.66.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,17 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.66.0:
+- **No rewards toast**: when a match ends with no reward and it was not
+  ended early or finished by a bot, the bot toasts `NO REWARDS  no toolbox
+  this match` (ResultsScreen.lua "No Rewards This Match" / "No Toolbox").
+- **Freeplay reset hint**: the freeplay toast now says `FREEPLAY  practice
+  is waiting for you  ·  reset car and ball in the game menu`
+  (ClientHUD.lua "Reset Car And Ball").
+- **UI**: the Stats render Coach card shows a second line with `event pts
+  190  ·  dodges 4  ·  power 2  flip 5`, same as the panel Coach line.
+- Tests: check.py adds 4.66.0 needles. Loader pinned to v4.66.0.
 
 New in 4.65.0:
 - **Match drop toolbox**: a normal toolbox drop now says `TOOLBOX  match
@@ -856,7 +867,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.65)
+## Status (v4.66)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

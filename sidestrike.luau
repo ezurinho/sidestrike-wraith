@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.65.0
+	Sidestrike Wraith v4.66.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.65.0"
+local VERSION = "4.66.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -5392,6 +5392,8 @@ local function step()
 							UI.notify(up, true)
 						end
 					end
+				elseif not res.endedEarly and not res.replaced and UI and UI.notify then
+					UI.notify("NO REWARDS  no toolbox this match", false)
 				end
 				local profNow = ClientState.profile
 				local dbtxt = doubleBoltsText(profNow and profNow.stats and profNow.stats.doubleBolts, profNow and profNow.shop and profNow.shop.prices and profNow.shop.prices.double_bolts)
@@ -6106,7 +6108,7 @@ local function step()
 		if fpNow ~= state.freeplaySeen then
 			state.freeplaySeen = fpNow
 			if fpNow and UI and UI.notify then
-				UI.notify("FREEPLAY  practice is waiting for you", false)
+				UI.notify("FREEPLAY  practice is waiting for you  ·  reset car and ball in the game menu", false)
 			end
 		end
 		local drillNow = ClientState.drill ~= nil

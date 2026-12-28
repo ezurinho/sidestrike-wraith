@@ -700,3 +700,28 @@ Two ideas tested in the match simulator (24 matches each, AI Brain):
 
 Both were kept out: the tempo rule scored less, the kickoff post aim won more
 games but let in more goals.
+
+## No rewards toast, freeplay reset hint and coach render (v4.66.0)
+
+Sources: the game dumps in `potassium/src` (ResultsScreen.lua, ClientHUD.lua,
+ClientState.lua, HomeScreen.lua, ClientMenu.lua, QueueStrip.lua,
+Controls.lua, ClientWorld.lua).
+
+- ResultsScreen.lua fillRewards: no crate shows Name "No Toolbox" and Why
+  "No Rewards This Match" when reward is nil. The bot now toasts
+  `NO REWARDS  no toolbox this match` in that case, except when the match
+  ended early or a bot finished it (those already have their own notes).
+- ClientHUD.lua freeplay menu: the reset button says "Reset Car And Ball".
+  The freeplay toast now adds `reset car and ball in the game menu`.
+- Remaining dump strings checked and already covered: game settings
+  (mouse tilt, roll, stick roll, jump boost, audio, music, goal fx, touch),
+  forfeit vote, ranked leave warning, spectate, replay, freeplay, drill,
+  pause, overtime, 30 s, own goal, full time, go, map, ping too high,
+  toolbox drops, daily limit, premium pass, season end, join gift, title,
+  owned and equipped items, party names, lost streak, starter hint, double
+  bolts, bot skill names, ranked ranks.
+- Still not used: shop perk names (Name Glow, Shop Plus, Fast Toolboxes,
+  Double Bolts From Every Match, Double XP From Every Match, Honk In
+  Matches), map maker labels (Map Maker, Community Maps, Back To Editor,
+  Leave Map) and team size labels (Just You, In Threes). They are menu
+  text only and the bot does not act on them.
