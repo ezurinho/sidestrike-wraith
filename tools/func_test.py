@@ -420,6 +420,68 @@ ok(wr:find(wkey(0) .. "  W 2  L 1  G 5", 1, true) ~= nil, "week report today lin
 ok(wr:find(wkey(1) .. "  W 1  L 0  G 3", 1, true) ~= nil, "week report yesterday line")
 ok(wr:find(wkey(8), 1, true) == nil, "week report skips old days")
 
+-- progress from profile, xp bar, challenges
+local pf = progressFromProfile({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, xpBoostUntil = 99, season = { tier = 8, id = "s3", premium = true } })
+ok(pf.level == 12 and pf.xp == 340 and pf.xpNext == 500, "progress level xp")
+ok(pf.coins == 1250 and pf.passTier == 8 and pf.passId == "s3" and pf.premium == true, "progress coins pass")
+ok(pf.xpBoostUntil == 99, "progress xp boost")
+local pf0 = progressFromProfile(nil)
+ok(pf0.level == 0 and pf0.coins == 0 and pf0.passTier == 0 and pf0.premium == false, "progress nil")
+local pfBad = progressFromProfile({ level = "x", season = "no" })
+ok(pfBad.level == 0 and pfBad.passTier == 0, "progress bad types")
+ok(xpProgress(340, 0, 500) == 68, "xp progress mid")
+ok(xpProgress(0, 0, 500) == 0, "xp progress start")
+ok(xpProgress(500, 0, 500) == 100, "xp progress full")
+ok(xpProgress(600, 0, 500) == 100, "xp progress capped")
+ok(xpProgress(10, 100, 200) == 0, "xp progress below level start")
+ok(xpProgress(50, 100, 100) == 0, "xp progress bad range")
+local ch = { daily = { list = { { done = true, claimed = false }, { done = true, claimed = true }, { done = false } } }, weekly = { list = { { done = true, claimed = false }, { done = false } } } }
+local cc = challengeCounts(ch)
+ok(cc.dailyDone == 2 and cc.dailyTotal == 3 and cc.dailyClaim == 1, "challenge daily counts")
+ok(cc.weeklyDone == 1 and cc.weeklyTotal == 2 and cc.weeklyClaim == 1, "challenge weekly counts")
+local cct = challengeText(ch)
+ok(cct:find("Daily 2/3", 1, true) ~= nil and cct:find("1 to claim", 1, true) ~= nil, "challenge text daily")
+ok(cct:find("Weekly 1/2", 1, true) ~= nil, "challenge text weekly")
+ok(challengeText(nil) == "No challenges", "challenge text nil")
+ok(challengeText({ daily = { list = {} } }) == "No challenges", "challenge text empty")
+
+-- match reward text and ups
+local rw = { xp = 120, bonusXp = 20, coins = 45, passXp = 60, event = { points = 10 } }
+ok(rewardText(rw) == "XP +120  ·  BONUS +20  ·  BOLTS +45  ·  PASS +60  ·  EVENT +10", "reward text full")
+ok(rewardText({ xp = 80 }) == "XP +80", "reward text xp only")
+ok(rewardText(nil) == "", "reward text nil")
+ok(rewardText({}) == "", "reward text empty")
+local ups = rewardUps({ leveledUp = true, level = 13, passTierUp = true, passTier = 9, event = { tierUp = true, tier = 3 } })
+ok(#ups == 3 and ups[1] == "LEVEL UP  Lv 13" and ups[2] == "PASS TIER  9" and ups[3] == "EVENT TIER  3", "reward ups")
+ok(#rewardUps({}) == 0 and #rewardUps(nil) == 0, "reward ups none")
+local et = earningsText({ xp = 1240, coins = 380, passXp = 620, matches = 12 }, { xp = 120, coins = 45, passXp = 60 })
+ok(et:find("Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches", 1, true) == 1, "earnings total")
+ok(et:find("Last: XP +120  ·  BOLTS +45  ·  PASS +60", 1, true) ~= nil, "earnings last")
+ok(earningsText(nil, nil):find("Total: 0 XP", 1, true) == 1, "earnings nil")
+
+-- progress milestones: level and season pass badges
+local pm = progressMilestones({ level = 12, passTier = 8 })
+ok(#pm == 5, "progress milestones count")
+ok(pm[1].name == "Level 10" and pm[1].done == true, "progress milestone level 10 done")
+ok(pm[2].name == "Level 25" and pm[2].done == false and pm[2].goal == 25, "progress milestone level 25 pending")
+ok(pm[3].name == "Level 50" and pm[3].goal == 50, "progress milestone level 50")
+ok(pm[4].name == "Season Pass Tier 20" and pm[4].done == false and pm[4].goal == 20, "progress milestone pass 20")
+ok(pm[5].name == "Season Pass Tier 40" and pm[5].goal == 40, "progress milestone pass 40")
+local pt = progressText({ level = 30, passTier = 20 })
+ok(pt:find("Level 10 10/10 done", 1, true) ~= nil, "progress text capped done")
+ok(pt:find("Level 25 25/25 done", 1, true) ~= nil, "progress text level 25 done")
+ok(pt:find("Season Pass Tier 20 20/20 done", 1, true) ~= nil, "progress text pass 20 done")
+ok(pt:find("Season Pass Tier 40 20/40", 1, true) ~= nil, "progress text pass 40 pending")
+local prh = progressMilestoneReached({ level = 9, passTier = 19 }, { level = 10, passTier = 20 })
+ok(#prh == 2 and prh[1] == "Level 10" and prh[2] == "Season Pass Tier 20", "progress milestone reached")
+ok(#progressMilestoneReached({ level = 10 }, { level = 11 }) == 0, "progress milestone no repeat")
+ok(#progressMilestoneReached(nil, nil) == 0, "progress milestone nil")
+local prp = progressReport({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, ch, { xp = 1240, coins = 380, passXp = 620, matches = 12 }, { xp = 120, coins = 45, passXp = 60 })
+ok(prp:find("Level 12  ·  XP 340 / 500  ·  Bolts 1250  ·  Pass Tier 8", 1, true) == 1, "progress report header")
+ok(prp:find("Challenges: Daily 2/3", 1, true) ~= nil, "progress report challenges")
+ok(prp:find("Total: 1240 XP", 1, true) ~= nil, "progress report earnings")
+ok(prp:find("Milestones: Level 10 10/10 done", 1, true) ~= nil, "progress report milestones")
+
 -- last match text
 Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
 ok(Stats.lastMatchText() == "No matches yet", "last match empty")
@@ -479,6 +541,23 @@ Stats.record(r3, { mode = "volleyball", teamSize = 2 })
 ok(type(Stats.milestoneHits) == "table" and Stats.milestoneHits[1] == "Volleyball Win", "volleyball badge hit")
 Stats.reset()
 ok(Stats.data.hatTrick == nil, "reset clears hat trick")
+
+-- reward totals and last reward on record
+Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
+Stats.lastResult = nil
+local r4 = fakeRes(1, 1, 3, 1, 2, 1)
+r4.reward = { xp = 120, bonusXp = 20, coins = 45, passXp = 60, passTier = 9, passTierUp = true, level = 13, leveledUp = true, event = { points = 10, tier = 3, tierUp = true } }
+Stats.record(r4, { mode = "soccar", teamSize = 2 })
+ok(type(Stats.data.rewards) == "table" and Stats.data.rewards.xp == 120 and Stats.data.rewards.coins == 45, "reward totals xp coins")
+ok(Stats.data.rewards.passXp == 60 and Stats.data.rewards.matches == 1, "reward totals pass matches")
+ok(type(Stats.data.lastReward) == "table" and Stats.data.lastReward.leveledUp == true and Stats.data.lastReward.level == 13, "last reward level up")
+ok(Stats.data.lastReward.event and Stats.data.lastReward.event.points == 10 and Stats.data.lastReward.event.tierUp == true, "last reward event")
+Stats.lastResult = nil
+local r5 = fakeRes(1, 1, 2, 0, 1, 0)
+Stats.record(r5, { mode = "soccar", teamSize = 2 })
+ok(Stats.data.rewards.xp == 120 and Stats.data.rewards.matches == 1, "no reward keeps totals")
+Stats.reset()
+ok(Stats.data.rewards == nil and Stats.data.lastReward == nil and Stats.data.progress == nil, "reset clears rewards and progress")
 
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")

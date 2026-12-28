@@ -47,6 +47,33 @@ Season Pass: Tier 20 and Tier 40 badges; Bolts (shop currency) and XP (pass
 progress) are separate (sideswipesoccer.wiki/guides/season-pass/). The
 Roblox page showed the game updated 12/27/2026.
 
+## Profile and rewards data (v4.40.0)
+
+Read from the game's own client code (dumps in the local research folder:
+ClientState.lua, HomeScreen.lua, ClientMenu.lua, ResultsScreen.lua):
+
+| Where | Fields | Use in the bot |
+|---|---|---|
+| profile | level, xp, xpThis, xpNext | level and XP bar |
+| profile | coins | Bolts balance |
+| profile | season.id, season.tier, season.premium, season.running | Season Pass tier |
+| profile | challenges.daily.list / weekly.list (done, claimed) | challenge counts |
+| profile | xpBoostUntil | saved with progress |
+| results.reward | xp, bonusXp, passXp, passTier, passTierUp | REWARD toast, totals |
+| results.reward | coins, totalCoins | Bolts gained, balance |
+| results.reward | level, leveledUp | LEVEL UP toast |
+| results.reward | event.points, event.tier, event.tierUp | EVENT toast |
+| results.reward | challenges, crate, extraCrates, unlocked | not shown yet |
+
+XP math from HomeScreen: the bar is `(xp - xpThis) / (xpNext - xpThis)`.
+The results screen shows Match XP as `xp - bonusXp` and Bonus XP as
+`bonusXp`, so `xp` is the total XP gained in the match.
+
+New Year's Update (Dec 26, 2026): a presentation refresh (high-speed cars,
+giant ball, bright field); the wiki lists no specific rewards, requirements
+or deadline (sidestrike-soccer.wiki/updates). The game page showed the
+experience updated 12/27/2026.
+
 ## Ranked meta (wiki: sidestrike-soccer.wiki)
 
 - One player challenges the ball, the rest support or cover.
@@ -78,6 +105,8 @@ Roblox page showed the game updated 12/27/2026.
 - Ranks: https://sideswipesoccer.wiki/players/ranks/
 - Season Pass: https://sideswipesoccer.wiki/guides/season-pass/
 - Roblox page: https://www.roblox.com/games/72198716631731/Sidestrike-Soccer
+- Sidestrike Soccer wiki (modes, skills, mechanics, updates):
+  https://sidestrike-soccer.wiki/ , /modes , /skills , /mechanics , /updates
 - RLSideSwipe Flip Reset wiki: https://rlsideswipe.fandom.com/wiki/Flip_Reset
 - RLSideSwipe guides (Aoeah, gamerjournalist, learnrl) linked in mechanics.md
 

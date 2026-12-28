@@ -1,5 +1,32 @@
 # Changelog
 
+## 4.40.0
+- Progress card (Home): reads the game profile (ClientState.profile) and
+  shows level, an XP bar to the next level, Bolts, Season Pass tier, daily
+  and weekly challenge counts (with how many are ready to claim) and the XP
+  earned this session. New pure functions progressFromProfile, xpProgress,
+  challengeCounts and challengeText.
+- Rewards tracking: Stats.record reads res.reward from the results screen
+  (xp, bonusXp, coins, passXp, passTier, passTierUp, level, leveledUp,
+  event points/tier/tierUp) and keeps lifetime totals (Stats.data.rewards)
+  and the last reward (Stats.data.lastReward). A REWARD toast shows the
+  match gains; level up, pass tier up and event tier up get their own
+  toast. New pure functions rewardText, rewardUps and earningsText.
+- Progress milestones: Level 10, Level 25, Level 50, Season Pass Tier 20
+  and Season Pass Tier 40 (real game badges) are tracked in the Milestones
+  card and fire a MILESTONE toast when reached. New pure functions
+  progressMilestones, progressText, progressMilestoneReached and
+  progressReport.
+- Copy Progress button in Stats Actions: copies level, XP, Bolts, Pass
+  tier, challenges, earnings and progress milestones as text.
+- Earnings card in About: total XP, Bolts, Pass XP, matches and the last
+  match reward.
+- Tests: func_test adds progress, xp bar, challenges, reward text and ups,
+  earnings, progress milestones, progress report and reward totals on
+  record (746 checks). ui_mount checks the Progress bar count (5), the
+  updateProgress setter and the Copy Progress button. check.py adds 4.40.0
+  needles. Loader pinned to v4.40.0.
+
 ## 4.39.0
 - Real badge milestones: the Milestones card follows the game's own badges
   (source: https://bloxnew.com/sideswipe-soccer/badges/): 10 Wins, 100 Wins,

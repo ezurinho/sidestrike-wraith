@@ -99,6 +99,16 @@ env.accentColor = function(name)
 	local map = { Blue = "#2F8CFF", Orange = "#FF6A2B", Green = "#22C55E", Purple = "#A855F7" }
 	return map[tostring(name or "")] or map.Blue
 end
+env.xpProgress = function(xp, xpThis, xpNext)
+	local a, b, x = tonumber(xpThis) or 0, tonumber(xpNext) or 0, tonumber(xp) or 0
+	if b <= a then return 0 end
+	local pct = math.floor(((x - a) / (b - a)) * 100 + 0.5)
+	if pct < 0 then pct = 0 elseif pct > 100 then pct = 100 end
+	return pct
+end
+env.challengeText = function(ch) return "Daily 1/2  ·  Weekly 0/3" end
+env.earningsText = function(rewards, lastReward) return "Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches\nLast: XP +120  ·  BOLTS +45  ·  PASS +60" end
+env.progressText = function(p) return "Level 10 10/10 done  ·  Level 25 12/25  ·  Level 50 12/50  ·  Season Pass Tier 20 8/20  ·  Season Pass Tier 40 8/40" end
 env.VERSION = "test"
 env.MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
 env.SIZES = { 1, 2, 3 }
@@ -120,7 +130,7 @@ env.SHOT_DEF = { ["FLIP SHOT"] = env.SHOTS[1], ["DASH"] = env.SHOTS[2] }
 env.shotPeek = function(name) return { a = 0, h = 0, best = 0 } end
 env.shotRec = function(name) return { a = 0, h = 0, best = 0 } end
 env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0, stall = { chain = 0, best = 0, lastMs = 0, feedback = "HOLD JUMP ~0.2 s, THEN LT" }, shot = { name = "", on = false, active = false, hit = false, streak = 0, feedback = "PICK A SHOT AND PRESS PLAY" }, session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, startedAt = 0 }, warmup = { active = false, summary = "" } }
-env.Stats = { data = { total = { m = 3 }, days = {}, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, lastMatchText = function() return "W 3-1  G2 S1 ST3  +18 MMR  soccar" end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
+env.Stats = { data = { total = { m = 3 }, days = {}, progress = { level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, rewards = { xp = 1240, coins = 380, passXp = 620, matches = 12 }, lastReward = { xp = 120, coins = 45, passXp = 60 }, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, lastMatchText = function() return "W 3-1  G2 S1 ST3  +18 MMR  soccar" end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
 env.Learn = { count = function() return 4, 20 end }
 env.applyRankPreset = function() end
 env.applyProfile = function() end
@@ -321,6 +331,7 @@ env.UI.setStatus("LOBBY")
 env.UI.setPing(nil, nil, nil)
 env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = {} })
 	env.UI.notify("HI", true)
+	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
 	env.UI.setUpdate("9.9.9")
 	local statsTab = env.WINDUI_MOCK.window.tabs[6]
 	local resetBtn
@@ -375,6 +386,15 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not weekBtn then
 		error("Copy Week Report button missing")
 	end
+	local progBtn
+	for _, e in ipairs(statsTab.elements) do
+		if e.__type == "Button" and e.opts.Title == "Copy Progress" then
+			progBtn = e
+		end
+	end
+	if not progBtn then
+		error("Copy Progress button missing")
+	end
 	env.UI.destroy()
 end)
 if not ok2 then
@@ -418,7 +438,7 @@ for _, tb in ipairs(W.window.tabs) do
 		end
 	end
 end
-if pbCount ~= 4 then
+if pbCount ~= 5 then
 	print("FAIL: progress bars: " .. tostring(pbCount))
 	error("FAIL", 0)
 end

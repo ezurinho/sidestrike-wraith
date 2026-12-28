@@ -135,6 +135,11 @@ def main():
     "accentColor", "addWraithTheme", "setQueueMode", "Copy Week Report", "Rotate Modes", "Hat Trick", "The Wall",
     "Playmaker", "Hoops Win", "Heatseeker Win", "Volleyball Win", "10 Wins", "Regular", "100 Goals", "Accent",
     "22C55E", "A855F7",
+    "progressFromProfile", "xpProgress", "challengeCounts", "challengeText", "rewardText", "rewardUps",
+    "earningsText", "PROGRESS_MILESTONES", "progressMilestones", "progressText", "progressMilestoneReached",
+    "progressReport", "updateProgress", "refreshProgress", "Copy Progress", "Earnings", "REWARD  ", "LEVEL UP",
+    "PASS TIER", "EVENT TIER", "sessionXp", "Stats.data.rewards", "Stats.data.lastReward", "Stats.data.progress",
+    "Level 10", "Level 25", "Level 50", "Season Pass Tier 20", "Season Pass Tier 40",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

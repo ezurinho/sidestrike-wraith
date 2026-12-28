@@ -74,7 +74,7 @@ after the window is created.
 WindUI:CreateWindow({
     Title = "Sidestrike Wraith",
     Icon = "trophy",
-    Author = "v4.39.0  free  no key",
+    Author = "v4.40.0  free  no key",
     Folder = "SidestrikeWraith",
     Theme = "Wraith",
     Size = UDim2.fromOffset(660, 560),
@@ -102,13 +102,13 @@ window's own close button is used.
 
 | Tab | Icon | Content |
 |---|---|---|
-| Home | house | Live card (status, action, clock, profile / AI Brain / keeper line), Quick Actions (Copy Loader, GitHub, Mini HUD, Unload), Server card (players, ping, FPS, boost used, running for), You card (executor, device, version, matches, mode), Game Mode dropdown, Form card (last 6 results), Daily progress bar (today's wins vs goal, day streak) |
+| Home | house | Live card (status, action, clock, profile / AI Brain / keeper line), Quick Actions (Copy Loader, GitHub, Mini HUD, Unload), Server card (players, ping, FPS, boost used, running for), You card (executor, device, version, matches, mode), Game Mode dropdown, Form card (last 6 results), Daily progress bar (today's wins vs goal, day streak), Progress bar (level, XP to next level, Bolts, Pass tier, challenges, session XP) |
 | Toggles | toggle-left | 11 toggles with icons and one-line descriptions, Safe defaults note, Current Setup card |
 | Queue | list | Auto Queue toggle, Auto Queue Limit slider, Rotate Modes toggle, Mode, Team Size, Type, Legit Level, Rank Preset, Profile, Rank Goal dropdowns, Rank Goal note, Daily Goal slider, Ladder card with the current rank in brackets |
 | Tune | sliders-horizontal | Stick Power and Stick Speed sliders, Audio (Sound Volume slider), Window (UI Scale slider), Theme (Accent dropdown), 4 keybinds (Auto Play, Hide Panel, Mini HUD, Warmup), Export Model and Import Model buttons, Player card, How keys work card |
 | Train | dumbbell | Warmup card with Start / Stop Warmup button, Shot Trainer toggle, Shot dropdown, shot card (name, timing, keys, hint, feedback), Hit rate progress bar (hits / attempts, best, streak), Shot list card, Drill dropdown |
-| Stats | bar-chart-3 | Win rate progress bar, Rank card, Match history card, Rank goal progress bar, Coach card, Rival card, Reaction time card, Learning card, Maps card, Rank history card, Stall Chain Trainer card, Heatmap card, Last clip card, Milestones card (badges + mode badges + Hat Trick), Actions (Copy Last Clip, Copy Stats, Copy Last Match, Copy Week Report, Reset Stats) |
-| About | info | Version card, Loader card, Last session card, Actions (Copy Loader, Copy Repo Link, Unload), Backup (Export All, Import All, Reset Player, Copy Diag), Note |
+| Stats | bar-chart-3 | Win rate progress bar, Rank card, Match history card, Rank goal progress bar, Coach card, Rival card, Reaction time card, Learning card, Maps card, Rank history card, Stall Chain Trainer card, Heatmap card, Last clip card, Milestones card (badges + mode badges + Hat Trick + level and pass milestones), Actions (Copy Last Clip, Copy Stats, Copy Last Match, Copy Week Report, Copy Progress, Reset Stats) |
+| About | info | Version card, Loader card, Last session card, Earnings card (total XP, Bolts, Pass XP, matches, last reward), Actions (Copy Loader, Copy Repo Link, Unload), Backup (Export All, Import All, Reset Player, Copy Diag), Note |
 
 ## Mini HUD
 
@@ -128,6 +128,25 @@ as content, icon `check` (good) or `circle-alert` (bad) and a 2.2 s
 duration. The short ping sound still plays when Sounds is on, at the volume
 set by the Sound Volume slider (0 = silent).
 
+## Progress and rewards (4.40.0)
+
+The game profile (`ClientState.profile`) and the results screen
+(`ClientState.results.reward`) carry the account progress. The script reads
+them every 2 seconds (only when the values change) and after every match:
+- `profile.level`, `profile.xp`, `profile.xpThis`, `profile.xpNext` -> level
+  and XP bar (`xpProgress`).
+- `profile.coins` -> Bolts.
+- `profile.season.tier` -> Season Pass tier.
+- `profile.challenges.daily.list` / `weekly.list` (`done`, `claimed`) ->
+  challenge counts (`challengeCounts`, `challengeText`).
+- `results.reward.xp`, `bonusXp`, `coins`, `passXp`, `passTier`,
+  `passTierUp`, `level`, `leveledUp`, `event.points/tier/tierUp` -> REWARD
+  toast, lifetime totals (`Stats.data.rewards`), last reward
+  (`Stats.data.lastReward`) and the Earnings card.
+- Level 10/25/50 and Season Pass Tier 20/40 are real game badges and are
+  tracked in the Milestones card (`progressMilestones`, `progressText`,
+  `progressMilestoneReached`).
+
 ## Accent colors (4.39.0)
 
 The Theme dropdown in Tune picks the accent color. `ACCENTS` maps the name
@@ -143,6 +162,7 @@ WindUI `ProgressBar` elements (`Title`, `Desc`, `Value = { Min, Max,
 Default }`, `DisplayMode = "Percent"`, `:Set(v)`, `:SetTitle`, `:SetDesc`)
 show the numbers that used to be plain text:
 - Home Daily: today's wins vs the daily goal (0 to 100%).
+- Home Progress: XP inside the current level (0 to 100%).
 - Train Hit rate: hits / attempts for the selected shot.
 - Stats Win rate: win percent with W / L / streak / best / goals / saves /
   avg in the description.

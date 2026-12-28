@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.39) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.40) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -427,6 +427,8 @@ def page_home(d, x, y, w):
     y += 34
     y = section(d, x, y, w, "Daily")
     y = progress_card(d, x, y, w, "Daily goal 3/5", "W 3  ·  L 1  ·  Goals 5  ·  Streak 4d", 0.6, "60%")
+    y = section(d, x, y, w, "Progress")
+    y = progress_card(d, x, y, w, "Level 12  ·  XP 340 / 500", "Bolts 1,250  ·  Pass Tier 8  ·  Daily 2/3  ·  Weekly 4/7  ·  Session +120 XP", 0.68, "68%")
 
 
 def page_toggles(d, x, y, w):
@@ -552,7 +554,7 @@ def page_stats(d, x, y, w):
     txt(d, x + 12, y + 29, "PERFECT  ·  TOTAL 12  ·  PERFECT 7  ·  OFF 2", "mono", 8.5, BLUE)
     y += 46
     y = section(d, x, y, w, "Milestones")
-    y = paragraph_card(d, x, y, w, "Milestones", ["10 Wins 32/100  ·  100 Wins 32/100  ·  Regular 48/100  ·  Veteran 48/100", "100 Goals 48/100  ·  Goal Machine 48/250  ·  Playmaker 12/50  ·  The Wall 50/50 done", "Win Streak 7/10  ·  Hoops Win done  ·  Heatseeker Win 0/1  ·  Volleyball Win 0/1  ·  Hat Trick done"], 3, h=61)
+    y = paragraph_card(d, x, y, w, "Milestones", ["10 Wins 32/100  ·  100 Wins 32/100  ·  Regular 48/100  ·  Veteran 48/100", "100 Goals 48/100  ·  Goal Machine 48/250  ·  Playmaker 12/50  ·  The Wall 50/50 done", "Win Streak 7/10  ·  Hoops Win done  ·  Heatseeker Win 0/1  ·  Volleyball Win 0/1  ·  Hat Trick done", "Level 10 done  ·  Level 25 12/25  ·  Level 50 12/50  ·  Pass Tier 20 8/20  ·  Pass Tier 40 8/40"], 4, h=73)
 
 
 def page_about(d, x, y, w):
@@ -571,6 +573,8 @@ def page_about(d, x, y, w):
     txt(d, x + 12, y + 17, "stalls 5 (best chain x2)  goals 2  saves 3  shots 8  |  14 min", "mono", 8.5, MUTED)
     txt(d, x + 12, y + 30, "Sessions saved: 4", "mono", 8.5, MUTED)
     y += 46
+    y = section(d, x, y, w, "Earnings")
+    y = paragraph_card(d, x, y, w, "Earnings", ["Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches", "Last: XP +120  ·  BONUS +20  ·  BOLTS +45  ·  PASS +60"], 2, h=49)
     y = section(d, x, y, w, "Actions")
     y = button_card(d, x, y, w, "Copy Loader", "Copy the loader line to the clipboard.", "copy")
     y = button_card(d, x, y, w, "Copy Repo Link", "Copy the GitHub link.", "github")

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.39.0
+# Sidestrike Wraith v4.40.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.39.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.40.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -190,8 +190,10 @@ keeps running without a panel.
   line), Quick Actions (Copy Loader, GitHub, Mini HUD, Unload), Server card
   (players, ping, FPS, boost used, running for), You card (executor, device,
   version, matches, mode), Game Mode dropdown, Form card (last 6 results)
-  and the Daily card: a progress bar for today's wins vs your daily goal
-  with today's wins, losses, goals and the day streak.
+  the Daily card (progress bar for today's wins vs your daily goal with
+  today's wins, losses, goals and the day streak) and the Progress card
+  (level, XP bar, Bolts, Season Pass tier, daily and weekly challenges,
+  session XP).
 - **Toggles**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning,
   Humanizer, Ground Only, Defense Only, Sounds, Training, Shot Auto Next,
   with icons and one-line descriptions, a Safe defaults note and a Current
@@ -218,12 +220,14 @@ keeps running without a panel.
   Chain Trainer card, Heatmap card, Last clip card, Milestones card (10
   Wins, 100 Wins, Regular, Veteran, 100 Goals, Goal Machine, Playmaker, The
   Wall, Win Streak, plus Hoops Win, Heatseeker Win, Volleyball Win and Hat
-  Trick) and Actions (Copy Last Clip, Copy Stats, Copy Last Match, Copy
-  Week Report, Reset Stats).
+  Trick, plus Level 10, Level 25, Level 50, Season Pass Tier 20 and Tier
+  40) and Actions (Copy Last Clip, Copy Stats, Copy Last Match, Copy Week
+  Report, Copy Progress, Reset Stats).
 - **About**: version and update check, Loader card, Last session card
   (stalls, best chain, goals, saves, shots, minutes, shots used, sessions
-  saved), Actions (Copy Loader, Copy Repo Link, Unload), Backup (Export All,
-  Import All, Reset Player, Copy Diag) and a Note card.
+  saved), Earnings card (total XP, Bolts, Pass XP, matches and the last
+  match reward), Actions (Copy Loader, Copy Repo Link, Unload), Backup
+  (Export All, Import All, Reset Player, Copy Diag) and a Note card.
 
 Keys: Auto Play (default `LeftShift`), Hide Panel (default `RightShift`),
 Mini HUD (default `F2`), Warmup (default `F3`) and `End` to unload the
@@ -231,6 +235,24 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.40.0:
+- **Progress card (Home)**: reads the game profile and shows your level, an
+  XP bar to the next level, Bolts, Season Pass tier, daily and weekly
+  challenge counts (and how many are ready to claim) and the XP earned this
+  session.
+- **Rewards tracking**: every match reward from the results screen is saved:
+  XP, bonus XP, Bolts, Pass XP, event points, level up, pass tier up and
+  event tier up. A REWARD toast shows the match gains, and level up / pass
+  tier up / event tier up get their own toast. Totals are kept in the
+  player stats file and shown in the Earnings card (About).
+- **Progress milestones**: Level 10, Level 25, Level 50, Season Pass Tier
+  20 and Season Pass Tier 40 (real game badges) are tracked in the
+  Milestones card and fire a MILESTONE toast when reached.
+- **Copy Progress**: button in Stats Actions. Copies level, XP, Bolts, Pass
+  tier, challenges, earnings and progress milestones as text.
+- **Daily card**: already showed wins, losses and goals; the Progress card
+  adds the session XP line.
 
 New in 4.39.0:
 - **Real badge milestones**: the Milestones card now follows the game's own
@@ -269,7 +291,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.39)
+## Status (v4.40)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -305,7 +327,10 @@ import all and per-player reset, WindUI panel with fallback, daily goal
 with day streak, milestones with toasts, Auto Queue match limit, Copy Last
 Match, progress bars, version tag, UI scale and sound volume sliders and
 the reset dialog, real badge milestones with mode badges and Hat Trick,
-Rotate Modes, Copy Week Report and the accent theme.
+Rotate Modes, Copy Week Report and the accent theme, progress tracking
+(level, XP bar, Bolts, Season Pass tier, challenges), match reward toasts
+and totals, progress milestones (Level 10/25/50, Pass Tier 20/40) and Copy
+Progress.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -381,7 +406,7 @@ Or press the orange **Unload** button in Home or About, or press `End`.
 
 ```bash
 python tests/check.py   # runs all the checks below: parse, compile, version, loader hash, func_test, ui_mount, sim smoke
-python tools/func_test.py   # pure logic in luau.exe (rank presets, learning, humanizer, jump time, clip text, match history, daily goal, day streak, week report, milestones, mode badges, mode rotation, accents, last match text, loader hash and good/bad body)
+python tools/func_test.py   # pure logic in luau.exe (rank presets, learning, humanizer, jump time, clip text, match history, daily goal, day streak, week report, milestones, mode badges, mode rotation, accents, progress, challenges, rewards, last match text, loader hash and good/bad body)
 python tools/ui_mount.py   # builds the panel in a mock Roblox sandbox (no game; WindUI mock with ProgressBar, Dialog, Tag, SetUIScale, accent theme change)
 python tools/match_sim.py --smoke   # one quick 1v1 match for safe and AI Brain
 python tools/sim.py     # offline shot conversion table

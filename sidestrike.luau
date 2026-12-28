@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.39.0
+	Sidestrike Wraith v4.40.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.39.0"
+local VERSION = "4.40.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -535,6 +535,226 @@ local function accentColor(name)
 	return ACCENTS[tostring(name or "")] or ACCENTS.Blue
 end
 
+-- Progress from the game profile: level, xp, bolts, season pass tier.
+local function progressFromProfile(prof)
+	local out = { level = 0, xp = 0, xpThis = 0, xpNext = 0, coins = 0, passTier = 0, passId = "", premium = false, xpBoostUntil = 0 }
+	if type(prof) ~= "table" then
+		return out
+	end
+	out.level = tonumber(prof.level) or 0
+	out.xp = tonumber(prof.xp) or 0
+	out.xpThis = tonumber(prof.xpThis) or 0
+	out.xpNext = tonumber(prof.xpNext) or 0
+	out.coins = tonumber(prof.coins) or 0
+	out.xpBoostUntil = tonumber(prof.xpBoostUntil) or 0
+	local season = prof.season
+	if type(season) == "table" then
+		out.passTier = tonumber(season.tier) or 0
+		out.passId = tostring(season.id or "")
+		out.premium = season.premium == true
+	end
+	return out
+end
+
+-- XP percent inside the current level (0-100).
+local function xpProgress(xp, xpThis, xpNext)
+	local a = tonumber(xpThis) or 0
+	local b = tonumber(xpNext) or 0
+	local x = tonumber(xp) or 0
+	if b <= a then
+		return 0
+	end
+	local pct = math.floor(((x - a) / (b - a)) * 100 + 0.5)
+	if pct < 0 then
+		pct = 0
+	elseif pct > 100 then
+		pct = 100
+	end
+	return pct
+end
+
+-- Daily and weekly challenge counts from the game profile.
+local function challengeCounts(challenges)
+	local out = { dailyDone = 0, dailyTotal = 0, dailyClaim = 0, weeklyDone = 0, weeklyTotal = 0, weeklyClaim = 0 }
+	if type(challenges) ~= "table" then
+		return out
+	end
+	for _, name in ipairs({ "daily", "weekly" }) do
+		local group = challenges[name]
+		local list = type(group) == "table" and group.list or nil
+		if type(list) == "table" then
+			local done, total, claim = 0, 0, 0
+			for i = 1, #list do
+				local it = list[i]
+				if type(it) == "table" then
+					total = total + 1
+					if it.done then
+						done = done + 1
+						if not it.claimed then
+							claim = claim + 1
+						end
+					end
+				end
+			end
+			if name == "daily" then
+				out.dailyDone, out.dailyTotal, out.dailyClaim = done, total, claim
+			else
+				out.weeklyDone, out.weeklyTotal, out.weeklyClaim = done, total, claim
+			end
+		end
+	end
+	return out
+end
+
+local function challengeText(challenges)
+	local c = challengeCounts(challenges)
+	if c.dailyTotal == 0 and c.weeklyTotal == 0 then
+		return "No challenges"
+	end
+	local parts = {}
+	if c.dailyTotal > 0 then
+		parts[#parts + 1] = string.format("Daily %d/%d", c.dailyDone, c.dailyTotal)
+		if c.dailyClaim > 0 then
+			parts[#parts + 1] = tostring(c.dailyClaim) .. " to claim"
+		end
+	end
+	if c.weeklyTotal > 0 then
+		parts[#parts + 1] = string.format("Weekly %d/%d", c.weeklyDone, c.weeklyTotal)
+		if c.weeklyClaim > 0 then
+			parts[#parts + 1] = tostring(c.weeklyClaim) .. " to claim"
+		end
+	end
+	return table.concat(parts, "  ·  ")
+end
+
+-- Match reward line from the game results (xp, bolts, pass xp, event points).
+local function rewardText(reward)
+	if type(reward) ~= "table" then
+		return ""
+	end
+	local parts = {}
+	local xp = tonumber(reward.xp) or 0
+	local bonus = tonumber(reward.bonusXp) or 0
+	local passXp = tonumber(reward.passXp) or 0
+	local coins = tonumber(reward.coins) or 0
+	if xp > 0 then
+		parts[#parts + 1] = "XP +" .. tostring(math.floor(xp + 0.5))
+	end
+	if bonus > 0 then
+		parts[#parts + 1] = "BONUS +" .. tostring(math.floor(bonus + 0.5))
+	end
+	if coins > 0 then
+		parts[#parts + 1] = "BOLTS +" .. tostring(math.floor(coins + 0.5))
+	end
+	if passXp > 0 then
+		parts[#parts + 1] = "PASS +" .. tostring(math.floor(passXp + 0.5))
+	end
+	local event = reward.event
+	if type(event) == "table" and (tonumber(event.points) or 0) > 0 then
+		parts[#parts + 1] = "EVENT +" .. tostring(math.floor(tonumber(event.points) + 0.5))
+	end
+	return table.concat(parts, "  ·  ")
+end
+
+-- Level up / pass tier up / event tier up lines from a match reward.
+local function rewardUps(reward)
+	local out = {}
+	if type(reward) ~= "table" then
+		return out
+	end
+	if reward.leveledUp then
+		out[#out + 1] = "LEVEL UP  Lv " .. tostring(tonumber(reward.level) or 0)
+	end
+	if reward.passTierUp then
+		out[#out + 1] = "PASS TIER  " .. tostring(tonumber(reward.passTier) or 0)
+	end
+	local event = reward.event
+	if type(event) == "table" and event.tierUp then
+		out[#out + 1] = "EVENT TIER  " .. tostring(tonumber(event.tier) or 0)
+	end
+	return out
+end
+
+-- Lifetime earnings text from saved reward totals and the last reward.
+local function earningsText(rewards, lastReward)
+	local r = type(rewards) == "table" and rewards or {}
+	local xp = tonumber(r.xp) or 0
+	local coins = tonumber(r.coins) or 0
+	local passXp = tonumber(r.passXp) or 0
+	local matches = tonumber(r.matches) or 0
+	local line = string.format("Total: %d XP  ·  %d Bolts  ·  %d Pass XP  ·  %d matches", math.floor(xp + 0.5), math.floor(coins + 0.5), math.floor(passXp + 0.5), matches)
+	local last = rewardText(lastReward)
+	if last ~= "" then
+		line = line .. "\nLast: " .. last
+	end
+	return line
+end
+
+-- Progress milestones: real game badges for level and season pass.
+local PROGRESS_MILESTONES = {
+	{ key = "level", name = "Level 10", goal = 10 },
+	{ key = "level", name = "Level 25", goal = 25 },
+	{ key = "level", name = "Level 50", goal = 50 },
+	{ key = "passTier", name = "Season Pass Tier 20", goal = 20 },
+	{ key = "passTier", name = "Season Pass Tier 40", goal = 40 },
+}
+
+local function progressMilestones(progress)
+	local out = {}
+	local p = type(progress) == "table" and progress or {}
+	for i = 1, #PROGRESS_MILESTONES do
+		local m = PROGRESS_MILESTONES[i]
+		local cur = tonumber(p[m.key]) or 0
+		out[i] = { key = m.key, name = m.name, goal = m.goal, cur = cur, done = cur >= m.goal }
+	end
+	return out
+end
+
+local function progressText(progress)
+	local list = progressMilestones(progress)
+	local parts = {}
+	for i = 1, #list do
+		local m = list[i]
+		local cur = m.cur
+		if cur > m.goal then
+			cur = m.goal
+		end
+		parts[i] = string.format("%s %d/%d%s", m.name, cur, m.goal, m.done and " done" or "")
+	end
+	return table.concat(parts, "  ·  ")
+end
+
+local function progressMilestoneReached(before, after)
+	local b = type(before) == "table" and before or {}
+	local a = type(after) == "table" and after or {}
+	local out = {}
+	for i = 1, #PROGRESS_MILESTONES do
+		local m = PROGRESS_MILESTONES[i]
+		local bv = tonumber(b[m.key]) or 0
+		local av = tonumber(a[m.key]) or 0
+		if bv < m.goal and av >= m.goal then
+			out[#out + 1] = m.name
+		end
+	end
+	return out
+end
+
+-- One text block with progress, challenges and earnings (COPY PROGRESS).
+local function progressReport(progress, challenges, rewards, lastReward)
+	local p = type(progress) == "table" and progress or {}
+	local xp = tonumber(p.xp) or 0
+	local xpThis = tonumber(p.xpThis) or 0
+	local xpNext = tonumber(p.xpNext) or 0
+	local cur = math.max(0, xp - xpThis)
+	local need = math.max(0, xpNext - xpThis)
+	local lines = {}
+	lines[#lines + 1] = string.format("Level %d  ·  XP %d / %d  ·  Bolts %d  ·  Pass Tier %d", tonumber(p.level) or 0, cur, need, tonumber(p.coins) or 0, tonumber(p.passTier) or 0)
+	lines[#lines + 1] = "Challenges: " .. challengeText(challenges)
+	lines[#lines + 1] = earningsText(rewards, lastReward)
+	lines[#lines + 1] = "Milestones: " .. progressText(p)
+	return table.concat(lines, "\n")
+end
+
 -- Highlights: last 12 big moments (goal, save, win, loss) with time and score.
 function Stats.addHighlight(kind, score, mode, clock)
 	if type(Stats.data.highlights) ~= "table" then
@@ -646,6 +866,15 @@ function Stats.init()
 					end
 					if dec.hatTrick then
 						Stats.data.hatTrick = true
+					end
+					if type(dec.progress) == "table" then
+						Stats.data.progress = dec.progress
+					end
+					if type(dec.rewards) == "table" then
+						Stats.data.rewards = dec.rewards
+					end
+					if type(dec.lastReward) == "table" then
+						Stats.data.lastReward = dec.lastReward
 					end
 					if type(dec.highlights) == "table" then
 						Stats.data.highlights = dec.highlights
@@ -827,6 +1056,29 @@ function Stats.record(res, session)
 		table.remove(Stats.data.matches, 1)
 	end
 	Stats.matchExtra = nil
+	local reward = type(res.reward) == "table" and res.reward or nil
+	if reward then
+		if type(Stats.data.rewards) ~= "table" then
+			Stats.data.rewards = { xp = 0, coins = 0, passXp = 0, matches = 0 }
+		end
+		local rw = Stats.data.rewards
+		rw.xp = (rw.xp or 0) + (tonumber(reward.xp) or 0)
+		rw.coins = (rw.coins or 0) + (tonumber(reward.coins) or 0)
+		rw.passXp = (rw.passXp or 0) + (tonumber(reward.passXp) or 0)
+		rw.matches = (rw.matches or 0) + 1
+		local ev = type(reward.event) == "table" and reward.event or nil
+		Stats.data.lastReward = {
+			xp = tonumber(reward.xp) or 0,
+			bonusXp = tonumber(reward.bonusXp) or 0,
+			coins = tonumber(reward.coins) or 0,
+			passXp = tonumber(reward.passXp) or 0,
+			passTier = tonumber(reward.passTier) or 0,
+			passTierUp = reward.passTierUp == true,
+			level = tonumber(reward.level) or 0,
+			leveledUp = reward.leveledUp == true,
+			event = ev and { points = tonumber(ev.points) or 0, tier = tonumber(ev.tier) or 0, tierUp = ev.tierUp == true } or nil,
+		}
+	end
 	Stats.addHighlight(win and "WIN" or (lose and "LOSS" or "DRAW"), tostring(myScore) .. "-" .. tostring(opScore), mode, "")
 	Stats.save()
 end
@@ -839,6 +1091,9 @@ function Stats.reset()
 	Stats.data.daily = nil
 	Stats.data.days = nil
 	Stats.data.hatTrick = nil
+	Stats.data.progress = nil
+	Stats.data.rewards = nil
+	Stats.data.lastReward = nil
 	Stats.dailyGoalHit = nil
 	Stats.milestoneHits = nil
 	Stats.data.brain = {}
@@ -2871,6 +3126,21 @@ local function step()
 						UI.notify("MODE  " .. string.upper(tostring(nm)), true)
 					end
 				end
+				local rwNow = type(res.reward) == "table" and res.reward or nil
+				if rwNow then
+					state.sessionXp = (state.sessionXp or 0) + (tonumber(rwNow.xp) or 0)
+					state.sessionCoins = (state.sessionCoins or 0) + (tonumber(rwNow.coins) or 0)
+					state.sessionPassXp = (state.sessionPassXp or 0) + (tonumber(rwNow.passXp) or 0)
+					local rtxt = rewardText(rwNow)
+					if rtxt ~= "" and UI and UI.notify then
+						UI.notify("REWARD  " .. rtxt, true)
+					end
+					for _, up in ipairs(rewardUps(rwNow)) do
+						if UI and UI.notify then
+							UI.notify(up, true)
+						end
+					end
+				end
 				-- coach: match report with detail and a tip
 				local m = state.match
 				if m and UI and UI.setCoach then
@@ -2923,6 +3193,35 @@ local function step()
 			end
 		end
 	end)
+
+	if now - (state.lastProgressAt or 0) > 2 then
+		state.lastProgressAt = now
+		pcall(function()
+			local prof = ClientState.profile
+			if type(prof) == "table" then
+				local pr = progressFromProfile(prof)
+				local prev = type(Stats.data.progress) == "table" and Stats.data.progress or nil
+				Stats.data.progress = pr
+				state.progress = pr
+				state.challenges = prof.challenges
+				if prev then
+					for _, pname in ipairs(progressMilestoneReached(prev, pr)) do
+						if UI and UI.notify then
+							UI.notify("MILESTONE  " .. tostring(pname), true)
+						end
+					end
+				end
+				local rw = type(Stats.data.rewards) == "table" and Stats.data.rewards or {}
+				local sig = string.format("%d:%d:%d:%d:%s:%d:%d:%d", pr.level, pr.xp, pr.coins, pr.passTier, challengeText(prof.challenges), tonumber(state.sessionXp) or 0, tonumber(rw.matches) or 0, tonumber(rw.xp) or 0)
+				if sig ~= state.progressSig then
+					state.progressSig = sig
+					if UI and UI.updateProgress then
+						UI.updateProgress(pr, prof.challenges, Stats.data.rewards, Stats.data.lastReward, state)
+					end
+				end
+			end
+		end)
+	end
 
 	if Stats.dirty and now - (state.lastSaveAt or 0) > 5 then
 		state.lastSaveAt = now
@@ -3992,7 +4291,7 @@ local function makeUI()
 		local toggles = {}
 		local sliders = {}
 		local refreshers = {}
-		local refreshLive, refreshSetup, refreshKeys, refreshShotCatalog, refreshLadder, refreshYou, renderMatches
+		local refreshLive, refreshSetup, refreshKeys, refreshShotCatalog, refreshLadder, refreshYou, renderMatches, refreshProgress
 		local function saveCfg()
 			pcall(Stats.save)
 		end
@@ -4266,6 +4565,13 @@ local function makeUI()
 			end
 		end
 		refreshDaily()
+		TabHome:Section({ Title = "Progress" })
+		local progBar = TabHome:ProgressBar({
+			Title = "Level -  ·  XP - / -",
+			Desc = "Bolts -  ·  Pass Tier -  ·  No challenges",
+			Value = { Min = 0, Max = 100, Default = 0 },
+			DisplayMode = "Percent",
+		})
 
 		-- ===== TOGGLES =====
 		local TabToggles = Window:Tab({ Title = "Toggles", Desc = "Turn features on or off", Icon = "toggle-left" })
@@ -4625,6 +4931,23 @@ local function makeUI()
 			end,
 		})
 		TabStats:Button({
+			Title = "Copy Progress",
+			Desc = "Copy level, XP, Bolts, challenges and earnings.",
+			Icon = "clipboard",
+			Callback = function()
+				pcall(function()
+					local ch = nil
+					pcall(function()
+						local prof = ClientState.profile
+						if type(prof) == "table" then
+							ch = prof.challenges
+						end
+					end)
+					copyText(progressReport(Stats.data.progress, ch, Stats.data.rewards, Stats.data.lastReward), "PROGRESS COPIED")
+				end)
+			end,
+		})
+		TabStats:Button({
 			Title = "Reset Stats",
 			Desc = "Clear this player's stats. Click twice.",
 			Icon = "trash-2",
@@ -4664,6 +4987,8 @@ local function makeUI()
 			return txt
 		end
 		lastSessPara:SetDesc(lastSessionText())
+		TabAbout:Section({ Title = "Earnings" })
+		local earnPara = TabAbout:Paragraph({ Title = "Earnings", Desc = earningsText(Stats.data.rewards, Stats.data.lastReward) })
 		TabAbout:Section({ Title = "Actions" })
 		TabAbout:Button({
 			Title = "Copy Loader",
@@ -4773,6 +5098,21 @@ local function makeUI()
 			Title = "Note",
 			Desc = "EXPORT ALL copies settings and stats as text. IMPORT ALL reads it back from the clipboard. RESET PLAYER clears only this player's file. Keys: " .. keyShort(CONFIG.keyAutoPlay or "LeftShift") .. " auto play, " .. keyShort(CONFIG.keyHide or "RightShift") .. " hide, " .. keyShort(CONFIG.keyMini or "F2") .. " mini, " .. keyShort(CONFIG.keyWarmup or "F3") .. " warmup.",
 		})
+		refreshProgress = function(pr, challenges, rewards, lastReward, st)
+			local p = type(pr) == "table" and pr or {}
+			local level = tonumber(p.level) or 0
+			local cur = math.max(0, (tonumber(p.xp) or 0) - (tonumber(p.xpThis) or 0))
+			local need = math.max(0, (tonumber(p.xpNext) or 0) - (tonumber(p.xpThis) or 0))
+			progBar:SetTitle(string.format("Level %d  ·  XP %d / %d", level, cur, need))
+			local desc = string.format("Bolts %d  ·  Pass Tier %d  ·  %s", tonumber(p.coins) or 0, tonumber(p.passTier) or 0, challengeText(challenges))
+			if st and (tonumber(st.sessionXp) or 0) > 0 then
+				desc = desc .. string.format("  ·  Session +%d XP", tonumber(st.sessionXp) or 0)
+			end
+			progBar:SetDesc(desc)
+			progBar:Set(xpProgress(p.xp, p.xpThis, p.xpNext))
+			earnPara:SetDesc(earningsText(rewards, lastReward))
+			milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(p))
+		end
 
 		renderMatches = function(list)
 			local parts = {}
@@ -5035,6 +5375,11 @@ local function makeUI()
 					saveCfg()
 				end)
 			end,
+			updateProgress = function(pr, challenges, rewards, lastReward, st)
+				pcall(function()
+					refreshProgress(pr, challenges, rewards, lastReward, st)
+				end)
+			end,
 			updateStats = function(info)
 				pcall(function()
 					if not (info and type(info.vals) == "table") then
@@ -5057,7 +5402,8 @@ local function makeUI()
 					clipPara:SetDesc(clip and ("LAST  " .. clip) or "-")
 					renderMatches(info.matches)
 					refreshYou()
-					milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick))
+					milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(Stats.data.progress))
+					earnPara:SetDesc(earningsText(Stats.data.rewards, Stats.data.lastReward))
 					refreshDaily()
 					local seenL, statesL = 0, 0
 					if Learn and Learn.count then
@@ -5119,6 +5465,7 @@ local function makeUI()
 			end
 			refreshYou()
 			refreshDaily()
+			refreshProgress(Stats.data.progress, nil, Stats.data.rewards, Stats.data.lastReward, state)
 			UI.setWarmup(nil, (state.warmup and state.warmup.summary) or "")
 			UI.setRankGoal(CONFIG.rankGoal or "None", "-", nil, 0, "SET A GOAL IN QUEUE")
 			renderMatches(Stats.data.matches)
