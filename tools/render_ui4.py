@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.61) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.62) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -421,15 +421,17 @@ def page_home(d, x, y, w):
     txt(d, x + 12, y + 40, "Running 12m 04s", "body", 8.8, MUTED)
     y += 58
     y = section(d, x, y, w, "You")
-    card(d, x, y, w, 32)
+    card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "TESTER", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "Potassium  ·  PC  ·  v" + VERSION + "  ·  Matches 12  ·  Mode VOLLEYBALL  ·  Map STANDARD", "body", 8.8, MUTED)
-    y += 34
+    txt(d, x + 12, y + 28, "Title Champion  ·  VIP +25% XP  ·  12 owned  ·  3 equipped", "body", 8.8, MUTED)
+    y += 46
     y = section(d, x, y, w, "Game Profile")
-    card(d, x, y, w, 32)
+    card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Game profile", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "Win streak 3  ·  48 matches  ·  30 wins (63%)  ·  120 goals  ·  40 assists  ·  25 saves  ·  210 shots", "body", 8.8, MUTED)
-    y += 34
+    txt(d, x + 12, y + 28, "Season ends in 12d 4h", "body", 8.8, MUTED)
+    y += 46
     y = section(d, x, y, w, "Mutators")
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "Mutators", "semi", 11.5, TEXT)
@@ -657,7 +659,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 700, "toggles": 560, "queue": 620, "tune": 714, "train": 560, "stats": 640, "about": 670 }
+PAGE_H = { "home": 736, "toggles": 560, "queue": 620, "tune": 714, "train": 560, "stats": 640, "about": 670 }
 
 
 def main():

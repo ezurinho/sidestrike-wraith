@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.61.0
+	Sidestrike Wraith v4.62.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.61.0"
+local VERSION = "4.62.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1426,7 +1426,7 @@ local function forfeitText(p)
 	if votes <= 0 or needed <= 0 then
 		return ""
 	end
-	return string.format("FORFEIT VOTE  %d/%d  ·  open the menu to vote", votes, needed)
+	return string.format("FORFEIT VOTE  %d/%d  ·  leaving counts as a loss  ·  open the menu to vote", votes, needed)
 end
 
 -- Current map name from ClientState.arenaId / customMap (NetBridge applyMods).
@@ -1521,7 +1521,7 @@ local function freeplayText(localSim, unlimited, goalsOn)
 	end
 	local boost = (unlimited == true) and "Infinite boost" or "Normal boost"
 	local goals = (goalsOn == false) and "Goals off" or "Goals on"
-	return "Freeplay  ·  " .. boost .. "  ·  " .. goals
+	return "Freeplay  ·  " .. boost .. "  ·  " .. goals .. "  ·  No clock  ·  No score"
 end
 
 -- Next action on the results screen, same as ResultsScreen.lua setButtons:
@@ -1569,7 +1569,7 @@ end
 -- touched the ball last and the local team scored, so the toast says YOU.
 -- ClientHUD.lua shows Own Goal when the scorer slot is not in the roster
 -- (scorerSlot 0 or nil), so the toast says OWN GOAL then.
-local function goalSpeedText(ev, myTeam, mode, mySlot, own, scorer)
+local function goalSpeedText(ev, myTeam, mode, mySlot, own, scorer, info)
 	if type(ev) ~= "table" then
 		return ""
 	end
@@ -1598,6 +1598,22 @@ local function goalSpeedText(ev, myTeam, mode, mySlot, own, scorer)
 	local sc = tostring(scorer or "")
 	if sc ~= "" and not own and not isYou then
 		txt = txt .. "  ·  " .. sc
+		if type(info) == "table" then
+			local stitle = ""
+			local rawTitle = info.title
+			if type(rawTitle) == "table" and type(rawTitle.text) == "string" then
+				stitle = rawTitle.text
+			elseif type(rawTitle) == "string" then
+				stitle = rawTitle
+			end
+			if stitle ~= "" then
+				txt = txt .. "  ·  " .. stitle
+			end
+			local sstreak = tonumber(info.streak) or 0
+			if sstreak > 0 then
+				txt = txt .. "  ·  streak " .. tostring(math.floor(sstreak))
+			end
+		end
 	end
 	return txt
 end
@@ -5359,6 +5375,10 @@ local function step()
 					if rtxt ~= "" and UI and UI.notify then
 						UI.notify("REWARD  " .. rtxt, true)
 					end
+					if rwNow.crateWhy == "cap" then
+						local capNow = os.time()
+						state.dailyResetAt = capNow + (86400 - (capNow % 86400))
+					end
 					for _, up in ipairs(rewardUps(rwNow)) do
 						if UI and UI.notify then
 							UI.notify(up, true)
@@ -6050,6 +6070,12 @@ local function step()
 				UI.notify(ftxt, false)
 			end
 		end
+		if state.dailyResetAt and os.time() >= state.dailyResetAt then
+			state.dailyResetAt = nil
+			if UI and UI.notify then
+				UI.notify("DAILY LIMIT  toolbox reset ready", true)
+			end
+		end
 		if state.goalFx ~= state.goalFxSeen then
 			state.goalFxSeen = state.goalFx
 			local slotNow = ClientState.mySlot
@@ -6059,7 +6085,14 @@ local function step()
 			local gslot = state.goalFx and state.goalFx.slot
 			local ginfo = gslot and ClientState.roster and ClientState.roster[gslot]
 			local ownNow = (gslot == nil or gslot == 0 or ginfo == nil)
-			local gtxt = goalSpeedText(state.goalFx, myTeamNow, modeNow, slotNow, ownNow, ginfo and ginfo.name)
+			local gtitle = ""
+			if ginfo then
+				local gttl = ginfo.title
+				local gttxt = type(gttl) == "table" and gttl.text or gttl
+				gtitle = type(gttxt) == "string" and titleCase(gttxt) or ""
+			end
+			local ginfoNow = ginfo and { title = gtitle, streak = ginfo.streak } or nil
+			local gtxt = goalSpeedText(state.goalFx, myTeamNow, modeNow, slotNow, ownNow, ginfo and ginfo.name, ginfoNow)
 			if gtxt ~= "" and UI and UI.notify then
 				UI.notify(gtxt, true)
 			end

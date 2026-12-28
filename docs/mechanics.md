@@ -653,6 +653,20 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Scorer title, forfeit note, daily reset toast and freeplay labels (v4.62)
+
+- Scored By banner (ClientHUD.lua): roster[slot].name, roster[slot].title.text
+  (title-cased) and roster[slot].streak. goalSpeedText takes an optional
+  info table and adds the title and "streak N" for other players' goals.
+- Leave button (ClientHUD.lua): "Leave (Counts As A Loss)". forfeitText
+  adds "leaving counts as a loss" to the forfeit vote toast.
+- Daily limit reset (ResultsScreen.lua): "Daily Limit Has Reset". When
+  crateWhy is "cap", the bot stores the reset time (86400 - now % 86400)
+  in state.dailyResetAt and toasts "DAILY LIMIT  toolbox reset ready"
+  once it passes.
+- Freeplay HUD (ClientHUD.lua): "No Clock" and "No Score". freeplayText
+  adds "No clock  ·  No score".
+
 ## Toolbox limit reset, drill guard and dodge count (v4.61)
 
 - Daily toolbox limit (ResultsScreen.lua): when crateWhy is "cap" the

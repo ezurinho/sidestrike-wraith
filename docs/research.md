@@ -303,6 +303,19 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Scorer title, forfeit note, daily reset toast and freeplay labels (v4.62.0)
+
+Sources: the game dumps in potassium/src (ClientHUD.lua ScoredBy, Leave
+button and freeplay HUD, ResultsScreen.lua daily limit reset).
+
+- ClientHUD.lua ScoredBy: ScorerName.Text = roster[slot].name,
+  Title.Text = titleCase(roster[slot].title.text), StreakBadge count =
+  roster[slot].streak when > 0.
+- ClientHUD.lua pause button: "Leave (Counts As A Loss)".
+- ResultsScreen.lua: "Daily Limit Has Reset" when the daily toolbox limit
+  resets; the limit card shows 86400 - server time % 86400.
+- ClientHUD.lua freeplay HUD: "No Clock" and "No Score" labels.
+
 ## Toolbox limit reset, drill guard and dodge count (v4.61.0)
 
 Sources: the game dumps in potassium/src (ResultsScreen.lua daily

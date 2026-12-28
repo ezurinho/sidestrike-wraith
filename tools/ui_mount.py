@@ -415,7 +415,7 @@ env.gameSettingsText = function(s)
 end
 env.freeplayText = function(localSim, unlimited, goalsOn)
 	if localSim ~= true then return "Not in freeplay" end
-	return "Freeplay  ·  " .. ((unlimited == true) and "Infinite boost" or "Normal boost") .. "  ·  " .. ((goalsOn == false) and "Goals off" or "Goals on")
+	return "Freeplay  ·  " .. ((unlimited == true) and "Infinite boost" or "Normal boost") .. "  ·  " .. ((goalsOn == false) and "Goals off" or "Goals on") .. "  ·  No clock  ·  No score"
 end
 env.interpText = function(interp)
 	local v = tonumber(interp)
@@ -931,8 +931,8 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not freePara or freePara.opts.Desc ~= "Not in freeplay" then
 		error("Freeplay paragraph: " .. tostring(freePara and freePara.opts.Desc))
 	end
-	env.UI.setFreeplay("Freeplay  ·  Infinite boost  ·  Goals on")
-	if freePara.opts.Desc ~= "Freeplay  ·  Infinite boost  ·  Goals on" then
+	env.UI.setFreeplay("Freeplay  ·  Infinite boost  ·  Goals on  ·  No clock  ·  No score")
+	if freePara.opts.Desc ~= "Freeplay  ·  Infinite boost  ·  Goals on  ·  No clock  ·  No score" then
 		error("Freeplay setter: " .. tostring(freePara.opts.Desc))
 	end
 	env.UI.setFreeplay("")

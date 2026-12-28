@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.62.0
+- Scorer title and streak in the goal toast: goalSpeedText takes an
+  optional info table and adds the scorer's roster title and win streak
+  for other players' goals (ClientHUD.lua ScoredBy: roster[slot].title.text
+  and roster[slot].streak). The goal toast passes the title-cased title
+  and streak from the roster entry.
+- Forfeit vote loss note: forfeitText now says "leaving counts as a loss"
+  (ClientHUD.lua "Leave (Counts As A Loss)").
+- Daily toolbox reset toast: when the results reward hits the daily
+  toolbox cap, the bot stores the reset time in state.dailyResetAt and
+  toasts "DAILY LIMIT  toolbox reset ready" once it passes
+  (ResultsScreen.lua "Daily Limit Has Reset").
+- Freeplay card: freeplayText adds "No clock  ·  No score" (ClientHUD.lua
+  freeplay HUD labels).
+- UI: the Home render shows the You card extras (title, VIP, owned,
+  equipped) and the season end line in the Game profile card.
+- Tests: func_test adds the scorer title/streak, forfeit note and freeplay
+  labels (1361 checks). check.py adds 4.62.0 needles. Loader pinned to
+  v4.62.0.
+
 ## 4.61.0
 - Daily toolbox limit reset: rewardText takes an optional now time and
   adds "  ·  resets in Xh Ym" (or "Ym") to "TOOLBOX  daily limit"

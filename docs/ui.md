@@ -340,6 +340,19 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Scorer title, forfeit note, daily reset toast and freeplay labels (4.62.0)
+
+- Goal toast: other players' goals add the scorer title and streak:
+  `GOAL  95 km/h  ·  OTHER TEAM  ·  Ana  ·  Champion  ·  streak 3`.
+- Forfeit toast: `FORFEIT VOTE  1/2  ·  leaving counts as a loss  ·  open
+  the menu to vote`.
+- Toast: `DAILY LIMIT  toolbox reset ready` once the daily toolbox limit
+  resets after a capped reward.
+- HOME Freeplay card: `Freeplay  ·  Infinite boost  ·  Goals on  ·  No
+  clock  ·  No score`.
+- HOME render: You card shows the title, VIP, owned and equipped line;
+  Game profile card shows `Season ends in 12d 4h`.
+
 ## Toolbox limit reset, drill guard and dodge count (4.61.0)
 
 - Reward toast: `TOOLBOX  daily limit  ·  resets in 5h 12m` when the

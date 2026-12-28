@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.61.0
+# Sidestrike Wraith v4.62.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.61.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.62.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,24 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.62.0:
+- **Scorer title and streak in the goal toast**: when another player
+  scores, the goal toast now adds their roster title and win streak
+  (`GOAL  95 km/h  ·  OTHER TEAM  ·  Ana  ·  Champion  ·  streak 3`,
+  ClientHUD.lua ScoredBy: roster[slot].title.text and roster[slot].streak).
+- **Forfeit vote loss note**: the forfeit vote toast now says `leaving
+  counts as a loss` (ClientHUD.lua "Leave (Counts As A Loss)").
+- **Daily toolbox reset toast**: when the daily toolbox cap is reached,
+  the bot remembers the reset time and toasts `DAILY LIMIT  toolbox reset
+  ready` once it passes (ResultsScreen.lua "Daily Limit Has Reset").
+- **Freeplay card**: adds `No clock  ·  No score` (ClientHUD.lua freeplay
+  HUD labels).
+- **UI**: the Home render shows the You card extras (title, VIP, owned,
+  equipped) and the season end line in the Game profile card.
+- Tests: func_test adds the scorer title/streak, forfeit note and freeplay
+  labels (1361 checks). check.py adds 4.62.0 needles. Loader pinned to
+  v4.62.0.
 
 New in 4.61.0:
 - **Daily toolbox limit reset**: when the match reward hits the daily
@@ -801,7 +819,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.61)
+## Status (v4.62)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
