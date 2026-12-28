@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.58.0
+	Sidestrike Wraith v4.59.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.58.0"
+local VERSION = "4.59.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -64,8 +64,6 @@ local MODES = { "soccar", "hoops", "heatseeker", "volleyball", "mutators" }
 -- Rank names confirmed by Esteban from the Ranked 2v2 ladder:
 -- Rush Legend 1700+, Apex III 1560-1699, Apex II 1440-1559, Apex I 1320-1439,
 -- Hyperdrive III 1220-1319, Hyperdrive II 1120-1219. Lower tiers pending.
-local RANKS = { "Safe", "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
-local RANK_GOALS = { "None", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 local LADDER = { "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 local RANK_MMR = { { "Rush Legend", 1700 }, { "Apex III", 1560 }, { "Apex II", 1440 }, { "Apex I", 1320 }, { "Hyperdrive III", 1220 }, { "Hyperdrive II", 1120 } }
 local WARMUP_T = { free = 45, shots = 60, stall = 45, shot = 15 }
@@ -662,6 +660,10 @@ local function progressFromProfile(prof)
 		out.premium = season.premium == true
 		out.seasonEndsAt = tonumber(season.endsAt) or 0
 		out.seasonRunning = season.running
+	else
+		out.passTier = tonumber(prof.tier) or 0
+		out.premium = prof.premium == true
+		out.seasonRunning = prof.running
 	end
 	return out
 end
@@ -931,6 +933,20 @@ local function seasonEndText(endsAt, now, running)
 		return "Season ended"
 	end
 	return "Season ends in " .. durText(e - n)
+end
+
+-- Premium pass hint from profile.premium, profile.running and profile.tier
+-- (HomeScreen.lua: when the pass is not premium and still running, tiers
+-- reached show "Premium Would Have Given You" rewards).
+local function premiumPassText(premium, running, tier)
+	if premium == true or running == false then
+		return ""
+	end
+	local t = tonumber(tier) or 0
+	if t <= 0 then
+		return ""
+	end
+	return string.format("PREMIUM PASS  tier %d rewards waiting", math.floor(t + 0.5))
 end
 
 -- One text block with progress, challenges and earnings (COPY PROGRESS).
@@ -1841,7 +1857,7 @@ local function gameSettingsText(s)
 		return math.floor(clamp(n, 0, 1) * 100 + 0.5)
 	end
 	local l5 = string.format("Audio %d%%  ·  Music %d%%  ·  Goal %d%%  ·  Pin %d%%  ·  Match music %s", audioPct(s.volume, 1), audioPct(s.musicVol, 1), audioPct(s.goalVol, 1), audioPct(s.pinVol, 1), onOff(s.matchMusic, true))
-	local l6 = string.format("Goal flashes %s  ·  Freeplay music %s  ·  Lock stick %s  ·  Air roll button %s", onOff(s.goalFlashes, true), onOff(s.freeplayMusic, false), onOff(s.lockJoystick, false), onOff(s.rollButtonAir, false))
+	local l6 = string.format("Goal flashes %s  ·  Freeplay music %s  ·  Lock stick %s  ·  Air roll %s  ·  Touch %s", onOff(s.goalFlashes, true), onOff(s.freeplayMusic, false), onOff(s.lockJoystick, false), onOff(s.rollButtonAir, false), onOff(s.touch, false))
 	return table.concat({ l1, l2, l3, l4, l5, l6 }, "\n")
 end
 
@@ -1851,10 +1867,8 @@ end
 -- above 9.725 m. The net spline (StaticLevel) runs from 1.625 m to 4.925 m,
 -- so cars can drive under it. The goal is the floor on the other side
 -- (score = "touch", floor boxes x 5.62..20.97 and -20.79..-6.05 m).
-local VOLLEY_CLEAR_Y = 8.225 + 1.5 + 0.25
-
 local function volleyClearY()
-	return VOLLEY_CLEAR_Y
+	return 8.225 + 1.5 + 0.25
 end
 
 -- True when the predicted ball path crosses the net to the other side. The
@@ -5444,6 +5458,23 @@ local function step()
 						UI.notify(shtxt, true)
 					end
 				end
+				if not state.premiumHintSeen then
+					state.premiumHintSeen = true
+					local ssn = type(prof.season) == "table" and prof.season or nil
+					local pPrem = prof.premium
+					if pPrem == nil and ssn then
+						pPrem = ssn.premium
+					end
+					local pRun = prof.running
+					if pRun == nil and ssn then
+						pRun = ssn.running
+					end
+					local pTier = tonumber(prof.tier) or (ssn and tonumber(ssn.tier)) or 0
+					local pptxt = premiumPassText(pPrem, pRun, pTier)
+					if pptxt ~= "" and UI and UI.notify then
+						UI.notify(pptxt, true)
+					end
+				end
 				local claimTxt = claimReadyText(prof.challenges)
 				if claimTxt ~= "" and claimTxt ~= state.claimReadySeen then
 					state.claimReadySeen = claimTxt
@@ -5943,6 +5974,7 @@ local function step()
 		state.lostStreakSeen = nil
 		state.starterHintSeen = nil
 		state.phaseSeen = nil
+		state.premiumHintSeen = nil
 	end
 	pcall(function()
 		local st = ClientState.state
@@ -6356,6 +6388,8 @@ local function makeUI()
 	end
 	local KEYS = { "LeftShift", "RightShift", "T", "F", "G", "H", "M", "K", "F2", "F3" }
 	local DRILLS = { "free", "aerial", "keeper", "stall", "attack", "defense" }
+	local RANKS = { "Safe", "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
+	local RANK_GOALS = { "None", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 	local ok, err = pcall(function()
 		-- ===== WINDUI PANEL =====
 		-- The panel runs on WindUI (Footagesus, MIT): sidebar tabs with Lucide

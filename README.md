@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.58.0
+# Sidestrike Wraith v4.59.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.58.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.59.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,22 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.59.0:
+- **Premium pass hint**: when the season pass is not premium and still
+  running, the bot shows `PREMIUM PASS  tier 12 rewards waiting` once per
+  session (profile.premium, profile.running, profile.tier, HomeScreen.lua
+  Premium Would Have Given You).
+- **Profile fallback**: the Game profile card reads profile.tier,
+  profile.premium and profile.running when profile.season is missing
+  (HomeScreen.lua uses those top-level fields too).
+- **Touch setting**: the Game settings extras line adds the touch
+  controls flag: `Goal flashes on  ·  Freeplay music off  ·  Lock stick
+  off  ·  Air roll off  ·  Touch off` (ClientState.settings.touch).
+- **Smaller top-level code**: RANKS and RANK_GOALS moved inside makeUI
+  and VOLLEY_CLEAR_Y inlined, to stay under the Luau register limit.
+- Tests: func_test adds premiumPassText and the touch flag (1346 checks).
+  check.py adds 4.59.0 needles. Loader pinned to v4.59.0.
 
 New in 4.58.0:
 - **Season end line**: the Game profile card and COPY PROGRESS add the
@@ -760,7 +776,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.58)
+## Status (v4.59)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

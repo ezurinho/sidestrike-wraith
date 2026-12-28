@@ -303,6 +303,18 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Premium pass hint, profile fallback and touch flag (v4.59.0)
+
+Sources: the game dumps in potassium/src (HomeScreen.lua premium pass
+popup, ClientState.lua settings touch flag).
+
+- HomeScreen.lua: profile.tier, profile.premium and profile.running are
+  top-level profile fields; when not premium and running, tiers reached
+  show "Premium Would Have Given You" with "Tier {n} Reached  ·  Unlock
+  Premium To Claim It Now".
+- ClientState.lua saveSettings: settings.touch or false is sent with the
+  other settings; default is false.
+
 ## Season end, VIP perk and zoom clamp (v4.58.0)
 
 Sources: the game dumps in potassium/src (HomeScreen.lua season timer and

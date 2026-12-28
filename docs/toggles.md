@@ -45,7 +45,7 @@ Auto Play and Auto Keeper are on.
 | Key Mini | F2 | Key that switches between the panel and the mini HUD. Click SET, then press any key. |
 | Key Warmup | F3 | Key that starts and stops the warmup. Click SET, then press any key. |
 | Drill | FREE | Drill focus for Training: free (normal play), aerial (always try aerials), keeper (always play keeper), stall (always try stall resets, can start from the ground and chains up to 5), attack (never defends), defense (always defends). Works only with Training on. STATS shows the drill score and goals (attack), saves (defense) or the best stall chain and last timing (stall). |
-| Game settings | The game's own settings from ClientState.settings: camera, zoom, smooth, side, aim, roll, stick roll, jump boost, effects, low fx, shake, goal fx, music, quick chat, popups, trades and help, plus the audio line (volume, music, goal, pin, match music) and the extras line (goal flashes, freeplay music, lock stick, air roll button). Camera zoom is clamped to 0.8..1.4. |
+| Game settings | The game's own settings from ClientState.settings: camera, zoom, smooth, side, aim, roll, stick roll, jump boost, effects, low fx, shake, goal fx, music, quick chat, popups, trades and help, plus the audio line (volume, music, goal, pin, match music) and the extras line (goal flashes, freeplay music, lock stick, air roll button). Camera zoom is clamped to 0.8..1.4. Adds the touch controls flag. |
 | Export Model | - | Copy the learned model (brain + rival model) to the clipboard. |
 | Import Model | - | Load a model from the clipboard. |
 
@@ -105,6 +105,7 @@ action, the two actions swap keys. `End` always unloads the script.
 | Starter hint toast | `TUTORIAL  not done yet` when profile.tutorialDone is not true, or `TOOLBOX  first one waiting` when the tutorial is done and a toolbox is waiting (profile.openedToolbox, drawTier, crates). |
 | Double bolts toast | `DOUBLE BOLTS  ready  ·  P` once per match when profile.stats.doubleBolts > 0 (price profile.shop.prices.double_bolts). |
 | Phase toasts | `GO!` when the match phase goes from Countdown to Play; `FULL TIME` when it reaches End. |
+| Premium pass toast | `PREMIUM PASS  tier N rewards waiting` once per session when the pass is not premium, still running and tier > 0 (profile.premium, running, tier). |
 | Toolbox pick toast | `TOOLBOX  new item`, `TOOLBOX  duplicate` or `TOOLBOX  crate` from the game cratePick event. |
 | Save toast | SAVE big block for your own save, SAVE teammate for a teammate and SAVE rival for an opponent, from the game save event. |
 | Server notices | NOTICE <text> from the game server and BADGE <text> for badge notices, from the game notice event. |

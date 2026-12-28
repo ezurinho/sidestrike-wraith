@@ -411,7 +411,7 @@ env.ladderIndex = function() return 0 end
 env.rankedRanksText = function(r) return "1V1 APEX I  ·  2V2 HYPERDRIVE III  ·  3V3 -  ·  MUTATORS -" end
 env.gameSettingsText = function(s)
 	if type(s) ~= "table" then return "No game settings yet" end
-	return "Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left\nAim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off\nEffects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on\nQuick chat on  ·  Popups on  ·  Trades on  ·  Help on\nAudio 100%  ·  Music 100%  ·  Goal 100%  ·  Pin 100%  ·  Match music on\nGoal flashes on  ·  Freeplay music off  ·  Lock stick off  ·  Air roll button off"
+	return "Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left\nAim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off\nEffects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on\nQuick chat on  ·  Popups on  ·  Trades on  ·  Help on\nAudio 100%  ·  Music 100%  ·  Goal 100%  ·  Pin 100%  ·  Match music on\nGoal flashes on  ·  Freeplay music off  ·  Lock stick off  ·  Air roll off  ·  Touch off"
 end
 env.freeplayText = function(localSim, unlimited, goalsOn)
 	if localSim ~= true then return "Not in freeplay" end
@@ -493,6 +493,12 @@ env.seasonEndText = function(endsAt, now, running)
 	local n = tonumber(now) or os.time()
 	if e <= n then return "Season ended" end
 	return "Season ends in " .. durText(e - n)
+end
+env.premiumPassText = function(premium, running, tier)
+	if premium == true or running == false then return "" end
+	local t = tonumber(tier) or 0
+	if t <= 0 then return "" end
+	return string.format("PREMIUM PASS  tier %d rewards waiting", math.floor(t + 0.5))
 end
 env.STATS_FILE = "sidestrike-wraith-stats-1.json"
 env.diagText = function() return "diag" end

@@ -340,6 +340,16 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Premium pass hint, profile fallback and touch flag (4.59.0)
+
+- Toasts: `PREMIUM PASS  tier 12 rewards waiting` once per session when
+  the pass is not premium, still running and tier > 0.
+- HOME Game profile card: falls back to profile.tier, profile.premium and
+  profile.running when profile.season is missing.
+- TUNE Game settings card: extras line adds the touch flag:
+  `Goal flashes on  ·  Freeplay music off  ·  Lock stick off  ·  Air roll
+  off  ·  Touch off`.
+
 ## Season end, VIP perk and zoom clamp (4.58.0)
 
 - HOME Game profile card and COPY PROGRESS: add `Season ends in 12d 4h`

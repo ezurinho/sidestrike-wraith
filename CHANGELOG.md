@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.59.0
+- Premium pass hint: new pure function premiumPassText(premium, running,
+  tier) returns "PREMIUM PASS  tier N rewards waiting" when the pass is
+  not premium, still running and tier > 0 (HomeScreen.lua Premium Would
+  Have Given You). step() shows it once per session
+  (state.premiumHintSeen).
+- Profile fallback: profileProgress reads profile.tier, profile.premium
+  and profile.running when profile.season is not a table (HomeScreen.lua
+  uses those top-level fields too).
+- Touch setting: gameSettingsText adds the touch flag to the extras line
+  ("Air roll %s  ·  Touch %s", ClientState.settings.touch, default off).
+- Top-level locals trimmed: RANKS and RANK_GOALS moved inside makeUI,
+  VOLLEY_CLEAR_Y inlined.
+- Tests: func_test adds premiumPassText and the touch flag (1346 checks).
+  check.py adds 4.59.0 needles. Loader pinned to v4.59.0.
+
 ## 4.58.0
 - Season end line: new pure function seasonEndText(endsAt, now, running)
   returns "Season ended" when running is false or endsAt is in the past,

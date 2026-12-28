@@ -653,6 +653,17 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Premium pass hint, profile fallback and touch flag (v4.59)
+
+- Premium pass (HomeScreen.lua): profile.premium, profile.running and
+  profile.tier (top-level fields) drive the "Premium Would Have Given You"
+  popup when the pass is not premium and still running.
+  premiumPassText(premium, running, tier) builds the toast.
+- Profile fallback: profileProgress uses profile.tier, profile.premium and
+  profile.running when profile.season is not a table.
+- Touch (ClientState.lua settings): settings.touch (default false) is the
+  touch controls flag; gameSettingsText shows it on the extras line.
+
 ## Season end, VIP perk and zoom clamp (v4.58)
 
 - Season (HomeScreen.lua Seasons.leftText): profile.season.endsAt is the
