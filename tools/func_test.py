@@ -62,6 +62,7 @@ local t20 = jumpTimeForHeight(20)
 ok(t5 and t10 and t20, "jump time reachable")
 ok(t5 > 0 and t10 > t5 and t20 > t10, "jump time grows")
 ok(jumpTimeForHeight(200) > t20, "jump time keeps growing with boost")
+ok(math.abs(t10 - 0.710) < 0.003, "jump time uses car gravity 9.81")
 
 -- rank presets: every key is copied and the name is saved
 for name, p in pairs(RANK_PRESETS) do
@@ -535,6 +536,10 @@ Stats.data.matches = { { w = 0, d = 1, my = 2, op = 2, g = 1, s = 0, st = 1, mmr
 ok(Stats.lastMatchText() == "D 2-2  G1 S0 ST1  -5 MMR  soccar", "last match draw")
 Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, m = "soccar", mvp = 1 } }
 ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  +18 MMR  MVP  soccar", "last match mvp")
+Stats.data.matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, st = 3, ot = 1, dur = 272, m = "soccar" } }
+ok(Stats.lastMatchText() == "W 3-2  OT  ·  4:32  G2 S1 ST3  soccar", "last match overtime duration")
+Stats.data.matches = { { w = 0, d = 0, my = 1, op = 2, g = 0, s = 2, st = 0, dur = 180, m = "hoops" } }
+ok(Stats.lastMatchText() == "L 1-2  3:00  G0 S2 ST0  hoops", "last match duration only")
 
 -- daily goal hit and milestone hits on record
 Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
@@ -642,10 +647,25 @@ ok(mn3[5].text == "CUSTOM MATCH" and mn3[5].good == true, "match notes custom")
 local mn4 = matchNotes({ forfeit = 2, myTeam = 1 })
 ok(#mn4 == 1 and mn4[1].text == "OTHER TEAM FORFEITED" and mn4[1].good == true, "match notes other forfeit")
 ok(#matchNotes(nil) == 0 and #matchNotes({}) == 0, "match notes empty")
+local mn5 = matchNotes({ tourney = { bestOf = 3, winsA = 1, winsB = 1 }, winner = 1, myTeam = 1 })
+ok(#mn5 == 1 and mn5[1].text == "TOURNAMENT  series 2-1  ·  best of 3" and mn5[1].good == true, "match notes tournament win")
+local mn6 = matchNotes({ tourney = { bestOf = 3, winsA = 1, winsB = 1 }, winner = 2, myTeam = 1 })
+ok(#mn6 == 1 and mn6[1].text == "TOURNAMENT  series 1-2  ·  best of 3" and mn6[1].good == false, "match notes tournament loss")
+local mn7 = matchNotes({ tourney = { bestOf = 5, winsA = 2, winsB = 0 }, winner = 1, myTeam = 1 })
+ok(#mn7 == 1 and mn7[1].text == "TOURNAMENT  series 3-0  ·  best of 5", "match notes tournament best of 5")
+ok(#matchNotes({ tourney = { bestOf = 1, winsA = 0, winsB = 0 }, winner = 1, myTeam = 1 }) == 0, "match notes tournament best of 1")
+ok(#matchNotes({ tourney = { winsA = 0, winsB = 0 }, winner = 1, myTeam = 1 }) == 0, "match notes tournament no bestOf")
 
 -- queue clock, population and live queue status
 ok(clockText(0) == "0:00" and clockText(65) == "1:05" and clockText(3599) == "59:59", "clock text")
 ok(clockText(nil) == "0:00", "clock nil")
+ok(matchTimeText(nil) == "", "match time nil")
+ok(matchTimeText({}) == "", "match time empty")
+ok(matchTimeText({ ot = 1 }) == "OT", "match time overtime")
+ok(matchTimeText({ dur = 272 }) == "4:32", "match time duration")
+ok(matchTimeText({ ot = 1, dur = 272 }) == "OT  ·  4:32", "match time overtime and duration")
+ok(matchTimeText({ ot = true, dur = 65 }) == "OT  ·  1:05", "match time ot bool")
+ok(matchTimeText({ dur = 0 }) == "", "match time zero duration")
 ok(queuePopulationText({ c2_soccar = 12 }, "soccar", 2, "casual") == "12 playing", "pop casual")
 ok(queuePopulationText({ c2_hoops = 4 }, "hoops", 2, "casual") == "4 playing", "pop hoops")
 ok(queuePopulationText({ c3_soccar = 7 }, "soccar", 3, "casual") == "7 playing", "pop 3v3")
@@ -687,6 +707,30 @@ r9.reward = { xp = 50, crate = "normal", crateWhy = "cap" }
 Stats.record(r9, { mode = "soccar", teamSize = 2 })
 ok(Stats.data.rewards.crates == 2 and Stats.data.rewards.blueprints == 1 and Stats.data.rewards.challenges == 2, "capped crate not counted")
 Stats.reset()
+
+-- action stats, overtime and duration on record
+Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
+Stats.lastResult = nil
+local r10 = fakeRes(1, 1, 3, 2, 2, 1)
+r10.overtime = true
+r10.duration = 272
+r10.players = { [1] = { goals = 2, saves = 1, assists = 1, points = 400, shots = 6, acts = { goal = 2, assist = 1, save = 1, powershot = 2, fliphit = 3, aerial = 1, shot = 6 } } }
+Stats.record(r10, { mode = "soccar", teamSize = 2 })
+ok(type(Stats.data.acts) == "table" and Stats.data.acts.shot == 6 and Stats.data.acts.powershot == 2 and Stats.data.acts.fliphit == 3 and Stats.data.acts.aerial == 1, "acts totals on record")
+local lm = Stats.data.matches[#Stats.data.matches]
+ok(lm.ot == 1 and lm.dur == 272, "match entry overtime duration")
+ok(Stats.lastMatchText():find("OT  ·  4:32", 1, true) ~= nil, "last match text overtime duration")
+local minfo6 = Stats.summary()
+ok(minfo6.acts == "Shots 6  ·  Power shots 2  ·  Flip hits 3  ·  Aerials 1  ·  Assists 1", "summary acts line")
+Stats.lastResult = nil
+local r11 = fakeRes(1, 1, 2, 0, 1, 0)
+r11.players = { [1] = { goals = 1, saves = 0, assists = 0, points = 100, shots = 3 } }
+Stats.record(r11, { mode = "soccar", teamSize = 2 })
+ok(Stats.data.acts.shot == 9 and Stats.data.acts.powershot == 2, "acts totals add up")
+local lm2 = Stats.data.matches[#Stats.data.matches]
+ok(lm2.ot == nil and lm2.dur == nil, "match entry no overtime duration")
+Stats.reset()
+ok(Stats.data.acts == nil, "reset clears acts")
 
 -- rank result lines: placement, tier up/down, placement match, MMR change
 local rr1 = rankResultLines({ label = "Apex II", tierUp = true, change = 18.4, placed = true })
@@ -824,6 +868,20 @@ ok(mx == 26.6 and my == 12.8, "mode aim mutators unchanged")
 local nx, ny = modeAim("hoops", nil, 20.5, 3.35)
 ok(nx == 20.5 and ny == 3.35, "mode aim nil goal")
 
+-- defense only home spot: 3.5 units in front of the own goal line
+local dhx1, dhy1 = defenseHome(gb1, 1)
+ok(dhx1 == -22.1 and dhy1 == 12.8, "defense home team 1")
+local dhx2, dhy2 = defenseHome(gb2, -1)
+ok(dhx2 == 22.1 and dhy2 == 12.8, "defense home team 2")
+local dhx3, dhy3 = defenseHome(gbh1, 1)
+ok(dhx3 == -16.6 and dhy3 == 3.38, "defense home hoops team 1")
+local dhx4, dhy4 = defenseHome(gbv1, 1)
+ok(dhx4 == -2.55 and dhy4 == -1.595, "defense home volleyball team 1")
+local dhx5, dhy5 = defenseHome(nil, 1)
+ok(dhx5 == -22.1 and dhy5 == 12.8, "defense home nil team 1")
+local dhx6, dhy6 = defenseHome(nil, -1)
+ok(dhx6 == 22.1 and dhy6 == 12.8, "defense home nil team 2")
+
 -- profile stats text from profile.stats
 ok(profileStatsText(nil) == "No game profile data yet", "profile stats nil")
 ok(profileStatsText({}) == "No game profile data yet", "profile stats empty")
@@ -831,6 +889,29 @@ ok(profileStatsText({ winStreak = 3, lostStreak = 0, matches = 48 }) == "Win str
 ok(profileStatsText({ winStreak = 0, lostStreak = 2, matches = 48 }) == "Lost streak 2  ·  48 matches", "profile stats lost streak")
 ok(profileStatsText({ matches = 12 }) == "12 matches", "profile stats matches only")
 ok(profileStatsText({ winStreak = 1 }) == "Win streak 1", "profile stats streak only")
+
+-- action stats from the results screen (acts table, fallback to basic counts)
+local af0 = actsFromResult(nil)
+ok(af0.goal == 0 and af0.assist == 0 and af0.save == 0 and af0.powershot == 0 and af0.fliphit == 0 and af0.aerial == 0 and af0.shot == 0, "acts nil result")
+local af1 = actsFromResult({ mySlot = 1, players = { [1] = { goals = 2, assists = 1, saves = 3, shots = 5 } } })
+ok(af1.goal == 2 and af1.assist == 1 and af1.save == 3 and af1.shot == 5 and af1.powershot == 0 and af1.fliphit == 0 and af1.aerial == 0, "acts fallback basic counts")
+local af2 = actsFromResult({ mySlot = 2, players = { [2] = { goals = 1, assists = 0, saves = 0, shots = 9, acts = { goal = 1, assist = 2, save = 3, powershot = 4, fliphit = 5, aerial = 6, shot = 7 } } } })
+ok(af2.goal == 1 and af2.assist == 2 and af2.save == 3 and af2.powershot == 4 and af2.fliphit == 5 and af2.aerial == 6 and af2.shot == 7, "acts table")
+local af3 = actsFromResult({ mySlot = 1, players = { [1] = { shots = 4, acts = { goal = 1 } } } })
+ok(af3.goal == 1 and af3.shot == 4 and af3.powershot == 0, "acts shot fallback to player shots")
+local af4 = actsFromResult({ mySlot = 3, players = { [1] = { goals = 2 } } })
+ok(af4.goal == 0 and af4.shot == 0, "acts missing slot")
+local aa0 = actsAdd(nil, af2)
+ok(aa0.goal == 1 and aa0.powershot == 4 and aa0.shot == 7, "acts add nil total")
+local aa1 = actsAdd(aa0, af1)
+ok(aa1.goal == 3 and aa1.assist == 3 and aa1.save == 6 and aa1.powershot == 4 and aa1.fliphit == 5 and aa1.aerial == 6 and aa1.shot == 12, "acts add sums")
+ok(aa0.goal == 1 and aa0.shot == 7, "acts add does not mutate input")
+ok(actsText(nil) == "No action stats yet", "acts text nil")
+ok(actsText({}) == "No action stats yet", "acts text empty")
+ok(actsText({ goal = 3, save = 2 }) == "No action stats yet", "acts text ignores goal and save")
+ok(actsText({ shot = 12 }) == "Shots 12", "acts text shots only")
+ok(actsText({ shot = 12, powershot = 2, fliphit = 5, aerial = 3, assist = 1 }) == "Shots 12  ·  Power shots 2  ·  Flip hits 5  ·  Aerials 3  ·  Assists 1", "acts text full")
+ok(actsText({ powershot = 1, fliphit = 2 }) == "Power shots 1  ·  Flip hits 2", "acts text power flip")
 local pfp = progressFromProfile({ level = 5, stats = { winStreak = 4, lostStreak = 1, matches = 30 } })
 ok(pfp.winStreak == 4 and pfp.lostStreak == 1 and pfp.matches == 30, "progress from profile stats")
 local pfp2 = progressFromProfile({ level = 5 })

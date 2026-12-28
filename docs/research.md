@@ -47,6 +47,36 @@ Season Pass: Tier 20 and Tier 40 badges; Bolts (shop currency) and XP (pass
 progress) are separate (sideswipesoccer.wiki/guides/season-pass/). The
 Roblox page showed the game updated 12/27/2026.
 
+## Action stats, overtime, tournament and stance (v4.45.0)
+
+- ResultsScreen.lua `fillBreakdown`: `res.players[slot].acts` is an
+  optional table with `goal`, `assist`, `save`, `powershot`, `fliphit`,
+  `aerial` and `shot`; when it is missing the screen falls back to
+  `goals`, `assists`, `saves` and `shots`. The bot saves the same counts
+  and shows them in STATS.
+- ResultsScreen.lua `show`: the header adds `Overtime` when
+  `res.overtime` is set and the match clock when `res.duration` is a
+  number above 0. The bot saves both on the match entry.
+- ResultsScreen.lua `setButtons`: `res.tourney` has `bestOf`, `winsA` and
+  `winsB`; the bracket button reads `Series {a}-{b}` with
+  `a = winsA + (winner == 1 and 1 or 0)` and
+  `b = winsB + (winner == 2 and 1 or 0)`. The bot uses the same math for
+  the tournament toast.
+- ClientState.lua: the server sends `afk` and `rejoin` events and the
+  client stores them in `ClientState.afk` and `ClientState.rejoin` (shape
+  not documented, so the bot only checks truthiness). CarBallConfig.lua
+  Seats: `afkWarn = 30`, `afkTakeover = 40`, `afkKick = 120`.
+- Tuning.lua: `jumpImpulseScale = 4`, `jumpForceScale = 24`,
+  `jumpForceTime = 0.25`, `boostForceScale = 21.5`,
+  `Tuning.World.gravity = -9.81`. World.lua gives the ball
+  `gravityScale = 0.9` (Tuning.Ball) and the car body the default 1, so
+  the car falls at 9.81 m/s². `jumpTimeForHeight` used 9.81 * 0.9 before;
+  it now uses 9.81 (for y = 10 the time goes from 0.696 s to 0.710 s).
+- ArenaProfile.lua: standard and shortstack `goalLine = 2560` UU
+  (25.6 bot units); hoops and volleyball have no `goalLine` and the line
+  comes from the goal box edge (`goalBox`). The Defense Only home spot
+  used the goal box center (inside the pocket) and now uses the line.
+
 ## Mode aim, goal line and profile stats (v4.44.0)
 
 - ArenaProfile.lua: hoops rim is a ring at x 2540 UU, y 651 UU with x

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.44.0
+# Sidestrike Wraith v4.45.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.44.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.45.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -117,8 +117,9 @@ The loader always downloads the newest version, so you paste it only once.
   the clipboard. It is also printed when the script stops. Useful to check
   the real game fields without guessing.
 - **Match history**: the last 20 matches per player are saved (W/L/D, score,
-  goals, saves, stalls, best chain, MMR before and after, time). STATS shows
-  the last 6 with the MMR change (blue +, orange -). HOME shows the last 6
+  goals, saves, stalls, best chain, overtime, duration, MMR before and
+  after, time). STATS shows the last 6 with the MMR change (blue +, orange
+  -) and OT / duration when the game sends them. HOME shows the last 6
   results as a FORM strip. The MMR after is filled in when the ladder
   updates after the match.
 - **Mini HUD**: a compact strip with FPS, ping, W-L and streak for playing
@@ -221,7 +222,9 @@ keeps running without a panel.
   the Drill dropdown.
 - **Stats**: Win rate progress bar (W / L / streak / best / goals / saves /
   avg), Rank card, Match history card (last 6: W/L/D, score, goals / saves /
-  stalls, MMR change), Mode records card (wins and losses per mode), Rank
+  stalls, overtime, duration, MMR change), Mode records card (wins and
+  losses per mode), Action stats card (shots, power shots, flip hits,
+  aerials, assists), Rank
   goal progress bar, Coach card, Rival card,
   Reaction time card, Learning card, Maps card, Rank history card, Stall
   Chain Trainer card, Heatmap card, Last clip card, Milestones card (10
@@ -244,6 +247,32 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.45.0:
+- **Defense Only fix**: the car waited at the center of the goal box
+  (inside the goal pocket, behind the line). It now waits 3.5 units in
+  front of the own goal line: standard -22.1 / +22.1, hoops -16.6,
+  volleyball -2.55.
+- **Action stats**: the script reads the action counts from the results
+  screen (`res.players[mySlot].acts`: goals, assists, saves, power shots,
+  flip hits, aerials, shots) and saves the totals. STATS has an Action
+  stats card, Copy Stats adds an ACTION STATS line and the COACH line
+  adds power and flip counts when the game sends them.
+- **Overtime and duration**: match entries save overtime and the match
+  length; Match history, Last match and Copy Last Match show
+  `OT  ·  4:32` after the score.
+- **Tournament series note**: in a bracket match a toast shows the
+  series score, for example `TOURNAMENT  series 2-1  ·  best of 3`.
+- **AFK and rejoin toasts**: when the game marks you away or offers a
+  rejoin, a toast says so once.
+- **Keeper jump timing**: the jump time now uses the car gravity 9.81
+  (the car body gravityScale is 1; the 0.9 is the ball). Before it used
+  9.81 * 0.9, so the keeper jumped 1 to 3 percent late for high balls.
+- Tests: func_test adds actsFromResult, actsAdd, actsText,
+  matchTimeText, defenseHome, tournament notes, overtime / duration on
+  record and the jump time gravity check (975 checks). ui_mount checks
+  the Action stats card and the OT / duration in Match history. check.py
+  adds 4.45.0 needles. Loader pinned to v4.45.0.
 
 New in 4.44.0:
 - **Mode aim**: hoops aims at the rim center, one ball radius above the
@@ -377,7 +406,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.44)
+## Status (v4.45)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -419,7 +448,10 @@ and totals, progress milestones (Level 10/25/50, Pass Tier 20/40) and Copy
 Progress, mode-aware aim (hoops rim, volleyball floor), the signed goal
 line fix for both sides, the Game profile card (win streak / lost streak /
 matches), queue wait averages, Copy Session, Recent sessions, the
-claim-ready toast and the Mode records card.
+claim-ready toast, the Mode records card, the Defense Only stance fix,
+action stats from the results screen, overtime and duration in match
+history, the tournament series note, AFK / rejoin toasts and the car
+gravity fix in the keeper jump timing.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -465,7 +497,13 @@ Still to polish:
     toward the other floor. Check the Game profile card on HOME, the Mode
     records card in STATS, the Avg wait line in the Queue status card and
     the Recent sessions card plus Copy Session in ABOUT.
-15. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
+15. After a match, check the Action stats card in STATS (shots, power
+    shots, flip hits, aerials, assists), the COACH line (power and flip
+    when the game sends them), the OT / duration in MATCH HISTORY and Copy
+    Last Match, and the TOURNAMENT series toast in a bracket match. Turn on
+    Defense Only and check the car waits in front of the goal line, not
+    inside the goal.
+16. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
     the executor console, press UNLOAD (or the End key) and send them.
 
 ## Stop it

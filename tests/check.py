@@ -162,6 +162,12 @@ def main():
     "modeAim(mode, opp", "goalBox(w.arena.goals[idx]", "queueWaitAdd(Stats.data.waits",
     "sessionCopyText(Stats.data.lastSession", "claimReadyText(prof.challenges)", "queueStatusLine(q, elapsed",
     "pickTarget(w, slot, team, now, mode)", "modeAim(mode, ownGoal", "homeProfile", "sessionsPara", "modesPara",
+    "actsFromResult", "actsAdd", "actsText", "matchTimeText", "defenseHome", "ACT_KEYS",
+    "TOURNAMENT  series", "Action stats", "ACTION STATS  ", "AFK  move or you get kicked",
+    "REJOIN  match in progress", "Stats.data.acts", "defenseHome(ownGoal, sign)", "matchTimeText(m)",
+    "actsFromResult(res)", "actsAdd(Stats.data.acts", "actsText(Stats.data.acts)",
+    "TOURNAMENT  series %d-%d", "local g = 9.81", "ot = res.overtime and 1 or nil",
+    "state.afkSeen", "state.rejoinSeen", "actsPara", "matchTimeText(e)", "info.acts",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

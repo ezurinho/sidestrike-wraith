@@ -128,6 +128,30 @@ as content, icon `check` (good) or `circle-alert` (bad) and a 2.2 s
 duration. The short ping sound still plays when Sounds is on, at the volume
 set by the Sound Volume slider (0 = silent).
 
+## Action stats, overtime and tournament (4.45.0)
+
+- Stats Action stats card: `actsText(Stats.data.acts)` shows the totals
+  from the results screen: `Shots 12  ·  Power shots 2  ·  Flip hits 5  ·
+  Aerials 3  ·  Assists 1`. `Stats.record` reads
+  `res.players[mySlot].acts` (`actsFromResult`) and adds it to the saved
+  totals (`actsAdd`); when the game does not send `acts`, it falls back to
+  `goals`, `assists`, `saves` and `shots`. Copy Stats adds an
+  `ACTION STATS` line.
+- Match history, Last match and Copy Last Match: `matchTimeText(m)` adds
+  `OT` and the match length (`res.duration`, `m:ss`) after the score, for
+  example `W 3-2  OT  ·  4:32  G2 S1 ST3  +18  MVP`.
+- Tournament note: `matchNotes(res)` reads `res.tourney` (`bestOf`,
+  `winsA`, `winsB`, `res.winner`) and adds `TOURNAMENT  series 2-1  ·
+  best of 3` (green when your team won the series, orange when the other
+  team did).
+- COACH line: when the results screen sends power shots or flip hits, the
+  line adds `|  power 2  flip 3`.
+- AFK and rejoin toasts: `ClientState.afk` and `ClientState.rejoin` show
+  `AFK  move or you get kicked` (orange) and `REJOIN  match in progress`
+  (green) once per change.
+- Defense Only: the car waits 3.5 units in front of the own goal line
+  (`defenseHome`), not at the center of the goal box.
+
 ## Mode aim, profile and sessions (4.44.0)
 
 - Home Game profile card: `profileStatsText(progress)` shows the game

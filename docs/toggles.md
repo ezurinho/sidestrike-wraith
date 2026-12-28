@@ -71,16 +71,17 @@ action, the two actions swap keys. `End` always unloads the script.
 | All line | All games, session, learned cells, today line. |
 | Maps line | Wins and losses per arena (e.g. "standard 12W 3L | hoops 2W 1L"). |
 | Rival card | Rival name, goals conceded, high balls and your wins / losses against that rival (2W 1L). |
-| Coach line | Last match report: result and score, goals, saves, aerials hit, stalls and best chain, shots used, touches, time out of position, boost spent, and a TIP line. |
+| Coach line | Last match report: result and score, goals, saves, aerials hit, stalls and best chain, power shots and flip hits (when the game sends them), shots used, touches, time out of position, boost spent, and a TIP line. |
 | Reaction time | Time from the ball entering 10 m to the first jump, flip, boost or touch: average, last and the last 8. |
 | Stall chain trainer | Ideal timing (A ~0.2 s + LT), current chain, best chain, last timing in ms, 5 chain bars, feedback (PERFECT, TOO FAST, TOO SLOW, OFF CENTER, PURPLE CATCH, CHAIN xN) and totals. Best chain and total stalls are saved. |
 | Rank goal | Current rank and MMR, the goal rank, a progress bar, the progress text (tiers climbed or MMR current / goal) and the games played since the goal was set. Set the goal in QUEUE. |
 | Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |
-| Match history | Last 6 matches: W/L/D (blue win, orange loss, gray draw), score, goals / saves / stalls, MVP and the MMR change (blue +, orange -). The last 20 are saved. |
+| Match history | Last 6 matches: W/L/D (blue win, orange loss, gray draw), score, overtime and duration (OT 4:32), goals / saves / stalls, MVP and the MMR change (blue +, orange -). The last 20 are saved. |
 | Mode records | Wins and losses per mode across sizes and types (SOCCAR 5W 3L · HOOPS 1W 0L). |
-| Reset | Clear this player's stats, brain, rival model, history, matches, highlights, arenas, rank history, shots, stall, last session, last warmup and rank goal (click twice). |
+| Action stats | Totals from the results screen: shots, power shots, flip hits, aerials and assists (Shots 12 · Power shots 2 · Flip hits 5 · Aerials 3 · Assists 1). |
+| Reset | Clear this player's stats, brain, rival model, history, matches, highlights, arenas, rank history, shots, stall, action stats, last session, last warmup and rank goal (click twice). |
 | Copy Last Clip | Copy the last three goals / saves / results with their times. |
-| Copy Stats | Copy the all-time line, rank, rank history, per-mode records, game profile record and maps line to the clipboard. |
+| Copy Stats | Copy the all-time line, rank, rank history, per-mode records, action stats, game profile record and maps line to the clipboard. |
 | Heat row | 6 cells: where the bot touched the ball in the last match (left to right). |
 
 ## ABOUT tab

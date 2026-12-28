@@ -328,6 +328,26 @@ env.claimReadyText = function(ch)
 	if n == 1 then return "CHALLENGE READY TO CLAIM" end
 	return tostring(n) .. " CHALLENGES READY TO CLAIM"
 end
+env.actsText = function(acts)
+	if type(acts) ~= "table" then return "No action stats yet" end
+	local parts = {}
+	local shot, power, flip, aerial, assist = tonumber(acts.shot) or 0, tonumber(acts.powershot) or 0, tonumber(acts.fliphit) or 0, tonumber(acts.aerial) or 0, tonumber(acts.assist) or 0
+	if shot > 0 then parts[#parts + 1] = "Shots " .. tostring(shot) end
+	if power > 0 then parts[#parts + 1] = "Power shots " .. tostring(power) end
+	if flip > 0 then parts[#parts + 1] = "Flip hits " .. tostring(flip) end
+	if aerial > 0 then parts[#parts + 1] = "Aerials " .. tostring(aerial) end
+	if assist > 0 then parts[#parts + 1] = "Assists " .. tostring(assist) end
+	if #parts == 0 then return "No action stats yet" end
+	return table.concat(parts, "  ·  ")
+end
+env.matchTimeText = function(m)
+	if type(m) ~= "table" then return "" end
+	local parts = {}
+	if m.ot == 1 or m.ot == true then parts[#parts + 1] = "OT" end
+	local dur = tonumber(m.dur) or 0
+	if dur > 0 then parts[#parts + 1] = env.clockText(dur) end
+	return table.concat(parts, "  ·  ")
+end
 env.goalBox = function(g, goalLine)
 	if type(g) ~= "table" then return nil end
 	local x1, x2 = (tonumber(g.minX) or 0) / 100, (tonumber(g.maxX) or 0) / 100
@@ -366,7 +386,7 @@ env.SHOT_DEF = { ["FLIP SHOT"] = env.SHOTS[1], ["DASH"] = env.SHOTS[2] }
 env.shotPeek = function(name) return { a = 0, h = 0, best = 0 } end
 env.shotRec = function(name) return { a = 0, h = 0, best = 0 } end
 env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0, stall = { chain = 0, best = 0, lastMs = 0, feedback = "HOLD JUMP ~0.2 s, THEN LT" }, shot = { name = "", on = false, active = false, hit = false, streak = 0, feedback = "PICK A SHOT AND PRESS PLAY" }, session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, startedAt = 0 }, warmup = { active = false, summary = "" } }
-env.Stats = { data = { total = { m = 3 }, days = {}, progress = { level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, winStreak = 3, lostStreak = 0, matches = 48 }, modes = { ["soccar:2:casual"] = { w = 5, l = 3, m = 8 } }, sessionList = { { w = 3, l = 1, mins = 14, xp = 240, at = 1 } }, waits = { ["soccar:2:casual"] = { n = 3, t = 126 } }, rewards = { xp = 1240, coins = 380, passXp = 620, matches = 12 }, lastReward = { xp = 120, coins = 45, passXp = 60 }, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, lastMatchText = function() return "W 3-1  G2 S1 ST3  +18 MMR  soccar" end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
+env.Stats = { data = { total = { m = 3 }, days = {}, progress = { level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, winStreak = 3, lostStreak = 0, matches = 48 }, modes = { ["soccar:2:casual"] = { w = 5, l = 3, m = 8 } }, acts = { shot = 12, powershot = 2, fliphit = 5, aerial = 3, assist = 1 }, sessionList = { { w = 3, l = 1, mins = 14, xp = 240, at = 1 } }, waits = { ["soccar:2:casual"] = { n = 3, t = 126 } }, rewards = { xp = 1240, coins = 380, passXp = 620, matches = 12 }, lastReward = { xp = 120, coins = 45, passXp = 60 }, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, lastMatchText = function() return "W 3-1  G2 S1 ST3  +18 MMR  soccar" end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
 env.Learn = { count = function() return 4, 20 end }
 env.applyRankPreset = function() end
 env.applyProfile = function() end
@@ -565,7 +585,7 @@ local ok2, err2 = pcall(function()
 	env.UI.updateStats({ vals = { "1", "2", "50%", "3", "4", "5", "1.0", "6" }, hist = { 1, 2, 3, 4, 5, 6, 7, 8 }, all = "ALL", rank = "Apex II", matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 }, { w = 0, d = 0, my = 1, op = 2, g = 0, s = 2, st = 1, mmr0 = 1218, mmr1 = 1204, t = 2 } } })
 env.UI.setStatus("LOBBY")
 env.UI.setPing(nil, nil, nil)
-env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = {} })
+env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
 	env.UI.notify("HI", true)
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, crates = 3, xpBoostUntil = os.time() + 3600, winStreak = 4, lostStreak = 0, matches = 49 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12, crates = 2, blueprints = 1, challenges = 4 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
@@ -680,6 +700,24 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not modesPara or not tostring(modesPara.opts.Desc):find("SOCCAR 5W 3L", 1, true) then
 		error("Mode records desc: " .. tostring(modesPara and modesPara.opts.Desc))
+	end
+	local actsPara
+	for _, e in ipairs(statsTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Action stats" then
+			actsPara = e
+		end
+	end
+	if not actsPara or not tostring(actsPara.opts.Desc):find("Shots 12", 1, true) or not tostring(actsPara.opts.Desc):find("Power shots 2", 1, true) then
+		error("Action stats desc: " .. tostring(actsPara and actsPara.opts.Desc))
+	end
+	local histPara
+	for _, e in ipairs(statsTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Match history" then
+			histPara = e
+		end
+	end
+	if not histPara or not tostring(histPara.opts.Desc):find("OT  ·  4:32", 1, true) then
+		error("Match history overtime: " .. tostring(histPara and histPara.opts.Desc))
 	end
 	local sessionsPara
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[7].elements) do

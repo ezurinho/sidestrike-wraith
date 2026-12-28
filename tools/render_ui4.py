@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.43) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.45) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -526,22 +526,28 @@ def page_stats(d, x, y, w):
     card(d, x, y, w, 60)
     txt(d, x + 12, y + 3, "Match history", "semi", 11.5, TEXT)
     rows = [
-        ("W", "3-1", "G2 S1 ST3", "+18", BLUE),
-        ("L", "1-2", "G0 S2 ST1", "-14", ORANGE),
-        ("W", "2-0", "G1 S1 ST2", "+16", BLUE),
+        ("W", "3-2", "G2 S1 ST3", "OT 4:32", "+18", BLUE),
+        ("L", "1-2", "G0 S2 ST1", "", "-14", ORANGE),
+        ("W", "2-0", "G1 S1 ST2", "", "+16", BLUE),
     ]
-    for i, (tag, sc, meta, dlt, col) in enumerate(rows):
+    for i, (tag, sc, meta, tm, dlt, col) in enumerate(rows):
         ry = y + 19 + i * 13
         txt(d, x + 12, ry, tag, "bold", 9.5, col)
         txt(d, x + 28, ry, sc, "mono", 9, TEXT)
         txt(d, x + 68, ry, meta, "mono", 8.5, MUTED)
+        if tm:
+            txt(d, x + 124, ry, tm, "mono", 8.5, BLUE)
         if i == 0:
-            txt(d, x + 124, ry, "MVP", "mono", 8.5, BLUE)
+            txt(d, x + 172, ry, "MVP", "mono", 8.5, BLUE)
         txt(d, x + w - 12, ry, dlt, "mono", 9, col, anchor="ra")
     y += 62
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "Mode records", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "SOCCAR 5W 3L  ·  HOOPS 1W 0L", "body", 8.8, MUTED)
+    y += 34
+    card(d, x, y, w, 32)
+    txt(d, x + 12, y + 3, "Action stats", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 16, "Shots 12  ·  Power shots 2  ·  Flip hits 5  ·  Aerials 3  ·  Assists 1", "body", 8.8, MUTED)
     y += 34
     y = section(d, x, y, w, "Rank Goal")
     y = progress_card(d, x, y, w, "Rank goal APEX II", "NOW APEX I 1320  |  1 of 2 tiers", 0.5, "50%")
@@ -628,7 +634,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 600, "toggles": 560, "queue": 580, "tune": 570, "train": 560, "stats": 600, "about": 670 }
+PAGE_H = { "home": 600, "toggles": 560, "queue": 580, "tune": 570, "train": 560, "stats": 640, "about": 670 }
 
 
 def main():

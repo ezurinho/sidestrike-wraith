@@ -1,5 +1,36 @@
 # Changelog
 
+## 4.45.0
+- Defense Only stance fix: new pure function defenseHome. The home spot
+  was the center of the goal box (inside the goal pocket, behind the goal
+  line), so the car waited inside its own goal. It now uses the signed
+  goal line (goalBox line) 3.5 units in front: standard -22.1 / +22.1,
+  hoops -16.6, volleyball -2.55.
+- Action stats: new pure functions actsFromResult, actsAdd and actsText.
+  Stats.record reads res.players[mySlot].acts (goal, assist, save,
+  powershot, fliphit, aerial, shot; falls back to goals / assists / saves /
+  shots when acts is missing) and adds the totals to Stats.data.acts. STATS
+  has an Action stats card, Copy Stats adds an ACTION STATS line and the
+  COACH line adds power and flip counts when the game sends them.
+- Overtime and duration: match entries save ot (res.overtime) and dur
+  (res.duration in seconds); new pure function matchTimeText shows
+  "OT  ·  4:32" in Match history, Last match and Copy Last Match.
+- Tournament series note: matchNotes reads res.tourney (bestOf, winsA,
+  winsB, winner) and adds "TOURNAMENT  series 2-1  ·  best of 3" (green
+  when your team won the series).
+- AFK and rejoin toasts: ClientState.afk and ClientState.rejoin show a
+  toast once per change ("AFK  move or you get kicked", "REJOIN  match in
+  progress").
+- Keeper jump timing: jumpTimeForHeight now uses car gravity 9.81
+  (Tuning.World.gravity; the car body gravityScale is 1, the 0.9 is the
+  ball). Before it used 9.81 * 0.9, so the keeper jumped 1 to 3 percent
+  late for high balls.
+- Tests: func_test adds actsFromResult, actsAdd, actsText, matchTimeText,
+  defenseHome, tournament notes, overtime / duration on record and the
+  jump time gravity check (975 checks). ui_mount checks the Action stats
+  card and the OT / duration in Match history. check.py adds 4.45.0
+  needles. Loader pinned to v4.45.0.
+
 ## 4.44.0
 - Mode aim: new pure function modeAim. Hoops aims at the rim center, one
   ball radius above the ring (ArenaProfile rim 2540 UU, 651 UU; hoop box

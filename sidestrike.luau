@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.44.0"
+local VERSION = "4.45.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -924,6 +924,84 @@ local function profileStatsText(progress)
 	return table.concat(parts, "  ·  ")
 end
 
+-- Action counts from the results screen (ResultsScreen.lua fillBreakdown):
+-- goal, assist, save, powershot, fliphit, aerial and shot. Falls back to
+-- the basic player counts when the game does not send acts.
+local ACT_KEYS = { "goal", "assist", "save", "powershot", "fliphit", "aerial", "shot" }
+local function actsFromResult(res)
+	local out = {}
+	for i = 1, #ACT_KEYS do
+		out[ACT_KEYS[i]] = 0
+	end
+	if type(res) ~= "table" or type(res.players) ~= "table" or res.mySlot == nil then
+		return out
+	end
+	local me = res.players[res.mySlot]
+	if type(me) ~= "table" then
+		return out
+	end
+	local a = type(me.acts) == "table" and me.acts or nil
+	if a then
+		for i = 1, #ACT_KEYS do
+			local k = ACT_KEYS[i]
+			out[k] = tonumber(a[k]) or 0
+		end
+		if out.shot == 0 then
+			out.shot = tonumber(me.shots) or 0
+		end
+	else
+		out.goal = tonumber(me.goals) or 0
+		out.assist = tonumber(me.assists) or 0
+		out.save = tonumber(me.saves) or 0
+		out.shot = tonumber(me.shots) or 0
+	end
+	return out
+end
+
+-- Add one match of action counts to the saved totals (new table).
+local function actsAdd(total, one)
+	local out = {}
+	for i = 1, #ACT_KEYS do
+		local k = ACT_KEYS[i]
+		local a = type(total) == "table" and tonumber(total[k]) or 0
+		local b = type(one) == "table" and tonumber(one[k]) or 0
+		out[k] = a + b
+	end
+	return out
+end
+
+-- One line of action totals: shots, power shots, flip hits, aerials, assists.
+local function actsText(acts)
+	if type(acts) ~= "table" then
+		return "No action stats yet"
+	end
+	local parts = {}
+	local shot = tonumber(acts.shot) or 0
+	local power = tonumber(acts.powershot) or 0
+	local flip = tonumber(acts.fliphit) or 0
+	local aerial = tonumber(acts.aerial) or 0
+	local assist = tonumber(acts.assist) or 0
+	if shot > 0 then
+		parts[#parts + 1] = "Shots " .. tostring(shot)
+	end
+	if power > 0 then
+		parts[#parts + 1] = "Power shots " .. tostring(power)
+	end
+	if flip > 0 then
+		parts[#parts + 1] = "Flip hits " .. tostring(flip)
+	end
+	if aerial > 0 then
+		parts[#parts + 1] = "Aerials " .. tostring(aerial)
+	end
+	if assist > 0 then
+		parts[#parts + 1] = "Assists " .. tostring(assist)
+	end
+	if #parts == 0 then
+		return "No action stats yet"
+	end
+	return table.concat(parts, "  ·  ")
+end
+
 -- Match notes from the results screen: toolbox drops, blueprints, new items,
 -- challenges done and match notes (teammate left, forfeit, ended early).
 local function matchNotes(res)
@@ -964,6 +1042,13 @@ local function matchNotes(res)
 				out[#out + 1] = { text = "CHALLENGES DONE  x" .. tostring(#rw.challenges), good = true }
 			end
 		end
+	end
+	local tr = type(res.tourney) == "table" and res.tourney or nil
+	if tr and (tonumber(tr.bestOf) or 0) > 1 then
+		local wa = (tonumber(tr.winsA) or 0) + ((res.winner == 1) and 1 or 0)
+		local wb = (tonumber(tr.winsB) or 0) + ((res.winner == 2) and 1 or 0)
+		local won = res.myTeam ~= nil and res.winner ~= nil and res.winner ~= 0 and res.winner == res.myTeam
+		out[#out + 1] = { text = string.format("TOURNAMENT  series %d-%d  ·  best of %d", wa, wb, tonumber(tr.bestOf) or 0), good = won }
 	end
 	if res.teammateLeft then
 		out[#out + 1] = { text = "TEAMMATE LEFT", good = false }
@@ -1041,9 +1126,34 @@ local function modeAim(mode, goal, wantX, wantY)
 	return x, y
 end
 
+-- Home spot for Defense Only: 3.5 units in front of the own goal line
+-- (goalBox line, not the goal box center, which is inside the goal pocket).
+local function defenseHome(ownGoal, sign)
+	local gx = ownGoal and ownGoal.line or (-sign * 25.6)
+	local gy = ownGoal and ((ownGoal.y1 + ownGoal.y2) / 2) or 12.8
+	return gx + sign * 3.5, gy
+end
+
 local function clockText(secs)
 	local s = math.max(0, math.floor(tonumber(secs) or 0))
 	return string.format("%d:%02d", s // 60, s % 60)
+end
+
+-- Match length and overtime from the results screen (ResultsScreen.lua show:
+-- res.overtime and res.duration in seconds).
+local function matchTimeText(m)
+	if type(m) ~= "table" then
+		return ""
+	end
+	local parts = {}
+	if m.ot == 1 or m.ot == true then
+		parts[#parts + 1] = "OT"
+	end
+	local dur = tonumber(m.dur) or 0
+	if dur > 0 then
+		parts[#parts + 1] = clockText(dur)
+	end
+	return table.concat(parts, "  ·  ")
 end
 
 -- Players in the selected queue from ClientState.population:
@@ -1333,7 +1443,12 @@ function Stats.lastMatchText()
 	elseif tonumber(m.d) ~= 1 then
 		res = "L"
 	end
-	local txt = string.format("%s %s-%s  G%s S%s ST%s", res, tostring(m.my or 0), tostring(m.op or 0), tostring(m.g or 0), tostring(m.s or 0), tostring(m.st or 0))
+	local txt = string.format("%s %s-%s", res, tostring(m.my or 0), tostring(m.op or 0))
+	local tt = matchTimeText(m)
+	if tt ~= "" then
+		txt = txt .. "  " .. tt
+	end
+	txt = txt .. string.format("  G%s S%s ST%s", tostring(m.g or 0), tostring(m.s or 0), tostring(m.st or 0))
 	if type(m.mmr0) == "number" and type(m.mmr1) == "number" then
 		local diff = math.floor((m.mmr1 - m.mmr0) + 0.5)
 		txt = txt .. string.format("  %s%d MMR", diff >= 0 and "+" or "", diff)
@@ -1428,6 +1543,9 @@ function Stats.init()
 					if type(dec.waits) == "table" then
 						Stats.data.waits = dec.waits
 					end
+					if type(dec.acts) == "table" then
+						Stats.data.acts = dec.acts
+					end
 					if type(dec.lastWarmup) == "table" then
 						Stats.data.lastWarmup = dec.lastWarmup
 					end
@@ -1462,6 +1580,8 @@ function Stats.record(res, session)
 	if type(res.players) == "table" and res.mySlot then
 		me = res.players[res.mySlot]
 	end
+	local acts = actsFromResult(res)
+	Stats.data.acts = actsAdd(Stats.data.acts, acts)
 	local goals = (me and tonumber(me.goals)) or 0
 	local saves = (me and tonumber(me.saves)) or 0
 	local assists = (me and tonumber(me.assists)) or 0
@@ -1576,6 +1696,10 @@ function Stats.record(res, session)
 	if type(Stats.data.matches) ~= "table" then
 		Stats.data.matches = {}
 	end
+	local dur = tonumber(res.duration) or 0
+	if dur <= 0 then
+		dur = nil
+	end
 	table.insert(Stats.data.matches, {
 		w = win and 1 or 0,
 		d = (not win and not lose) and 1 or 0,
@@ -1586,6 +1710,8 @@ function Stats.record(res, session)
 		s = saves,
 		st = tonumber(extra.st) or 0,
 		bc = tonumber(extra.bc) or 0,
+		ot = res.overtime and 1 or nil,
+		dur = dur,
 		mvp = mvp and 1 or nil,
 		mmr0 = tonumber(extra.mmr0),
 		mmr1 = nil,
@@ -1651,6 +1777,7 @@ function Stats.reset()
 	Stats.data.lastSession = nil
 	Stats.data.sessionList = nil
 	Stats.data.waits = nil
+	Stats.data.acts = nil
 	Stats.data.lastWarmup = nil
 	Stats.data.rankGoal = nil
 	Stats.data.sessions = 0
@@ -1823,6 +1950,7 @@ function Stats.summary()
 		hist = hist,
 		maps = mapsTxt,
 		modes = modesText(Stats.data.modes),
+		acts = actsText(Stats.data.acts),
 		rankHist = rankHist,
 		matches = matchList,
 		sig = table.concat(vals, "|") .. "|" .. line .. "|" .. rk .. "|" .. all .. "|" .. table.concat(hist, ",") .. "|" .. mapsTxt .. "|" .. rankHist .. "|" .. matchSig,
@@ -2219,13 +2347,14 @@ end
 
 -- time for a held jump + boost to raise the car center from the ground to y.
 -- Values from Tuning.lua: jumpImpulseScale 4, jumpForceScale 24,
--- jumpForceTime 0.25, boostForceScale 21.5, gravity 9.81 * 0.9.
+-- jumpForceTime 0.25, boostForceScale 21.5, car gravity 9.81
+-- (Tuning.World.gravity; the car body gravityScale is 1, the ball is 0.9).
 local function jumpTimeForHeight(y)
 	local carY = 0.9
 	if y <= carY then
 		return 0
 	end
-	local g = 9.81 * 0.9
+	local g = 9.81
 	local t1 = 0.233
 	local a1 = 24 + 21.5 - g
 	local y1 = carY + 4 * t1 + 0.5 * a1 * t1 * t1
@@ -3088,9 +3217,7 @@ local function decide(now)
 	-- ============ on the ground ============
 	local sign = (team == 1) and 1 or -1
 	if CONFIG.defenseOnly and not defending then
-		local gx = ownGoal and ((ownGoal.x1 + ownGoal.x2) / 2) or (-sign * 25.6)
-		local gy = ownGoal and ((ownGoal.y1 + ownGoal.y2) / 2) or 12.8
-		local hx = gx + sign * 3.5
+		local hx, gy = defenseHome(ownGoal, sign)
 		local hdx, hdy = hx - cx, gy - cy
 		local hd = len(hdx, hdy)
 		if hd > 1.5 then
@@ -3851,7 +3978,12 @@ local function step()
 						tip = "nice goals, keep going"
 					end
 					local stallTxt = stalls > 0 and string.format("  |  stalls %d (best x%d)", stalls, bestChain) or ""
-					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s  |  shots %d  |  touches %d  |  out of pos %.0fs  |  boost %d\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, m.shots or 0, m.touches or 0, m.outOfPos or 0, math.floor(m.boost or 0), tip)
+					local actsNow = actsFromResult(res)
+					local actTxt = ""
+					if (actsNow.powershot or 0) + (actsNow.fliphit or 0) > 0 then
+						actTxt = string.format("  |  power %d  flip %d", actsNow.powershot or 0, actsNow.fliphit or 0)
+					end
+					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s%s  |  shots %d  |  touches %d  |  out of pos %.0fs  |  boost %d\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, m.outOfPos or 0, math.floor(m.boost or 0), tip)
 					UI.setCoach(txt)
 					print("[sidestrike-wraith] " .. txt)
 				end
@@ -3877,6 +4009,23 @@ local function step()
 	if now - (state.lastProgressAt or 0) > 2 then
 		state.lastProgressAt = now
 		pcall(function()
+			local afkNow = ClientState.afk and true or false
+			if afkNow ~= state.afkSeen then
+				state.afkSeen = afkNow
+				if afkNow and UI and UI.notify then
+					UI.notify("AFK  move or you get kicked", false)
+				end
+			end
+			local rejoinNow = ClientState.rejoin and true or false
+			if rejoinNow ~= state.rejoinSeen then
+				state.rejoinSeen = rejoinNow
+				if rejoinNow and UI and UI.notify then
+					UI.notify("REJOIN  match in progress", true)
+				end
+			end
+		end)
+
+		pcall(function()
 			local prof = ClientState.profile
 			if type(prof) == "table" then
 				local pr = progressFromProfile(prof)
@@ -3899,8 +4048,7 @@ local function step()
 					end
 				elseif claimTxt == "" then
 					state.claimReadySeen = nil
-				end
-				local rw = type(Stats.data.rewards) == "table" and Stats.data.rewards or {}
+				end				local rw = type(Stats.data.rewards) == "table" and Stats.data.rewards or {}
 				local sig = string.format("%d:%d:%d:%d:%s:%d:%d:%d:%d:%s:%d:%d:%d", pr.level, pr.xp, pr.coins, pr.passTier, challengeText(prof.challenges), tonumber(state.sessionXp) or 0, tonumber(rw.matches) or 0, tonumber(rw.xp) or 0, tonumber(pr.crates) or 0, boostText(pr, os.time()), tonumber(pr.winStreak) or 0, tonumber(pr.lostStreak) or 0, tonumber(pr.matches) or 0)
 				if sig ~= state.progressSig then
 					state.progressSig = sig
@@ -5626,6 +5774,7 @@ local function makeUI()
 		local rankPara = TabStats:Paragraph({ Title = "Rank  -", Desc = "" })
 		local histPara = TabStats:Paragraph({ Title = "Match history", Desc = "No matches yet" })
 		local modesPara = TabStats:Paragraph({ Title = "Mode records", Desc = modesText(Stats.data.modes) })
+		local actsPara = TabStats:Paragraph({ Title = "Action stats", Desc = actsText(Stats.data.acts) })
 		TabStats:Section({ Title = "Rank Goal" })
 		local goalBar = TabStats:ProgressBar({
 			Title = "Rank goal NONE",
@@ -5671,7 +5820,7 @@ local function makeUI()
 			Callback = function()
 				pcall(function()
 					local info = Stats.summary()
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "")
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "")
 					copyText(txt, "STATS COPIED")
 				end)
 			end,
@@ -5896,7 +6045,8 @@ local function makeUI()
 						local d = tonumber(e.mmr1) - tonumber(e.mmr0)
 						delta = string.format(" %s%d", d >= 0 and "+" or "", math.floor(d + 0.5))
 					end
-					parts[i] = string.format("%s %d-%d  G%d S%d ST%d%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
+					local tt = matchTimeText(e)
+					parts[i] = string.format("%s %d-%d%s  G%d S%d ST%d%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
 				end
 			end
 			local txt = #parts > 0 and table.concat(parts, "  ·  ") or "No matches yet"
@@ -6172,6 +6322,7 @@ local function makeUI()
 					renderMatches(info.matches)
 					refreshYou()
 					modesPara:SetDesc(modesText(Stats.data.modes))
+					actsPara:SetDesc(actsText(Stats.data.acts))
 					milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(Stats.data.progress))
 					earnPara:SetDesc(earningsText(Stats.data.rewards, Stats.data.lastReward))
 					refreshDaily()
