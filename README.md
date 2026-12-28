@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.62.0
+# Sidestrike Wraith v4.63.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.62.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.63.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,19 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.63.0:
+- **Ranked leave warning**: the Queue Type dropdown now says `Leaving
+  ranked counts as a loss.` (ClientHUD.lua "Leave (Counts As A Loss)" for
+  ranked matches).
+- **Map fallback**: the You card Map line falls back to the freeplay map
+  id in ClientState.session.map when arenaId is empty (ClientHUD.lua
+  refreshMapBtn).
+- **Pause toast**: when the pause menu opens during a match the bot
+  toasts `PAUSED  the match keeps running for everyone else` once
+  (ClientHUD.lua PauseNote).
+- Tests: func_test adds the session map fallback (1364 checks). check.py
+  adds 4.63.0 needles. Loader pinned to v4.63.0.
 
 New in 4.62.0:
 - **Scorer title and streak in the goal toast**: when another player
@@ -819,7 +832,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.62)
+## Status (v4.63)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

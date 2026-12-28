@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.62.0
+	Sidestrike Wraith v4.63.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.62.0"
+local VERSION = "4.63.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1429,15 +1429,20 @@ local function forfeitText(p)
 	return string.format("FORFEIT VOTE  %d/%d  ·  leaving counts as a loss  ·  open the menu to vote", votes, needed)
 end
 
--- Current map name from ClientState.arenaId / customMap (NetBridge applyMods).
-local function mapLabel(arenaId, customMap)
+-- Current map name from ClientState.arenaId / customMap (NetBridge applyMods)
+-- or the freeplay map id in ClientState.session.map (ClientHUD refreshMapBtn).
+local function mapLabel(arenaId, customMap, sessionMap)
 	if type(customMap) == "table" then
 		return "custom"
 	end
-	if type(arenaId) ~= "string" or arenaId == "" then
+	local id = arenaId
+	if type(id) ~= "string" or id == "" then
+		id = sessionMap
+	end
+	if type(id) ~= "string" or id == "" then
 		return ""
 	end
-	return string.lower(arenaId)
+	return string.lower(id)
 end
 
 -- Bot level name for private matches (ClientMenu.lua botLevelName):
@@ -6038,6 +6043,7 @@ local function step()
 		state.starterHintSeen = nil
 		state.phaseSeen = nil
 		state.premiumHintSeen = nil
+		state.pausedSeen = nil
 	end
 	pcall(function()
 		local st = ClientState.state
@@ -6074,6 +6080,13 @@ local function step()
 			state.dailyResetAt = nil
 			if UI and UI.notify then
 				UI.notify("DAILY LIMIT  toolbox reset ready", true)
+			end
+		end
+		local pausedNow = ClientState.paused == true and sessionNow ~= nil and sessionNow.phase == "match"
+		if pausedNow ~= state.pausedSeen then
+			state.pausedSeen = pausedNow
+			if pausedNow and UI and UI.notify then
+				UI.notify("PAUSED  the match keeps running for everyone else", false)
 			end
 		end
 		if state.goalFx ~= state.goalFxSeen then
@@ -7136,7 +7149,7 @@ local function makeUI()
 				if liveMode then
 					effMode = sanitizeMode(liveMode)
 				end
-				local ml = mapLabel(ClientState.arenaId, ClientState.customMap)
+				local ml = mapLabel(ClientState.arenaId, ClientState.customMap, type(s) == "table" and s.map or nil)
 				if ml ~= "" then
 					mapTxt = "  ·  Map " .. string.upper(ml)
 				end
@@ -7260,7 +7273,7 @@ local function makeUI()
 		end, function(v)
 			return tostring(v or 2)
 		end)
-		addDropdown(TabQueue, "queueType", "Type", "Casual or ranked queue. Ranked always uses Soccar.", { "casual", "ranked" }, function()
+		addDropdown(TabQueue, "queueType", "Type", "Casual or ranked queue. Ranked always uses Soccar. Leaving ranked counts as a loss.", { "casual", "ranked" }, function()
 			syncQueueSize()
 		end)
 		addDropdown(TabQueue, "humanizerLevel", "Legit Level", "How human the Humanizer looks.", { "low", "normal", "high" }, function()

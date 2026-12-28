@@ -303,6 +303,18 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Ranked leave note, session map fallback and pause toast (v4.63.0)
+
+Sources: the game dumps in potassium/src (ClientHUD.lua leave button,
+refreshMapBtn and PauseNote).
+
+- ClientHUD.lua: when session.ranked and not spectating, the leave button
+  says "Leave (Counts As A Loss)".
+- ClientHUD.lua refreshMapBtn: the map label reads ClientState.session.map
+  and shows "Map: {name}".
+- ClientHUD.lua PauseNote: "The Match Keeps Running For Everyone Else"
+  when the pause menu is open in a match (not freeplay or spectating).
+
 ## Scorer title, forfeit note, daily reset toast and freeplay labels (v4.62.0)
 
 Sources: the game dumps in potassium/src (ClientHUD.lua ScoredBy, Leave

@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.62) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.63) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -481,7 +481,7 @@ def page_queue(d, x, y, w):
     y = toggle_card(d, x, y, w, "Rotate Modes", "Changes the game mode after every match.", "shuffle", False)
     y = dropdown_card(d, x, y, w, "Mode", "Game mode used by Auto Queue. Ranked always uses Soccar.", "soccar")
     y = dropdown_card(d, x, y, w, "Team Size", "Players per team. Soccar 1v1, 2v2 or 3v3; other modes 1v1 or 2v2.", "2")
-    y = dropdown_card(d, x, y, w, "Type", "Casual or ranked queue. Ranked always uses Soccar.", "casual")
+    y = dropdown_card(d, x, y, w, "Type", "Casual or ranked queue. Ranked always uses Soccar. Leaving ranked counts as a loss.", "casual")
     y = dropdown_card(d, x, y, w, "Legit Level", "How human the Humanizer looks.", "normal")
     y = dropdown_card(d, x, y, w, "Rank Preset", "Sets reaction, precision, aggro and stick in one click.", "Safe")
     y = dropdown_card(d, x, y, w, "Profile", "One click play style.", "Safe")

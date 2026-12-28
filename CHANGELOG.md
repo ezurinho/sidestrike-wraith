@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.63.0
+- Ranked leave warning: the Queue Type dropdown description now says
+  "Leaving ranked counts as a loss." (ClientHUD.lua "Leave (Counts As A
+  Loss)" for ranked matches).
+- Map fallback: mapLabel takes an optional session map id and the You card
+  falls back to ClientState.session.map when arenaId is empty
+  (ClientHUD.lua refreshMapBtn).
+- Pause toast: when ClientState.paused is true during a match the bot
+  toasts "PAUSED  the match keeps running for everyone else" once
+  (ClientHUD.lua PauseNote).
+- Tests: func_test adds the session map fallback (1364 checks). check.py
+  adds 4.63.0 needles. Loader pinned to v4.63.0.
+
 ## 4.62.0
 - Scorer title and streak in the goal toast: goalSpeedText takes an
   optional info table and adds the scorer's roster title and win streak

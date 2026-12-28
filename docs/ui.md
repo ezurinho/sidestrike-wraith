@@ -340,6 +340,15 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Ranked leave note, session map fallback and pause toast (4.63.0)
+
+- QUEUE Type dropdown: `Casual or ranked queue. Ranked always uses Soccar.
+  Leaving ranked counts as a loss.`
+- HOME You card: Map falls back to the freeplay map id in
+  ClientState.session.map when arenaId is empty.
+- Toast: `PAUSED  the match keeps running for everyone else` once when
+  the pause menu opens during a match.
+
 ## Scorer title, forfeit note, daily reset toast and freeplay labels (4.62.0)
 
 - Goal toast: other players' goals add the scorer title and streak:

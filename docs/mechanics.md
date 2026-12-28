@@ -653,6 +653,16 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Ranked leave note, session map fallback and pause toast (v4.63)
+
+- Leave button (ClientHUD.lua): ranked matches show "Leave (Counts As A
+  Loss)". The Queue Type dropdown says "Leaving ranked counts as a loss."
+- Freeplay map (ClientHUD.lua refreshMapBtn): ClientState.session.map is
+  the freeplay map id. mapLabel falls back to it when arenaId is empty.
+- Pause note (ClientHUD.lua): "The Match Keeps Running For Everyone Else"
+  while the pause menu is open in a match. The bot toasts it once when
+  ClientState.paused turns true during a match.
+
 ## Scorer title, forfeit note, daily reset toast and freeplay labels (v4.62)
 
 - Scored By banner (ClientHUD.lua): roster[slot].name, roster[slot].title.text
