@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.64.0
+	Sidestrike Wraith v4.65.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.64.0"
+local VERSION = "4.65.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -799,7 +799,7 @@ local function rewardText(reward, now)
 		elseif reward.crateWhy == "firstWin" then
 			parts[#parts + 1] = "TOOLBOX  first win"
 		else
-			parts[#parts + 1] = "TOOLBOX +1"
+			parts[#parts + 1] = "TOOLBOX  match drop"
 		end
 	end
 	local extra = tonumber(reward.extraCrates) or 0
@@ -6048,6 +6048,8 @@ local function step()
 		state.premiumHintSeen = nil
 		state.pausedSeen = nil
 		state.spectateSeen = nil
+		state.freeplaySeen = nil
+		state.drillSeen = nil
 	end
 	pcall(function()
 		local st = ClientState.state
@@ -6098,6 +6100,20 @@ local function step()
 			state.spectateSeen = specNow
 			if specNow and UI and UI.notify then
 				UI.notify("WATCHING  you are watching this match", false)
+			end
+		end
+		local fpNow = sessionNow ~= nil and sessionNow.kind == "freeplay" and ClientState.drill == nil
+		if fpNow ~= state.freeplaySeen then
+			state.freeplaySeen = fpNow
+			if fpNow and UI and UI.notify then
+				UI.notify("FREEPLAY  practice is waiting for you", false)
+			end
+		end
+		local drillNow = ClientState.drill ~= nil
+		if drillNow ~= state.drillSeen then
+			state.drillSeen = drillNow
+			if drillNow and UI and UI.notify then
+				UI.notify("DRILL  retry shot is in the game menu", false)
 			end
 		end
 		if state.goalFx ~= state.goalFxSeen then

@@ -303,6 +303,18 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Match drop label, freeplay and drill toasts (v4.65.0)
+
+Sources: the game dumps in potassium/src (ResultsScreen.lua fillRewards,
+ClientHUD.lua PauseNote and pause grid).
+
+- ResultsScreen.lua fillRewards: crateWhy "firstWin" shows "First Win Of
+  The Day", any other crate shows "Match Drop".
+- ClientHUD.lua PauseNote: "Practice Is Waiting For You" when
+  session.kind == "freeplay".
+- ClientHUD.lua pause grid: ClientState.drill shows "Retry Shot" and
+  "Leave Training".
+
 ## Ranked tag, replay hint and spectate toast (v4.64.0)
 
 Sources: the game dumps in potassium/src (ClientHUD.lua session.ranked,

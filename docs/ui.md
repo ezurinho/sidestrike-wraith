@@ -340,6 +340,16 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Match drop label, freeplay and drill toasts (4.65.0)
+
+- Reward toast: `TOOLBOX  match drop` for a normal toolbox drop.
+- Toast: `FREEPLAY  practice is waiting for you` once when freeplay
+  starts.
+- Toast: `DRILL  retry shot is in the game menu` once when the game's
+  drill starts.
+- HOME render: Freeplay card shows `Freeplay  ·  Infinite boost  ·  Goals
+  on  ·  No clock  ·  No score`.
+
 ## Ranked tag, replay hint and spectate toast (4.64.0)
 
 - HOME Live card: `RANKED  2 - 1  1:12  OT` when the match is ranked.

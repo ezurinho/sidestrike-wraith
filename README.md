@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.64.0
+# Sidestrike Wraith v4.65.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.64.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.65.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,19 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.65.0:
+- **Match drop toolbox**: a normal toolbox drop now says `TOOLBOX  match
+  drop` (ResultsScreen.lua "Match Drop").
+- **Freeplay toast**: when freeplay starts the bot toasts `FREEPLAY
+  practice is waiting for you` once (ClientHUD.lua "Practice Is Waiting
+  For You").
+- **Drill toast**: when the game's own drill starts the bot toasts `DRILL
+  retry shot is in the game menu` once (ClientHUD.lua "Retry Shot").
+- **UI**: the Home render shows the active Freeplay card with the new
+  `No clock  ·  No score` labels.
+- Tests: func_test adds the match drop label (1366 checks). check.py adds
+  4.65.0 needles. Loader pinned to v4.65.0.
 
 New in 4.64.0:
 - **Ranked tag in the live status**: matchTag returns `RANKED` when
@@ -843,7 +856,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.64)
+## Status (v4.65)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

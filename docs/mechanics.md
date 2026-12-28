@@ -653,6 +653,16 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Match drop label, freeplay and drill toasts (v4.65)
+
+- Match drop (ResultsScreen.lua fillRewards): a normal toolbox drop shows
+  "Match Drop"; first win shows "First Win Of The Day". rewardText says
+  "TOOLBOX  match drop".
+- Practice note (ClientHUD.lua): "Practice Is Waiting For You" in
+  freeplay. The bot toasts it once when freeplay starts (no drill).
+- Retry shot (ClientHUD.lua): the pause grid shows "Retry Shot" in a
+  drill. The bot toasts it once when ClientState.drill is set.
+
 ## Ranked tag, replay hint and spectate toast (v4.64)
 
 - Ranked session (ClientHUD.lua): session.ranked is true in ranked

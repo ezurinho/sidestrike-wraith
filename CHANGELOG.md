@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.65.0
+- Match drop toolbox: rewardText says "TOOLBOX  match drop" for a normal
+  toolbox drop (ResultsScreen.lua "Match Drop").
+- Freeplay toast: when session.kind is "freeplay" and no drill is active
+  the bot toasts "FREEPLAY  practice is waiting for you" once
+  (ClientHUD.lua "Practice Is Waiting For You").
+- Drill toast: when ClientState.drill is set the bot toasts "DRILL  retry
+  shot is in the game menu" once (ClientHUD.lua "Retry Shot").
+- UI: the Home render shows the active Freeplay card with the new
+  "No clock  ·  No score" labels.
+- Tests: func_test adds the match drop label (1366 checks). check.py adds
+  4.65.0 needles. Loader pinned to v4.65.0.
+
 ## 4.64.0
 - Ranked tag in the live status: matchTag returns "RANKED" when
   session.ranked is true (ClientHUD.lua session.ranked).
