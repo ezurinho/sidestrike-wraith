@@ -452,6 +452,32 @@ env.partyNames = function(party)
 	end
 	return table.concat(names, ", ")
 end
+env.lostStreakText = function(lost, price)
+	local n = tonumber(lost) or 0
+	if n < 2 then return "" end
+	local p = tonumber(price) or 0
+	if p > 0 then return string.format("STREAK LOST  %d wins  ·  restore %d", math.floor(n + 0.5), math.floor(p + 0.5)) end
+	return string.format("STREAK LOST  %d wins", math.floor(n + 0.5))
+end
+env.ownedText = function(owned, equipped)
+	local nOwned, nEquipped = 0, 0
+	if type(owned) == "table" then for _, v in pairs(owned) do if v == true then nOwned = nOwned + 1 end end end
+	if type(equipped) == "table" then for _, v in pairs(equipped) do if v ~= nil and v ~= false and v ~= "" then nEquipped = nEquipped + 1 end end end
+	local parts = {}
+	if nOwned > 0 then parts[#parts + 1] = tostring(nOwned) .. " owned" end
+	if nEquipped > 0 then parts[#parts + 1] = tostring(nEquipped) .. " equipped" end
+	if #parts == 0 then return "" end
+	return "  ·  " .. table.concat(parts, "  ·  ")
+end
+env.starterHintText = function(tutorialDone, openedToolbox, drawTier, crates)
+	if tutorialDone ~= true then return "TUTORIAL  not done yet" end
+	if openedToolbox == false then
+		local has = drawTier ~= nil and drawTier ~= false
+		if not has and type(crates) == "table" then for _, v in pairs(crates) do if (tonumber(v) or 0) > 0 then has = true break end end end
+		if has then return "TOOLBOX  first one waiting" end
+	end
+	return ""
+end
 env.STATS_FILE = "sidestrike-wraith-stats-1.json"
 env.diagText = function() return "diag" end
 env.SHOTS = {

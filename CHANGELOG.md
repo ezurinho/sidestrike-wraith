@@ -1,5 +1,28 @@
 # Changelog
 
+## 4.56.0
+- Lost streak toast: new pure function lostStreakText(lost, price) returns
+  "" when lost < 2, "STREAK LOST  N wins  ·  restore P" with the restore
+  price or "STREAK LOST  N wins". step() reads profile.stats.lostStreak and
+  profile.shop.prices.streak_restore (HomeScreen.lua offerStreakRestore)
+  and shows one toast per value (state.lostStreakSeen).
+- Inventory in the You card: new pure function ownedText(owned, equipped)
+  counts profile.owned true entries and profile.equipped entries
+  (ClientState.lua owned/equipped) and returns "  ·  N owned  ·  M
+  equipped". refreshYou appends it to the You card.
+- Goal scorer name: goalSpeedText takes an optional scorer name and adds
+  "  ·  <name>" for other players' goals (ClientHUD.lua Scored By shows
+  roster[scorerSlot].name). step() passes ginfo.name.
+- Starter hint toast: new pure function starterHintText(tutorialDone,
+  openedToolbox, drawTier, crates) returns "TUTORIAL  not done yet" or
+  "TOOLBOX  first one waiting" (ClientMenu.lua firstToolboxWaiting,
+  HomeScreen.lua tutorial pip). step() shows it once per session
+  (state.starterHintSeen).
+- Top-level locals trimmed: neutral, mirror and fire moved onto pushCmd.
+- Tests: func_test adds lostStreakText, ownedText, starterHintText and the
+  goal scorer name (1329 checks). check.py adds 4.56.0 needles. Loader
+  pinned to v4.56.0.
+
 ## 4.55.0
 - You card title and Not Saved: new pure function youExtraText(titleLabel,
   persistent) returns "  ·  Title <name>" from profile.title (LocData.title,

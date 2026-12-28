@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.55.0
+# Sidestrike Wraith v4.56.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.55.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.56.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,27 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.56.0:
+- **Lost streak toast**: when the game profile has a lost win streak
+  (profile.stats.lostStreak >= 2, HomeScreen.lua offerStreakRestore), the
+  bot shows `STREAK LOST  3 wins  ·  restore 120` once per value, with the
+  restore price from profile.shop.prices.streak_restore.
+- **Inventory in the You card**: the You card now shows how many items
+  you own and have equipped (`12 owned  ·  3 equipped`, profile.owned and
+  profile.equipped, ClientState.lua owned/equipped).
+- **Goal scorer name**: the goal toast adds the scorer name from the
+  roster (`GOAL  95 km/h  ·  YOUR TEAM  ·  Ana`, ClientHUD.lua Scored By),
+  except for your own goals and own goals.
+- **Starter hint toast**: `TUTORIAL  not done yet` when profile.tutorialDone
+  is not true, or `TOOLBOX  first one waiting` when the tutorial is done,
+  profile.openedToolbox is false and a toolbox is waiting (profile.drawTier
+  or profile.crates, ClientMenu.lua firstToolboxWaiting).
+- **Smaller top-level code**: neutral, mirror and fire moved onto pushCmd
+  to stay under the Luau register limit.
+- Tests: func_test adds lostStreakText, ownedText, starterHintText and the
+  goal scorer name (1329 checks). check.py adds 4.56.0 needles. Loader
+  pinned to v4.56.0.
 
 New in 4.55.0:
 - **Player title and Not Saved in the You card**: the You card now shows
@@ -709,7 +730,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.55)
+## Status (v4.56)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

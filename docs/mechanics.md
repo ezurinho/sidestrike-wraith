@@ -653,6 +653,21 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Lost streak, inventory, scorer name and starter hint (v4.56)
+
+- Lost streak (HomeScreen.lua offerStreakRestore): profile.stats.lostStreak
+  is the lost win streak (popup when >= 2); profile.shop.prices.streak_restore
+  is the restore price. lostStreakText(lost, price) builds the toast.
+- Inventory (ClientState.lua owned/equipped): profile.owned[id] == true
+  marks owned items; profile.equipped[slot] = id marks equipped items.
+  ownedText(owned, equipped) counts both.
+- Goal scorer (ClientHUD.lua Scored By): roster[scorerSlot].name is the
+  scorer name; goalSpeedText adds it for other players' goals.
+- Starter hint (ClientMenu.lua firstToolboxWaiting, HomeScreen.lua pip):
+  profile.tutorialDone ~= true shows the tutorial pip; tutorialDone ==
+  true and profile.openedToolbox == false with profile.drawTier or a
+  crate count > 0 means a first toolbox is waiting.
+
 ## Player title, join gift, audio line and party names (v4.55)
 
 - Profile title (ClientMenu.lua): profile.title is a title id; the game

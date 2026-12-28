@@ -340,6 +340,17 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Lost streak, inventory, scorer name and starter hint (4.56.0)
+
+- Toasts: `STREAK LOST  3 wins  ·  restore 120` once per lost streak value
+  (profile.stats.lostStreak, profile.shop.prices.streak_restore);
+  `TUTORIAL  not done yet` or `TOOLBOX  first one waiting` once per
+  session (profile.tutorialDone, openedToolbox, drawTier, crates).
+- HOME You card: adds `12 owned  ·  3 equipped` from profile.owned and
+  profile.equipped.
+- Goal toast: other players' goals add the scorer name:
+  `GOAL  95 km/h  ·  YOUR TEAM  ·  Ana`.
+
 ## Player title, join gift, audio line and party names (4.55.0)
 
 - HOME You card: adds `Title <name>` from the game profile title

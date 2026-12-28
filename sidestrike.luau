@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.55.0
+	Sidestrike Wraith v4.56.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.55.0"
+local VERSION = "4.56.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1520,7 +1520,7 @@ end
 -- touched the ball last and the local team scored, so the toast says YOU.
 -- ClientHUD.lua shows Own Goal when the scorer slot is not in the roster
 -- (scorerSlot 0 or nil), so the toast says OWN GOAL then.
-local function goalSpeedText(ev, myTeam, mode, mySlot, own)
+local function goalSpeedText(ev, myTeam, mode, mySlot, own, scorer)
 	if type(ev) ~= "table" then
 		return ""
 	end
@@ -1533,14 +1533,20 @@ local function goalSpeedText(ev, myTeam, mode, mySlot, own)
 		return ""
 	end
 	local txt = string.format("GOAL  %d km/h", math.floor(speed * 3.6 + 0.5))
+	local isYou = false
 	if own then
 		txt = txt .. "  ·  OWN GOAL"
 	elseif ev.team == 1 or ev.team == 2 then
 		if ev.team == myTeam and mySlot ~= nil and ev.slot ~= nil and ev.slot == mySlot then
+			isYou = true
 			txt = txt .. "  ·  YOU"
 		else
 			txt = txt .. ((ev.team == myTeam) and "  ·  YOUR TEAM" or "  ·  OTHER TEAM")
 		end
+	end
+	local sc = tostring(scorer or "")
+	if sc ~= "" and not own and not isYou then
+		txt = txt .. "  ·  " .. sc
 	end
 	return txt
 end
@@ -1634,6 +1640,78 @@ local function joinGiftText(gift, itemName)
 		return "JOIN GIFT  " .. nm
 	end
 	return "JOIN GIFT  ready"
+end
+
+-- Lost win streak notice from profile.stats.lostStreak and the restore
+-- price in profile.shop.prices.streak_restore (HomeScreen.lua
+-- offerStreakRestore shows the popup when lostStreak >= 2).
+local function lostStreakText(lost, price)
+	local n = tonumber(lost) or 0
+	if n < 2 then
+		return ""
+	end
+	local p = tonumber(price) or 0
+	if p > 0 then
+		return string.format("STREAK LOST  %d wins  ·  restore %d", math.floor(n + 0.5), math.floor(p + 0.5))
+	end
+	return string.format("STREAK LOST  %d wins", math.floor(n + 0.5))
+end
+
+-- Inventory line for the You card: owned items (profile.owned[id] == true)
+-- and equipped items (profile.equipped[slot] = id), ClientState.lua
+-- owned() and equipped().
+local function ownedText(owned, equipped)
+	local nOwned = 0
+	if type(owned) == "table" then
+		for _, v in pairs(owned) do
+			if v == true then
+				nOwned = nOwned + 1
+			end
+		end
+	end
+	local nEquipped = 0
+	if type(equipped) == "table" then
+		for _, v in pairs(equipped) do
+			if v ~= nil and v ~= false and v ~= "" then
+				nEquipped = nEquipped + 1
+			end
+		end
+	end
+	local parts = {}
+	if nOwned > 0 then
+		parts[#parts + 1] = tostring(nOwned) .. " owned"
+	end
+	if nEquipped > 0 then
+		parts[#parts + 1] = tostring(nEquipped) .. " equipped"
+	end
+	if #parts == 0 then
+		return ""
+	end
+	return "  ·  " .. table.concat(parts, "  ·  ")
+end
+
+-- Starter hint from profile.tutorialDone, profile.openedToolbox,
+-- profile.drawTier and profile.crates (ClientMenu.lua firstToolboxWaiting
+-- and HomeScreen.lua tutorial pip).
+local function starterHintText(tutorialDone, openedToolbox, drawTier, crates)
+	if tutorialDone ~= true then
+		return "TUTORIAL  not done yet"
+	end
+	if openedToolbox == false then
+		local has = drawTier ~= nil and drawTier ~= false
+		if not has and type(crates) == "table" then
+			for _, v in pairs(crates) do
+				if (tonumber(v) or 0) > 0 then
+					has = true
+					break
+				end
+			end
+		end
+		if has then
+			return "TOOLBOX  first one waiting"
+		end
+	end
+	return ""
 end
 
 -- Active mutators (Tuning.Mutators): only the values that differ from the
@@ -4794,12 +4872,6 @@ end
 
 -- ======================= input bridge =======================
 
-local function fire(name, arg)
-	pcall(function()
-		ClientState.remotes.input:FireServer(name, arg)
-	end)
-end
-
 local function pushCmd(sx, sy, jp, jh, boost, roll, rroll, sflip)
 	local cmd = state.cmd
 	cmd.sx = clamp(sx, -1, 1)
@@ -4810,45 +4882,51 @@ local function pushCmd(sx, sy, jp, jh, boost, roll, rroll, sflip)
 	cmd.rroll = rroll and true or false
 	if jp then
 		cmd.jump = true
-		fire("j", nil)
+		pushCmd.fire("j", nil)
 	end
 	if sflip then
 		cmd.sflip = true
-		fire("sflip", nil)
+		pushCmd.fire("sflip", nil)
 	end
 end
 
-local function neutral()
+pushCmd.fire = function(name, arg)
+	pcall(function()
+		ClientState.remotes.input:FireServer(name, arg)
+	end)
+end
+
+pushCmd.neutral = function()
 	local cmd = state.cmd
 	cmd.sx, cmd.sy = 0, 0
 	cmd.jump, cmd.jh, cmd.boost = false, false, false
 	cmd.roll, cmd.rroll, cmd.sflip = false, false, false
 end
 
-local function mirror()
+pushCmd.mirror = function()
 	local cmd = state.cmd
 	local sent = state.sent
 	local qx = math.round(cmd.sx / 0.02) * 0.02
 	local qy = math.round(cmd.sy / 0.02) * 0.02
 	if qx ~= sent.sx or qy ~= sent.sy then
 		sent.sx, sent.sy = qx, qy
-		fire("s", { qx, qy })
+		pushCmd.fire("s", { qx, qy })
 	end
 	if cmd.boost ~= sent.boost then
 		sent.boost = cmd.boost
-		fire("b", cmd.boost)
+		pushCmd.fire("b", cmd.boost)
 	end
 	if cmd.jh ~= sent.jh then
 		sent.jh = cmd.jh
-		fire("jh", cmd.jh)
+		pushCmd.fire("jh", cmd.jh)
 	end
 	if cmd.roll ~= sent.roll then
 		sent.roll = cmd.roll
-		fire("roll", cmd.roll)
+		pushCmd.fire("roll", cmd.roll)
 	end
 	if cmd.rroll ~= sent.rroll then
 		sent.rroll = cmd.rroll
-		fire("rroll", cmd.rroll)
+		pushCmd.fire("rroll", cmd.rroll)
 	end
 end
 
@@ -5291,6 +5369,22 @@ local function step()
 					local gtxt = joinGiftText(gift, giftName)
 					if gtxt ~= "" and UI and UI.notify then
 						UI.notify(gtxt, true)
+					end
+				end
+				local lostNow = prof.stats and prof.stats.lostStreak
+				if lostNow ~= state.lostStreakSeen then
+					state.lostStreakSeen = lostNow
+					local priceNow = prof.shop and prof.shop.prices and prof.shop.prices.streak_restore
+					local lstxt = lostStreakText(lostNow, priceNow)
+					if lstxt ~= "" and UI and UI.notify then
+						UI.notify(lstxt, false)
+					end
+				end
+				if not state.starterHintSeen then
+					state.starterHintSeen = true
+					local shtxt = starterHintText(prof.tutorialDone, prof.openedToolbox, prof.drawTier, prof.crates)
+					if shtxt ~= "" and UI and UI.notify then
+						UI.notify(shtxt, true)
 					end
 				end
 				local claimTxt = claimReadyText(prof.challenges)
@@ -5789,6 +5883,8 @@ local function step()
 		state.announceFxSeen = nil
 		state.crateFx = nil
 		state.crateFxSeen = nil
+		state.lostStreakSeen = nil
+		state.starterHintSeen = nil
 	end
 	pcall(function()
 		local st = ClientState.state
@@ -5830,7 +5926,7 @@ local function step()
 			local gslot = state.goalFx and state.goalFx.slot
 			local ginfo = gslot and ClientState.roster and ClientState.roster[gslot]
 			local ownNow = (gslot == nil or gslot == 0 or ginfo == nil)
-			local gtxt = goalSpeedText(state.goalFx, myTeamNow, modeNow, slotNow, ownNow)
+			local gtxt = goalSpeedText(state.goalFx, myTeamNow, modeNow, slotNow, ownNow, ginfo and ginfo.name)
 			if gtxt ~= "" and UI and UI.notify then
 				UI.notify(gtxt, true)
 			end
@@ -6167,7 +6263,7 @@ local function step()
 	end
 
 	pushCmd(nx, ny, jp, jh, boost, roll, rroll, sflip)
-	mirror()
+	pushCmd.mirror()
 
 	if action ~= state.dirtyAction then
 		state.dirtyAction = action
@@ -6891,7 +6987,7 @@ local function makeUI()
 							end
 						end
 					end
-					extra = youExtraText(titleLabel, prof.persistent)
+					extra = youExtraText(titleLabel, prof.persistent) .. ownedText(prof.owned, prof.equipped)
 				end
 			end)
 			homeYou:SetDesc(string.format("%s  ·  %s  ·  v%s  ·  Matches %d  ·  Mode %s%s%s", youExec, youDev, VERSION, tonumber(games) or 0, string.upper(tostring(effMode)), mapTxt, extra))
@@ -7925,8 +8021,8 @@ stop = function()
 	end
 	conns.stopped = true
 	state.running = false
-	neutral()
-	mirror()
+	pushCmd.neutral()
+	pushCmd.mirror()
 	if conns.conn then
 		pcall(function()
 			conns.conn:Disconnect()
@@ -8083,7 +8179,7 @@ conns.conn = RunService.Heartbeat:Connect(function()
 	end
 	local ok = pcall(step)
 	if not ok then
-		neutral()
+		pushCmd.neutral()
 	end
 end)
 

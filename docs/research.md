@@ -303,6 +303,25 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Lost streak, inventory, scorer name and starter hint (v4.56.0)
+
+Sources: the game dumps in potassium/src (HomeScreen.lua offerStreakRestore
+and tutorial pip, ClientState.lua owned/equipped, ClientHUD.lua Scored By,
+ClientMenu.lua firstToolboxWaiting).
+
+- HomeScreen.lua offerStreakRestore: profile.stats.lostStreak >= 2 opens
+  the Streak Lost popup; the price is profile.shop.prices.streak_restore.
+- ClientState.lua owned/equipped: profile.owned[id] == true and
+  profile.equipped[slot] = id (defaults in Catalog.defaults).
+- ClientHUD.lua Scored By: ScorerName is roster[scorerSlot].name (or the
+  team name) and the caption is Own Goal when the slot is not in the
+  roster.
+- ClientMenu.lua firstToolboxWaiting: profile.tutorialDone == true and
+  profile.openedToolbox == false with profile.drawTier or a crate count
+  above 0.
+- Ideas kept out: partyInvite, tradeInvite, challenge, wheel, seasonCrate,
+  hwbox and honk events (payload shapes not in the dumps).
+
 ## Player title, join gift, audio line and party names (v4.55.0)
 
 Sources: the game dumps in potassium/src (ClientMenu.lua profile.title and
