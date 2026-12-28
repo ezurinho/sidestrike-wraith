@@ -52,7 +52,13 @@ env.Instance = { new = mkInstance }
 env.UDim = { new = function(a, b) return { a, b } end }
 env.UDim2 = { new = function(a, b, c, d) return { a, b, c, d } end, fromScale = function(a, b) return { a, b } end, fromOffset = function(a, b) return { a, b } end }
 env.Vector2 = { new = function(x, y) return { X = x or 0, Y = y or 0 } end }
-env.Color3 = { fromRGB = function(r, g, b) return { R = r, G = g, B = b } end, new = function(r, g, b) return { R = r, G = g, B = b } end }
+env.Color3 = { fromRGB = function(r, g, b) return { R = r, G = g, B = b } end, new = function(r, g, b) return { R = r, G = g, B = b } end, fromHex = function(h)
+	h = tostring(h or ""):gsub("#", "")
+	local r = tonumber(string.sub(h, 1, 2), 16) or 0
+	local g = tonumber(string.sub(h, 3, 4), 16) or 0
+	local b = tonumber(string.sub(h, 5, 6), 16) or 0
+	return { R = r / 255, G = g / 255, B = b / 255 }
+end }
 env.ColorSequence = { new = function(...) return { ... } end }
 env.NumberSequence = { new = function(...) return { ... } end }
 env.NumberSequenceKeypoint = { new = function(...) return { ... } end }
@@ -96,6 +102,142 @@ env.stop = function() end
 env.clamp = function(v, a, b) if v < a then return a elseif v > b then return b end return v end
 env.UI = nil
 env.warn = function(...) print("WARN", ...) end
+
+-- WindUI mock: same shape as the real library (CreateWindow, Tab, Section,
+-- Toggle, Slider, Dropdown, Keybind, Paragraph, Button, Notify, AddTheme,
+-- SetTheme). Toggle:Set(v) fires the callback unless the 2nd arg is false,
+-- like the real library; Slider/Keybind Set never fires it.
+local function mkEl(kind, opts)
+	local el = { __type = kind, opts = opts or {}, Value = (opts and opts.Value) or nil }
+	function el:Set(v, cb)
+		self.Value = v
+		if kind == "Toggle" and cb ~= false and self.opts.Callback then
+			self.opts.Callback(v)
+		end
+	end
+	function el:Select(v)
+		self.Value = v
+	end
+	function el:Refresh(v)
+		self.opts.Values = v
+	end
+	function el:SetTitle(v)
+		self.opts.Title = v
+	end
+	function el:SetDesc(v)
+		self.opts.Desc = v
+	end
+	return el
+end
+local function mkTab(opts)
+	local tab = { __type = "Tab", opts = opts, elements = {} }
+	for _, kind in ipairs({ "Toggle", "Slider", "Dropdown", "Keybind", "Paragraph", "Button", "Input", "Section", "Group", "Space" }) do
+		tab[kind] = function(self, o)
+			local e = mkEl(kind, o)
+			table.insert(self.elements, e)
+			return e
+		end
+	end
+	return tab
+end
+env.WINDUI_MOCK = {
+	Version = "mock",
+	themes = {},
+	notifies = {},
+	AddTheme = function(self, t)
+		self.themes[t.Name] = t
+		return t
+	end,
+	SetTheme = function(self, name)
+		self.theme = name
+		return self.themes[name]
+	end,
+	Notify = function(self, o)
+		table.insert(self.notifies, o)
+	end,
+	CreateWindow = function(self, o)
+		local w = { __type = "Window", opts = o, Closed = false, tabs = {}, destroyed = false }
+		function w:Tab(t)
+			local tb = mkTab(t)
+			table.insert(self.tabs, tb)
+			return tb
+		end
+		function w:Section(s)
+			return mkEl("Section", s)
+		end
+		function w:SetToggleKey(k)
+			self.toggleKey = k
+		end
+		function w:Toggle()
+			self.Closed = not self.Closed
+		end
+		function w:Open()
+			self.Closed = false
+			if self.onOpen then
+				self.onOpen()
+			end
+		end
+		function w:Close()
+			self.Closed = true
+			if self.onClose then
+				self.onClose()
+			end
+		end
+		function w:OnOpen(f)
+			self.onOpen = f
+		end
+		function w:OnClose(f)
+			self.onClose = f
+		end
+		function w:OnDestroy(f)
+			self.onDestroy = f
+		end
+		function w:Destroy()
+			self.destroyed = true
+		end
+		function w:SelectTab(i)
+			self.selected = i
+		end
+		function w:SetTitle(t)
+			self.title = t
+		end
+		function w:SetAuthor(a)
+			self.author = a
+		end
+		function w:SetSize(s)
+			self.size = s
+		end
+		function w:SetUIScale(s)
+			self.uiScale = s
+		end
+		function w:Tag(t)
+			self.tag = t
+		end
+		function w:Dialog(d)
+			return { Close = function() end }
+		end
+		function w:LockAll() end
+		function w:UnlockAll() end
+		function w:ToggleTransparency() end
+		function w:SetPanelBackground() end
+		function w:EditOpenButton() end
+		self.window = w
+		return w
+	end,
+}
+env.loadstring = function(src, name)
+	return function()
+		return env.WINDUI_MOCK
+	end
+end
+env.game = {
+	HttpGet = function(self, url)
+		if env.WINDUI_FAIL then
+			error("offline")
+		end
+		return string.rep("-- windui mock\n", 1000)
+	end,
+}
 
 local function RUN(...)
 '''
@@ -152,6 +294,41 @@ if not ok2 then
 	print("FAIL setters: " .. tostring(err2))
 	error("FAIL", 0)
 end
+local W = env.WINDUI_MOCK
+if not W.themes.Wraith then
+	print("FAIL: Wraith theme not added")
+	error("FAIL", 0)
+end
+if W.theme ~= "Wraith" then
+	print("FAIL: theme not set")
+	error("FAIL", 0)
+end
+if not W.window or #W.window.tabs ~= 7 then
+	print("FAIL: window tabs: " .. tostring(W.window and #W.window.tabs))
+	error("FAIL", 0)
+end
+if #W.notifies == 0 then
+	print("FAIL: no notifications sent")
+	error("FAIL", 0)
+end
+if not W.window.destroyed then
+	print("FAIL: window not destroyed on unload")
+	error("FAIL", 0)
+end
+env.WINDUI_FAIL = true
+env.UI = nil
+local ok3, err3 = pcall(RUN)
+if not ok3 then
+	print("FAIL fallback: " .. tostring(err3))
+	error("FAIL", 0)
+end
+if type(env.UI) ~= "table" or env.UI.fallback ~= true then
+	print("FAIL: fallback UI not created")
+	error("FAIL", 0)
+end
+env.UI.setStatus("MATCH")
+env.UI.notify("TEST", true)
+env.UI.destroy()
 print("UI mount OK")
 '''
 

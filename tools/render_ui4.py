@@ -1,6 +1,6 @@
-"""Render the Sidestrike Wraith panel (broadcast scoreboard, v4.36) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.37) to PNG.
 
-Draws the seven pages: HOME, TOGGLES, QUEUE, TUNE, TRAIN, STATS, ABOUT,
+Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
 Run: python tools/render_ui4.py <out_dir>
 """
@@ -9,28 +9,31 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 S = 2
-W, H = 560, 420
+W, H = 660, 560
+SIDE_W = 200
+TOP_H = 44
 
-BG = (9, 11, 14)
-PANEL = (17, 21, 26)
-PANEL2 = (25, 31, 38)
+BG = (11, 13, 16)
+SIDE = (14, 17, 22)
+CARD = (18, 22, 27)
+CARD2 = (26, 32, 39)
 LINE = (42, 50, 60)
 TEXT = (242, 245, 248)
 MUTED = (139, 150, 163)
 DIM = (90, 100, 112)
-HOME = (47, 140, 255)
-AWAY = (255, 106, 43)
-HOME_DIM = (22, 62, 120)
-HOME_MID = (28, 84, 160)
-HOME_LOW = (20, 48, 90)
+BLUE = (47, 140, 255)
+BLUE_DIM = (28, 58, 96)
+ORANGE = (255, 106, 43)
 ONHERO = (9, 11, 14)
-ROW_OFF = (14, 17, 21)
+DOT_R = (255, 95, 87)
+DOT_Y = (254, 188, 46)
+DOT_G = (40, 200, 64)
 
 FONT_CANDIDATES = {
-    "display": ["C:/Windows/Fonts/ARIALNBI.TTF", "C:/Windows/Fonts/impact.ttf", "C:/Windows/Fonts/arialbi.ttf"],
-    "head": ["C:/Windows/Fonts/ARIALNB.TTF", "C:/Windows/Fonts/impact.ttf", "C:/Windows/Fonts/arialbd.ttf"],
-    "body": ["C:/Windows/Fonts/ARIALN.TTF", "C:/Windows/Fonts/arial.ttf"],
-    "mono": ["C:/Windows/Fonts/consolab.ttf", "C:/Windows/Fonts/consola.ttf", "C:/Windows/Fonts/courbd.ttf"],
+    "bold": ["C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/ARIALNB.TTF"],
+    "semi": ["C:/Windows/Fonts/seguisb.ttf", "C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/ARIALNB.TTF"],
+    "body": ["C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/ARIALN.TTF"],
+    "mono": ["C:/Windows/Fonts/consola.ttf", "C:/Windows/Fonts/consolab.ttf", "C:/Windows/Fonts/cour.ttf"],
 }
 _font_cache = {}
 _used = {}
@@ -71,8 +74,16 @@ def rect(d, x, y, w, h, fill=None, outline=None, width=1):
     d.rectangle([x * S, y * S, (x + w) * S - 1, (y + h) * S - 1], fill=fill, outline=outline, width=int(width * S) if outline else 0)
 
 
+def rrect(d, x, y, w, h, r, fill=None, outline=None, width=1):
+    d.rounded_rectangle([x * S, y * S, (x + w) * S - 1, (y + h) * S - 1], radius=r * S, fill=fill, outline=outline, width=int(width * S) if outline else 0)
+
+
 def txt(d, x, y, t, font, size, fill, anchor="la"):
     d.text((x * S, y * S), t, font=F(font, size), fill=fill, anchor=anchor)
+
+
+def tw(d, t, font, size):
+    return d.textlength(t, font=F(font, size)) / S
 
 
 def wrap(d, x, y, t, font, size, fill, maxw, lh):
@@ -80,7 +91,7 @@ def wrap(d, x, y, t, font, size, fill, maxw, lh):
     line = ""
     for wd in words:
         test = (line + " " + wd).strip()
-        if d.textlength(test, font=F(font, size)) > maxw * S and line:
+        if tw(d, test, font, size) > maxw and line:
             txt(d, x, y, line, font, size, fill)
             y += lh
             line = wd
@@ -88,324 +99,502 @@ def wrap(d, x, y, t, font, size, fill, maxw, lh):
             line = test
     if line:
         txt(d, x, y, line, font, size, fill)
+    return y + lh
+
+
+def icon(d, name, cx, cy, s, col):
+    h = s / 2.0
+    lw = max(1, int(round(s * 0.09)))
+    if name == "house":
+        d.polygon([((cx) * S, (cy - h) * S), ((cx - h) * S, (cy - h * 0.1) * S), ((cx + h) * S, (cy - h * 0.1) * S)], fill=col)
+        rect(d, cx - h * 0.72, cy - h * 0.1, h * 1.44, h * 1.0, col)
+    elif name == "toggle":
+        rrect(d, cx - h, cy - h * 0.6, s, h * 1.2, h * 0.6, outline=col, width=lw)
+        d.ellipse([(cx + h * 0.05) * S, (cy - h * 0.32) * S, (cx + h * 0.68) * S, (cy + h * 0.32) * S], fill=col)
+    elif name == "list":
+        for i in (-1, 0, 1):
+            yy = cy + i * h * 0.55
+            d.ellipse([(cx - h) * S, (yy - h * 0.14) * S, (cx - h + h * 0.28) * S, (yy + h * 0.14) * S], fill=col)
+            rect(d, cx - h * 0.45, yy - h * 0.1, h * 1.45, h * 0.2, col)
+    elif name == "sliders":
+        for i, kx in ((-1, -0.3), (1, 0.35)):
+            yy = cy + i * h * 0.45
+            rect(d, cx - h, yy - h * 0.08, s, h * 0.16, col)
+            d.ellipse([(cx + kx * h - h * 0.26) * S, (yy - h * 0.26) * S, (cx + kx * h + h * 0.26) * S, (yy + h * 0.26) * S], fill=col)
+    elif name == "dumbbell":
+        rect(d, cx - h * 0.55, cy - h * 0.14, h * 1.1, h * 0.28, col)
+        for kx in (-0.85, 0.85):
+            rect(d, cx + kx * h - h * 0.14, cy - h * 0.55, h * 0.28, h * 1.1, col)
+        for kx in (-0.55, 0.55):
+            rect(d, cx + kx * h - h * 0.1, cy - h * 0.38, h * 0.2, h * 0.76, col)
+    elif name == "chart":
+        for i, bh in enumerate((0.55, 1.0, 0.75)):
+            rect(d, cx - h + i * h * 0.72, cy + h - h * 1.2 * bh, h * 0.46, h * 1.2 * bh, col)
+    elif name == "info":
+        d.ellipse([(cx - h) * S, (cy - h) * S, (cx + h) * S, (cy + h) * S], outline=col, width=lw)
+        d.ellipse([(cx - h * 0.16) * S, (cy - h * 0.55) * S, (cx + h * 0.16) * S, (cy - h * 0.23) * S], fill=col)
+        rect(d, cx - h * 0.12, cy - h * 0.05, h * 0.24, h * 0.55, col)
+    elif name == "trophy":
+        d.pieslice([(cx - h * 0.7) * S, (cy - h) * S, (cx + h * 0.7) * S, (cy + h * 0.35) * S], 0, 180, fill=col)
+        rect(d, cx - h * 0.7, cy - h, h * 1.4, h * 0.5, col)
+        rect(d, cx - h * 0.12, cy + h * 0.3, h * 0.24, h * 0.45, col)
+        rect(d, cx - h * 0.55, cy + h * 0.72, h * 1.1, h * 0.22, col)
+    elif name == "copy":
+        rrect(d, cx - h * 0.85, cy - h * 0.85, h * 1.3, h * 1.3, h * 0.2, outline=col, width=lw)
+        rrect(d, cx - h * 0.35, cy - h * 0.35, h * 1.3, h * 1.3, h * 0.2, fill=BG, outline=col, width=lw)
+    elif name == "github":
+        d.ellipse([(cx - h) * S, (cy - h) * S, (cx + h) * S, (cy + h) * S], outline=col, width=lw)
+        d.polygon([((cx - h * 0.55) * S, (cy - h * 0.75) * S), ((cx - h * 0.25) * S, (cy - h * 0.95) * S), ((cx - h * 0.2) * S, (cy - h * 0.5) * S)], fill=col)
+        d.polygon([((cx + h * 0.55) * S, (cy - h * 0.75) * S), ((cx + h * 0.25) * S, (cy - h * 0.95) * S), ((cx + h * 0.2) * S, (cy - h * 0.5) * S)], fill=col)
+        d.ellipse([(cx - h * 0.42) * S, (cy - h * 0.1) * S, (cx - h * 0.12) * S, (cy + h * 0.2) * S], fill=col)
+        d.ellipse([(cx + h * 0.12) * S, (cy - h * 0.1) * S, (cx + h * 0.42) * S, (cy + h * 0.2) * S], fill=col)
+    elif name == "download":
+        rect(d, cx - h * 0.12, cy - h, h * 0.24, h * 1.15, col)
+        d.polygon([((cx - h * 0.45) * S, (cy + h * 0.05) * S), ((cx + h * 0.45) * S, (cy + h * 0.05) * S), ((cx) * S, (cy + h * 0.55) * S)], fill=col)
+        rect(d, cx - h * 0.85, cy + h * 0.72, h * 1.7, h * 0.2, col)
+    elif name == "upload":
+        rect(d, cx - h * 0.12, cy - h * 0.55, h * 0.24, h * 1.15, col)
+        d.polygon([((cx - h * 0.45) * S, (cy - h * 0.35) * S), ((cx + h * 0.45) * S, (cy - h * 0.35) * S), ((cx) * S, (cy - h * 0.95) * S)], fill=col)
+        rect(d, cx - h * 0.85, cy + h * 0.72, h * 1.7, h * 0.2, col)
+    elif name == "power":
+        d.arc([(cx - h * 0.85) * S, (cy - h * 0.7) * S, (cx + h * 0.85) * S, (cy + h) * S], 300, 240, fill=col, width=lw)
+        rect(d, cx - h * 0.12, cy - h, h * 0.24, h * 0.95, col)
+    elif name == "trash":
+        rect(d, cx - h * 0.8, cy - h * 0.65, h * 1.6, h * 0.2, col)
+        rect(d, cx - h * 0.3, cy - h * 0.95, h * 0.6, h * 0.22, col)
+        rrect(d, cx - h * 0.62, cy - h * 0.45, h * 1.24, h * 1.4, h * 0.15, outline=col, width=lw)
+        for kx in (-0.25, 0.25):
+            rect(d, cx + kx * h - h * 0.06, cy - h * 0.2, h * 0.12, h * 0.9, col)
+    elif name == "clipboard":
+        rrect(d, cx - h * 0.72, cy - h * 0.75, h * 1.44, h * 1.65, h * 0.18, outline=col, width=lw)
+        rect(d, cx - h * 0.3, cy - h * 0.95, h * 0.6, h * 0.3, col)
+        for i in (0, 1):
+            rect(d, cx - h * 0.42, cy - h * 0.15 + i * h * 0.42, h * 0.84, h * 0.14, col)
+    elif name == "play":
+        d.polygon([((cx - h * 0.55) * S, (cy - h * 0.8) * S), ((cx + h * 0.75) * S, (cy) * S), ((cx - h * 0.55) * S, (cy + h * 0.8) * S)], fill=col)
+    elif name == "shield":
+        d.polygon([((cx) * S, (cy - h) * S), ((cx + h * 0.85) * S, (cy - h * 0.55) * S), ((cx + h * 0.7) * S, (cy + h * 0.45) * S), ((cx) * S, (cy + h) * S), ((cx - h * 0.7) * S, (cy + h * 0.45) * S), ((cx - h * 0.85) * S, (cy - h * 0.55) * S)], outline=col, width=lw)
+    elif name == "brain":
+        d.ellipse([(cx - h * 0.9) * S, (cy - h * 0.8) * S, (cx + h * 0.9) * S, (cy + h * 0.8) * S], outline=col, width=lw)
+        rect(d, cx - h * 0.08, cy - h * 0.6, h * 0.16, h * 1.2, col)
+        rect(d, cx - h * 0.5, cy - h * 0.2, h * 0.42, h * 0.14, col)
+        rect(d, cx + h * 0.08, cy + h * 0.1, h * 0.42, h * 0.14, col)
+    elif name == "crosshair":
+        d.ellipse([(cx - h * 0.8) * S, (cy - h * 0.8) * S, (cx + h * 0.8) * S, (cy + h * 0.8) * S], outline=col, width=lw)
+        rect(d, cx - h, cy - h * 0.08, h * 2, h * 0.16, col)
+        rect(d, cx - h * 0.08, cy - h, h * 0.16, h * 2, col)
+    elif name == "cap":
+        d.polygon([((cx) * S, (cy - h * 0.7) * S), ((cx + h) * S, (cy - h * 0.15) * S), ((cx) * S, (cy + h * 0.4) * S), ((cx - h) * S, (cy - h * 0.15) * S)], fill=col)
+        rect(d, cx + h * 0.55, cy - h * 0.1, h * 0.14, h * 0.85, col)
+    elif name == "heart":
+        d.ellipse([(cx - h * 0.85) * S, (cy - h * 0.7) * S, (cx + h * 0.1) * S, (cy + h * 0.2) * S], fill=col)
+        d.ellipse([(cx - h * 0.1) * S, (cy - h * 0.7) * S, (cx + h * 0.85) * S, (cy + h * 0.2) * S], fill=col)
+        d.polygon([((cx - h * 0.82) * S, (cy - h * 0.05) * S), ((cx + h * 0.82) * S, (cy - h * 0.05) * S), ((cx) * S, (cy + h * 0.9) * S)], fill=col)
+    elif name == "foot":
+        d.ellipse([(cx - h * 0.75) * S, (cy - h * 0.9) * S, (cx - h * 0.05) * S, (cy + h * 0.1) * S], fill=col)
+        d.ellipse([(cx + h * 0.05) * S, (cy - h * 0.1) * S, (cx + h * 0.75) * S, (cy + h * 0.9) * S], fill=col)
+    elif name == "volume":
+        d.polygon([((cx - h * 0.85) * S, (cy - h * 0.3) * S), ((cx - h * 0.35) * S, (cy - h * 0.3) * S), ((cx + h * 0.1) * S, (cy - h * 0.8) * S), ((cx + h * 0.1) * S, (cy + h * 0.8) * S), ((cx - h * 0.35) * S, (cy + h * 0.3) * S), ((cx - h * 0.85) * S, (cy + h * 0.3) * S)], fill=col)
+        d.arc([(cx - h * 0.1) * S, (cy - h * 0.55) * S, (cx + h * 0.9) * S, (cy + h * 0.55) * S], 300, 60, fill=col, width=lw)
+    elif name == "target":
+        d.ellipse([(cx - h * 0.9) * S, (cy - h * 0.9) * S, (cx + h * 0.9) * S, (cy + h * 0.9) * S], outline=col, width=lw)
+        d.ellipse([(cx - h * 0.35) * S, (cy - h * 0.35) * S, (cx + h * 0.35) * S, (cy + h * 0.35) * S], fill=col)
+    elif name == "flame":
+        d.polygon([((cx) * S, (cy - h) * S), ((cx + h * 0.75) * S, (cy + h * 0.35) * S), ((cx + h * 0.35) * S, (cy + h * 0.9) * S), ((cx - h * 0.35) * S, (cy + h * 0.9) * S), ((cx - h * 0.75) * S, (cy + h * 0.35) * S)], fill=col)
+    elif name == "minimize":
+        rect(d, cx - h * 0.8, cy - h * 0.1, h * 1.6, h * 0.22, col)
+    elif name == "repeat":
+        d.arc([(cx - h * 0.85) * S, (cy - h * 0.7) * S, (cx + h * 0.85) * S, (cy + h * 0.7) * S], 200, 340, fill=col, width=lw)
+        d.arc([(cx - h * 0.85) * S, (cy - h * 0.7) * S, (cx + h * 0.85) * S, (cy + h * 0.7) * S], 20, 160, fill=col, width=lw)
+        d.polygon([((cx + h * 0.55) * S, (cy - h * 0.75) * S), ((cx + h * 0.95) * S, (cy - h * 0.35) * S), ((cx + h * 0.45) * S, (cy - h * 0.3) * S)], fill=col)
+        d.polygon([((cx - h * 0.55) * S, (cy + h * 0.75) * S), ((cx - h * 0.95) * S, (cy + h * 0.35) * S), ((cx - h * 0.45) * S, (cy + h * 0.3) * S)], fill=col)
+    elif name == "skip":
+        d.polygon([((cx - h * 0.8) * S, (cy - h * 0.7) * S), ((cx + h * 0.2) * S, (cy) * S), ((cx - h * 0.8) * S, (cy + h * 0.7) * S)], fill=col)
+        rect(d, cx + h * 0.35, cy - h * 0.7, h * 0.3, h * 1.4, col)
+    elif name == "check":
+        d.line([((cx - h * 0.7) * S, (cy) * S), ((cx - h * 0.15) * S, (cy + h * 0.55) * S), ((cx + h * 0.75) * S, (cy - h * 0.55) * S)], fill=col, width=lw + 1)
+    elif name == "alert":
+        d.ellipse([(cx - h) * S, (cy - h) * S, (cx + h) * S, (cy + h) * S], outline=col, width=lw)
+        rect(d, cx - h * 0.1, cy - h * 0.55, h * 0.2, h * 0.65, col)
+        d.ellipse([(cx - h * 0.13) * S, (cy + h * 0.3) * S, (cx + h * 0.13) * S, (cy + h * 0.56) * S], fill=col)
+    elif name == "chevron":
+        d.line([((cx - h * 0.4) * S, (cy - h * 0.25) * S), ((cx) * S, (cy + h * 0.25) * S), ((cx + h * 0.4) * S, (cy - h * 0.25) * S)], fill=col, width=lw + 1)
 
 
 def section(d, x, y, w, title):
-    rect(d, x, y + 3, 5, 5, HOME)
-    txt(d, x + 10, y, title, "head", 9, MUTED)
-    rect(d, x, y + 14, w, 1, LINE)
+    txt(d, x + 2, y, title.upper(), "semi", 10.5, MUTED)
+    rect(d, x, y + 15, w, 1, LINE)
+    return y + 20
 
 
-def data_row(d, x, y, w, label, value, vcol=TEXT):
-    txt(d, x, y + 4, label, "mono", 7, MUTED)
-    txt(d, x + w, y + 3, value, "mono", 8, vcol, anchor="ra")
-    rect(d, x, y + 18, w, 1, LINE)
+def card(d, x, y, w, h, fill=CARD):
+    rrect(d, x, y, w, h, 12, fill=fill, outline=LINE)
+    return y + h
 
 
-def toggle(d, x, y, on):
-    rect(d, x, y, 34, 16, HOME if on else PANEL2, outline=(HOME if on else LINE))
-    kx = x + (34 - 14 if on else 2)
-    rect(d, kx, y + 2, 12, 12, TEXT if on else DIM)
+def toggle_card(d, x, y, w, title, desc, ic, on):
+    h = 40
+    card(d, x, y, w, h)
+    rrect(d, x + 10, y + 8, 24, 24, 7, fill=CARD2)
+    icon(d, ic, x + 22, y + 20, 13, BLUE if on else MUTED)
+    txt(d, x + 42, y + 6, title, "semi", 12, TEXT)
+    txt(d, x + 42, y + 21, desc, "body", 9.5, MUTED)
+    px = x + w - 46
+    rrect(d, px, y + 11, 34, 18, 9, fill=BLUE if on else CARD2, outline=None if on else LINE)
+    kx = px + (34 - 15 if on else 2)
+    d.ellipse([(kx) * S, (y + 13) * S, (kx + 14) * S, (y + 27) * S], fill=TEXT if on else MUTED)
+    return y + h + 3
 
 
-def selector(d, x, y, w, label, value, h=34):
-    rect(d, x, y, w, h, PANEL)
-    rect(d, x, y + h - 1, w, 1, LINE)
-    txt(d, x + 10, y + (h - 12) // 2, label, "head", 10, TEXT)
-    txt(d, x + w - 64, y + (h - 10) // 2, value, "mono", 8, TEXT, anchor="ra")
-    for off, ch in ((-34, "<"), (-6, ">")):
-        bx = x + w + off - 24
-        by = y + (h - 24) // 2
-        rect(d, bx, by, 24, 24, PANEL, outline=LINE)
-        txt(d, bx + 12, by + 12, ch, "head", 12, MUTED, anchor="mm")
+def dropdown_card(d, x, y, w, title, desc, value, h=40):
+    card(d, x, y, w, h)
+    txt(d, x + 14, y + 6, title, "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, desc, "body", 9.5, MUTED)
+    pw = max(70, tw(d, value, "semi", 10.5) + 34)
+    px = x + w - pw - 10
+    rrect(d, px, y + (h - 24) // 2, pw, 24, 8, fill=CARD2, outline=LINE)
+    txt(d, px + 10, y + h // 2, value, "semi", 10.5, TEXT, anchor="lm")
+    icon(d, "chevron", px + pw - 13, y + h // 2, 10, MUTED)
+    return y + h + 3
 
 
-def slider(d, x, y, w, label, frac, value):
-    rect(d, x, y, w, 34, PANEL)
-    rect(d, x, y + 33, w, 1, LINE)
-    txt(d, x + 10, y + 11, label, "head", 10, TEXT)
-    tx = x + 124
-    tw = w - 190
-    rect(d, tx, y + 15, tw, 4, PANEL2)
-    rect(d, tx, y + 15, int(tw * frac), 4, HOME)
-    rect(d, tx + int(tw * frac) - 2, y + 10, 4, 14, TEXT)
-    txt(d, x + w - 10, y + 12, value, "mono", 8, TEXT, anchor="ra")
+def slider_card(d, x, y, w, title, desc, frac, value):
+    h = 46
+    card(d, x, y, w, h)
+    txt(d, x + 14, y + 6, title, "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, desc, "body", 9.5, MUTED)
+    tx = x + 14
+    twd = w - 28 - 44
+    ty = y + 38
+    rrect(d, tx, ty - 2, twd, 4, 2, fill=CARD2)
+    rrect(d, tx, ty - 2, max(4, int(twd * frac)), 4, 2, fill=BLUE)
+    kx = tx + int(twd * frac)
+    d.ellipse([(kx - 6) * S, (ty - 6) * S, (kx + 6) * S, (ty + 6) * S], fill=TEXT)
+    txt(d, x + w - 14, ty, value, "mono", 10, TEXT, anchor="rm")
+    return y + h + 3
 
 
-def button(d, x, y, w, label, accent=TEXT, solid=False, h=26):
-    rect(d, x, y, w, h, accent if solid else PANEL, outline=None if solid else LINE)
-    txt(d, x + w // 2, y + h // 2, label, "head", 8, ONHERO if solid else accent, anchor="mm")
+def keybind_card(d, x, y, w, title, desc, key):
+    h = 38
+    card(d, x, y, w, h)
+    txt(d, x + 14, y + 6, title, "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, desc, "body", 9.5, MUTED)
+    kw = max(44, tw(d, key, "mono", 10) + 22)
+    rrect(d, x + w - kw - 10, y + 9, kw, 22, 7, fill=CARD2, outline=LINE)
+    txt(d, x + w - kw / 2 - 10, y + 19, key, "mono", 10, TEXT, anchor="mm")
+    return y + h + 3
 
 
-def panel(img, d, x0, y0, page):
-    # flat charcoal plate with a hairline border and a home-blue top rule
-    rect(d, x0, y0, W, H, BG, outline=LINE)
-    rect(d, x0, y0, W, 2, HOME)
-    # header
-    rect(d, x0, y0 + 2, W, 34, PANEL)
-    rect(d, x0, y0 + 35, W, 1, LINE)
-    rect(d, x0 + 12, y0 + 8, 22, 22, HOME)
-    txt(d, x0 + 23, y0 + 19, "W", "display", 14, ONHERO, anchor="mm")
-    txt(d, x0 + 40, y0 + 9, "SIDESTRIKE WRAITH", "display", 13, TEXT)
-    txt(d, x0 + 172, y0 + 11, "/", "head", 11, DIM)
-    txt(d, x0 + 182, y0 + 11, page.upper(), "head", 10, HOME)
-    button(d, x0 + W - 8 - 58, y0 + 8, 58, "UNLOAD", HOME, solid=True, h=22)
-    button(d, x0 + W - 96 - 44, y0 + 8, 44, "MINI", MUTED, h=22)
-    button(d, x0 + W - 70 - 22, y0 + 8, 22, "x", MUTED, h=22)
+def paragraph_card(d, x, y, w, title, desc, lines=2, buttons=None, mono=False, h=None):
+    lh = 14
+    n = min(lines, len(desc))
+    bh = 26 if buttons else 0
+    if h is None:
+        h = 26 + n * lh + (bh + 10 if buttons else 8)
+    card(d, x, y, w, h)
+    txt(d, x + 14, y + 9, title, "semi", 12.5, TEXT)
+    yy = y + 26
+    for i in range(n):
+        txt(d, x + 14, yy + i * lh, desc[i], "mono" if mono else "body", 9.5 if not mono else 9, MUTED)
+    if buttons:
+        bx = x + 14
+        by = yy + n * lh + 6
+        for label, ic, col in buttons:
+            bw = tw(d, label, "semi", 10) + 40
+            rrect(d, bx, by, bw, 26, 8, fill=col)
+            icon(d, ic, bx + 15, by + 13, 11, ONHERO if col != CARD2 else TEXT)
+            txt(d, bx + 26, by + 13, label, "semi", 10, ONHERO if col != CARD2 else TEXT, anchor="lm")
+            bx += bw + 8
+    return y + h + 3
+
+
+def button_card(d, x, y, w, title, desc, ic, col=None, h=36):
+    fill = col or CARD
+    rrect(d, x, y, w, h, 10, fill=fill, outline=None if col else LINE)
+    rrect(d, x + 8, y + (h - 24) // 2, 24, 24, 7, fill=(255, 255, 255) if col else CARD2)
+    icon(d, ic, x + 20, y + h // 2, 13, ONHERO if col else BLUE)
+    txt(d, x + 40, y + 6, title, "semi", 11.5, ONHERO if col else TEXT)
+    txt(d, x + 40, y + 20, desc, "body", 9, (ONHERO if col else MUTED))
+    return y + h + 3
+
+
+def grid_button(d, x, y, w, label, ic, col=None, h=36):
+    rrect(d, x, y, w, h, 9, fill=col or CARD, outline=None if col else LINE)
+    icon(d, ic, x + 18, y + h // 2, 12, ONHERO if col else BLUE)
+    txt(d, x + 32, y + h // 2, label, "semi", 10.5, ONHERO if col else TEXT, anchor="lm")
+
+
+def window(img, d, x0, y0, active):
+    # shadow + window
+    rrect(d, x0 + 3, y0 + 5, W, H, 16, fill=(6, 7, 9))
+    rrect(d, x0, y0, W, H, 16, fill=BG, outline=LINE)
+    # topbar
+    rrect(d, x0, y0, W, TOP_H, 16, fill=CARD)
+    rect(d, x0, y0 + TOP_H - 16, W, 16, CARD)
+    rect(d, x0, y0 + TOP_H - 1, W, 1, LINE)
+    for i, c in enumerate((DOT_R, DOT_Y, DOT_G)):
+        cx = x0 + 20 + i * 17
+        d.ellipse([(cx - 5) * S, (y0 + 17) * S, (cx + 5) * S, (y0 + 27) * S], fill=c)
+    icon(d, "trophy", x0 + 78, y0 + 22, 14, BLUE)
+    txt(d, x0 + 92, y0 + 22, "Sidestrike Wraith", "bold", 14, TEXT, anchor="lm")
+    txt(d, x0 + 92 + tw(d, "Sidestrike Wraith", "bold", 14) + 12, y0 + 23, "v" + VERSION + "  free  no key", "body", 10, MUTED, anchor="lm")
     # sidebar
-    rect(d, x0, y0 + 36, 104, H - 36, BG)
-    rect(d, x0 + 103, y0 + 36, 1, H - 36, LINE)
-    names = ["HOME", "TOGGLES", "QUEUE", "TUNE", "TRAIN", "STATS", "ABOUT"]
-    ny = y0 + 46
-    for name in names:
-        if name == "STATS":
-            txt(d, x0 + 12, ny + 2, "THIS GAME", "mono", 6, DIM)
-            ny += 16
-        on = name == page.upper()
+    rrect(d, x0, y0 + TOP_H, SIDE_W, H - TOP_H, 16, fill=SIDE)
+    rect(d, x0, y0 + TOP_H, SIDE_W, 16, SIDE)
+    rect(d, x0 + SIDE_W - 1, y0 + TOP_H, 1, H - TOP_H, LINE)
+    tabs = [
+        ("Home", "house"),
+        ("Toggles", "toggle"),
+        ("Queue", "list"),
+        ("Tune", "sliders"),
+        ("Train", "dumbbell"),
+        ("Stats", "chart"),
+        ("About", "info"),
+    ]
+    ty = y0 + TOP_H + 14
+    for name, ic in tabs:
+        on = name == active
         if on:
-            rect(d, x0, ny + 6, 3, 16, HOME)
-            rect(d, x0, ny, 104, 28, PANEL)
-        txt(d, x0 + 12, ny + 8, name, "head", 10, TEXT if on else MUTED)
-        ny += 28
-    txt(d, x0 + 12, y0 + H - 34, "v" + VERSION, "mono", 6, DIM)
-    txt(d, x0 + 12, y0 + H - 22, "RSHIFT HIDE", "mono", 6, DIM)
+            rrect(d, x0 + 10, ty, SIDE_W - 20, 38, 11, fill=BLUE_DIM)
+            rect(d, x0 + 10, ty + 9, 3, 20, BLUE)
+        icon(d, ic, x0 + 32, ty + 19, 15, BLUE if on else MUTED)
+        txt(d, x0 + 50, ty + 19, name, "semi", 12.5, TEXT if on else MUTED, anchor="lm")
+        ty += 44
+    txt(d, x0 + 18, y0 + H - 40, "v" + VERSION, "mono", 9.5, DIM)
+    txt(d, x0 + 18, y0 + H - 24, "RSHIFT HIDE", "mono", 9.5, DIM)
 
-    px = x0 + 104
-    py = y0 + 36
-    if page == "home":
-        rect(d, px + 12, py + 10, 432, 96, PANEL, outline=LINE)
-        rect(d, px + 312, py + 10, 1, 96, LINE)
-        rect(d, px + 24, py + 24, 44, 44, HOME)
-        txt(d, px + 46, py + 46, "S", "display", 22, ONHERO, anchor="mm")
-        txt(d, px + 78, py + 18, "ESTEBAN", "display", 20, TEXT)
-        rect(d, px + 78, py + 52, 6, 6, HOME)
-        txt(d, px + 90, py + 47, "MATCH", "head", 10, MUTED)
-        txt(d, px + 78, py + 68, "SAFE  ·  BRAIN OFF  ·  KEEPER ON", "mono", 6, DIM)
-        txt(d, px + 432, py + 18, "2 - 1  1:12", "display", 22, TEXT, anchor="ra")
-        txt(d, px + 432, py + 54, "ATTACK", "head", 12, HOME, anchor="ra")
-        txt(d, px + 432, py + 78, "SIDESTRIKE SOCCER", "mono", 6, DIM, anchor="ra")
-        section(d, px + 12, py + 116, 208, "SERVER")
-        data_row(d, px + 12, py + 134, 208, "Players", "22")
-        data_row(d, px + 12, py + 154, 208, "Ping", "40 ms")
-        data_row(d, px + 12, py + 174, 208, "FPS", "60 / 48")
-        data_row(d, px + 12, py + 194, 208, "Boost used", "18")
-        data_row(d, px + 12, py + 214, 208, "Running for", "12m 04s")
-        section(d, px + 228, py + 116, 216, "YOU")
-        data_row(d, px + 228, py + 134, 216, "Executor", "Potassium")
-        data_row(d, px + 228, py + 154, 216, "Device", "PC")
-        data_row(d, px + 228, py + 174, 216, "Version", "v" + VERSION)
-        data_row(d, px + 228, py + 194, 216, "Matches", "48")
-        data_row(d, px + 228, py + 214, 216, "Mode", "SOCCAR")
-        section(d, px + 12, py + 244, 208, "QUICK ACTIONS")
-        for i, label in enumerate(["COPY LOADER", "GITHUB", "MINI HUD", "UNLOAD"]):
-            bx = px + 12 + (i % 2) * 106
-            by = py + 262 + (i // 2) * 30
-            button(d, bx, by, 102, label, TEXT)
-        section(d, px + 228, py + 244, 216, "MODE")
-        for i, m in enumerate(["SOC", "HOO", "HEA", "VOL", "SNO"]):
-            bx = px + 228 + i * 43
-            on = i == 0
-            rect(d, bx, py + 262, 40, 24, HOME if on else PANEL, outline=HOME if on else LINE)
-            txt(d, bx + 20, py + 274, m, "head", 9, ONHERO if on else MUTED, anchor="mm")
-        txt(d, px + 228, py + 296, "60 FPS  MIN 48   42 MS", "mono", 7, MUTED)
-        txt(d, px + 228, py + 314, "KEYS  LSHIFT AUTO PLAY   RSHIFT HIDE", "mono", 6, DIM)
-        section(d, px + 12, py + 336, 432, "FORM")
-        form = [("W", "3-1", HOME), ("W", "2-0", HOME), ("L", "1-2", AWAY), ("W", "4-2", HOME), ("D", "2-2", MUTED), ("L", "0-1", AWAY)]
-        for i, (tag, sc, col) in enumerate(form):
-            fx = px + 12 + i * 72
-            rect(d, fx, py + 352, 70, 28, PANEL, outline=col if col != MUTED else LINE)
-            txt(d, fx + 6, py + 355, tag, "display", 14, col)
-            txt(d, fx + 64, py + 361, sc, "mono", 7, TEXT, anchor="ra")
-    elif page == "toggles":
-        rows = [("Auto Play", 1), ("Auto Keeper", 1), ("AI Brain", 0), ("Aim At Post", 0), ("Learning", 0),
-                ("Humanizer", 0), ("Ground Only", 0), ("Defense Only", 0), ("Sounds", 0), ("Training", 0), ("Shot Auto Next", 0)]
-        for i, (label, on) in enumerate(rows):
-            col = i % 2
-            row = i // 2
-            rx = px + 12 + col * 220
-            ry = py + 10 + row * 34
-            rect(d, rx, ry, 212, 30, PANEL)
-            rect(d, rx, ry + 29, 212, 1, LINE)
-            txt(d, rx + 10, ry + 9, label, "head", 10, TEXT)
-            toggle(d, rx + 212 - 8 - 34, ry + 7, on)
-        wrap(d, px + 12, py + 228, "Safe defaults: only Auto Play and Auto Keeper are on. Turn on what you want; your choices are saved to disk. Shot Auto Next moves to the next shot after 3 hits in a row.", "body", 8, MUTED, 432, 11)
-        section(d, px + 12, py + 300, 432, "CURRENT SETUP")
-        setup = [("PROFILE", "SAFE"), ("RANK PRESET", "SAFE"), ("AI BRAIN", "OFF"), ("HUMANIZER", "OFF")]
-        for i, (k, v) in enumerate(setup):
-            cx = px + 12 + i * 110
-            rect(d, cx, py + 318, 102, 36, PANEL, outline=LINE)
-            txt(d, cx + 8, py + 321, v, "head", 10, TEXT)
-            txt(d, cx + 8, py + 341, k, "mono", 6, MUTED)
-    elif page == "queue":
-        rect(d, px + 12, py + 10, 432, 30, PANEL)
-        rect(d, px + 12, py + 39, 432, 1, LINE)
-        txt(d, px + 22, py + 19, "Auto Queue", "head", 10, TEXT)
-        toggle(d, px + 12 + 432 - 8 - 34, py + 17, 0)
-        selector(d, px + 12, py + 44, 432, "Mode", "SOCCAR")
-        selector(d, px + 12, py + 78, 432, "Team Size", "2")
-        selector(d, px + 12, py + 112, 432, "Type", "CASUAL")
-        selector(d, px + 12, py + 146, 432, "Legit Level", "NORMAL")
-        selector(d, px + 12, py + 180, 432, "Rank Preset", "SAFE")
-        selector(d, px + 12, py + 214, 432, "Profile", "SAFE")
-        selector(d, px + 12, py + 248, 432, "Rank Goal", "APEX II")
-        wrap(d, px + 12, py + 292, "Rank Goal tracks your climb from the rank you had when you set it. Rank presets set reaction, precision, aggro and stick in one click.", "body", 8, MUTED, 432, 11)
-        section(d, px + 12, py + 330, 432, "LADDER")
-        ladder = ["UNR", "HD II", "HD III", "APEX I", "APEX II", "APEX III", "LEGEND"]
-        for i, name in enumerate(ladder):
-            lx = px + 12 + i * 62
-            on = i == 4
-            rect(d, lx, py + 348, 60, 22, HOME if on else PANEL, outline=HOME if on else LINE)
-            txt(d, lx + 30, py + 359, name, "head", 8, ONHERO if on else MUTED, anchor="mm")
-    elif page == "tune":
-        slider(d, px + 12, py + 10, 432, "Stick Power", 0.75, "85%")
-        slider(d, px + 12, py + 44, 432, "Stick Speed", 0.375, "50%")
-        section(d, px + 12, py + 86, 432, "KEYS")
-        keys = [("Auto Play", "LSHIFT"), ("Hide Panel", "RSHIFT"), ("Mini HUD", "F2"), ("Warmup", "F3")]
-        for i, (label, key) in enumerate(keys):
-            ry = py + 102 + i * 32
-            rect(d, px + 12, ry, 432, 30, PANEL)
-            rect(d, px + 12, ry + 29, 432, 1, LINE)
-            txt(d, px + 22, ry + 9, label, "head", 10, TEXT)
-            txt(d, px + 12 + 432 - 84, ry + 10, key, "mono", 8, TEXT, anchor="ra")
-            button(d, px + 12 + 432 - 6 - 72, ry + 4, 72, "SET", TEXT, h=22)
-        selector(d, px + 12, py + 234, 432, "Drill", "DEFENSE")
-        button(d, px + 12, py + 274, 212, "EXPORT MODEL", HOME)
-        button(d, px + 232, py + 274, 212, "IMPORT MODEL", HOME)
-        wrap(d, px + 12, py + 308, "Click SET, then press any key. Keys are saved per player. End unloads the script. Stick Power and Stick Speed change how fast the bot moves the stick.", "body", 8, MUTED, 432, 11)
-        txt(d, px + 12, py + 360, "PLAYER  ESTEBAN   FILE  sidestrike-wraith-stats-12345.json", "mono", 6, DIM)
-    elif page == "train":
-        wrap(d, px + 12, py + 8, "Pick one shot. The bot repeats it and gives live feedback. Progress is saved.", "body", 8, MUTED, 300, 10)
-        button(d, px + 322, py + 6, 122, "WARMUP", HOME, h=24)
-        rect(d, px + 12, py + 36, 432, 30, PANEL)
-        rect(d, px + 12, py + 65, 432, 1, LINE)
-        txt(d, px + 22, py + 45, "Shot Trainer", "head", 10, TEXT)
-        toggle(d, px + 12 + 432 - 8 - 34, py + 43, 1)
-        selector(d, px + 12, py + 70, 432, "Shot", "FLIP SHOT")
-        rect(d, px + 12, py + 108, 432, 100, PANEL, outline=LINE)
-        txt(d, px + 24, py + 114, "FLIP SHOT", "display", 20, TEXT)
-        txt(d, px + 432, py + 118, "HITS 3 / 5   BEST x2", "mono", 7, HOME, anchor="ra")
-        txt(d, px + 24, py + 142, "TIMING  jump + flip at 2.8 m", "mono", 7, MUTED)
-        txt(d, px + 24, py + 154, "KEYS  A + direction", "mono", 7, MUTED)
-        txt(d, px + 24, py + 166, "jump, then flip into the ball", "body", 8, DIM)
-        txt(d, px + 24, py + 180, "HIT!  FLIP SHOT  STREAK x2", "display", 12, HOME)
-        rect(d, px + 24, py + 198, 408, 4, PANEL2)
-        rect(d, px + 24, py + 198, 245, 4, HOME_MID)
-        shots = ["FLIP SHOT", "PURPLE SHOT", "GOLD SHOT", "WHITE SHOT", "AERIAL", "CEILING SHOT", "BACKBOARD", "PINCH SHOT",
-                 "DRIBBLE FLICK", "BOUNCE SHOT", "STALL CHAIN", "STALL TO GOLD", "STALL TO PURPLE", "GOLD KICKOFF", "FAKE KICKOFF", "DASH"]
-        prog = ["3/5", "0/0", "1/2", "0/0", "2/4", "0/0", "0/0", "0/1", "1/3", "0/0", "2/6", "1/1", "0/0", "1/2", "0/0", "4/4"]
-        for i, name in enumerate(shots):
-            col = i % 2
-            row = i // 2
-            bx = px + 12 + col * 220
-            by = py + 214 + row * 20
-            on = i == 0
-            rect(d, bx, by, 212, 19, HOME_DIM if on else ROW_OFF)
-            if on:
-                rect(d, bx, by + 2, 2, 15, HOME)
-            txt(d, bx + 8, by + 4, name, "body", 8, TEXT if on else MUTED)
-            txt(d, bx + 204, by + 5, prog[i], "mono", 6, TEXT if on else DIM, anchor="ra")
-    elif page == "stats":
-        rect(d, px + 12, py + 10, 208, 18, PANEL2)
-        rect(d, px + 12, py + 10, 140, 18, HOME)
-        txt(d, px + 116, py + 14, "WIN 67%", "head", 9, TEXT, anchor="ma")
-        stats = [("WINS", "32", HOME), ("LOSSES", "16", AWAY), ("STREAK", "3", TEXT), ("BEST", "7", TEXT),
-                 ("GOALS", "54", HOME), ("SAVES", "21", TEXT), ("AVG", "1.1", TEXT), ("GAMES", "48", MUTED)]
-        for i, (k, v, col) in enumerate(stats):
-            cx = px + 12 + (i % 2) * 106
-            cy = py + 34 + (i // 2) * 38
-            rect(d, cx, cy, 102, 36, PANEL, outline=LINE)
-            txt(d, cx + 8, cy + 2, v, "display", 18, col)
-            txt(d, cx + 8, cy + 24, k, "mono", 6, MUTED)
-        txt(d, px + 12, py + 190, "RANK  APEX II  (WAS APEX I)", "mono", 7, TEXT)
-        txt(d, px + 12, py + 204, "ALL 48 games  32W 16L  54 goals  |  S 3W 1L  |  LEARNED 24/96", "mono", 6, MUTED)
-        section(d, px + 12, py + 234, 208, "MATCH HISTORY")
-        matches = [("W", "3-1", "G2 S1 ST3", "+18", HOME), ("W", "2-0", "G1 S2 ST1", "+16", HOME),
-                   ("L", "1-2", "G1 S0 ST2", "-14", AWAY), ("W", "4-2", "G3 S1 ST4", "+21", HOME),
-                   ("D", "2-2", "G1 S1 ST0", "", MUTED), ("L", "0-1", "G0 S3 ST1", "-12", AWAY)]
-        for i, (tag, score, meta, delta, col) in enumerate(matches):
-            my = py + 252 + i * 16
-            txt(d, px + 12, my + 1, tag, "display", 10, col)
-            txt(d, px + 28, my + 3, score, "mono", 8, TEXT)
-            txt(d, px + 72, my + 4, meta, "mono", 6, MUTED)
-            txt(d, px + 220, my + 3, delta, "mono", 7, col, anchor="ra")
-            rect(d, px + 12, my + 15, 208, 1, LINE)
-        rect(d, px + 12, py + 348, 208, 36, PANEL, outline=LINE)
-        txt(d, px + 20, py + 352, "RANK GOAL", "head", 8, MUTED)
-        txt(d, px + 212, py + 352, "APEX II", "head", 8, HOME, anchor="ra")
-        rect(d, px + 20, py + 366, 192, 4, PANEL2)
-        rect(d, px + 20, py + 366, 96, 4, HOME)
-        txt(d, px + 20, py + 372, "NOW APEX I 1320  |  1 of 2 tiers  |  4g", "mono", 6, MUTED)
-        txt(d, px + 228, py + 10, "RIVAL  rival  3 goals (2 high)", "mono", 7, HOME)
-        wrap(d, px + 228, py + 24, "COACH  W 3-1  goals 2  saves 1  |  aerials 2/3  |  stalls 3 (best x2)  |  shots 5  |  boost 18", "mono", 6, TEXT, 216, 9)
-        rect(d, px + 228, py + 72, 216, 52, PANEL, outline=LINE)
-        txt(d, px + 236, py + 76, "REACTION TIME", "head", 8, MUTED)
-        txt(d, px + 236, py + 88, "avg 182 ms   last 160 ms", "mono", 8, TEXT)
-        txt(d, px + 236, py + 100, "LOG  160  182  210  150  190  175", "mono", 6, DIM)
-        txt(d, px + 236, py + 111, "ball at 10 m to first touch", "body", 6, DIM)
-        txt(d, px + 228, py + 130, "LEARNED 24 of 96 cells", "mono", 7, HOME)
-        txt(d, px + 228, py + 144, "HYPERDRIVE III  >  APEX I  >  APEX II", "mono", 6, MUTED)
-        txt(d, px + 228, py + 158, "MAPS  standard 12W 3L  |  hoops 2W 1L", "mono", 6, MUTED)
-        rect(d, px + 228, py + 188, 216, 96, PANEL, outline=LINE)
-        txt(d, px + 236, py + 192, "STALL CHAIN TRAINER", "head", 8, MUTED)
-        txt(d, px + 236, py + 204, "TIMING  A ~0.2 s + LT", "mono", 6, DIM)
-        txt(d, px + 236, py + 216, "CHAIN 2   BEST 3   LAST 210 ms", "mono", 7, TEXT)
-        for i in range(5):
-            rect(d, px + 236 + i * 17, py + 230, 14, 5, HOME if i < 2 else PANEL2)
-        txt(d, px + 236, py + 240, "PERFECT 210 ms  |  hold jump ~0.2 s, then LT", "mono", 6, MUTED)
-        txt(d, px + 236, py + 268, "TOTAL 12   PERFECT 7   OFF 2", "mono", 6, DIM)
-        button(d, px + 228, py + 290, 104, "RESET", HOME, solid=True, h=24)
-        button(d, px + 340, py + 290, 104, "COPY LAST CLIP", TEXT, h=24)
-        button(d, px + 228, py + 318, 216, "COPY STATS", TEXT, h=24)
-        for i in range(6):
-            rect(d, px + 228 + i * 36, py + 348, 32, 10, HOME if i == 4 else (HOME_MID if i == 2 else (HOME_LOW if i in (0, 1) else PANEL2)))
-        txt(d, px + 228, py + 362, "LAST  Sidestrike Wraith clip: GOAL 2-1 (soccar)", "mono", 6, DIM)
-    elif page == "about":
-        txt(d, px + 14, py + 10, "SIDESTRIKE WRAITH", "display", 20, TEXT)
-        txt(d, px + 14, py + 34, "v" + VERSION + "  FREE  NO KEY", "mono", 7, HOME)
-        txt(d, px + 14, py + 48, "Update check: up to date", "mono", 7, MUTED)
-        rect(d, px + 14, py + 66, 428, 58, PANEL, outline=LINE)
-        txt(d, px + 22, py + 70, "LAST SESSION", "head", 8, MUTED)
-        txt(d, px + 22, py + 82, "stalls 3 (best chain x2)  goals 1  saves 2  shots 5  |  12 min", "mono", 6, MUTED)
-        txt(d, px + 22, py + 94, "FLIP SHOT x3, DASH x2", "mono", 6, MUTED)
-        txt(d, px + 22, py + 106, "Sessions saved: 4", "mono", 6, MUTED)
-        txt(d, px + 14, py + 132, "Loader:", "mono", 6, DIM)
-        txt(d, px + 14, py + 142, "loadstring(game:HttpGet(\".../main/loader.luau\"))()", "mono", 6, DIM)
-        txt(d, px + 14, py + 152, "Repo: github.com/ezurinho/sidestrike-wraith", "mono", 6, DIM)
-        txt(d, px + 14, py + 162, "Stop: UNLOAD button, End key or getgenv().SidestrikeWraith.stop()", "mono", 6, DIM)
-        button(d, px + 14, py + 190, 136, "COPY LOADER", HOME)
-        button(d, px + 158, py + 190, 136, "COPY REPO LINK", HOME)
-        button(d, px + 302, py + 190, 140, "UNLOAD", AWAY, solid=True)
-        section(d, px + 14, py + 226, 428, "BACKUP")
-        button(d, px + 14, py + 244, 136, "EXPORT ALL", HOME)
-        button(d, px + 158, py + 244, 136, "IMPORT ALL", HOME)
-        button(d, px + 302, py + 244, 140, "RESET PLAYER", AWAY)
-        button(d, px + 14, py + 276, 428, "COPY DIAG", HOME)
-        wrap(d, px + 14, py + 310, "EXPORT ALL copies settings and stats as text. IMPORT ALL reads it back from the clipboard. RESET PLAYER clears only this player's file. Keys: LSHIFT auto play, RSHIFT hide, F2 mini, F3 warmup.", "body", 7, MUTED, 428, 10)
+
+def page_home(d, x, y, w):
+    y = section(d, x, y, w, "Live")
+    card(d, x, y, w, 52)
+    txt(d, x + 14, y + 8, "LOBBY", "bold", 17, TEXT)
+    txt(d, x + 14, y + 31, "IDLE  ·  2 - 1  1:12  ·  SAFE  ·  BRAIN OFF", "body", 10.5, MUTED)
+    rrect(d, x + w - 78, y + 14, 64, 24, 12, fill=BLUE_DIM)
+    d.ellipse([(x + w - 68) * S, (y + 22) * S, (x + w - 60) * S, (y + 30) * S], fill=BLUE)
+    txt(d, x + w - 54, y + 26, "LIVE", "semi", 9.5, TEXT, anchor="lm")
+    y += 54
+    y = section(d, x, y, w, "Quick Actions")
+    bw = (w - 8) // 2
+    grid_button(d, x, y, bw, "Copy Loader", "copy")
+    grid_button(d, x + bw + 8, y, bw, "GitHub", "github")
+    y += 40
+    grid_button(d, x, y, bw, "Mini HUD", "minimize")
+    grid_button(d, x + bw + 8, y, bw, "Unload", "power", ORANGE)
+    y += 42
+    y = section(d, x, y, w, "Server")
+    card(d, x, y, w, 40)
+    txt(d, x + 14, y + 5, "Server", "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, "Players 8  ·  Ping 42 ms  ·  FPS 60 / 58  ·  Boost used 18  ·  Running 12m 04s", "body", 9.5, MUTED)
+    y += 42
+    y = section(d, x, y, w, "You")
+    card(d, x, y, w, 40)
+    txt(d, x + 14, y + 5, "TESTER", "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, "Potassium  ·  PC  ·  v" + VERSION + "  ·  Matches 12  ·  Mode SOCCAR", "body", 9.5, MUTED)
+    y += 42
+    y = section(d, x, y, w, "Mode")
+    y = dropdown_card(d, x, y, w, "Game Mode", "Game mode used by Auto Queue.", "soccar")
+    y += 1
+    y = section(d, x, y, w, "Form")
+    card(d, x, y, w, 40)
+    txt(d, x + 14, y + 5, "Last 6 matches", "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, "W 3-1 +18  ·  L 1-2 -14  ·  W 2-0 +16  ·  W 4-1 +20  ·  D 2-2 0  ·  L 0-1 -12", "body", 9.5, MUTED)
+    y += 42
+    y = section(d, x, y, w, "Hotkeys")
+    card(d, x, y, w, 40)
+    txt(d, x + 14, y + 5, "Keys", "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, "LSHIFT Auto Play  ·  RSHIFT Hide  ·  F2 Mini HUD  ·  F3 Warmup  ·  END Unload", "body", 9.5, MUTED)
+
+
+def page_toggles(d, x, y, w):
+    defs = [
+        ("Auto Play", "Plays matches by itself. Basic feature.", "play", True),
+        ("Auto Keeper", "Moves the keeper to block shots.", "shield", True),
+        ("AI Brain", "Full plan search: aerials, stalls, pinches.", "brain", False),
+        ("Aim At Post", "Aims shots at the open post.", "crosshair", False),
+        ("Learning", "Learns online from every match and saves it.", "cap", False),
+        ("Humanizer", "Adds human-like delay and mistakes.", "heart", False),
+        ("Ground Only", "Never jumps or flies. Stays on the ground.", "foot", False),
+        ("Defense Only", "Stays back and defends only.", "shield", False),
+        ("Sounds", "Plays a short ping on goals and hits.", "volume", False),
+        ("Training", "Repeats the selected drill.", "dumbbell", False),
+        ("Shot Auto Next", "Moves to the next shot after 3 hits in a row.", "skip", False),
+    ]
+    for title, desc, ic, on in defs:
+        y = toggle_card(d, x, y, w, title, desc, ic, on)
+
+
+def page_queue(d, x, y, w):
+    y = section(d, x, y, w, "Queue")
+    y = toggle_card(d, x, y, w, "Auto Queue", "Joins the queue again after every match.", "repeat", False)
+    y = dropdown_card(d, x, y, w, "Mode", "Game mode used by Auto Queue.", "soccar")
+    y = dropdown_card(d, x, y, w, "Team Size", "Players per team.", "2")
+    y = dropdown_card(d, x, y, w, "Type", "Casual or ranked queue.", "casual")
+    y = dropdown_card(d, x, y, w, "Legit Level", "How human the Humanizer looks.", "normal")
+    y = dropdown_card(d, x, y, w, "Rank Preset", "Sets reaction, precision, aggro and stick in one click.", "Safe")
+    y = dropdown_card(d, x, y, w, "Profile", "One click play style.", "Safe")
+    y = dropdown_card(d, x, y, w, "Rank Goal", "Tracks your climb from the rank you have now.", "None")
+    y += 2
+    y = section(d, x, y, w, "Ladder")
+    card(d, x, y, w, 44)
+    txt(d, x + 14, y + 6, "Ladder  ·  APEX I", "semi", 12, TEXT)
+    txt(d, x + 14, y + 22, "UNR  ·  HD II  ·  HD III  ·  [APEX I]  ·  APEX II  ·  APEX III  ·  LEGEND", "body", 9.5, MUTED)
+
+
+def page_tune(d, x, y, w):
+    y = section(d, x, y, w, "Stick")
+    y = slider_card(d, x, y, w, "Stick Power", "How far the stick goes. 100% is full power.", 0.85, "0.85")
+    y = slider_card(d, x, y, w, "Stick Speed", "How fast the bot moves the stick.", 0.50, "0.50")
+    y = section(d, x, y, w, "Keys")
+    y = keybind_card(d, x, y, w, "Auto Play", "Turns Auto Play on or off.", "LSHIFT")
+    y = keybind_card(d, x, y, w, "Hide Panel", "Cycles panel, mini HUD and hidden.", "RSHIFT")
+    y = keybind_card(d, x, y, w, "Mini HUD", "Shows or hides the mini HUD.", "F2")
+    y = keybind_card(d, x, y, w, "Warmup", "Starts or stops the warmup.", "F3")
+    y = section(d, x, y, w, "Drill")
+    y = dropdown_card(d, x, y, w, "Drill", "Drill used by Training.", "free")
+    y = section(d, x, y, w, "Model")
+    y = button_card(d, x, y, w, "Export Model", "Copy the learned brain to the clipboard.", "copy")
+    y = button_card(d, x, y, w, "Import Model", "Load the learned brain from the clipboard.", "download")
+
+
+def page_train(d, x, y, w):
+    y = section(d, x, y, w, "Warmup")
+    y = paragraph_card(d, x, y, w, "Warmup", ["Pick one shot. The bot repeats it and gives live feedback.", "Progress is saved."], 2, [("Start / Stop Warmup", "flame", BLUE)])
+    y = section(d, x, y, w, "Shot Trainer")
+    y = toggle_card(d, x, y, w, "Shot Trainer", "Repeats the selected shot and gives live feedback.", "target", False)
+    y = dropdown_card(d, x, y, w, "Shot", "Shot used by the Shot Trainer.", "FLIP SHOT")
+    card(d, x, y, w, 112)
+    txt(d, x + 14, y + 10, "FLIP SHOT", "bold", 16, TEXT)
+    txt(d, x + w - 14, y + 14, "HITS 3 / 5  ·  BEST x2  ·  STREAK x2", "mono", 9, BLUE, anchor="ra")
+    txt(d, x + 14, y + 36, "TIMING  jump + flip at 2.8 m", "mono", 9, MUTED)
+    txt(d, x + 14, y + 50, "KEYS  A + direction", "mono", 9, MUTED)
+    txt(d, x + 14, y + 64, "jump, then flip into the ball", "body", 9.5, DIM)
+    txt(d, x + 14, y + 80, "HIT!  FLIP SHOT  STREAK x2", "semi", 11, TEXT)
+    rrect(d, x + 14, y + 100, w - 28, 4, 2, fill=CARD2)
+    rrect(d, x + 14, y + 100, int((w - 28) * 0.6), 4, 2, fill=BLUE)
+    y += 116
+    card(d, x, y, w, 44)
+    txt(d, x + 14, y + 6, "Shot list", "semi", 12, TEXT)
+    txt(d, x + 14, y + 22, "FLIP SHOT 3/5  ·  PURPLE SHOT 1/4  ·  GOLD SHOT 0/2  ·  AERIAL 2/6  ·  DASH 0/1", "body", 9.5, MUTED)
+
+
+def page_stats(d, x, y, w):
+    y = section(d, x, y, w, "This Game")
+    card(d, x, y, w, 52)
+    txt(d, x + 14, y + 8, "Win rate 50%", "bold", 16, TEXT)
+    txt(d, x + 14, y + 30, "W 32  ·  L 16  ·  Streak 3  ·  Best 7  ·  Goals 48  ·  Saves 61  ·  Avg 1.0", "body", 9.5, MUTED)
+    rrect(d, x + 14, y + 45, w - 28, 4, 2, fill=CARD2)
+    rrect(d, x + 14, y + 45, int((w - 28) * 0.5), 4, 2, fill=BLUE)
+    y += 54
+    card(d, x, y, w, 42)
+    txt(d, x + 14, y + 5, "Rank  APEX I  (was HYPERDRIVE III)", "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, "ALL 48 games  32W 16L  48 goals  |  S 5W 2L  |  LEARNED 41/192", "body", 9.5, MUTED)
+    y += 44
+    card(d, x, y, w, 76)
+    txt(d, x + 14, y + 5, "Match history", "semi", 12, TEXT)
+    rows = [
+        ("W", "3-1", "G2 S1 ST3", "+18", BLUE),
+        ("L", "1-2", "G0 S2 ST1", "-14", ORANGE),
+        ("W", "2-0", "G1 S1 ST2", "+16", BLUE),
+        ("W", "4-1", "G3 S0 ST4", "+20", BLUE),
+    ]
+    for i, (tag, sc, meta, dlt, col) in enumerate(rows):
+        ry = y + 22 + i * 13
+        txt(d, x + 14, ry, tag, "bold", 10, col)
+        txt(d, x + 32, ry, sc, "mono", 9.5, TEXT)
+        txt(d, x + 76, ry, meta, "mono", 9, MUTED)
+        txt(d, x + w - 14, ry, dlt, "mono", 9.5, col, anchor="ra")
+    y += 78
+    y = section(d, x, y, w, "Rank Goal")
+    card(d, x, y, w, 46)
+    txt(d, x + 14, y + 5, "Rank goal APEX II", "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, "NOW APEX I 1320  |  1 of 2 tiers", "mono", 9, MUTED)
+    rrect(d, x + 14, y + 36, w - 28, 4, 2, fill=CARD2)
+    rrect(d, x + 14, y + 36, int((w - 28) * 0.5), 4, 2, fill=BLUE)
+    y += 48
+    y = section(d, x, y, w, "Coach")
+    card(d, x, y, w, 52)
+    txt(d, x + 14, y + 5, "Coach", "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, "WIN 3-1  ·  goals 2  ·  saves 1  ·  stalls 3 (best x2)", "mono", 9, TEXT)
+    txt(d, x + 14, y + 35, "TIP  chain the stall with jump ~0.2 s + LT", "mono", 9, BLUE)
+    y += 54
+    card(d, x, y, w, 34)
+    txt(d, x + 14, y + 5, "Rival", "semi", 11.5, TEXT)
+    txt(d, x + 14, y + 19, "RIVAL  shadow 3 goals (1 high)", "mono", 9, MUTED)
+    y += 36
+    card(d, x, y, w, 34)
+    txt(d, x + 14, y + 5, "Reaction time", "semi", 11.5, TEXT)
+    txt(d, x + 14, y + 19, "avg 118 ms  ·  last 104 ms  ·  log 104 118 96 121", "mono", 9, MUTED)
+    y += 36
+    y = section(d, x, y, w, "Stall Chain Trainer")
+    card(d, x, y, w, 56)
+    txt(d, x + 14, y + 6, "Chain 2  ·  Best 3  ·  Last 210 ms", "semi", 12, TEXT)
+    txt(d, x + 14, y + 22, "TIMING  A ~0.2 s + LT", "mono", 9, MUTED)
+    txt(d, x + 14, y + 36, "PERFECT  ·  TOTAL 12  ·  PERFECT 7  ·  OFF 2", "mono", 9, BLUE)
+
+
+def page_about(d, x, y, w):
+    y = section(d, x, y, w, "Sidestrike Wraith")
+    card(d, x, y, w, 44)
+    txt(d, x + 14, y + 7, "Sidestrike Wraith  v" + VERSION, "bold", 15, TEXT)
+    txt(d, x + 14, y + 26, "Free  ·  no key  ·  Update check: up to date", "body", 9.5, MUTED)
+    y += 46
+    card(d, x, y, w, 52)
+    txt(d, x + 14, y + 5, "Loader", "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, 'loadstring(game:HttpGet(".../main/loader.luau"))()', "mono", 9, MUTED)
+    txt(d, x + 14, y + 35, "Repo: github.com/ezurinho/sidestrike-wraith", "mono", 9, MUTED)
+    y += 54
+    card(d, x, y, w, 52)
+    txt(d, x + 14, y + 5, "Last session", "semi", 12, TEXT)
+    txt(d, x + 14, y + 21, "stalls 5 (best chain x2)  goals 2  saves 3  shots 8  |  14 min", "mono", 9, MUTED)
+    txt(d, x + 14, y + 35, "Sessions saved: 4", "mono", 9, MUTED)
+    y += 54
+    y = section(d, x, y, w, "Actions")
+    y = button_card(d, x, y, w, "Copy Loader", "Copy the loader line to the clipboard.", "copy")
+    y = button_card(d, x, y, w, "Copy Repo Link", "Copy the GitHub link.", "github")
+    y = button_card(d, x, y, w, "Unload", "Stop the bot and remove the panel.", "power", ORANGE)
+    y = section(d, x, y, w, "Backup")
+    y = button_card(d, x, y, w, "Export All", "Copy settings and stats as text.", "download")
+    y = button_card(d, x, y, w, "Import All", "Load settings and stats from the clipboard.", "upload")
+    y = button_card(d, x, y, w, "Reset Player", "Clear this player's file. Click twice.", "trash", ORANGE)
+    y = button_card(d, x, y, w, "Copy Diag", "Copy the diagnostic text for bug reports.", "clipboard")
+
+
+PAGES = {
+    "home": ("Home", page_home),
+    "toggles": ("Toggles", page_toggles),
+    "queue": ("Queue", page_queue),
+    "tune": ("Tune", page_tune),
+    "train": ("Train", page_train),
+    "stats": ("Stats", page_stats),
+    "about": ("About", page_about),
+}
 
 
 def mini_hud(d, x0, y0):
-    rect(d, x0, y0, 236, 28, BG, outline=LINE)
-    rect(d, x0, y0, 2, 28, HOME)
-    rect(d, x0 + 6, y0 + 4, 20, 20, HOME)
-    txt(d, x0 + 16, y0 + 14, "W", "display", 12, ONHERO, anchor="mm")
-    txt(d, x0 + 32, y0 + 8, "60 FPS", "mono", 8, TEXT)
-    txt(d, x0 + 82, y0 + 8, "42 MS", "mono", 8, MUTED)
-    txt(d, x0 + 128, y0 + 8, "32W 16L", "mono", 8, TEXT)
-    txt(d, x0 + 212, y0 + 7, "W3", "display", 11, HOME, anchor="ra")
-    txt(d, x0 + 228, y0 + 8, "x", "head", 11, DIM, anchor="ma")
+    rrect(d, x0, y0, 236, 28, 6, fill=BG, outline=LINE)
+    rect(d, x0 + 2, y0 + 2, 2, 24, BLUE)
+    rrect(d, x0 + 7, y0 + 4, 20, 20, 5, fill=BLUE)
+    txt(d, x0 + 17, y0 + 14, "W", "bold", 11, ONHERO, anchor="mm")
+    txt(d, x0 + 33, y0 + 14, "60 FPS", "mono", 9.5, TEXT, anchor="lm")
+    txt(d, x0 + 83, y0 + 14, "42 MS", "mono", 9.5, MUTED, anchor="lm")
+    txt(d, x0 + 128, y0 + 14, "32W 16L", "mono", 9.5, TEXT, anchor="lm")
+    txt(d, x0 + 212, y0 + 14, "W3", "bold", 11, BLUE, anchor="rm")
+    txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "docs/renders"
     os.makedirs(out, exist_ok=True)
-    for page in ("home", "toggles", "queue", "tune", "train", "stats", "about"):
-        img = Image.new("RGBA", (W * S + 40, H * S + 40), (10, 11, 16, 255))
+    for page, (title, fn) in PAGES.items():
+        img = Image.new("RGBA", ((W + 24) * S, (H + 24) * S), (8, 9, 12, 255))
         d = ImageDraw.Draw(img)
-        panel(img, d, 10, 10, page)
+        x0, y0 = 12, 12
+        window(img, d, x0, y0, title)
+        fn(d, x0 + SIDE_W + 16, y0 + TOP_H + 14, W - SIDE_W - 32)
         path = os.path.join(out, "ui-v4-%s.png" % page)
         img.convert("RGB").save(path)
         print("wrote", path)
-    img = Image.new("RGBA", (276 * S, 68 * S), (10, 11, 16, 255))
+    img = Image.new("RGBA", (276 * S, 68 * S), (8, 9, 12, 255))
     d = ImageDraw.Draw(img)
     mini_hud(d, 20, 20)
     path = os.path.join(out, "ui-v4-mini.png")

@@ -1,81 +1,126 @@
-# Panel design: Broadcast Scoreboard
+# Panel design: WindUI
 
-The panel is a live sports broadcast overlay, not a dashboard. It borrows the
-grammar of a TV score bug and a stadium scoreboard: flat plates, hairline
-rules, condensed italic display type for names and big numbers, mono for
-data, and two team colors.
+The panel is built on **WindUI** (Footagesus, MIT license). The hand-drawn
+"Broadcast Scoreboard" look from 4.36.0 is gone. WindUI gives the panel a
+real app shell: sidebar tabs with Lucide icons, rounded cards, toggles,
+sliders, dropdowns, keybinds, paragraphs with buttons and notifications.
 
-## Why this concept
+## Why WindUI
 
-Sidestrike Soccer is a fast car-soccer game. The panel sits over the match,
-so it has to read in one glance: who you are, the score and clock, what the
-bot is doing right now, and the numbers that matter. A broadcast score bug
-does exactly that: one hero strip with the big facts, then compact lists.
+The panel was compared against the main Roblox script UI libraries in
+December 2026:
 
-The previous look (dark glass, lime neon, rounded cards, rainbow mode tiles)
-was the generic AI default. This one makes specific choices:
+| Library | License | State | Look | Verdict |
+|---|---|---|---|---|
+| WindUI (Footagesus) | MIT | v1.6.66, Oct 2026, active | modern sidebar app, Lucide icons, search, themes | picked |
+| Obsidian (deividcomsono) | MIT | active | dense two-column Linoria-style menu | too busy for 7 simple tabs |
+| Fluent (dawid-scripts) | MIT | last push 2024 | acrylic blur | stale |
+| LinoriaLib (mstudio45) | MIT | maintained fork | classic cheat menu | old look |
+| Rayfield | MIT | most used | 2022 look, key system, analytics unless disabled | dated, extra requests |
 
-- **Flat, not glassy.** Opaque charcoal plates with 1 px hairline rules. No
-  blur, no gradients, no glow, no diffuse shadows.
-- **Straight corners.** Every block is a rectangle. The only rounded thing
-  is nothing: there are no pills and no rounded cards.
-- **Two accents, not a rainbow.** Home blue and away orange, plus neutrals.
-  Blue means good / home / active; orange means bad / away / stop. The five
-  game modes are plain text cells, not colored tiles.
-- **Condensed italic display + mono data.** Names, page titles, big numbers
-  and feedback use Oswald bold italic (FontFace, with a fallback). Labels and
-  data use Roboto Mono. Body notes use Roboto Condensed.
-- **Asymmetric hierarchy.** The HOME hero is a score bug: avatar and name on
-  the left, clock and action in a separate right cell. Lists are rows with
-  hairlines, not a grid of equal cards. STATS is two unequal columns: the
-  record and match history on the left, the coach / reaction / stall cards
-  on the right.
-- **Motion with a job.** Stat numbers count up, bars fill, toggles slide
-  120 ms, pages settle 6 px, the toast slides 8 px. Nothing bounces.
+WindUI won because it has the most modern look, every element this panel
+needs (tabs, sections, toggles, sliders, dropdowns, keybinds, paragraphs
+with buttons, notifications), a custom theme API (`AddTheme` / `SetTheme`),
+and it is actively maintained under MIT.
 
-## Palette
+Sources:
+- https://github.com/Footagesus/WindUI
+- https://footagesus.github.io/WindUI-Docs/docs
+- https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua
+- https://raw.githubusercontent.com/Footagesus/WindUI/main/main.client.lua
 
-| Token | RGB | Use |
+## How it loads
+
+1. `game:HttpGet` downloads the WindUI dist from GitHub:
+   `https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua`
+2. If that fails, it tries the jsDelivr mirror:
+   `https://cdn.jsdelivr.net/gh/Footagesus/WindUI@main/dist/main.lua`
+3. The source must be a string of at least 10 KB and `loadstring` must
+   return a function. The result must be a table with `CreateWindow`.
+4. Everything runs inside `pcall`. If both sources fail, the script warns in
+   the console and shows a small fallback notice (charcoal box, orange bar,
+   "UI library failed to load. The bot is still running. Press End to
+   unload." and an UNLOAD button). The bot keeps playing with a no-op UI
+   table, so no feature breaks.
+
+WindUI also downloads its icon set (Lucide) from the Footagesus/Icons repo
+at load time. That is part of the library.
+
+## Theme "Wraith"
+
+`WindUI:AddTheme` registers a dark charcoal theme with the same two team
+accents as before (home blue, away orange):
+
+| Token | Value | Use |
 |---|---|---|
-| bg | 9, 11, 14 | panel background, sidebar |
-| panel | 17, 21, 26 | rows, cards, header |
-| panel2 | 25, 31, 38 | hover, bar tracks, inset |
-| line | 42, 50, 60 | hairlines, borders |
-| text | 242, 245, 248 | primary text |
-| muted | 139, 150, 163 | labels, secondary |
-| dim | 90, 100, 112 | notes, hints |
-| home | 47, 140, 255 | active, win, good, primary button |
-| away | 255, 106, 43 | loss, bad, stop, unload |
-| homeDim / homeMid / homeLow | 22, 62, 120 / 28, 84, 160 / 20, 48, 90 | selected row, heat ramp |
+| Accent | #2F8CFF | active tab, accents |
+| Background | #0B0D10 | window background |
+| Dialog / ElementBackground | #12161B | cards, dialogs |
+| Outline | #2A323C | borders |
+| Text | #F2F5F8 | primary text |
+| Placeholder / Icon / SliderIcon | #8B96A3 | secondary text, icons |
+| Button | #1A2027 | buttons, toggle track |
+| Toggle / Slider / Checkbox / Primary | #2F8CFF | on state, slider fill |
+| PanelBackground | #FFFFFF at 0.95 transparency | panel glass |
+| LabelBackground | #000000 at 0.83 transparency | labels |
 
-## Type
+Orange `#FF6A2B` is passed as `Color` on the destructive buttons (Unload,
+Reset Stats, Reset Player). `WindUI:SetTheme("Wraith")` is called again
+after the window is created.
 
-| Role | Face | Sizes |
+## Window
+
+```lua
+WindUI:CreateWindow({
+    Title = "Sidestrike Wraith",
+    Icon = "trophy",
+    Author = "v4.37.0  free  no key",
+    Folder = "SidestrikeWraith",
+    Theme = "Wraith",
+    Size = UDim2.fromOffset(660, 560),
+    HideSearchBar = true,
+    Topbar = { Height = 44, ButtonsType = "Mac" },
+    OpenButton = { Enabled = false },
+})
+```
+
+The library's own OpenButton is off: the panel uses its own mini HUD strip
+instead. `Window:OnClose` and `Window:OnOpen` keep the mode in sync when the
+window's own close button is used.
+
+## Tabs
+
+| Tab | Icon | Content |
 |---|---|---|
-| Display | Oswald Bold Italic | 20-22 (name, clock, shot name), 14-18 (stat values, form tags), 12-13 (feedback, header title) |
-| Head | Oswald Bold | 8-12 (labels, buttons, page name, action) |
-| Body | Roboto Condensed Medium | 7-8 (notes, hints, catalog names) |
-| Mono | Roboto Mono Medium | 6-8 (data rows, values, timers, keys) |
+| Home | house | Live card (status, action, clock, profile / AI Brain / keeper line), Quick Actions (Copy Loader, GitHub, Mini HUD, Unload), Server card (players, ping, FPS, boost used, running for), You card (executor, device, version, matches, mode), Game Mode dropdown, Form card (last 6 results), Hotkeys card |
+| Toggles | toggle-left | 11 toggles with icons and one-line descriptions, Safe defaults note, Current Setup card |
+| Queue | list | Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset, Profile, Rank Goal dropdowns, Rank Goal note, Ladder card with the current rank in brackets |
+| Tune | sliders-horizontal | Stick Power and Stick Speed sliders, 4 keybinds (Auto Play, Hide Panel, Mini HUD, Warmup), Drill dropdown, Export Model and Import Model buttons, Player card, How keys work card |
+| Train | dumbbell | Warmup card with Start / Stop Warmup button, Shot Trainer toggle, Shot dropdown, shot card (name, timing, keys, hint, feedback, hits / attempts, best, streak), Shot list card |
+| Stats | bar-chart-3 | Win rate card, Rank card, Match history card, Rank goal card, Coach card, Rival card, Reaction time card, Learning card, Maps card, Rank history card, Stall Chain Trainer card, Heatmap card, Last clip card, Actions (Copy Last Clip, Copy Stats, Reset Stats) |
+| About | info | Version card, Loader card, Last session card, Actions (Copy Loader, Copy Repo Link, Unload), Backup (Export All, Import All, Reset Player, Copy Diag), Note |
 
-## Layout
+## Mini HUD
 
-- 560 x 420 panel, 34 px header, 104 px sidebar, 456 x 384 content area.
-- Header: W mark, SIDESTRIKE WRAITH / page name, MINI, x, UNLOAD.
-- Sidebar: text tabs with a 3 px blue marker on the active one.
-- HOME: score bug (96 px), SERVER and YOU lists, QUICK ACTIONS and MODE
-  strips, FPS / ping line, key hint, FORM strip.
-- STATS: win bar, 8 stat cells, rank line, all line, MATCH HISTORY (6 rows),
-  RANK GOAL card; right column: rival, coach, reaction card, learned, rank
-  history, maps, stall chain trainer, RESET / COPY LAST CLIP / COPY STATS,
-  heat row, last clip.
-- Mini HUD: 236 x 28 strip with W mark, FPS, ping, W-L, streak and x.
+The mini HUD stays custom because WindUI has no compact strip. It lives in
+its own ScreenGui (`SidestrikeWraithMini`, DisplayOrder 1000) as a 236 x 28
+charcoal strip: blue bar, W mark, FPS, ping, W-L, streak and a small x.
+Click the strip to open the window; x hides it.
 
-## Motion
+Keys: Hide Panel (default `RightShift`) cycles panel -> mini -> hidden,
+Mini HUD (default `F2`) toggles mini / panel, Warmup (default `F3`), Auto
+Play (default `LeftShift`) and `End` to unload.
 
-- Stat values count up over 240 ms (12 steps of 20 ms).
-- Win bar, rank goal bar and shot bar fill over 250 ms (Quad Out).
-- Toggle knob and track slide over 120 ms (Quad Out).
-- Page switch: the page frame settles 6 px over 150 ms (Quad Out).
-- Toast: slides 8 px in 150 ms, holds 2.2 s, slides out 150 ms.
-- Panel open: scale 0.97 -> 1 over 160 ms (Quad Out).
-- No Back easing, no confetti, no looping decoration.
+## Notifications
+
+`UI.notify` calls `WindUI:Notify` with title "Sidestrike Wraith", the text
+as content, icon `check` (good) or `circle-alert` (bad) and a 2.2 s
+duration. The short ping sound still plays when Sounds is on.
+
+## Fallback
+
+If WindUI cannot be loaded, `fallbackUI` builds a 320 x 74 notice in the top
+right: charcoal box, orange bar, title with the version, the message "UI
+library failed to load. The bot is still running. Press End to unload." and
+an UNLOAD button. Every UI setter becomes a no-op and `notify` writes the
+text into the notice, so the bot keeps running.

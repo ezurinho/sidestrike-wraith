@@ -1,5 +1,42 @@
 # Changelog
 
+## 4.37.0
+- New panel on WindUI (Footagesus, MIT, v1.6.66): the hand-drawn Broadcast
+  Scoreboard UI is replaced by a real UI library. Sidebar tabs with Lucide
+  icons, rounded cards, toggles, sliders, dropdowns, keybinds, paragraphs
+  with buttons and notifications. WindUI is loaded with pcall from GitHub
+  (raw), with a jsDelivr mirror; the source must be a string of 10 KB+ and
+  must return a table with CreateWindow. If both fail, a small fallback
+  notice appears (charcoal box, orange bar, UNLOAD button) and the bot keeps
+  running with a no-op UI table.
+- Theme "Wraith": dark charcoal (#0B0D10 background, #12161B cards, #2A323C
+  outlines, #F2F5F8 text, #8B96A3 secondary), home blue #2F8CFF for accent,
+  toggles, sliders and checkboxes, away orange #FF6A2B on destructive
+  buttons (Unload, Reset Stats, Reset Player). Window 660x560, Mac topbar,
+  search bar hidden, OpenButton off (own mini HUD).
+- All 7 tabs rebuilt with the same features: Home (live card, quick actions,
+  server, you, mode dropdown, form, hotkeys), Toggles (11 toggles, safe
+  defaults note, current setup), Queue (auto queue, mode, team size, type,
+  legit level, rank preset, profile, rank goal, ladder), Tune (stick power,
+  stick speed, 4 keybinds, drill, export/import model, player), Train
+  (warmup, shot trainer, shot dropdown, shot card, shot list), Stats (win
+  rate, rank, match history, rank goal, coach, rival, reaction time,
+  learning, maps, rank history, stall chain trainer, heatmap, last clip,
+  copy last clip, copy stats, reset stats), About (version, loader, last
+  session, copy loader, copy repo link, unload, export/import all, reset
+  player, copy diag).
+- Mini HUD stays custom: 236x28 strip in its own ScreenGui (DisplayOrder
+  1000) with W mark, FPS, ping, W-L, streak and x. Window OnClose/OnOpen
+  keep the mode in sync; Hide Panel key cycles panel -> mini -> hidden.
+- Notifications use WindUI:Notify (title, content, check / circle-alert
+  icon, 2.2 s); the ping sound still plays when Sounds is on.
+- Tests: ui_mount.py adds a WindUI mock (CreateWindow, Tab, Section, Toggle,
+  Slider, Dropdown, Keybind, Paragraph, Button, Notify, AddTheme, SetTheme,
+  Color3.fromHex, loadstring, game:HttpGet) and checks the theme, 7 tabs,
+  notifications, window destroy and the fallback path. check.py drops the
+  old hand-drawn UI needles and adds WindUI needles. func_test still 614
+  checks. docs/ui.md rewritten for WindUI; renderer draws the WindUI look.
+
 ## 4.36.0
 - New look: "Broadcast Scoreboard". The dark glass, lime neon, rounded cards
   and rainbow mode tiles are gone. Flat charcoal plates, hairline rules,
