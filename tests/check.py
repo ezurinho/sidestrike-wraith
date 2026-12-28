@@ -264,6 +264,7 @@ def main():
     "prof.perks.shopplus", "zoom < 0.8", "zoom > 1.4",
     "premiumPassText", "PREMIUM PASS  tier %d rewards waiting", "state.premiumHintSeen", "prof.premium", "prof.running", "prof.tier",
     "BASKET!", "POINT!", "event pts %d", "m.points = (m.points or 0) + pts", "m.points = (m.points or 0) + 50", "m.points = (m.points or 0) + 100",
+    "resets in ", "dodges %d", "m.dodges", "ClientState.drill == nil", "ClientState.course == nil", "ClientState.showcase == nil",
     "Camera %s  ·  Zoom %.1f  ·  Smooth %s  ·  Side %s", "Aim %s  ·  Roll %s  ·  Stick roll %s  ·  Jump boost %s",
     "Effects %s  ·  Low fx %s  ·  Shake %s  ·  Goal fx %s  ·  Music %s",
     "Quick chat %s  ·  Popups %s  ·  Trades %s  ·  Help %s", 'Title = "Game settings"', "setGameSettings",

@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.60.0
+	Sidestrike Wraith v4.61.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.60.0"
+local VERSION = "4.61.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -755,7 +755,7 @@ end
 -- Match reward line from the game results (xp, bolts, pass xp, event points,
 -- bolt boosts, toolbox, extra toolboxes, blueprint and the new bolt balance
 -- from ResultsScreen reward.totalCoins).
-local function rewardText(reward)
+local function rewardText(reward, now)
 	if type(reward) ~= "table" then
 		return ""
 	end
@@ -787,7 +787,15 @@ local function rewardText(reward)
 	local crate = type(reward.crate) == "string" and reward.crate or ""
 	if crate ~= "" then
 		if reward.crateWhy == "cap" then
-			parts[#parts + 1] = "TOOLBOX  daily limit"
+			local capTxt = "TOOLBOX  daily limit"
+			local n = tonumber(now) or 0
+			if n > 0 then
+				local left = 86400 - (n % 86400)
+				local h = math.floor(left / 3600)
+				local m = math.floor((left % 3600) / 60)
+				capTxt = capTxt .. "  ·  resets in " .. ((h > 0) and string.format("%dh %dm", h, m) or string.format("%dm", m))
+			end
+			parts[#parts + 1] = capTxt
 		elseif reward.crateWhy == "firstWin" then
 			parts[#parts + 1] = "TOOLBOX  first win"
 		else
@@ -835,7 +843,7 @@ local function earningsText(rewards, lastReward)
 	local passXp = tonumber(r.passXp) or 0
 	local matches = tonumber(r.matches) or 0
 	local line = string.format("Total: %d XP  ·  %d Bolts  ·  %d Pass XP  ·  %d matches", math.floor(xp + 0.5), math.floor(coins + 0.5), math.floor(passXp + 0.5), matches)
-	local last = rewardText(lastReward)
+	local last = rewardText(lastReward, os.time())
 	if last ~= "" then
 		line = line .. "\nLast: " .. last
 	end
@@ -3301,6 +3309,11 @@ if type(ClientState.on) == "function" then
 						m.topBall = bs
 					end
 				end
+			elseif ev == "dodge" and mySlot ~= nil and e == mySlot then
+				local m = state.match
+				if m then
+					m.dodges = (m.dodges or 0) + 1
+				end
 			elseif ev == "flipreset" and mySlot ~= nil and a == mySlot then
 				state.fxResetAt = os.clock()
 			elseif ev == "save" and mySlot ~= nil and a ~= nil then
@@ -3732,6 +3745,9 @@ local function readEnv(now)
 		and not st.practice
 		and not ClientState.overlay
 		and not ClientState.paused
+		and ClientState.drill == nil
+		and ClientState.course == nil
+		and ClientState.showcase == nil
 		and w.cars[slot] ~= nil
 	if not live then
 		return nil, session
@@ -5339,7 +5355,7 @@ local function step()
 						ssRw.coins = (ssRw.coins or 0) + (tonumber(rwNow.coins) or 0)
 						ssRw.passXp = (ssRw.passXp or 0) + (tonumber(rwNow.passXp) or 0)
 					end
-					local rtxt = rewardText(rwNow)
+					local rtxt = rewardText(rwNow, os.time())
 					if rtxt ~= "" and UI and UI.notify then
 						UI.notify("REWARD  " .. rtxt, true)
 					end
@@ -5390,6 +5406,9 @@ local function step()
 						actTxt = string.format("  |  power %d  flip %d", actsNow.powershot or 0, actsNow.fliphit or 0)
 					end
 					local ptsTxt = (m.points or 0) > 0 and string.format("  |  event pts %d", m.points) or ""
+					if (m.dodges or 0) > 0 then
+						ptsTxt = ptsTxt .. string.format("  |  dodges %d", m.dodges)
+					end
 					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, tip)
 					UI.setCoach(txt)
 					print("[sidestrike-wraith] " .. txt)

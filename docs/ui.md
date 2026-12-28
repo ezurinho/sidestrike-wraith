@@ -340,6 +340,14 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Toolbox limit reset, drill guard and dodge count (4.61.0)
+
+- Reward toast: `TOOLBOX  daily limit  ·  resets in 5h 12m` when the
+  daily toolbox cap is reached.
+- STATS COACH line: adds `dodges 4` when you dodged in the match.
+- Auto Play: stays off while the game's drill, course or showcase is
+  active.
+
 ## Mode word goal toast and event points (4.60.0)
 
 - Goal toast: Hoops shows `BASKET!  ·  YOUR TEAM` and Volleyball shows

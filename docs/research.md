@@ -303,6 +303,21 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Toolbox limit reset, drill guard and dodge count (v4.61.0)
+
+Sources: the game dumps in potassium/src (ResultsScreen.lua daily
+toolbox limit, ClientHUD.lua drillOwns and showcase, ClientWorld.lua
+u385.dodge).
+
+- ResultsScreen.lua: when crateWhy is "cap", Why.Text shows "Daily Limit
+  Reached · Resets In {time}" with left = 86400 - workspace:GetServerTimeNow()
+  % 86400, formatted "%dh %dm" or "%dm".
+- ClientHUD.lua: ClientState.drill, ClientState.course and
+  ClientState.showcase are checked to decide if the game's own drill UI
+  owns the screen.
+- ClientWorld.lua u385.dodge(x, y, vx, vy, slot): slot is arg 5; the sfx
+  volume is 1 for ClientState.mySlot.
+
 ## Mode word goal toast and event points (v4.60.0)
 
 Sources: the game dumps in potassium/src (Modes.lua word, ClientHUD.lua

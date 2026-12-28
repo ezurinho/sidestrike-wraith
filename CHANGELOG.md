@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.61.0
+- Daily toolbox limit reset: rewardText takes an optional now time and
+  adds "  ·  resets in Xh Ym" (or "Ym") to "TOOLBOX  daily limit"
+  (ResultsScreen.lua: 86400 - server time % 86400). earningsText and the
+  results block pass os.time().
+- Drill, course and showcase guard: readEnv also requires
+  ClientState.drill, ClientState.course and ClientState.showcase to be
+  nil, so Auto Play stays off in the game's own drills, courses and
+  showcase (ClientHUD.lua drillOwns / showcase).
+- Dodge count in COACH: the fx listener counts "dodge" fx for your slot
+  (slot is arg 5, ClientWorld.lua u385.dodge) in state.match.dodges and
+  the COACH line adds "  |  dodges N".
+- Tests: func_test adds the daily limit reset time (1353 checks).
+  check.py adds 4.61.0 needles. Loader pinned to v4.61.0.
+
 ## 4.60.0
 - Mode word goal toast: goalSpeedText returns "BASKET!" for hoops and
   "POINT!" for volleyball (Modes.lua word, ClientHUD.lua goal phase)

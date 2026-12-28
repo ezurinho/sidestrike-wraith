@@ -111,7 +111,7 @@ action, the two actions swap keys. `End` always unloads the script.
 | Save toast | SAVE big block for your own save, SAVE teammate for a teammate and SAVE rival for an opponent, from the game save event. |
 | Server notices | NOTICE <text> from the game server and BADGE <text> for badge notices, from the game notice event. |
 | Admin announcements | ANNOUNCE Admin: <text> from the game announce event. |
-| Reward toast | REWARD XP +120 · BONUS +20 · BOLTS +45 · BOOST +12 · PASS +60 · EVENT +10 · TOOLBOX +1 (or TOOLBOX first win / TOOLBOX daily limit) · TOOLBOXES +2 · BLUEPRINT +1 · Balance 1250, from the game results. |
+| Reward toast | REWARD XP +120 · BONUS +20 · BOLTS +45 · BOOST +12 · PASS +60 · EVENT +10 · TOOLBOX +1 (or TOOLBOX first win / TOOLBOX daily limit · resets in 5h 12m) · TOOLBOXES +2 · BLUEPRINT +1 · Balance 1250, from the game results. |
 | Action stats | Totals from the results screen: shots, power shots, flip hits, aerials and assists (Shots 12 · Power shots 2 · Flip hits 5 · Aerials 3 · Assists 1). |
 | Reset | Clear this player's stats, brain, rival model, history, matches, highlights, arenas, rank history, shots, stall, action stats, last session, last warmup and rank goal (click twice). |
 | Copy Last Clip | Copy the last three goals / saves / results with their times. |

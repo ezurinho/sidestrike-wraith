@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.60.0
+# Sidestrike Wraith v4.61.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.60.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.61.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,19 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.61.0:
+- **Daily toolbox limit reset**: when the match reward hits the daily
+  toolbox cap, the reward toast now says `TOOLBOX  daily limit  ·  resets
+  in 5h 12m` (ResultsScreen.lua: 86400 - server time % 86400).
+- **Drill, course and showcase guard**: Auto Play stays off while the
+  game's own drill, course or showcase is active (ClientState.drill,
+  course, showcase, ClientHUD.lua drillOwns / showcase).
+- **Dodge count in COACH**: the fx listener counts your dodges (fx
+  "dodge", slot arg 5, ClientWorld.lua u385.dodge) and the COACH line
+  adds `dodges 4`.
+- Tests: func_test adds the daily limit reset time (1353 checks).
+  check.py adds 4.61.0 needles. Loader pinned to v4.61.0.
 
 New in 4.60.0:
 - **Mode word goal toast**: in Hoops and Volleyball the goal toast now
@@ -788,7 +801,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.60)
+## Status (v4.61)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

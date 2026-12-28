@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.60) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.61) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.

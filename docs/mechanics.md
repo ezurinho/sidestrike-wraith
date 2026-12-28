@@ -653,6 +653,18 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Toolbox limit reset, drill guard and dodge count (v4.61)
+
+- Daily toolbox limit (ResultsScreen.lua): when crateWhy is "cap" the
+  toolbox card shows "Daily Limit Reached · Resets In {time}" with
+  86400 - server time % 86400 formatted as Xh Ym or Ym. rewardText adds
+  the same reset time to the reward toast.
+- Drill, course and showcase (ClientHUD.lua): ClientState.drill,
+  ClientState.course and ClientState.showcase are set while the game's
+  own drill, course or showcase runs; readEnv keeps Auto Play off then.
+- Dodge fx (ClientWorld.lua u385.dodge): args (x, y, vx, vy, slot); the
+  fx listener counts dodges for your slot in state.match.dodges.
+
 ## Mode word goal toast and event points (v4.60)
 
 - Mode words (Modes.lua): soccar "GOAL!", hoops "BASKET!", heatseeker
