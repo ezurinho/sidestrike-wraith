@@ -245,6 +245,9 @@ local ssNo = sessionSummary({ xp = 0, coins = 0, passXp = 0, mvps = 0 }, 1)
 ok(ssNo:find("XP +", 1, true) == nil and ssNo:find("MVP x", 1, true) == nil, "session summary no gains")
 local ssXp = sessionSummary({ xp = 50 }, 1)
 ok(ssXp:find("XP +50  Bolts +0", 1, true) ~= nil and ssXp:find("Pass XP", 1, true) == nil, "session summary xp only")
+local ssWl = sessionSummary({ w = 3, l = 1, stalls = 2, bestChain = 1, goals = 1, saves = 0, shots = {} }, 10)
+ok(ssWl:find("SESSION  10m  W 3  L 1", 1, true) == 1, "session summary wl")
+ok(sessionSummary(nil, 0):find("W 0  L 0", 1, true) ~= nil, "session summary wl zero")
 
 -- rank ladder and goal progress
 ok(ladderIndex("Unranked") == 1, "ladder unranked")
@@ -530,6 +533,8 @@ Stats.data.matches = { { w = 0, d = 0, my = 1, op = 2, g = 0, s = 2, st = 0, m =
 ok(Stats.lastMatchText() == "L 1-2  G0 S2 ST0  hoops", "last match loss no mmr")
 Stats.data.matches = { { w = 0, d = 1, my = 2, op = 2, g = 1, s = 0, st = 1, mmr0 = 1300, mmr1 = 1295, m = "soccar" } }
 ok(Stats.lastMatchText() == "D 2-2  G1 S0 ST1  -5 MMR  soccar", "last match draw")
+Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, m = "soccar", mvp = 1 } }
+ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  +18 MMR  MVP  soccar", "last match mvp")
 
 -- daily goal hit and milestone hits on record
 Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
@@ -649,7 +654,9 @@ ok(queuePopulationText({ r2 = 5 }, "soccar", 2, "ranked") == "5 playing", "pop r
 ok(queuePopulationText({ off = true, c2_soccar = 9 }, "soccar", 2, "casual") == "", "pop off")
 ok(queuePopulationText(nil, "soccar", 2, "casual") == "", "pop nil")
 local qs1 = queueStatusText(nil, 0, { c2_soccar = 12 }, "soccar", 2, "casual")
-ok(qs1 == "Not in queue  ·  SOCCAR 2V2\n12 playing", "queue status idle")
+ok(qs1 == "Not in queue  ·  SOCCAR 2V2  ·  12 playing\nClassic 1v1, 2v2 or 3v3. Push the ball into their goal.", "queue status idle")
+local qs0 = queueStatusText(nil, 0, nil, "hoops", 2, "casual")
+ok(qs0 == "Not in queue  ·  HOOPS 2V2\nHeavy ball. Pop it over the rim and drop it in.", "queue status idle tip")
 local qs2 = queueStatusText({ waited = 10, state = "search", mode = "soccar", size = 2, here = 3, botFillAfter = 20 }, 2, nil, "soccar", 2, "casual")
 ok(qs2 == "SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s", "queue status search")
 local qs3 = queueStatusText({ waited = 0, state = "search", mode = "soccar", size = 2, here = 1, botFillAfter = 0, cross = true }, 0, nil, "soccar", 2, "casual")
@@ -711,6 +718,27 @@ ok(mvpCheck(nil, 1) == false and mvpCheck(pl, nil) == false, "mvp nil")
 ok(mvpCheck({ [1] = { points = 250 } }, 1) == true, "mvp solo")
 ok(mvpCheck({ [1] = { points = "x" } }, 1) == false, "mvp bad points")
 
+-- rival text: goals, high balls and W/L record
+ok(rivalText("shadow", { g = 3, high = 1 }) == "RIVAL  shadow  3 goals (1 high)", "rival text base")
+ok(rivalText("shadow", { g = 3, high = 1, w = 2, l = 1 }) == "RIVAL  shadow  3 goals (1 high)  ·  2W 1L", "rival text wl")
+ok(rivalText("shadow", { g = 0, high = 0, w = 0, l = 2 }) == "RIVAL  shadow  0 goals (0 high)  ·  0W 2L", "rival text losses")
+ok(rivalText(nil, nil) == "RIVAL  rival  0 goals (0 high)", "rival text nil")
+
+-- per-mode records from Stats.data.modes
+ok(modesText(nil) == "No mode data yet", "modes text nil")
+ok(modesText({}) == "No mode data yet", "modes text empty")
+local mt = { ["soccar:2:casual"] = { w = 3, l = 1, m = 4 }, ["soccar:3:ranked"] = { w = 2, l = 2, m = 4 }, ["hoops:2:casual"] = { w = 1, l = 0, m = 1 }, ["volleyball:2:casual"] = { w = 0, l = 0, m = 0 } }
+ok(modesText(mt) == "SOCCAR 5W 3L  ·  HOOPS 1W 0L", "modes text totals")
+ok(modesText({ ["mutators:2:casual"] = { w = 1, l = 1, m = 2 } }) == "MUTATORS 1W 1L", "modes text mutators")
+
+-- mode tips from the Modes.lua blurbs
+ok(modeTip("soccar"):find("Classic", 1, true) == 1, "mode tip soccar")
+ok(modeTip("hoops"):find("rim", 1, true) ~= nil, "mode tip hoops")
+ok(modeTip("heatseeker"):find("flies at their goal", 1, true) ~= nil, "mode tip heatseeker")
+ok(modeTip("volleyball"):find("net", 1, true) ~= nil, "mode tip volleyball")
+ok(modeTip("mutators"):find("Casual only", 1, true) ~= nil, "mode tip mutators")
+ok(modeTip("snowday") == modeTip("soccar"), "mode tip retired")
+
 -- MVP count on record and summary
 Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
 Stats.lastResult = nil
@@ -719,13 +747,18 @@ local r6 = fakeRes(1, 1, 3, 1, 2, 1)
 r6.players = { [1] = { goals = 2, saves = 1, assists = 0, points = 520, active = true }, [2] = { goals = 1, saves = 0, assists = 0, points = 300 } }
 Stats.record(r6, { mode = "soccar", teamSize = 2 })
 ok(Stats.mvpNow == true and Stats.data.mvps == 1, "mvp on record")
+ok(Stats.data.matches[#Stats.data.matches].mvp == 1, "match entry mvp")
 local minfo2 = Stats.summary()
 ok(minfo2.all:find("MVP 1", 1, true) ~= nil, "summary shows mvp")
+ok(minfo2.modes == "SOCCAR 1W 0L", "summary modes")
 Stats.lastResult = nil
 local r7 = fakeRes(1, 1, 2, 0, 0, 0)
 r7.players = { [1] = { goals = 0, saves = 0, assists = 0, points = 100 }, [2] = { goals = 1, saves = 0, assists = 0, points = 400 } }
 Stats.record(r7, { mode = "soccar", teamSize = 2 })
 ok(Stats.mvpNow == nil and Stats.data.mvps == 1, "no mvp when behind")
+ok(Stats.data.matches[#Stats.data.matches].mvp == nil, "match entry no mvp")
+local minfo5 = Stats.summary()
+ok(minfo5.modes == "SOCCAR 2W 0L", "summary modes add up")
 Stats.reset()
 ok(Stats.data.mvps == nil and Stats.mvpNow == nil, "reset clears mvp")
 local minfo3 = Stats.summary()

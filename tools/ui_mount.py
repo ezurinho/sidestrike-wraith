@@ -170,6 +170,14 @@ env.queuePopulationText = function(pop, mode, size, typ)
 	end
 	return table.concat(parts, "  ·  ")
 end
+env.modeTip = function(mode)
+	local m = env.sanitizeMode(mode)
+	if m == "hoops" then return "Heavy ball. Pop it over the rim and drop it in."
+	elseif m == "heatseeker" then return "After you hit it, the ball flies at their goal."
+	elseif m == "volleyball" then return "Drop the ball on their side of the net."
+	elseif m == "mutators" then return "Random rules every match. Casual only." end
+	return "Classic 1v1, 2v2 or 3v3. Push the ball into their goal."
+end
 env.queueStatusText = function(queue, elapsed, pop, mode, size, typ)
 	local effMode = env.queueModeFor(mode, typ)
 	local effSize = env.clampSize(effMode, size)
@@ -207,6 +215,9 @@ env.queueStatusText = function(queue, elapsed, pop, mode, size, typ)
 		end
 	else
 		head = string.format("Not in queue  ·  %s %dV%d", string.upper(effMode), effSize, effSize)
+		local popIdle = env.queuePopulationText(pop, effMode, effSize, typ)
+		if popIdle ~= "" then head = head .. "  ·  " .. popIdle end
+		return head .. "\n" .. env.modeTip(effMode)
 	end
 	local popTxt = env.queuePopulationText(pop, effMode, effSize, typ)
 	if popTxt == "" then return head end
@@ -562,6 +573,30 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	env.UI.setQueueStatus("SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s")
 	if queueStatusPara.opts.Desc ~= "SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s" then
 		error("Queue status setter failed: " .. tostring(queueStatusPara.opts.Desc))
+	end
+	local homeLivePara
+	for _, e in ipairs(homeTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "LOBBY" then
+			homeLivePara = e
+		end
+	end
+	if not homeLivePara then
+		error("Home Live paragraph missing")
+	end
+	env.UI.setStatus("QUEUE")
+	env.UI.setQueueStatus("SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s\n12 playing")
+	if homeLivePara.opts.Title ~= "QUEUE" then
+		error("Live title not QUEUE: " .. tostring(homeLivePara.opts.Title))
+	end
+	if not tostring(homeLivePara.opts.Desc):find("SOCCAR 2V2  ·  0:12", 1, true) then
+		error("Live desc missing queue line: " .. tostring(homeLivePara.opts.Desc))
+	end
+	if tostring(homeLivePara.opts.Desc):find("IDLE", 1, true) then
+		error("Live desc still shows IDLE while queueing")
+	end
+	env.UI.setStatus("LOBBY")
+	if not tostring(homeLivePara.opts.Desc):find("ATTACK", 1, true) or tostring(homeLivePara.opts.Desc):find("SOCCAR 2V2", 1, true) then
+		error("Live desc did not return to the action: " .. tostring(homeLivePara.opts.Desc))
 	end
 	local homeModeDrop
 	for _, e in ipairs(homeTab.elements) do

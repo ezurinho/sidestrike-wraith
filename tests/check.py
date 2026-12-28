@@ -150,6 +150,10 @@ def main():
     "FORFEITED", "ENDED EARLY", "BOT FINISHED", "CUSTOM MATCH", "Drops: ", "Toolboxes ", "XP Boost ",
     "boostUntil", "prof.crates", "queue.botFillAfter", "queue.here", "queue.waited",
     "ClientState.population", "state.queueStatusSig", "FIRST WIN", "daily cap reached",
+    "rivalText", "modesText", "modeTip", "MODES  ", "  MVP", "curQueue", "mvp = mvp and 1 or nil",
+    "Classic 1v1, 2v2 or 3v3", "Heavy ball. Pop it over the rim and drop it in.",
+    "After you hit it, the ball flies at their goal.", "Drop the ball on their side of the net.",
+    "Random rules every match. Casual only.", "W %d  L %d  ·  stalls",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

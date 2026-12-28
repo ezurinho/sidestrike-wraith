@@ -47,6 +47,22 @@ Season Pass: Tier 20 and Tier 40 badges; Bolts (shop currency) and XP (pass
 progress) are separate (sideswipesoccer.wiki/guides/season-pass/). The
 Roblox page showed the game updated 12/27/2026.
 
+## Session, rival and mode records (v4.43.0)
+
+- `Stats.data.modes` keys are `mode:size:type` (e.g. `soccar:2:casual`), so
+  per-mode totals add up every size and type for that mode.
+- `Stats.data.opp[userId]` stores the rival model: `g` (goals conceded),
+  `high` (high balls) and now `w` / `l` (wins and losses against that
+  rival). The rival is the closest opponent to the ball while in a match.
+- `state.session` counts the session: stalls, best chain, goals, saves,
+  shots, XP, Bolts, Pass XP, MVPs and now wins and losses.
+- `res.players[slot]` carries `points`, `goals`, `saves`, `assists`,
+  `active`, `bot`, `userId`, `name`; the MVP rule from ResultsScreen.mvpOf
+  is saved on each match entry as `mvp = 1`.
+- Modes.lua blurbs give the one line mode tips (hoops: heavy ball over the
+  rim; heatseeker: ball flies at the goal; volleyball: drop it on their
+  side; mutators: random rules, casual only).
+
 ## Queue status, drops and boosts (v4.42.0)
 
 Read from the game's own client code (dump: `ClientState.lua`,

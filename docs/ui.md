@@ -74,7 +74,7 @@ after the window is created.
 WindUI:CreateWindow({
     Title = "Sidestrike Wraith",
     Icon = "trophy",
-    Author = "v4.42.0  free  no key",
+    Author = "v4.43.0  free  no key",
     Folder = "SidestrikeWraith",
     Theme = "Wraith",
     Size = UDim2.fromOffset(660, 560),
@@ -127,6 +127,28 @@ Play (default `LeftShift`) and `End` to unload.
 as content, icon `check` (good) or `circle-alert` (bad) and a 2.2 s
 duration. The short ping sound still plays when Sounds is on, at the volume
 set by the Sound Volume slider (0 = silent).
+
+## Live status, rivals and modes (4.43.0)
+
+- Home Live card: when `ClientState.queue` is set, the status is `QUEUE` and
+  the desc shows the first line of the queue status (mode, timer, players
+  waiting, start countdown) instead of the action. `UI.setQueueStatus`
+  updates both the Queue status card and the Live card.
+- Rival card: `Stats.data.opp[id]` keeps `g` (goals conceded), `high` (high
+  balls) and now `w` / `l` (matches won and lost against that rival). The
+  card text comes from `rivalText(name, rec)`:
+  `RIVAL  shadow  3 goals (1 high)  ·  2W 1L`.
+- Per-mode records: `modesText(Stats.data.modes)` adds up wins and losses
+  per mode across sizes and types: `SOCCAR 5W 3L  ·  HOOPS 1W 0L`.
+  `Stats.summary().modes` carries it and Copy Stats adds a `MODES` line.
+- Session W/L: `state.session.w` and `.l` count the session results;
+  `sessionSummary` shows `W N  L N`; `lastSession` saves them and the Last
+  session card shows them.
+- MVP marker: match history entries save `mvp = 1`; `Stats.lastMatchText`
+  and the match history list add `MVP` for those matches.
+- Mode tips: `modeTip(mode)` returns one line from the Modes.lua blurbs;
+  when not in queue the Queue status card shows the players in the queue
+  and the tip for the selected mode.
 
 ## Queue status and drops (4.42.0)
 

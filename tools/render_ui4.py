@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.42) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.43) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -393,8 +393,8 @@ def window(img, d, x0, y0, active):
 def page_home(d, x, y, w):
     y = section(d, x, y, w, "Live")
     card(d, x, y, w, 44)
-    txt(d, x + 12, y + 5, "LOBBY", "bold", 15, TEXT)
-    txt(d, x + 12, y + 25, "IDLE  ·  2 - 1  1:12  ·  SAFE  ·  BRAIN OFF", "body", 9.5, MUTED)
+    txt(d, x + 12, y + 5, "QUEUE", "bold", 15, TEXT)
+    txt(d, x + 12, y + 25, "SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s  ·  SAFE  ·  BRAIN OFF", "body", 9.5, MUTED)
     rrect(d, x + w - 70, y + 10, 58, 22, 11, fill=BLUE_DIM)
     d.ellipse([(x + w - 61) * S, (y + 17) * S, (x + w - 53) * S, (y + 25) * S], fill=BLUE)
     txt(d, x + w - 48, y + 21, "LIVE", "semi", 9, TEXT, anchor="lm")
@@ -423,7 +423,7 @@ def page_home(d, x, y, w):
     y = section(d, x, y, w, "Form")
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "Last 6 matches", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 16, "W 3-1 +18  ·  L 1-2 -14  ·  W 2-0 +16  ·  W 4-1 +20  ·  D 2-2 0  ·  L 0-1 -12", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 16, "W 3-1 +18 MVP  ·  L 1-2 -14  ·  W 2-0 +16  ·  W 4-1 +20  ·  D 2-2 0  ·  L 0-1 -12", "body", 8.8, MUTED)
     y += 34
     y = section(d, x, y, w, "Daily")
     y = progress_card(d, x, y, w, "Daily goal 3/5", "W 3  ·  L 1  ·  Goals 5  ·  Streak 4d", 0.6, "60%")
@@ -529,6 +529,8 @@ def page_stats(d, x, y, w):
         txt(d, x + 12, ry, tag, "bold", 9.5, col)
         txt(d, x + 28, ry, sc, "mono", 9, TEXT)
         txt(d, x + 68, ry, meta, "mono", 8.5, MUTED)
+        if i == 0:
+            txt(d, x + 124, ry, "MVP", "mono", 8.5, BLUE)
         txt(d, x + w - 12, ry, dlt, "mono", 9, col, anchor="ra")
     y += 62
     y = section(d, x, y, w, "Rank Goal")
@@ -541,7 +543,7 @@ def page_stats(d, x, y, w):
     y += 44
     card(d, x, y, w, 28)
     txt(d, x + 12, y + 3, "Rival", "semi", 11, TEXT)
-    txt(d, x + 12, y + 15, "RIVAL  shadow 3 goals (1 high)", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 15, "RIVAL  shadow 3 goals (1 high)  ·  2W 1L", "mono", 8.5, MUTED)
     y += 30
     card(d, x, y, w, 28)
     txt(d, x + 12, y + 3, "Reaction time", "semi", 11, TEXT)
@@ -570,7 +572,7 @@ def page_about(d, x, y, w):
     y += 46
     card(d, x, y, w, 57)
     txt(d, x + 12, y + 3, "Last session", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 17, "stalls 5 (best chain x2)  goals 2  saves 3  shots 8  |  14 min", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 17, "W 3  L 1  ·  stalls 5 (best chain x2)  goals 2  saves 3  shots 8  |  14 min", "mono", 8.5, MUTED)
     txt(d, x + 12, y + 30, "XP +240  Bolts +90  Pass XP +120  MVP x2", "mono", 8.5, MUTED)
     txt(d, x + 12, y + 43, "Sessions saved: 4", "mono", 8.5, MUTED)
     y += 59

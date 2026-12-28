@@ -1,5 +1,29 @@
 # Changelog
 
+## 4.43.0
+- Queue status on Home: while ClientState.queue is set, the Home Live card
+  shows QUEUE and the first line of the queue status (mode, timer, players
+  waiting, start countdown) instead of IDLE. UI.setQueueStatus now also
+  updates the Live card.
+- Rival record: Stats.data.opp entries now count wins and losses against
+  that rival; the Rival card shows them (2W 1L) through the new pure
+  function rivalText.
+- Per-mode records: new pure function modesText sums Stats.data.modes per
+  mode (all sizes and types); Stats.summary returns modes and Copy Stats
+  adds a MODES line.
+- Session wins and losses: state.session counts w and l; sessionSummary
+  shows W and L; stop() saves them in lastSession and the Last session card
+  shows them.
+- MVP marker: match history entries save mvp; Stats.lastMatchText and the
+  match history list show MVP for those matches.
+- Mode tips: new pure function modeTip; when not in queue, the Queue status
+  card shows the players in the selected queue and a one line tip for the
+  mode.
+- Tests: func_test adds session W/L, rivalText, modesText, modeTip, queue
+  status idle tip, last match MVP, match entry MVP and summary modes (878
+  checks). ui_mount checks the Home Live queue line and the return to the
+  action. check.py adds 4.43.0 needles. Loader pinned to v4.43.0.
+
 ## 4.42.0
 - Queue status card in Queue (replaces the static Rank Goal help text):
   reads ClientState.queue and ClientState.population every 0.5 s and shows

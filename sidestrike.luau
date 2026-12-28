@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.42.0"
+local VERSION = "4.43.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -947,6 +947,21 @@ local function matchNotes(res)
 	return out
 end
 
+-- One line tip per mode (from the Modes.lua blurbs).
+local function modeTip(mode)
+	local m = sanitizeMode(mode)
+	if m == "hoops" then
+		return "Heavy ball. Pop it over the rim and drop it in."
+	elseif m == "heatseeker" then
+		return "After you hit it, the ball flies at their goal."
+	elseif m == "volleyball" then
+		return "Drop the ball on their side of the net."
+	elseif m == "mutators" then
+		return "Random rules every match. Casual only."
+	end
+	return "Classic 1v1, 2v2 or 3v3. Push the ball into their goal."
+end
+
 local function clockText(secs)
 	local s = math.max(0, math.floor(tonumber(secs) or 0))
 	return string.format("%d:%02d", s // 60, s % 60)
@@ -1020,12 +1035,56 @@ local function queueStatusText(queue, elapsed, pop, mode, size, typ)
 		end
 	else
 		head = string.format("Not in queue  ·  %s %dV%d", string.upper(effMode), effSize, effSize)
+		local popIdle = queuePopulationText(pop, effMode, effSize, typ)
+		if popIdle ~= "" then
+			head = head .. "  ·  " .. popIdle
+		end
+		return head .. "\n" .. modeTip(effMode)
 	end
 	local popTxt = queuePopulationText(pop, effMode, effSize, typ)
 	if popTxt == "" then
 		return head
 	end
 	return head .. "\n" .. popTxt
+end
+
+-- Rival card text: name, goals conceded, high balls and the W/L record.
+local function rivalText(name, rec)
+	local r = type(rec) == "table" and rec or {}
+	local txt = string.format("RIVAL  %s  %d goals (%d high)", tostring(name or "rival"), tonumber(r.g) or 0, tonumber(r.high) or 0)
+	local w = tonumber(r.w) or 0
+	local l = tonumber(r.l) or 0
+	if w > 0 or l > 0 then
+		txt = txt .. string.format("  ·  %dW %dL", w, l)
+	end
+	return txt
+end
+
+-- Per-mode records from Stats.data.modes (keys mode:size:type).
+local function modesText(modes)
+	if type(modes) ~= "table" then
+		return "No mode data yet"
+	end
+	local parts = {}
+	for i = 1, #MODES do
+		local mode = MODES[i]
+		local w, l, m = 0, 0, 0
+		local prefix = mode .. ":"
+		for k, v in pairs(modes) do
+			if type(k) == "string" and string.sub(k, 1, #prefix) == prefix and type(v) == "table" then
+				w = w + (tonumber(v.w) or 0)
+				l = l + (tonumber(v.l) or 0)
+				m = m + (tonumber(v.m) or 0)
+			end
+		end
+		if m > 0 then
+			parts[#parts + 1] = string.format("%s %dW %dL", string.upper(mode), w, l)
+		end
+	end
+	if #parts == 0 then
+		return "No mode data yet"
+	end
+	return table.concat(parts, "  ·  ")
 end
 
 -- Rank result lines from res.rank (ResultsScreen showRank): placement, tier
@@ -1141,6 +1200,9 @@ function Stats.lastMatchText()
 	if type(m.mmr0) == "number" and type(m.mmr1) == "number" then
 		local diff = math.floor((m.mmr1 - m.mmr0) + 0.5)
 		txt = txt .. string.format("  %s%d MMR", diff >= 0 and "+" or "", diff)
+	end
+	if tonumber(m.mvp) == 1 then
+		txt = txt .. "  MVP"
 	end
 	return txt .. "  " .. tostring(m.m or "")
 end
@@ -1381,6 +1443,7 @@ function Stats.record(res, session)
 		s = saves,
 		st = tonumber(extra.st) or 0,
 		bc = tonumber(extra.bc) or 0,
+		mvp = mvp and 1 or nil,
 		mmr0 = tonumber(extra.mmr0),
 		mmr1 = nil,
 		t = os.time(),
@@ -1614,6 +1677,7 @@ function Stats.summary()
 		rank = rk,
 		hist = hist,
 		maps = mapsTxt,
+		modes = modesText(Stats.data.modes),
 		rankHist = rankHist,
 		matches = matchList,
 		sig = table.concat(vals, "|") .. "|" .. line .. "|" .. rk .. "|" .. all .. "|" .. table.concat(hist, ",") .. "|" .. mapsTxt .. "|" .. rankHist .. "|" .. matchSig,
@@ -1746,7 +1810,7 @@ state = {
 		name = "",
 		goalsAt = 0,
 	},
-	session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, xp = 0, coins = 0, passXp = 0, mvps = 0, startedAt = os.clock() },
+	session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, xp = 0, coins = 0, passXp = 0, mvps = 0, w = 0, l = 0, startedAt = os.clock() },
 	warmup = {
 		active = false,
 		startedAt = 0,
@@ -2197,7 +2261,7 @@ local function sessionSummary(s, mins)
 			table.insert(parts, name .. " x" .. tostring(n))
 		end
 	end
-	local txt = string.format("SESSION  %dm  stalls %d (best chain x%d)  goals %d  saves %d  shots %d", tonumber(mins) or 0, tonumber(s.stalls) or 0, tonumber(s.bestChain) or 0, tonumber(s.goals) or 0, tonumber(s.saves) or 0, total)
+	local txt = string.format("SESSION  %dm  W %d  L %d  stalls %d (best chain x%d)  goals %d  saves %d  shots %d", tonumber(mins) or 0, tonumber(s.w) or 0, tonumber(s.l) or 0, tonumber(s.stalls) or 0, tonumber(s.bestChain) or 0, tonumber(s.goals) or 0, tonumber(s.saves) or 0, total)
 	if #parts > 0 then
 		txt = txt .. "  [" .. table.concat(parts, ", ") .. "]"
 	end
@@ -3477,6 +3541,26 @@ local function step()
 						UI.notify(note.text, note.good)
 					end
 				end
+				local ssWl = state.session
+				if ssWl then
+					if win then
+						ssWl.w = (ssWl.w or 0) + 1
+					elseif lose then
+						ssWl.l = (ssWl.l or 0) + 1
+					end
+				end
+				local ridNow = state.rivalId
+				if ridNow and type(Stats.data.opp) == "table" then
+					local recRival = Stats.data.opp[tostring(ridNow)]
+					if type(recRival) == "table" then
+						if win then
+							recRival.w = (recRival.w or 0) + 1
+						elseif lose then
+							recRival.l = (recRival.l or 0) + 1
+						end
+						Stats.dirty = true
+					end
+				end
 				state.sessionMatches = (state.sessionMatches or 0) + 1
 				local qmax = tonumber(CONFIG.autoQueueMax) or 0
 				if qmax > 0 and state.sessionMatches >= qmax and not state.queueLimitHit then
@@ -3648,7 +3732,7 @@ local function step()
 					local rid = state.rivalId
 					local rec = rid and type(Stats.data.opp) == "table" and Stats.data.opp[tostring(rid)] or nil
 					if rec then
-						UI.setRival(string.format("RIVAL  %s  %d goals (%d high)", tostring(state.rivalName or "rival"), rec.g or 0, rec.high or 0))
+						UI.setRival(rivalText(state.rivalName, rec))
 					elseif rid then
 						UI.setRival("RIVAL  " .. tostring(state.rivalName or "rival"))
 					else
@@ -4895,6 +4979,7 @@ local function makeUI()
 		local pname = tostring(LocalPlayer.DisplayName or LocalPlayer.Name or "player")
 		local curStatus = tostring(state.status or "LOBBY")
 		local curAction = tostring(state.action or "IDLE")
+		local curQueue = ""
 		local curClock = ""
 		local boostUsedTxt = "0"
 		local function heroCfgText()
@@ -4912,7 +4997,12 @@ local function makeUI()
 		local homeLive = TabHome:Paragraph({ Title = curStatus, Desc = curAction })
 		refreshLive = function()
 			homeLive:SetTitle(curStatus)
-			local parts = { curAction }
+			local parts = {}
+			if curStatus == "QUEUE" and curQueue ~= "" then
+				table.insert(parts, curQueue)
+			else
+				table.insert(parts, curAction)
+			end
 			if curClock ~= "" then
 				table.insert(parts, curClock)
 			end
@@ -5347,7 +5437,7 @@ local function makeUI()
 			Callback = function()
 				pcall(function()
 					local info = Stats.summary()
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMAPS  " .. tostring(info.maps or "")
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nMAPS  " .. tostring(info.maps or "")
 					copyText(txt, "STATS COPIED")
 				end)
 			end,
@@ -5418,7 +5508,7 @@ local function makeUI()
 					table.insert(parts, name .. " x" .. tostring(n))
 				end
 			end
-			local txt = string.format("stalls %d (best chain x%d)  goals %d  saves %d  shots %d  |  %d min", tonumber(ls.stalls) or 0, tonumber(ls.bestChain) or 0, tonumber(ls.goals) or 0, tonumber(ls.saves) or 0, tonumber(ls.shots) or 0, tonumber(ls.mins) or 0)
+			local txt = string.format("W %d  L %d  ·  stalls %d (best chain x%d)  goals %d  saves %d  shots %d  |  %d min", tonumber(ls.w) or 0, tonumber(ls.l) or 0, tonumber(ls.stalls) or 0, tonumber(ls.bestChain) or 0, tonumber(ls.goals) or 0, tonumber(ls.saves) or 0, tonumber(ls.shots) or 0, tonumber(ls.mins) or 0)
 			local gainParts = {}
 			if (tonumber(ls.xp) or 0) > 0 then
 				gainParts[#gainParts + 1] = "XP +" .. tostring(tonumber(ls.xp) or 0)
@@ -5592,7 +5682,7 @@ local function makeUI()
 						local d = tonumber(e.mmr1) - tonumber(e.mmr0)
 						delta = string.format(" %s%d", d >= 0 and "+" or "", math.floor(d + 0.5))
 					end
-					parts[i] = string.format("%s %d-%d  G%d S%d ST%d%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, delta)
+					parts[i] = string.format("%s %d-%d  G%d S%d ST%d%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
 				end
 			end
 			local txt = #parts > 0 and table.concat(parts, "  ·  ") or "No matches yet"
@@ -5834,7 +5924,10 @@ local function makeUI()
 			end,
 			setQueueStatus = function(txt)
 				pcall(function()
-					queueStatusPara:SetDesc(tostring(txt or ""))
+					local t = tostring(txt or "")
+					queueStatusPara:SetDesc(t)
+					curQueue = string.match(t, "^[^\n]+") or ""
+					refreshLive()
 				end)
 			end,
 			updateProgress = function(pr, challenges, rewards, lastReward, st)
@@ -5996,7 +6089,7 @@ stop = function()
 			total = total + (tonumber(v) or 0)
 		end
 		local mins = math.floor((os.clock() - (s.startedAt or os.clock())) / 60)
-		Stats.data.lastSession = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, mins = mins, at = os.time() }
+		Stats.data.lastSession = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, mins = mins, at = os.time() }
 		Stats.data.sessions = (tonumber(Stats.data.sessions) or 0) + 1
 		Stats.dirty = true
 	end)
@@ -6008,7 +6101,7 @@ stop = function()
 	pcall(function()
 		local ls = Stats.data.lastSession
 		if type(ls) == "table" then
-			print("[sidestrike-wraith] " .. sessionSummary({ stalls = ls.stalls, bestChain = ls.bestChain, goals = ls.goals, saves = ls.saves, shots = ls.shotList, xp = ls.xp, coins = ls.coins, passXp = ls.passXp, mvps = ls.mvps }, ls.mins))
+			print("[sidestrike-wraith] " .. sessionSummary({ stalls = ls.stalls, bestChain = ls.bestChain, goals = ls.goals, saves = ls.saves, shots = ls.shotList, xp = ls.xp, coins = ls.coins, passXp = ls.passXp, mvps = ls.mvps, w = ls.w, l = ls.l }, ls.mins))
 		end
 	end)
 	pcall(function()

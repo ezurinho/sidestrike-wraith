@@ -27,7 +27,7 @@ Auto Play and Auto Keeper are on.
 | Mode | SOCCAR | soccar, hoops, heatseeker, volleyball, mutators. Snowday is retired. Ranked always uses soccar. |
 | Team Size | 2 | 1, 2 or 3 for soccar; 1 or 2 for the other modes. Follows Mode. |
 | Type | CASUAL | casual or ranked. Ranked always uses soccar. |
-| Queue status | - | Live queue card: wait timer, players waiting or searching, start countdown, party size and players in the selected queue. |
+| Queue status | - | Live queue card: wait timer, players waiting or searching, start countdown, party size and players in the selected queue. When idle it shows a tip for the selected mode. |
 | Legit Level | NORMAL | Humanizer strength: low, normal, high. |
 | Rank Preset | SAFE | Sets reaction, fail rate, precision, mechanics level, aggression, stick power and stick speed. |
 | Profile | SAFE | One click play style: Safe, Aggro, Defense, Farm. |

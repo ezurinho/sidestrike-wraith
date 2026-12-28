@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.42.0
+# Sidestrike Wraith v4.43.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.42.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.43.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -236,6 +236,22 @@ screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
 
+New in 4.43.0:
+- **Queue status on Home**: while you are in the queue, the Home Live card
+  shows QUEUE and the live queue line (mode, timer, players waiting, start
+  countdown) instead of IDLE.
+- **Rival record**: the Rival card now shows your wins and losses against
+  that rival (2W 1L) next to the goals and high balls.
+- **Per-mode records**: Copy Stats adds a MODES line with your wins and
+  losses per mode (SOCCAR 5W 3L · HOOPS 1W 0L).
+- **Session wins and losses**: the session summary and the Last session
+  card show W and L for the session.
+- **MVP marker**: MVP matches show MVP in the match history, the Home form
+  line and Copy Last Match.
+- **Mode tips**: when you are not in the queue, the Queue status card shows
+  a one line tip for the selected mode (hoops, heatseeker, volleyball,
+  mutators, soccar).
+
 New in 4.42.0:
 - **Queue status card (Queue)**: live queue info from the game: wait timer,
   players waiting on this server, start countdown, ranked search window,
@@ -323,7 +339,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.42)
+## Status (v4.43)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
