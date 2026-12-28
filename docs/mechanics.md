@@ -653,6 +653,23 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Player title, join gift, audio line and party names (v4.55)
+
+- Profile title (ClientMenu.lua): profile.title is a title id; the game
+  shows it with Titles.get and LocData.title(id). profile.persistent ==
+  false shows the Not Saved warning. youExtraText(titleLabel, persistent)
+  returns "  ·  Title <name>" and/or "  ·  Not saved".
+- Join gift (HomeScreen.lua showJoinGift): profile.joinGift is an item id;
+  the name comes from LocData.item(id). joinGiftText(gift, itemName)
+  returns "JOIN GIFT  <item>" or "JOIN GIFT  ready". The bot shows one
+  toast per gift id (state.joinGiftSeen).
+- Audio settings (ClientState.settings): volume, musicVol, goalVol,
+  pinVol are 0..1 (default 1); matchMusic is a boolean (default on).
+  gameSettingsText shows them as percentages on the fifth line.
+- Party members (ClientMenu.lua onParty): party.members[i].name holds the
+  member name. partyNames(party) joins up to four names with ", " and
+  partyWaitLine adds them in parentheses after PARTY OF n.
+
 ## Game settings, freeplay, own goal and toolbox pick (v4.54)
 
 - Game settings (ClientState.lua settings): gameSettingsText(s) shows

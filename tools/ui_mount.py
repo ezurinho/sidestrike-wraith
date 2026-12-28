@@ -411,7 +411,7 @@ env.ladderIndex = function() return 0 end
 env.rankedRanksText = function(r) return "1V1 APEX I  ·  2V2 HYPERDRIVE III  ·  3V3 -  ·  MUTATORS -" end
 env.gameSettingsText = function(s)
 	if type(s) ~= "table" then return "No game settings yet" end
-	return "Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left\nAim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off\nEffects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on\nQuick chat on  ·  Popups on  ·  Trades on  ·  Help on"
+	return "Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left\nAim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off\nEffects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on\nQuick chat on  ·  Popups on  ·  Trades on  ·  Help on\nAudio 100%  ·  Music 100%  ·  Goal 100%  ·  Pin 100%  ·  Match music on"
 end
 env.freeplayText = function(localSim, unlimited, goalsOn)
 	if localSim ~= true then return "Not in freeplay" end
@@ -427,6 +427,30 @@ env.cratePickText = function(p)
 	if p.kind == "item" then return (p.dupe == true) and "TOOLBOX  duplicate" or "TOOLBOX  new item" end
 	if p.kind == "crate" then return "TOOLBOX  crate" end
 	return "TOOLBOX  item"
+end
+env.youExtraText = function(titleLabel, persistent)
+	local parts = {}
+	local t = tostring(titleLabel or "")
+	if t ~= "" then parts[#parts + 1] = "Title " .. t end
+	if persistent == false then parts[#parts + 1] = "Not saved" end
+	if #parts == 0 then return "" end
+	return "  ·  " .. table.concat(parts, "  ·  ")
+end
+env.joinGiftText = function(gift, itemName)
+	if type(gift) ~= "string" or gift == "" then return "" end
+	local nm = tostring(itemName or "")
+	if nm ~= "" then return "JOIN GIFT  " .. nm end
+	return "JOIN GIFT  ready"
+end
+env.partyNames = function(party)
+	if type(party) ~= "table" or type(party.members) ~= "table" then return "" end
+	local names = {}
+	for i = 1, #party.members do
+		local m = party.members[i]
+		local nm = type(m) == "table" and tostring(m.name or "") or ""
+		if nm ~= "" and #names < 4 then names[#names + 1] = nm end
+	end
+	return table.concat(names, ", ")
 end
 env.STATS_FILE = "sidestrike-wraith-stats-1.json"
 env.diagText = function() return "diag" end

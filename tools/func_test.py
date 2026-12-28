@@ -1139,10 +1139,21 @@ ok(cratePickText({ ok = true, kind = "item", id = "x", dupe = true }) == "TOOLBO
 ok(cratePickText({ ok = true, kind = "crate" }) == "TOOLBOX  crate", "crate pick crate")
 ok(cratePickText({ ok = true, kind = "other" }) == "TOOLBOX  item", "crate pick other")
 ok(cratePickText({ ok = false, kind = "item" }) == "" and cratePickText(nil) == "" and cratePickText("x") == "", "crate pick empty")
+ok(youExtraText("Champion", true) == "  ·  Title Champion", "you extra title")
+ok(youExtraText("", false) == "  ·  Not saved", "you extra not saved")
+ok(youExtraText("Champion", false) == "  ·  Title Champion  ·  Not saved", "you extra both")
+ok(youExtraText(nil, nil) == "" and youExtraText("", true) == "" and youExtraText(nil, "x") == "", "you extra empty")
+ok(joinGiftText("gift1", "Golden Ball") == "JOIN GIFT  Golden Ball", "join gift name")
+ok(joinGiftText("gift1", "") == "JOIN GIFT  ready" and joinGiftText("gift1", nil) == "JOIN GIFT  ready", "join gift ready")
+ok(joinGiftText(nil, "x") == "" and joinGiftText("", "x") == "" and joinGiftText(5, "x") == "", "join gift empty")
 ok(gameSettingsText(nil) == "No game settings yet" and gameSettingsText("x") == "No game settings yet", "game settings empty")
 local gs1 = gameSettingsText({ camMode = "ball", camZoom = 1.2, camSmooth = "high", attackSide = "right", mouseAim = true, rollToggle = true, stickRoll = false, jumpBoostButton = true, gfx = "low", lowEffects = true, reducedShake = true, goalFx = "mine", music = false, quickChat = false, actionPopups = false, trades = false, showHelp = false })
-ok(gs1 == "Camera ball  ·  Zoom 1.2  ·  Smooth high  ·  Side right\nAim mouse  ·  Roll toggle  ·  Stick roll off  ·  Jump boost on\nEffects low  ·  Low fx on  ·  Shake reduced  ·  Goal fx mine  ·  Music off\nQuick chat off  ·  Popups off  ·  Trades off  ·  Help off", "game settings full")
-ok(gameSettingsText({}) == "Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left\nAim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off\nEffects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on\nQuick chat on  ·  Popups on  ·  Trades on  ·  Help on", "game settings defaults")
+ok(gs1 == "Camera ball  ·  Zoom 1.2  ·  Smooth high  ·  Side right\nAim mouse  ·  Roll toggle  ·  Stick roll off  ·  Jump boost on\nEffects low  ·  Low fx on  ·  Shake reduced  ·  Goal fx mine  ·  Music off\nQuick chat off  ·  Popups off  ·  Trades off  ·  Help off\nAudio 100%  ·  Music 100%  ·  Goal 100%  ·  Pin 100%  ·  Match music on", "game settings full")
+ok(gameSettingsText({}) == "Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left\nAim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off\nEffects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on\nQuick chat on  ·  Popups on  ·  Trades on  ·  Help on\nAudio 100%  ·  Music 100%  ·  Goal 100%  ·  Pin 100%  ·  Match music on", "game settings defaults")
+local gs3 = gameSettingsText({ volume = 0.5, musicVol = 0.25, goalVol = 0.75, pinVol = 0.1, matchMusic = false })
+ok(string.find(gs3, "Audio 50%  ·  Music 25%  ·  Goal 75%  ·  Pin 10%  ·  Match music off", 1, true) ~= nil, "game settings audio")
+local gs4 = gameSettingsText({ volume = 1.4, musicVol = -0.2, goalVol = 0.999, pinVol = 0 })
+ok(string.find(gs4, "Audio 100%  ·  Music 0%  ·  Goal 100%  ·  Pin 0%  ·  Match music on", 1, true) ~= nil, "game settings audio clamp")
 ok(freeplayText(nil, nil, nil) == "Not in freeplay" and freeplayText(false, true, true) == "Not in freeplay", "freeplay off")
 ok(freeplayText(true, true, true) == "Freeplay  ·  Infinite boost  ·  Goals on", "freeplay infinite")
 ok(freeplayText(true, false, false) == "Freeplay  ·  Normal boost  ·  Goals off", "freeplay normal")
@@ -1412,6 +1423,12 @@ ok(partyWaitLine(false, 3) == "" and partyWaitLine(nil, 3) == "", "party wait of
 ok(partyWaitLine(true, 3) == "PARTY OF 3  ·  waiting for leader  ·  ", "party wait of 3")
 ok(partyWaitLine(true, 1) == "PARTY  ·  waiting for leader  ·  ", "party wait of 1")
 ok(partyWaitLine(true, nil) == "PARTY  ·  waiting for leader  ·  ", "party wait nil size")
+ok(partyWaitLine(true, 3, "Ana, Bob") == "PARTY OF 3 (Ana, Bob)  ·  waiting for leader  ·  ", "party wait names")
+ok(partyWaitLine(true, 1, "Ana") == "PARTY (Ana)  ·  waiting for leader  ·  ", "party wait one name")
+ok(partyWaitLine(true, 2, "") == "PARTY OF 2  ·  waiting for leader  ·  ", "party wait no names")
+ok(partyNames({ members = { { name = "Ana" }, { name = "Bob" }, { name = "Cy" }, { name = "Dee" }, { name = "Eve" } } }) == "Ana, Bob, Cy, Dee", "party names cap")
+ok(partyNames({ members = { { name = "Ana" }, {}, { name = "" }, { name = "Bob" } } }) == "Ana, Bob", "party names skip")
+ok(partyNames(nil) == "" and partyNames({}) == "" and partyNames({ members = "x" }) == "", "party names empty")
 
 -- session copy text and recent sessions
 ok(sessionCopyText(nil, 4) == "No session saved yet", "session copy nil")
@@ -1489,7 +1506,7 @@ def main():
     parts = [
         "local state = {}\nlocal Stats = { data = {}, dirty = false, save = function() end }\nlocal MODES = { \"soccar\", \"hoops\", \"heatseeker\", \"volleyball\", \"mutators\" }\n",
         cut(script, "local CONFIG = {", "local MODES ="),
-        cut(script, "local LADDER = {", "local WARMUP_T_FREE"),
+        cut(script, "local LADDER = {", "local WARMUP_T = {"),
         cut(script, "local RANK_PRESETS = {", "-- One click profiles"),
         cut(script, "local PROFILES = {", "local function applyRankPreset"),
         cut(script, "local function applyRankPreset", "local genv = "),

@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.54.0
+	Sidestrike Wraith v4.55.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.54.0"
+local VERSION = "4.55.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -71,10 +71,7 @@ local RANKS = { "Safe", "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I",
 local RANK_GOALS = { "None", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 local LADDER = { "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 local RANK_MMR = { { "Rush Legend", 1700 }, { "Apex III", 1560 }, { "Apex II", 1440 }, { "Apex I", 1320 }, { "Hyperdrive III", 1220 }, { "Hyperdrive II", 1120 } }
-local WARMUP_T_FREE = 45
-local WARMUP_T_SHOTS = 60
-local WARMUP_T_STALL = 45
-local WARMUP_T_SHOT = 15
+local WARMUP_T = { free = 45, shots = 60, stall = 45, shot = 15 }
 local WARMUP_LIST = { "FLIP SHOT", "PURPLE SHOT", "GOLD SHOT", "AERIAL" }
 local RANK_PRESETS = {
 	["Safe"] = { reaction = 0.30, failRate = 0.20, precision = 0.85, mechLevel = 0, aggro = 0.50, stickPower = 0.85, stickSpeed = 0.50, aimPost = false },
@@ -1608,6 +1605,37 @@ local function cratePickText(p)
 	return "TOOLBOX  item"
 end
 
+-- Extra You card text from the game profile: the player title
+-- (profile.title via LocData.title, ClientMenu.lua) and the Not Saved
+-- warning when profile.persistent is false.
+local function youExtraText(titleLabel, persistent)
+	local parts = {}
+	local t = tostring(titleLabel or "")
+	if t ~= "" then
+		parts[#parts + 1] = "Title " .. t
+	end
+	if persistent == false then
+		parts[#parts + 1] = "Not saved"
+	end
+	if #parts == 0 then
+		return ""
+	end
+	return "  ·  " .. table.concat(parts, "  ·  ")
+end
+
+-- Join gift toast from profile.joinGift (item id, HomeScreen.lua showJoinGift)
+-- and the item name from LocData.item.
+local function joinGiftText(gift, itemName)
+	if type(gift) ~= "string" or gift == "" then
+		return ""
+	end
+	local nm = tostring(itemName or "")
+	if nm ~= "" then
+		return "JOIN GIFT  " .. nm
+	end
+	return "JOIN GIFT  ready"
+end
+
 -- Active mutators (Tuning.Mutators): only the values that differ from the
 -- default are shown. Empty when the match uses the standard rules.
 local function mutatorsText(mut)
@@ -1681,7 +1709,15 @@ local function gameSettingsText(s)
 	local l2 = string.format("Aim %s  ·  Roll %s  ·  Stick roll %s  ·  Jump boost %s", (s.mouseAim == true) and "mouse" or "stick", (s.rollToggle == true) and "toggle" or "hold", onOff(s.stickRoll, true), onOff(s.jumpBoostButton, false))
 	local l3 = string.format("Effects %s  ·  Low fx %s  ·  Shake %s  ·  Goal fx %s  ·  Music %s", gfx, onOff(s.lowEffects, false), (s.reducedShake == true) and "reduced" or "on", goalFx, onOff(s.music, true))
 	local l4 = string.format("Quick chat %s  ·  Popups %s  ·  Trades %s  ·  Help %s", onOff(s.quickChat, true), onOff(s.actionPopups, true), onOff(s.trades, true), onOff(s.showHelp, true))
-	return table.concat({ l1, l2, l3, l4 }, "\n")
+	local function audioPct(v, def)
+		local n = tonumber(v)
+		if n == nil then
+			n = def
+		end
+		return math.floor(clamp(n, 0, 1) * 100 + 0.5)
+	end
+	local l5 = string.format("Audio %d%%  ·  Music %d%%  ·  Goal %d%%  ·  Pin %d%%  ·  Match music %s", audioPct(s.volume, 1), audioPct(s.musicVol, 1), audioPct(s.goalVol, 1), audioPct(s.pinVol, 1), onOff(s.matchMusic, true))
+	return table.concat({ l1, l2, l3, l4, l5 }, "\n")
 end
 
 -- Volleyball net (ArenaProfile.lua ModeData.volleyball): a ball-only
@@ -1690,11 +1726,10 @@ end
 -- above 9.725 m. The net spline (StaticLevel) runs from 1.625 m to 4.925 m,
 -- so cars can drive under it. The goal is the floor on the other side
 -- (score = "touch", floor boxes x 5.62..20.97 and -20.79..-6.05 m).
-local VOLLEY_NET_TOP = 8.225
-local VOLLEY_BALL_R = 1.5
+local VOLLEY_CLEAR_Y = 8.225 + 1.5 + 0.25
 
 local function volleyClearY()
-	return VOLLEY_NET_TOP + VOLLEY_BALL_R + 0.25
+	return VOLLEY_CLEAR_Y
 end
 
 -- True when the predicted ball path crosses the net to the other side. The
@@ -2128,15 +2163,32 @@ end
 
 -- Queue status prefix when Auto Queue waits for the party leader
 -- (ClientState.partySize and ClientState.isPartyLeader).
-local function partyWaitLine(wait, partySize)
+local function partyNames(party)
+	if type(party) ~= "table" or type(party.members) ~= "table" then
+		return ""
+	end
+	local names = {}
+	for i = 1, #party.members do
+		local m = party.members[i]
+		local nm = type(m) == "table" and tostring(m.name or "") or ""
+		if nm ~= "" and #names < 4 then
+			names[#names + 1] = nm
+		end
+	end
+	return table.concat(names, ", ")
+end
+
+local function partyWaitLine(wait, partySize, names)
 	if not wait then
 		return ""
 	end
 	local n = tonumber(partySize) or 0
-	if n > 1 then
-		return string.format("PARTY OF %d  ·  waiting for leader  ·  ", n)
+	local nm = tostring(names or "")
+	local tag = (n > 1) and string.format("PARTY OF %d", n) or "PARTY"
+	if nm ~= "" then
+		tag = tag .. " (" .. nm .. ")"
 	end
-	return "PARTY  ·  waiting for leader  ·  "
+	return tag .. "  ·  waiting for leader  ·  "
 end
 
 -- Queue status text plus the saved average wait for this queue.
@@ -4742,11 +4794,9 @@ end
 
 -- ======================= input bridge =======================
 
-local remotes = ClientState.remotes
-
 local function fire(name, arg)
 	pcall(function()
-		remotes.input:FireServer(name, arg)
+		ClientState.remotes.input:FireServer(name, arg)
 	end)
 end
 
@@ -4829,6 +4879,7 @@ local function manageQueue(now)
 		end
 		state.partyWait = partyWait
 		state.partySize = partyWait and psz or nil
+		state.partyNames = partyWait and partyNames(ClientState.party) or nil
 		if partyWait then
 			return
 		end
@@ -4870,10 +4921,10 @@ local function warmupStart()
 	wu.startedAt = now
 	wu.phase = "free"
 	wu.phaseIdx = 1
-	wu.phaseEndsAt = now + WARMUP_T_FREE
+	wu.phaseEndsAt = now + WARMUP_T.free
 	wu.shotIdx = 1
 	wu.shot = WARMUP_LIST[1]
-	wu.shotEndsAt = now + WARMUP_T_FREE + WARMUP_T_SHOT
+	wu.shotEndsAt = now + WARMUP_T.free + WARMUP_T.shot
 	wu.attempts = 0
 	wu.hits = 0
 	wu.goals = 0
@@ -4932,7 +4983,7 @@ local function warmupTick(now)
 				wu.shotIdx = 1
 			end
 			wu.shot = WARMUP_LIST[wu.shotIdx]
-			wu.shotEndsAt = now + WARMUP_T_SHOT
+			wu.shotEndsAt = now + WARMUP_T.shot
 			state.shot.active = false
 			if UI and UI.notify then
 				UI.notify("WARMUP  " .. tostring(wu.shot), true)
@@ -4943,10 +4994,10 @@ local function warmupTick(now)
 	if wu.phase == "free" then
 		wu.phase = "shots"
 		wu.phaseIdx = 2
-		wu.phaseEndsAt = wu.startedAt + WARMUP_T_FREE + WARMUP_T_SHOTS
+		wu.phaseEndsAt = wu.startedAt + WARMUP_T.free + WARMUP_T.shots
 		wu.shotIdx = 1
 		wu.shot = WARMUP_LIST[1]
-		wu.shotEndsAt = now + WARMUP_T_SHOT
+		wu.shotEndsAt = now + WARMUP_T.shot
 		state.shot.active = false
 		if UI and UI.notify then
 			UI.notify("WARMUP  SHOTS", true)
@@ -4954,7 +5005,7 @@ local function warmupTick(now)
 	elseif wu.phase == "shots" then
 		wu.phase = "stall"
 		wu.phaseIdx = 3
-		wu.phaseEndsAt = wu.startedAt + WARMUP_T_FREE + WARMUP_T_SHOTS + WARMUP_T_STALL
+		wu.phaseEndsAt = wu.startedAt + WARMUP_T.free + WARMUP_T.shots + WARMUP_T.stall
 		state.shot.active = false
 		if UI and UI.notify then
 			UI.notify("WARMUP  STALL CHAIN", true)
@@ -4993,7 +5044,6 @@ end
 
 -- ======================= main loop =======================
 
-local stepClock = { at = 0, every = 1 / 30 }
 
 local function step()
 	local now = os.clock()
@@ -5003,11 +5053,11 @@ local function step()
 		state.lpCount = 0
 	end
 	state.lowPower = (state.lpCount or 0) >= 4
-	local stepEvery = state.lowPower and (1 / 20) or stepClock.every
-	if now - stepClock.at < stepEvery then
+	local stepEvery = state.lowPower and (1 / 20) or step.clock.every
+	if now - step.clock.at < stepEvery then
 		return
 	end
-	stepClock.at = now
+	step.clock.at = now
 
 	warmupTick(now)
 
@@ -5224,6 +5274,25 @@ local function step()
 						end
 					end
 				end
+				local gift = prof.joinGift
+				if type(gift) == "string" and gift ~= "" and gift ~= state.joinGiftSeen then
+					state.joinGiftSeen = gift
+					local giftName = ""
+					pcall(function()
+						local rs = game:GetService("ReplicatedStorage")
+						local LocData = rs:WaitForChild("LocData", 0.5)
+						if LocData and type(LocData.item) == "function" then
+							local got = LocData.item(gift)
+							if type(got) == "string" then
+								giftName = got
+							end
+						end
+					end)
+					local gtxt = joinGiftText(gift, giftName)
+					if gtxt ~= "" and UI and UI.notify then
+						UI.notify(gtxt, true)
+					end
+				end
 				local claimTxt = claimReadyText(prof.challenges)
 				if claimTxt ~= "" and claimTxt ~= state.claimReadySeen then
 					state.claimReadySeen = claimTxt
@@ -5264,7 +5333,7 @@ local function step()
 			end
 			local qtxt = queueStatusLine(q, elapsed, ClientState.population, CONFIG.queueMode, CONFIG.queueSize, CONFIG.queueType, Stats.data.waits)
 			if state.partyWait then
-				qtxt = partyWaitLine(true, state.partySize) .. qtxt
+				qtxt = partyWaitLine(true, state.partySize, state.partyNames) .. qtxt
 			end
 			if qtxt ~= state.queueStatusSig then
 				state.queueStatusSig = qtxt
@@ -6117,6 +6186,8 @@ local function step()
 	end
 end
 
+step.clock = { at = 0, every = 1 / 30 }
+
 -- ======================= UI =======================
 
 UI = nil
@@ -6804,7 +6875,26 @@ local function makeUI()
 					mapTxt = "  ·  Map " .. string.upper(ml)
 				end
 			end)
-			homeYou:SetDesc(string.format("%s  ·  %s  ·  v%s  ·  Matches %d  ·  Mode %s%s", youExec, youDev, VERSION, tonumber(games) or 0, string.upper(tostring(effMode)), mapTxt))
+			local extra = ""
+			pcall(function()
+				local prof = ClientState.profile
+				if type(prof) == "table" then
+					local titleLabel = ""
+					local tid = prof.title
+					if type(tid) == "string" and tid ~= "" then
+						local rs = game:GetService("ReplicatedStorage")
+						local LocData = rs:WaitForChild("LocData", 0.5)
+						if LocData and type(LocData.title) == "function" then
+							local got = LocData.title(tid)
+							if type(got) == "string" then
+								titleLabel = got
+							end
+						end
+					end
+					extra = youExtraText(titleLabel, prof.persistent)
+				end
+			end)
+			homeYou:SetDesc(string.format("%s  ·  %s  ·  v%s  ·  Matches %d  ·  Mode %s%s%s", youExec, youDev, VERSION, tonumber(games) or 0, string.upper(tostring(effMode)), mapTxt, extra))
 		end
 		refreshYou()
 		TabHome:Section({ Title = "Game Profile" })
@@ -7827,13 +7917,13 @@ end
 
 -- ======================= lifecycle =======================
 
-local stopped = false
+conns.stopped = false
 
 stop = function()
-	if stopped then
+	if conns.stopped then
 		return
 	end
-	stopped = true
+	conns.stopped = true
 	state.running = false
 	neutral()
 	mirror()
@@ -7948,26 +8038,26 @@ end)
 
 -- real FPS: count RenderStepped frames each second and keep the worst of
 -- the last 5 seconds as the recent minimum
-local fpsWin = { n = 0, t0 = 0, maxDt = 0 }
+conns.fpsWin = { n = 0, t0 = 0, maxDt = 0 }
 pcall(function()
 	conns.fps = RunService.RenderStepped:Connect(function(dt)
 		if not state.running then
 			return
 		end
 		local nowT = os.clock()
-		if fpsWin.t0 == 0 then
-			fpsWin.t0 = nowT
-			fpsWin.n = 0
-			fpsWin.maxDt = 0
+		if conns.fpsWin.t0 == 0 then
+			conns.fpsWin.t0 = nowT
+			conns.fpsWin.n = 0
+			conns.fpsWin.maxDt = 0
 		end
-		fpsWin.n = fpsWin.n + 1
-		if dt and dt > fpsWin.maxDt then
-			fpsWin.maxDt = dt
+		conns.fpsWin.n = conns.fpsWin.n + 1
+		if dt and dt > conns.fpsWin.maxDt then
+			conns.fpsWin.maxDt = dt
 		end
-		local el = nowT - fpsWin.t0
+		local el = nowT - conns.fpsWin.t0
 		if el >= 1 then
-			state.fps = math.floor(fpsWin.n / el + 0.5)
-			local worst = (fpsWin.maxDt > 0) and math.floor(1 / fpsWin.maxDt + 0.5) or state.fps
+			state.fps = math.floor(conns.fpsWin.n / el + 0.5)
+			local worst = (conns.fpsWin.maxDt > 0) and math.floor(1 / conns.fpsWin.maxDt + 0.5) or state.fps
 			state.fpsHist = state.fpsHist or {}
 			table.insert(state.fpsHist, worst)
 			while #state.fpsHist > 5 do
@@ -7980,9 +8070,9 @@ pcall(function()
 				end
 			end
 			state.fpsMin = mn
-			fpsWin.t0 = nowT
-			fpsWin.n = 0
-			fpsWin.maxDt = 0
+			conns.fpsWin.t0 = nowT
+			conns.fpsWin.n = 0
+			conns.fpsWin.maxDt = 0
 		end
 	end)
 end)
@@ -8011,19 +8101,18 @@ pcall(function()
 end)
 
 -- auto inject on teleport / server change
-local LOADER_CMD = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/loader.luau"))()'
 pcall(function()
 	if type(queue_on_teleport) == "function" then
-		queue_on_teleport(LOADER_CMD)
+		queue_on_teleport('loadstring(game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/loader.luau"))()')
 	end
 end)
-local jobId = game.JobId
+conns.jobId = game.JobId
 task.spawn(function()
 	while state.running do
 		task.wait(1.5)
 		pcall(function()
-			if game.JobId ~= jobId then
-				jobId = game.JobId
+			if game.JobId ~= conns.jobId then
+				conns.jobId = game.JobId
 				if type(loadstring) == "function" then
 					local src = game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/sidestrike.luau?v=" .. tostring(math.floor(os.time())))
 					if type(src) == "string" and #src > 500 then

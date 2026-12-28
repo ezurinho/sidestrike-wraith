@@ -303,6 +303,23 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Player title, join gift, audio line and party names (v4.55.0)
+
+Sources: the game dumps in potassium/src (ClientMenu.lua profile.title and
+profile.persistent, HomeScreen.lua showJoinGift, ClientState.lua settings
+volumes and matchMusic, ClientMenu.lua onParty party.members).
+
+- ClientMenu.lua: profile.title is shown with Titles.get(profile.title)
+  and LocData.title(profile.title); profile.persistent == false shows
+  "Not Saved".
+- HomeScreen.lua showJoinGift: profile.joinGift is an item id; the name
+  is LocData.item(id) and the seen act is joinGiftSeen.
+- ClientState.settings: volume, musicVol, goalVol, pinVol (0..1) and
+  matchMusic (boolean).
+- ClientMenu.lua onParty: party.members[i].name is the member name.
+- Ideas kept out: profile.history (HistoryPanel shape unknown), title
+  pass act (no claim act found in the dumps).
+
 ## Game settings, freeplay, own goal and toolbox pick (v4.54.0)
 
 Sources: the game dumps in potassium/src (ClientState.lua settings and

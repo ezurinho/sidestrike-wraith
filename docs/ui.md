@@ -340,6 +340,19 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Player title, join gift, audio line and party names (4.55.0)
+
+- HOME You card: adds `Title <name>` from the game profile title
+  (profile.title via LocData.title) and `Not saved` when
+  profile.persistent is false.
+- TUNE Game settings card: fifth line `Audio 100%  ·  Music 100%  ·  Goal
+  100%  ·  Pin 100%  ·  Match music on` (volume, musicVol, goalVol,
+  pinVol, matchMusic).
+- QUEUE status: the party wait line lists up to four member names:
+  `PARTY OF 3 (Ana, Bob, Cy)  ·  waiting for leader  ·  `.
+- Toasts: `JOIN GIFT  <item>` once per join gift (profile.joinGift via
+  LocData.item), or `JOIN GIFT  ready` when the name is not loaded.
+
 ## Game settings, freeplay, own goal and toolbox pick (4.54.0)
 
 - TUNE page: new Game settings card with four lines from the game's own

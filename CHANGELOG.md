@@ -1,5 +1,30 @@
 # Changelog
 
+## 4.55.0
+- You card title and Not Saved: new pure function youExtraText(titleLabel,
+  persistent) returns "  ·  Title <name>" from profile.title (LocData.title,
+  ClientMenu.lua) and "  ·  Not saved" when profile.persistent is false.
+  refreshYou reads ClientState.profile inside pcall and appends it.
+- Join gift toast: new pure function joinGiftText(gift, itemName) returns
+  "JOIN GIFT  <item>" or "JOIN GIFT  ready". step() watches profile.joinGift
+  (item id, HomeScreen.lua showJoinGift), looks up LocData.item once per
+  gift (state.joinGiftSeen) and shows one toast.
+- Game settings audio line: gameSettingsText adds a fifth line with
+  volume, musicVol, goalVol, pinVol and matchMusic:
+  "Audio 100%  ·  Music 100%  ·  Goal 100%  ·  Pin 100%  ·  Match music on".
+- Party names: new pure function partyNames(party) reads up to four
+  member names (party.members[i].name, ClientMenu.lua onParty) and
+  partyWaitLine(wait, partySize, names) adds them in parentheses:
+  "PARTY OF 3 (Ana, Bob)  ·  waiting for leader  ·  ". step() stores
+  state.partyNames.
+- Top-level locals trimmed to stay under the Luau register limit: warmup
+  times in WARMUP_T, volley clear height in VOLLEY_CLEAR_Y, step clock on
+  step.clock, FPS window / stop flag / job id in conns, remotes and
+  LOADER_CMD inlined.
+- Tests: func_test adds youExtraText, joinGiftText, partyNames, party
+  wait names and the audio line (1315 checks). check.py adds 4.55.0
+  needles. Loader pinned to v4.55.0.
+
 ## 4.54.0
 - Game settings card: new pure function gameSettingsText(settings) builds
   four lines from ClientState.settings (camera mode, zoom, smooth, side,

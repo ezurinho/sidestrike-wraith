@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.54.0
+# Sidestrike Wraith v4.55.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.54.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.55.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,27 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.55.0:
+- **Player title and Not Saved in the You card**: the You card now shows
+  the game profile title (`Title Champion`, profile.title via
+  LocData.title, ClientMenu.lua) and `Not saved` when profile.persistent
+  is false.
+- **Join gift toast**: the bot watches profile.joinGift (item id,
+  HomeScreen.lua showJoinGift) and shows `JOIN GIFT  <item name>` once per
+  gift (LocData.item), or `JOIN GIFT  ready` when the name is not loaded.
+- **Audio line in Game settings**: the Game settings card adds a fifth
+  line: `Audio 100%  ·  Music 100%  ·  Goal 100%  ·  Pin 100%  ·  Match
+  music on` (volume, musicVol, goalVol, pinVol, matchMusic).
+- **Party names**: the Queue status party wait line now lists up to four
+  party member names: `PARTY OF 3 (Ana, Bob, Cy)  ·  waiting for leader`.
+- **Smaller top-level code**: warmup times in one WARMUP_T table, volley
+  clear height in VOLLEY_CLEAR_Y, step clock on step.clock, FPS window,
+  stop flag and job id in conns, remotes and loader command inlined, to
+  stay under the Luau register limit.
+- Tests: func_test adds youExtraText, joinGiftText, partyNames, party
+  wait names and the audio line (1315 checks). check.py adds 4.55.0
+  needles. Loader pinned to v4.55.0.
 
 New in 4.54.0:
 - **Game settings card**: the Tune page has a new Game settings card with
@@ -688,7 +709,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.54)
+## Status (v4.55)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
