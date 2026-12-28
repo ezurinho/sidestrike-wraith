@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.43.0
+# Sidestrike Wraith v4.44.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.43.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.44.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -33,7 +33,9 @@ The loader always downloads the newest version, so you paste it only once.
   to the goal (7 m), the bot moves to the ball's crossing point 2.5 m in front
   of the goal and blocks it. It jumps with boost only when the ball's height
   is reachable. In the air while defending it goes behind the ball on the goal
-  side and clears it outward, never into our goal.
+  side and clears it outward, never into our goal. The goal line is signed
+  per side, so the blue side (team 1) and the orange side (team 2) both
+  defend the right goal.
 - **AI Brain** (off): advanced play. Aerials, flip shots, dashes, kickoff
   plays, stalls, pinches, wall pinch and shadow defense. In the air the bot
   goes around the ball to get behind it and only flips when the hit points at
@@ -162,8 +164,11 @@ The loader always downloads the newest version, so you paste it only once.
 - **Ping aware**: the ball lead grows with your ping (up to +150 ms), so hits
   land later on high ping. The panel shows ping and FPS on the Home card.
 - **Modes**: 1v1, 2v2, 3v3, casual and ranked; hoops, heatseeker, volleyball
-  and snow day use the real goal shape. In 2v2 / 3v3 the bot rotates and
-  supports a teammate that is closer to the ball.
+  and snow day use the real goal shape. The aim follows the mode: hoops
+  aims at the rim center (one ball radius above the ring), volleyball aims
+  low at the middle of the opponent's floor, and soccar, heatseeker and
+  mutators keep the goal aim. In 2v2 / 3v3 the bot rotates and supports a
+  teammate that is closer to the ball.
 - **Low power**: if FPS drops below 28 the loop slows down and predicts less.
 - **Reaction time log**: time from the ball entering 10 m to the first jump,
   flip, boost or touch. STATS shows the average, the last one and the last 8.
@@ -189,7 +194,8 @@ keeps running without a panel.
 - **Home**: Live card (status, action, clock, profile / AI Brain / keeper
   line), Quick Actions (Copy Loader, GitHub, Mini HUD, Unload), Server card
   (players, ping, FPS, boost used, running for), You card (executor, device,
-  version, matches, mode), Game Mode dropdown, Form card (last 6 results)
+  version, matches, mode), Game profile card (win streak, lost streak and
+  matches from the game profile), Game Mode dropdown, Form card (last 6 results)
   the Daily card (progress bar for today's wins vs your daily goal with
   today's wins, losses, goals and the day streak) and the Progress card
   (level, XP bar, Bolts, Season Pass tier, daily and weekly challenges,
@@ -215,7 +221,8 @@ keeps running without a panel.
   the Drill dropdown.
 - **Stats**: Win rate progress bar (W / L / streak / best / goals / saves /
   avg), Rank card, Match history card (last 6: W/L/D, score, goals / saves /
-  stalls, MMR change), Rank goal progress bar, Coach card, Rival card,
+  stalls, MMR change), Mode records card (wins and losses per mode), Rank
+  goal progress bar, Coach card, Rival card,
   Reaction time card, Learning card, Maps card, Rank history card, Stall
   Chain Trainer card, Heatmap card, Last clip card, Milestones card (10
   Wins, 100 Wins, Regular, Veteran, 100 Goals, Goal Machine, Playmaker, The
@@ -225,8 +232,10 @@ keeps running without a panel.
   Report, Copy Progress, Reset Stats).
 - **About**: version and update check, Loader card, Last session card
   (stalls, best chain, goals, saves, shots, minutes, shots used, sessions
-  saved), Earnings card (total XP, Bolts, Pass XP, matches and the last
-  match reward), Actions (Copy Loader, Copy Repo Link, Unload), Backup
+  saved), Recent sessions card (last 5 sessions with time, W/L, minutes
+  and XP), Earnings card (total XP, Bolts, Pass XP, matches and the last
+  match reward), Actions (Copy Loader, Copy Repo Link, Copy Session,
+  Unload), Backup
   (Export All, Import All, Reset Player, Copy Diag) and a Note card.
 
 Keys: Auto Play (default `LeftShift`), Hide Panel (default `RightShift`),
@@ -235,6 +244,35 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.44.0:
+- **Mode aim**: hoops aims at the rim center, one ball radius above the
+  ring (ArenaProfile rim 2540 UU, 651 UU; hoop box top 677 UU). Volleyball
+  aims low at the middle of the opponent's floor (the goal is an onTouch
+  floor area). Soccar, heatseeker and mutators keep the normal goal aim.
+- **Goal line fix**: the goal box now keeps a signed goal line (negative
+  for team 1, positive for team 2). Before this, the blue side (team 1)
+  ran the keeper to the wrong goal and threat detection fired for any
+  high ball; the orange side (team 2) missed early threats and aim-post
+  keeper detection. Both sides now defend the right goal.
+- **Game profile card**: Home shows the win streak or lost streak and the
+  matches from the game profile (profile.stats). Copy Stats adds a GAME
+  PROFILE line.
+- **Queue wait averages**: the script saves how long each queue took
+  (mode:size:type) when a match starts; the Queue status card shows
+  `Avg wait 0:45 (3)` for the selected queue.
+- **Copy Session and Recent sessions**: About has a Copy Session button
+  and a Recent sessions card with the last 5 sessions (time, W/L, minutes,
+  XP).
+- **Claim reminder**: when a daily or weekly challenge is done and not
+  claimed yet, a toast says how many are ready to claim.
+- **Mode records card**: Stats shows the per-mode wins and losses
+  (SOCCAR 5W 3L · HOOPS 1W 0L).
+- Tests: func_test adds goalBox, modeAim, profileStatsText, claimReadyText,
+  queueWaitKey, queueWaitAdd, queueWaitText, queueStatusLine,
+  sessionCopyText and sessionsText (933 checks). ui_mount checks the Game
+  profile, Mode records, Recent sessions cards and the Copy Session
+  button. check.py adds 4.44.0 needles. Loader pinned to v4.44.0.
 
 New in 4.43.0:
 - **Queue status on Home**: while you are in the queue, the Home Live card
@@ -339,7 +377,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.43)
+## Status (v4.44)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -378,7 +416,10 @@ the reset dialog, real badge milestones with mode badges and Hat Trick,
 Rotate Modes, Copy Week Report and the accent theme, progress tracking
 (level, XP bar, Bolts, Season Pass tier, challenges), match reward toasts
 and totals, progress milestones (Level 10/25/50, Pass Tier 20/40) and Copy
-Progress.
+Progress, mode-aware aim (hoops rim, volleyball floor), the signed goal
+line fix for both sides, the Game profile card (win streak / lost streak /
+matches), queue wait averages, Copy Session, Recent sessions, the
+claim-ready toast and the Mode records card.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -419,7 +460,12 @@ Still to polish:
 13. Press UNLOAD (or the End key): the console prints one `SESSION` line, a
     `DIAG` block and ABOUT shows the last session card. Or press COPY DIAG in
     ABOUT and paste it.
-14. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
+14. Queue one hoops match and one volleyball match: in hoops the bot should
+    pop the ball up toward the rim, in volleyball it should hit it down
+    toward the other floor. Check the Game profile card on HOME, the Mode
+    records card in STATS, the Avg wait line in the Queue status card and
+    the Recent sessions card plus Copy Session in ABOUT.
+15. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
     the executor console, press UNLOAD (or the End key) and send them.
 
 ## Stop it

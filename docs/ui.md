@@ -128,6 +128,29 @@ as content, icon `check` (good) or `circle-alert` (bad) and a 2.2 s
 duration. The short ping sound still plays when Sounds is on, at the volume
 set by the Sound Volume slider (0 = silent).
 
+## Mode aim, profile and sessions (4.44.0)
+
+- Home Game profile card: `profileStatsText(progress)` shows the game
+  profile record from `profile.stats`: `Win streak 3  ·  48 matches`,
+  `Lost streak 2  ·  48 matches` or `No game profile data yet`. It updates
+  with the Progress card when the profile changes.
+- Stats Mode records card: `modesText(Stats.data.modes)` shows the wins
+  and losses per mode (all sizes and types): `SOCCAR 5W 3L  ·  HOOPS 1W 0L`.
+- Queue status card: when a match starts, the wait of that queue is saved
+  in `Stats.data.waits[mode:size:type]` (`queueWaitAdd`). The card adds
+  `Avg wait 0:45 (3)` to the first line (`queueWaitText`,
+  `queueStatusLine`).
+- About Recent sessions card: `sessionsText(Stats.data.sessionList)` lists
+  the last 5 sessions newest first: `12-27 21:04  W 3  L 1  ·  14 min  ·
+  XP +240`. The Last session card and the Copy Session button share
+  `sessionCopyText(lastSession, sessions)`.
+- Claim reminder toast: `claimReadyText(profile.challenges)` counts daily
+  and weekly challenges that are done and not claimed; the toast shows
+  once per count change.
+- Aim per mode (`modeAim`): hoops aims at the rim center, one ball radius
+  above the ring; volleyball aims low at the middle of the opponent's
+  floor; other modes keep the goal aim.
+
 ## Live status, rivals and modes (4.43.0)
 
 - Home Live card: when `ClientState.queue` is set, the status is `QUEUE` and

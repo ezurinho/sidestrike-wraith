@@ -246,6 +246,105 @@ env.earningsText = function(rewards, lastReward)
 	return line
 end
 env.progressText = function(p) return "Level 10 10/10 done  ·  Level 25 12/25  ·  Level 50 12/50  ·  Season Pass Tier 20 8/20  ·  Season Pass Tier 40 8/40" end
+env.profileStatsText = function(p)
+	local p = type(p) == "table" and p or {}
+	local w, l, m = tonumber(p.winStreak) or 0, tonumber(p.lostStreak) or 0, tonumber(p.matches) or 0
+	if w <= 0 and l <= 0 and m <= 0 then return "No game profile data yet" end
+	local parts = {}
+	if w > 0 then parts[#parts + 1] = "Win streak " .. tostring(w) elseif l > 0 then parts[#parts + 1] = "Lost streak " .. tostring(l) end
+	if m > 0 then parts[#parts + 1] = tostring(m) .. " matches" end
+	return table.concat(parts, "  ·  ")
+end
+env.modesText = function(modes)
+	if type(modes) ~= "table" then return "No mode data yet" end
+	local parts = {}
+	for _, mode in ipairs({ "soccar", "hoops", "heatseeker", "volleyball", "mutators" }) do
+		local w, l, m = 0, 0, 0
+		for k, v in pairs(modes) do
+			if type(k) == "string" and string.sub(k, 1, #mode + 1) == mode .. ":" and type(v) == "table" then
+				w = w + (tonumber(v.w) or 0); l = l + (tonumber(v.l) or 0); m = m + (tonumber(v.m) or 0)
+			end
+		end
+		if m > 0 then parts[#parts + 1] = string.upper(mode) .. " " .. tostring(w) .. "W " .. tostring(l) .. "L" end
+	end
+	if #parts == 0 then return "No mode data yet" end
+	return table.concat(parts, "  ·  ")
+end
+env.sessionsText = function(list)
+	if type(list) ~= "table" or #list == 0 then return "No sessions yet" end
+	local out = {}
+	for i = #list, 1, -1 do
+		local s = list[i]
+		if type(s) == "table" then out[#out + 1] = string.format("%s  W %d  L %d  ·  %d min  ·  XP +%d", "12-27 21:04", tonumber(s.w) or 0, tonumber(s.l) or 0, tonumber(s.mins) or 0, tonumber(s.xp) or 0) end
+	end
+	if #out == 0 then return "No sessions yet" end
+	return table.concat(out, "\n")
+end
+env.sessionCopyText = function(ls, total)
+	if type(ls) ~= "table" then return "No session saved yet" end
+	local txt = string.format("W %d  L %d  ·  stalls %d (best chain x%d)  goals %d  saves %d  shots %d  |  %d min", tonumber(ls.w) or 0, tonumber(ls.l) or 0, tonumber(ls.stalls) or 0, tonumber(ls.bestChain) or 0, tonumber(ls.goals) or 0, tonumber(ls.saves) or 0, tonumber(ls.shots) or 0, tonumber(ls.mins) or 0)
+	if (tonumber(ls.xp) or 0) > 0 then txt = txt .. "\nXP +" .. tostring(tonumber(ls.xp) or 0) end
+	if (tonumber(total) or 0) > 0 then txt = txt .. "\nSessions saved: " .. tostring(tonumber(total) or 0) end
+	return txt
+end
+env.queueWaitKey = function(mode, size, typ)
+	local effMode = env.queueModeFor(mode, typ)
+	return effMode .. ":" .. tostring(env.clampSize(effMode, size)) .. ":" .. tostring(typ or "casual")
+end
+env.queueWaitAdd = function(waits, key, secs)
+	local out = {}
+	if type(waits) == "table" then for k, v in pairs(waits) do if type(v) == "table" then out[k] = { n = tonumber(v.n) or 0, t = tonumber(v.t) or 0 } end end end
+	local s = tonumber(secs) or 0
+	if type(key) == "string" and key ~= "" and s > 0 then local rec = out[key] or { n = 0, t = 0 }; rec.n = rec.n + 1; rec.t = rec.t + s; out[key] = rec end
+	return out
+end
+env.queueWaitText = function(waits, mode, size, typ)
+	if type(waits) ~= "table" then return "" end
+	local rec = waits[env.queueWaitKey(mode, size, typ)]
+	if type(rec) ~= "table" then return "" end
+	local n, t = tonumber(rec.n) or 0, tonumber(rec.t) or 0
+	if n <= 0 or t <= 0 then return "" end
+	return string.format("Avg wait %s (%d)", env.clockText(t / n), n)
+end
+env.queueStatusLine = function(queue, elapsed, pop, mode, size, typ, waits)
+	local txt = env.queueStatusText(queue, elapsed, pop, mode, size, typ)
+	local wtxt = env.queueWaitText(waits, mode, size, typ)
+	if wtxt == "" then return txt end
+	local nl = string.find(txt, "\n", 1, true)
+	if nl then return string.sub(txt, 1, nl - 1) .. "  ·  " .. wtxt .. string.sub(txt, nl) end
+	return txt .. "  ·  " .. wtxt
+end
+env.claimReadyText = function(ch)
+	local n = 0
+	if type(ch) == "table" then
+		for _, name in ipairs({ "daily", "weekly" }) do
+			local g = ch[name]
+			for _, it in ipairs(type(g) == "table" and g.list or {}) do
+				if type(it) == "table" and it.done and not it.claimed then n = n + 1 end
+			end
+		end
+	end
+	if n <= 0 then return "" end
+	if n == 1 then return "CHALLENGE READY TO CLAIM" end
+	return tostring(n) .. " CHALLENGES READY TO CLAIM"
+end
+env.goalBox = function(g, goalLine)
+	if type(g) ~= "table" then return nil end
+	local x1, x2 = (tonumber(g.minX) or 0) / 100, (tonumber(g.maxX) or 0) / 100
+	local y1, y2 = (tonumber(g.minZ) or 0) / 100, (tonumber(g.maxZ) or 0) / 100
+	local sign = ((x1 + x2) < 0) and -1 or 1
+	local line = sign == 1 and x1 or x2
+	if tonumber(goalLine) then line = sign * (tonumber(goalLine) / 100) end
+	return { x1 = x1, x2 = x2, y1 = y1, y2 = y2, sign = sign, line = line }
+end
+env.modeAim = function(mode, goal, wantX, wantY)
+	local m = env.sanitizeMode(mode)
+	local x, y = tonumber(wantX) or 0, tonumber(wantY) or 0
+	if type(goal) ~= "table" then return x, y end
+	local x1, x2, y2 = tonumber(goal.x1) or 0, tonumber(goal.x2) or 0, tonumber(goal.y2) or 0
+	if m == "hoops" then return (x1 + x2) / 2, y2 - 0.3 + 1.5 elseif m == "volleyball" then return (x1 + x2) / 2, env.clamp(y, 0.9, 1.6) end
+	return x, y
+end
 env.VERSION = "test"
 env.MODES = { "soccar", "hoops", "heatseeker", "volleyball", "mutators" }
 env.SIZES = { 1, 2, 3 }
@@ -267,7 +366,7 @@ env.SHOT_DEF = { ["FLIP SHOT"] = env.SHOTS[1], ["DASH"] = env.SHOTS[2] }
 env.shotPeek = function(name) return { a = 0, h = 0, best = 0 } end
 env.shotRec = function(name) return { a = 0, h = 0, best = 0 } end
 env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0, stall = { chain = 0, best = 0, lastMs = 0, feedback = "HOLD JUMP ~0.2 s, THEN LT" }, shot = { name = "", on = false, active = false, hit = false, streak = 0, feedback = "PICK A SHOT AND PRESS PLAY" }, session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, startedAt = 0 }, warmup = { active = false, summary = "" } }
-env.Stats = { data = { total = { m = 3 }, days = {}, progress = { level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, rewards = { xp = 1240, coins = 380, passXp = 620, matches = 12 }, lastReward = { xp = 120, coins = 45, passXp = 60 }, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, lastMatchText = function() return "W 3-1  G2 S1 ST3  +18 MMR  soccar" end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
+env.Stats = { data = { total = { m = 3 }, days = {}, progress = { level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, winStreak = 3, lostStreak = 0, matches = 48 }, modes = { ["soccar:2:casual"] = { w = 5, l = 3, m = 8 } }, sessionList = { { w = 3, l = 1, mins = 14, xp = 240, at = 1 } }, waits = { ["soccar:2:casual"] = { n = 3, t = 126 } }, rewards = { xp = 1240, coins = 380, passXp = 620, matches = 12 }, lastReward = { xp = 120, coins = 45, passXp = 60 }, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, lastMatchText = function() return "W 3-1  G2 S1 ST3  +18 MMR  soccar" end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
 env.Learn = { count = function() return 4, 20 end }
 env.applyRankPreset = function() end
 env.applyProfile = function() end
@@ -469,7 +568,7 @@ env.UI.setPing(nil, nil, nil)
 env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = {} })
 	env.UI.notify("HI", true)
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
-	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, crates = 3, xpBoostUntil = os.time() + 3600 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12, crates = 2, blueprints = 1, challenges = 4 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
+	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, crates = 3, xpBoostUntil = os.time() + 3600, winStreak = 4, lostStreak = 0, matches = 49 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12, crates = 2, blueprints = 1, challenges = 4 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
 	env.UI.setUpdate("9.9.9")
 	local statsTab = env.WINDUI_MOCK.window.tabs[6]
 	local resetBtn
@@ -557,6 +656,48 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not earnPara or not tostring(earnPara.opts.Desc):find("Drops: Toolboxes 2", 1, true) then
 		error("Earnings drops line missing")
+	end
+	local homeProfilePara
+	for _, e in ipairs(homeTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Game profile" then
+			homeProfilePara = e
+		end
+	end
+	if not homeProfilePara then
+		error("Game profile paragraph missing")
+	end
+	if not tostring(homeProfilePara.opts.Desc):find("Win streak", 1, true) or not tostring(homeProfilePara.opts.Desc):find("matches", 1, true) then
+		error("Game profile desc: " .. tostring(homeProfilePara.opts.Desc))
+	end
+	if not tostring(homeProfilePara.opts.Desc):find("Win streak 4", 1, true) or not tostring(homeProfilePara.opts.Desc):find("49 matches", 1, true) then
+		error("Game profile did not update: " .. tostring(homeProfilePara.opts.Desc))
+	end
+	local modesPara
+	for _, e in ipairs(statsTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Mode records" then
+			modesPara = e
+		end
+	end
+	if not modesPara or not tostring(modesPara.opts.Desc):find("SOCCAR 5W 3L", 1, true) then
+		error("Mode records desc: " .. tostring(modesPara and modesPara.opts.Desc))
+	end
+	local sessionsPara
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[7].elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Recent sessions" then
+			sessionsPara = e
+		end
+	end
+	if not sessionsPara or not tostring(sessionsPara.opts.Desc):find("W 3  L 1", 1, true) then
+		error("Recent sessions desc: " .. tostring(sessionsPara and sessionsPara.opts.Desc))
+	end
+	local copySessBtn
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[7].elements) do
+		if e.__type == "Button" and e.opts.Title == "Copy Session" then
+			copySessBtn = e
+		end
+	end
+	if not copySessBtn then
+		error("Copy Session button missing")
 	end
 	local queueStatusPara
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[3].elements) do

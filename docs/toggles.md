@@ -8,7 +8,7 @@ Auto Play and Auto Keeper are on.
 | Control | Default | What it does |
 |---|---|---|
 | Auto Play | ON | Master switch. Off = the bot sends nothing. |
-| Auto Keeper | ON | When the ball is heading to your goal, move to the ball's crossing point 2.5 m in front of the goal and block it. Jumps with boost only when the ball's height is reachable. |
+| Auto Keeper | ON | When the ball is heading to your goal, move to the ball's crossing point 2.5 m in front of the goal and block it. Jumps with boost only when the ball's height is reachable. The goal line is signed per side, so both teams defend the right goal. |
 | AI Brain | OFF | Advanced play: aerials, flip shots, dashes, kickoff plays, stalls, pinches, wall pinch, shadow defense. Off = simple ground chase and hit. |
 | Aim At Post | OFF | Look at the keeper and aim at the open post. Off = aim at the middle of the goal. |
 | Learning | OFF | Online bandit that learns which play works in each situation. Needs AI Brain. |
@@ -27,7 +27,7 @@ Auto Play and Auto Keeper are on.
 | Mode | SOCCAR | soccar, hoops, heatseeker, volleyball, mutators. Snowday is retired. Ranked always uses soccar. |
 | Team Size | 2 | 1, 2 or 3 for soccar; 1 or 2 for the other modes. Follows Mode. |
 | Type | CASUAL | casual or ranked. Ranked always uses soccar. |
-| Queue status | - | Live queue card: wait timer, players waiting or searching, start countdown, party size and players in the selected queue. When idle it shows a tip for the selected mode. |
+| Queue status | - | Live queue card: wait timer, players waiting or searching, start countdown, party size, players in the selected queue and the saved average wait for this queue (`Avg wait 0:45 (3)`). When idle it shows a tip for the selected mode. |
 | Legit Level | NORMAL | Humanizer strength: low, normal, high. |
 | Rank Preset | SAFE | Sets reaction, fail rate, precision, mechanics level, aggression, stick power and stick speed. |
 | Profile | SAFE | One click play style: Safe, Aggro, Defense, Farm. |
@@ -70,23 +70,26 @@ action, the two actions swap keys. `End` always unloads the script.
 | Rank history | Last 5 ranks, oldest to newest ("HYPERDRIVE III > APEX I > APEX II"). |
 | All line | All games, session, learned cells, today line. |
 | Maps line | Wins and losses per arena (e.g. "standard 12W 3L | hoops 2W 1L"). |
-| Rival card | Rival name and what the bot learned (goals, high balls). |
+| Rival card | Rival name, goals conceded, high balls and your wins / losses against that rival (2W 1L). |
 | Coach line | Last match report: result and score, goals, saves, aerials hit, stalls and best chain, shots used, touches, time out of position, boost spent, and a TIP line. |
 | Reaction time | Time from the ball entering 10 m to the first jump, flip, boost or touch: average, last and the last 8. |
 | Stall chain trainer | Ideal timing (A ~0.2 s + LT), current chain, best chain, last timing in ms, 5 chain bars, feedback (PERFECT, TOO FAST, TOO SLOW, OFF CENTER, PURPLE CATCH, CHAIN xN) and totals. Best chain and total stalls are saved. |
 | Rank goal | Current rank and MMR, the goal rank, a progress bar, the progress text (tiers climbed or MMR current / goal) and the games played since the goal was set. Set the goal in QUEUE. |
 | Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |
-| Match history | Last 6 matches: W/L/D (blue win, orange loss, gray draw), score, goals / saves / stalls and the MMR change (blue +, orange -). The last 20 are saved. |
+| Match history | Last 6 matches: W/L/D (blue win, orange loss, gray draw), score, goals / saves / stalls, MVP and the MMR change (blue +, orange -). The last 20 are saved. |
+| Mode records | Wins and losses per mode across sizes and types (SOCCAR 5W 3L · HOOPS 1W 0L). |
 | Reset | Clear this player's stats, brain, rival model, history, matches, highlights, arenas, rank history, shots, stall, last session, last warmup and rank goal (click twice). |
 | Copy Last Clip | Copy the last three goals / saves / results with their times. |
-| Copy Stats | Copy the all-time line, rank, rank history and maps line to the clipboard. |
+| Copy Stats | Copy the all-time line, rank, rank history, per-mode records, game profile record and maps line to the clipboard. |
 | Heat row | 6 cells: where the bot touched the ball in the last match (left to right). |
 
 ## ABOUT tab
 
 | Control | What it does |
 |---|---|
-| Last session | Stalls, best chain, goals, saves, shots, minutes, shots used per shot and how many sessions are saved. Saved when you stop the script. |
+| Last session | Stalls, best chain, goals, saves, shots, minutes, shots used per shot, XP / Bolts / Pass XP / MVP and how many sessions are saved. Saved when you stop the script. |
+| Recent sessions | Last 5 sessions newest first: time, W/L, minutes and XP. |
+| Copy Session | Copy the last session summary to the clipboard. |
 | Copy Diag | Copies a short text dump of what the script sees (session phase, ranked profile fields, rank label / MMR, goal, shots). Also printed on stop. |
 | Update check | Compares the version with the repo and shows when a newer version is ready. |
 | Copy loader / Copy repo link / Unload | Copy the loader line, copy the repo link, or stop the script. |

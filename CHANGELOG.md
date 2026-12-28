@@ -1,5 +1,39 @@
 # Changelog
 
+## 4.44.0
+- Mode aim: new pure function modeAim. Hoops aims at the rim center, one
+  ball radius above the ring (ArenaProfile rim 2540 UU, 651 UU; hoop box
+  top 677 UU). Volleyball aims low at the middle of the opponent's floor
+  (the goal is an onTouch floor area). Soccar, heatseeker and mutators
+  keep the normal goal aim. pickTarget takes the mode and the defending
+  clear uses the same aim height.
+- Goal line fix: new pure function goalBox keeps the goal line signed
+  (negative for team 1, positive for team 2) instead of always positive.
+  This fixes the keeper position and threat detection for the blue side
+  (team 1), early threat detection and aim-post keeper detection for the
+  orange side (team 2), and the target x for team 2 in hoops and
+  volleyball.
+- Game profile card: progressFromProfile reads profile.stats (winStreak,
+  lostStreak, matches); new pure function profileStatsText; Home shows a
+  Game profile card and Copy Stats adds a GAME PROFILE line.
+- Queue wait averages: Stats.data.waits saves the wait per queue
+  (mode:size:type) when a match starts; new pure functions queueWaitKey,
+  queueWaitAdd, queueWaitText and queueStatusLine; the Queue status card
+  shows Avg wait 0:45 (3).
+- Copy Session and Recent sessions: new pure functions sessionCopyText
+  and sessionsText; stop() saves the last 5 sessions in
+  Stats.data.sessionList; About has a Copy Session button and a Recent
+  sessions card.
+- Claim reminder: new pure function claimReadyText; a toast shows how many
+  daily or weekly challenges are done and not claimed yet.
+- Mode records card: Stats shows modesText(Stats.data.modes).
+- Tests: func_test adds goalBox, modeAim, profileStatsText,
+  claimReadyText, queueWaitKey, queueWaitAdd, queueWaitText,
+  queueStatusLine, sessionCopyText and sessionsText (933 checks).
+  ui_mount checks the Game profile, Mode records, Recent sessions cards
+  and the Copy Session button. check.py adds 4.44.0 needles. Loader
+  pinned to v4.44.0.
+
 ## 4.43.0
 - Queue status on Home: while ClientState.queue is set, the Home Live card
   shows QUEUE and the first line of the queue status (mode, timer, players

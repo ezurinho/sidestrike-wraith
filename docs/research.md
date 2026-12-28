@@ -47,6 +47,29 @@ Season Pass: Tier 20 and Tier 40 badges; Bolts (shop currency) and XP (pass
 progress) are separate (sideswipesoccer.wiki/guides/season-pass/). The
 Roblox page showed the game updated 12/27/2026.
 
+## Mode aim, goal line and profile stats (v4.44.0)
+
+- ArenaProfile.lua: hoops rim is a ring at x 2540 UU, y 651 UU with x
+  radius 569 UU and z radius 652 UU; the hoop goal box is x 1950..3400 UU,
+  y -7..677 UU. Modes.lua scores hoops as `inside` (the ball must be fully
+  inside the box), so the ball has to drop through the rim. The bot aims
+  at the rim center, one ball radius above the ring (Tuning.Ball.radius
+  150 UU = 1.5 bot units).
+- ArenaProfile.lua: volleyball goals are `onTouch` floor areas: team 1
+  x -2079..-605 UU, team 2 x 562.4..2096.9 UU, y -340..21 UU. The bot aims
+  low at the middle of the opponent's floor.
+- Goal box: `w.arena.goalLine` is 2560 UU for standard and shortstack and
+  nil for hoops and volleyball. The goal line is now signed (negative for
+  team 1, positive for team 2) so the keeper, threat check and clear
+  direction use the right side for both teams.
+- HomeScreen.lua: `profile.stats.winStreak`, `profile.stats.lostStreak`
+  and `profile.stats.matches` drive the streak badge and the streak
+  restore offer; the bot reads them for the Game profile card.
+- Guides (sideswipesoccer.wiki/guides/minigames and
+  /guides/boost-and-aerials): hoops trains aerial placement and soft touch
+  height; volleyball trains net-side timing and patient pops; heatseeker
+  trains recovery; feather boost instead of holding it.
+
 ## Session, rival and mode records (v4.43.0)
 
 - `Stats.data.modes` keys are `mode:size:type` (e.g. `soccar:2:casual`), so

@@ -154,6 +154,14 @@ def main():
     "Classic 1v1, 2v2 or 3v3", "Heavy ball. Pop it over the rim and drop it in.",
     "After you hit it, the ball flies at their goal.", "Drop the ball on their side of the net.",
     "Random rules every match. Casual only.", "W %d  L %d  ·  stalls",
+    "modeAim", "goalBox", "profileStatsText", "claimReadyText", "queueWaitKey", "queueWaitAdd",
+    "queueWaitText", "queueStatusLine", "sessionCopyText", "sessionsText", "Game profile", "Game Profile",
+    "Mode records", "Recent sessions", "Copy Session", "Avg wait ", "CHALLENGE READY TO CLAIM",
+    "CHALLENGES READY TO CLAIM", "GAME PROFILE  ", "sessionList", "Stats.data.waits", "Win streak ",
+    "Lost streak ", "No game profile data yet", "No sessions yet", "NO SESSION YET", "SESSION COPIED",
+    "modeAim(mode, opp", "goalBox(w.arena.goals[idx]", "queueWaitAdd(Stats.data.waits",
+    "sessionCopyText(Stats.data.lastSession", "claimReadyText(prof.challenges)", "queueStatusLine(q, elapsed",
+    "pickTarget(w, slot, team, now, mode)", "modeAim(mode, ownGoal", "homeProfile", "sessionsPara", "modesPara",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

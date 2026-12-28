@@ -345,10 +345,11 @@ def progress_card(d, x, y, w, title, desc, frac, pct):
     return y + h + 3
 
 
-def window(img, d, x0, y0, active):
+def window(img, d, x0, y0, active, h=None):
+    hh = h or H
     # shadow + window
-    rrect(d, x0 + 3, y0 + 5, W, H, 16, fill=(6, 7, 9))
-    rrect(d, x0, y0, W, H, 16, fill=BG, outline=LINE)
+    rrect(d, x0 + 3, y0 + 5, W, hh, 16, fill=(6, 7, 9))
+    rrect(d, x0, y0, W, hh, 16, fill=BG, outline=LINE)
     # topbar
     rrect(d, x0, y0, W, TOP_H, 16, fill=CARD)
     rect(d, x0, y0 + TOP_H - 16, W, 16, CARD)
@@ -365,9 +366,9 @@ def window(img, d, x0, y0, active):
     icon(d, "github", tagx + 13, y0 + 22, 9, MUTED)
     txt(d, tagx + 23, y0 + 22, "v" + VERSION, "mono", 8.5, TEXT, anchor="lm")
     # sidebar
-    rrect(d, x0, y0 + TOP_H, SIDE_W, H - TOP_H, 16, fill=SIDE)
+    rrect(d, x0, y0 + TOP_H, SIDE_W, hh - TOP_H, 16, fill=SIDE)
     rect(d, x0, y0 + TOP_H, SIDE_W, 16, SIDE)
-    rect(d, x0 + SIDE_W - 1, y0 + TOP_H, 1, H - TOP_H, LINE)
+    rect(d, x0 + SIDE_W - 1, y0 + TOP_H, 1, hh - TOP_H, LINE)
     tabs = [
         ("Home", "house"),
         ("Toggles", "toggle"),
@@ -386,8 +387,8 @@ def window(img, d, x0, y0, active):
         icon(d, ic, x0 + 32, ty + 19, 15, BLUE if on else MUTED)
         txt(d, x0 + 50, ty + 19, name, "semi", 12.5, TEXT if on else MUTED, anchor="lm")
         ty += 44
-    txt(d, x0 + 18, y0 + H - 40, "v" + VERSION, "mono", 9.5, DIM)
-    txt(d, x0 + 18, y0 + H - 24, "RSHIFT HIDE", "mono", 9.5, DIM)
+    txt(d, x0 + 18, y0 + hh - 40, "v" + VERSION, "mono", 9.5, DIM)
+    txt(d, x0 + 18, y0 + hh - 24, "RSHIFT HIDE", "mono", 9.5, DIM)
 
 
 def page_home(d, x, y, w):
@@ -416,6 +417,11 @@ def page_home(d, x, y, w):
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "TESTER", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "Potassium  ·  PC  ·  v" + VERSION + "  ·  Matches 12  ·  Mode SOCCAR", "body", 8.8, MUTED)
+    y += 34
+    y = section(d, x, y, w, "Game Profile")
+    card(d, x, y, w, 32)
+    txt(d, x + 12, y + 3, "Game profile", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 16, "Win streak 3  ·  48 matches", "body", 8.8, MUTED)
     y += 34
     y = section(d, x, y, w, "Mode")
     y = dropdown_card(d, x, y, w, "Game Mode", "Game mode used by Auto Queue. Ranked always uses Soccar.", "soccar")
@@ -461,7 +467,7 @@ def page_queue(d, x, y, w):
     y = dropdown_card(d, x, y, w, "Rank Preset", "Sets reaction, precision, aggro and stick in one click.", "Safe")
     y = dropdown_card(d, x, y, w, "Profile", "One click play style.", "Safe")
     y = dropdown_card(d, x, y, w, "Rank Goal", "Tracks your climb from the rank you have now.", "None")
-    y = paragraph_card(d, x, y, w, "Queue status", ["SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s", "12 playing  ·  3 searching"], 2, h=42)
+    y = paragraph_card(d, x, y, w, "Queue status", ["SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s  ·  Avg wait 0:45 (3)", "12 playing"], 2, h=42)
     y = slider_card(d, x, y, w, "Daily Goal", "Wins per day goal. 0 = off.", 0.0, "0")
     y = section(d, x, y, w, "Ladder")
     card(d, x, y, w, 34)
@@ -533,6 +539,10 @@ def page_stats(d, x, y, w):
             txt(d, x + 124, ry, "MVP", "mono", 8.5, BLUE)
         txt(d, x + w - 12, ry, dlt, "mono", 9, col, anchor="ra")
     y += 62
+    card(d, x, y, w, 32)
+    txt(d, x + 12, y + 3, "Mode records", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 16, "SOCCAR 5W 3L  ·  HOOPS 1W 0L", "body", 8.8, MUTED)
+    y += 34
     y = section(d, x, y, w, "Rank Goal")
     y = progress_card(d, x, y, w, "Rank goal APEX II", "NOW APEX I 1320  |  1 of 2 tiers", 0.5, "50%")
     y = section(d, x, y, w, "Coach")
@@ -576,11 +586,17 @@ def page_about(d, x, y, w):
     txt(d, x + 12, y + 30, "XP +240  Bolts +90  Pass XP +120  MVP x2", "mono", 8.5, MUTED)
     txt(d, x + 12, y + 43, "Sessions saved: 4", "mono", 8.5, MUTED)
     y += 59
+    card(d, x, y, w, 44)
+    txt(d, x + 12, y + 3, "Recent sessions", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 17, "12-27 21:04  W 3  L 1  ·  14 min  ·  XP +240", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 30, "12-27 19:30  W 1  L 2  ·  9 min  ·  XP +90", "mono", 8.5, MUTED)
+    y += 46
     y = section(d, x, y, w, "Earnings")
     y = paragraph_card(d, x, y, w, "Earnings", ["Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches", "Last: XP +120  ·  BONUS +20  ·  BOLTS +45  ·  PASS +60", "Drops: Toolboxes 2  ·  Blueprints 1  ·  Challenges 4"], 3, h=62)
     y = section(d, x, y, w, "Actions")
     y = button_card(d, x, y, w, "Copy Loader", "Copy the loader line to the clipboard.", "copy")
     y = button_card(d, x, y, w, "Copy Repo Link", "Copy the GitHub link.", "github")
+    y = button_card(d, x, y, w, "Copy Session", "Copy the last session summary.", "clipboard")
     y = button_card(d, x, y, w, "Unload", "Stop the bot and remove the panel.", "power", ORANGE)
     y = section(d, x, y, w, "Backup")
     y = button_card(d, x, y, w, "Export All", "Copy settings and stats as text.", "download")
@@ -612,14 +628,18 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
+PAGE_H = { "home": 600, "toggles": 560, "queue": 580, "tune": 570, "train": 560, "stats": 600, "about": 670 }
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "docs/renders"
     os.makedirs(out, exist_ok=True)
     for page, (title, fn) in PAGES.items():
-        img = Image.new("RGBA", ((W + 24) * S, (H + 24) * S), (8, 9, 12, 255))
+        hh = PAGE_H.get(page, H)
+        img = Image.new("RGBA", ((W + 24) * S, (hh + 24) * S), (8, 9, 12, 255))
         d = ImageDraw.Draw(img)
         x0, y0 = 12, 12
-        window(img, d, x0, y0, title)
+        window(img, d, x0, y0, title, hh)
         fn(d, x0 + SIDE_W + 16, y0 + TOP_H + 14, W - SIDE_W - 32)
         path = os.path.join(out, "ui-v4-%s.png" % page)
         img.convert("RGB").save(path)

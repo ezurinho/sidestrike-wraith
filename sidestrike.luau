@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.43.0"
+local VERSION = "4.44.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -607,7 +607,7 @@ end
 
 -- Progress from the game profile: level, xp, bolts, season pass tier.
 local function progressFromProfile(prof)
-	local out = { level = 0, xp = 0, xpThis = 0, xpNext = 0, coins = 0, passTier = 0, passId = "", premium = false, xpBoostUntil = 0, boostUntil = 0, crates = 0 }
+	local out = { level = 0, xp = 0, xpThis = 0, xpNext = 0, coins = 0, passTier = 0, passId = "", premium = false, xpBoostUntil = 0, boostUntil = 0, crates = 0, winStreak = 0, lostStreak = 0, matches = 0 }
 	if type(prof) ~= "table" then
 		return out
 	end
@@ -624,6 +624,12 @@ local function progressFromProfile(prof)
 			total = total + (tonumber(n) or 0)
 		end
 		out.crates = total
+	end
+	local stats = prof.stats
+	if type(stats) == "table" then
+		out.winStreak = tonumber(stats.winStreak) or 0
+		out.lostStreak = tonumber(stats.lostStreak) or 0
+		out.matches = tonumber(stats.matches) or 0
 	end
 	local season = prof.season
 	if type(season) == "table" then
@@ -703,6 +709,19 @@ local function challengeText(challenges)
 		end
 	end
 	return table.concat(parts, "  ·  ")
+end
+
+-- Challenges that are done but not claimed yet (daily and weekly).
+local function claimReadyText(challenges)
+	local c = challengeCounts(challenges)
+	local n = (tonumber(c.dailyClaim) or 0) + (tonumber(c.weeklyClaim) or 0)
+	if n <= 0 then
+		return ""
+	end
+	if n == 1 then
+		return "CHALLENGE READY TO CLAIM"
+	end
+	return tostring(n) .. " CHALLENGES READY TO CLAIM"
 end
 
 -- Match reward line from the game results (xp, bolts, pass xp, event points).
@@ -884,6 +903,27 @@ local function cratesText(progress)
 	return ""
 end
 
+-- Game profile record: win streak, lost streak and matches (profile.stats).
+local function profileStatsText(progress)
+	local p = type(progress) == "table" and progress or {}
+	local w = tonumber(p.winStreak) or 0
+	local l = tonumber(p.lostStreak) or 0
+	local m = tonumber(p.matches) or 0
+	if w <= 0 and l <= 0 and m <= 0 then
+		return "No game profile data yet"
+	end
+	local parts = {}
+	if w > 0 then
+		parts[#parts + 1] = "Win streak " .. tostring(w)
+	elseif l > 0 then
+		parts[#parts + 1] = "Lost streak " .. tostring(l)
+	end
+	if m > 0 then
+		parts[#parts + 1] = tostring(m) .. " matches"
+	end
+	return table.concat(parts, "  ·  ")
+end
+
 -- Match notes from the results screen: toolbox drops, blueprints, new items,
 -- challenges done and match notes (teammate left, forfeit, ended early).
 local function matchNotes(res)
@@ -960,6 +1000,45 @@ local function modeTip(mode)
 		return "Random rules every match. Casual only."
 	end
 	return "Classic 1v1, 2v2 or 3v3. Push the ball into their goal."
+end
+
+-- Goal box in bot units (1 unit = 100 UU). line is the signed goal line x:
+-- negative for team 1's goal, positive for team 2's goal.
+local function goalBox(g, goalLine)
+	if type(g) ~= "table" then
+		return nil
+	end
+	local x1, x2 = (tonumber(g.minX) or 0) / 100, (tonumber(g.maxX) or 0) / 100
+	local y1, y2 = (tonumber(g.minZ) or 0) / 100, (tonumber(g.maxZ) or 0) / 100
+	local sign = ((x1 + x2) < 0) and -1 or 1
+	local line = sign == 1 and x1 or x2
+	if tonumber(goalLine) then
+		line = sign * (tonumber(goalLine) / 100)
+	end
+	return { x1 = x1, x2 = x2, y1 = y1, y2 = y2, sign = sign, line = line }
+end
+
+-- Aim point per mode. Hoops: the rim is a ring at x 25.4, y 6.51 (ArenaProfile
+-- rim 2540 UU, 651 UU; hoop box 1950..3400, -7..677 UU), so aim at the rim
+-- center one ball radius above the ring. Volleyball: the goal is the floor on
+-- their side (onTouch), so aim low at the middle of that floor. Other modes
+-- keep the normal goal aim.
+local function modeAim(mode, goal, wantX, wantY)
+	local m = sanitizeMode(mode)
+	local x = tonumber(wantX) or 0
+	local y = tonumber(wantY) or 0
+	if type(goal) ~= "table" then
+		return x, y
+	end
+	local x1 = tonumber(goal.x1) or 0
+	local x2 = tonumber(goal.x2) or 0
+	local y2 = tonumber(goal.y2) or 0
+	if m == "hoops" then
+		return (x1 + x2) / 2, y2 - 0.3 + 1.5
+	elseif m == "volleyball" then
+		return (x1 + x2) / 2, clamp(y, 0.9, 1.6)
+	end
+	return x, y
 end
 
 local function clockText(secs)
@@ -1046,6 +1125,64 @@ local function queueStatusText(queue, elapsed, pop, mode, size, typ)
 		return head
 	end
 	return head .. "\n" .. popTxt
+end
+
+-- Queue wait key for one queue: mode:size:type.
+local function queueWaitKey(mode, size, typ)
+	local effMode = queueModeFor(mode, typ)
+	local effSize = clampSize(effMode, size)
+	return effMode .. ":" .. tostring(effSize) .. ":" .. tostring(typ or "casual")
+end
+
+-- Add one queue wait (seconds) to the saved wait table.
+local function queueWaitAdd(waits, key, secs)
+	local out = {}
+	if type(waits) == "table" then
+		for k, v in pairs(waits) do
+			if type(v) == "table" then
+				out[k] = { n = tonumber(v.n) or 0, t = tonumber(v.t) or 0 }
+			end
+		end
+	end
+	local s = tonumber(secs) or 0
+	if type(key) == "string" and key ~= "" and s > 0 then
+		local rec = out[key] or { n = 0, t = 0 }
+		rec.n = rec.n + 1
+		rec.t = rec.t + s
+		out[key] = rec
+	end
+	return out
+end
+
+-- Average queue wait for one queue: "Avg wait 0:42 (3)".
+local function queueWaitText(waits, mode, size, typ)
+	if type(waits) ~= "table" then
+		return ""
+	end
+	local rec = waits[queueWaitKey(mode, size, typ)]
+	if type(rec) ~= "table" then
+		return ""
+	end
+	local n = tonumber(rec.n) or 0
+	local t = tonumber(rec.t) or 0
+	if n <= 0 or t <= 0 then
+		return ""
+	end
+	return string.format("Avg wait %s (%d)", clockText(t / n), n)
+end
+
+-- Queue status text plus the saved average wait for this queue.
+local function queueStatusLine(queue, elapsed, pop, mode, size, typ, waits)
+	local txt = queueStatusText(queue, elapsed, pop, mode, size, typ)
+	local wtxt = queueWaitText(waits, mode, size, typ)
+	if wtxt == "" then
+		return txt
+	end
+	local nl = string.find(txt, "\n", 1, true)
+	if nl then
+		return string.sub(txt, 1, nl - 1) .. "  ·  " .. wtxt .. string.sub(txt, nl)
+	end
+	return txt .. "  ·  " .. wtxt
 end
 
 -- Rival card text: name, goals conceded, high balls and the W/L record.
@@ -1285,6 +1422,12 @@ function Stats.init()
 					if type(dec.lastSession) == "table" then
 						Stats.data.lastSession = dec.lastSession
 					end
+					if type(dec.sessionList) == "table" then
+						Stats.data.sessionList = dec.sessionList
+					end
+					if type(dec.waits) == "table" then
+						Stats.data.waits = dec.waits
+					end
 					if type(dec.lastWarmup) == "table" then
 						Stats.data.lastWarmup = dec.lastWarmup
 					end
@@ -1506,6 +1649,8 @@ function Stats.reset()
 	Stats.data.stall = nil
 	Stats.data.shots = nil
 	Stats.data.lastSession = nil
+	Stats.data.sessionList = nil
+	Stats.data.waits = nil
 	Stats.data.lastWarmup = nil
 	Stats.data.rankGoal = nil
 	Stats.data.sessions = 0
@@ -1897,21 +2042,10 @@ end
 -- ======================= arena geometry =======================
 
 local function goalShape(w, idx)
-	local g = w.arena.goals[idx]
-	if not g then
-		return nil
-	end
-	local x1, x2 = g.minX / 100, g.maxX / 100
-	local y1, y2 = g.minZ / 100, g.maxZ / 100
-	local sign = ((x1 + x2) < 0) and -1 or 1
-	local line = sign == 1 and x1 or x2
-	if w.arena.goalLine then
-		line = w.arena.goalLine / 100
-	end
-	return { x1 = x1, x2 = x2, y1 = y1, y2 = y2, sign = sign, line = line }
+	return goalBox(w.arena.goals[idx], w.arena.goalLine)
 end
 
-local function pickTarget(w, slot, team, now)
+local function pickTarget(w, slot, team, now, mode)
 	local line, bottom, top
 	local opp = goalShape(w, team == 1 and 2 or 1)
 	if opp then
@@ -1929,7 +2063,7 @@ local function pickTarget(w, slot, team, now)
 			if i ~= slot and car.body.active then
 				local info = roster[i]
 				if info and info.team ~= team then
-					local d = math.abs(car.body.x - line * (team == 1 and 1 or -1))
+					local d = math.abs(car.body.x - line)
 					if d < keeperDist then
 						keeperDist = d
 						keeperY = car.body.y
@@ -1950,8 +2084,15 @@ local function pickTarget(w, slot, team, now)
 		want = (math.random() < 0.5) and low or high
 	end
 	local sign = (team == 1) and 1 or -1
-	bot.targetX = sign * (line + 1.0)
-	bot.targetY = want + rand(-1.0, 1.0) * (1 - (CONFIG.precision or 1)) * 2.2
+	local tx, ty = modeAim(mode, opp, sign * (math.abs(line) + 1.0), want)
+	bot.targetX = tx
+	local spread = rand(-1.0, 1.0) * (1 - (CONFIG.precision or 1)) * 2.2
+	if sanitizeMode(mode) == "hoops" then
+		ty = math.max(ty + spread * 0.5, top - 0.5)
+	else
+		ty = ty + spread
+	end
+	bot.targetY = ty
 	bot.targetSetAt = now
 end
 
@@ -2281,6 +2422,73 @@ local function sessionSummary(s, mins)
 	return txt
 end
 
+-- Full text for the last session (About card and Copy Session button).
+local function sessionCopyText(ls, total)
+	if type(ls) ~= "table" then
+		return "No session saved yet"
+	end
+	local parts = {}
+	local sl = type(ls.shotList) == "table" and ls.shotList or {}
+	for _, name in ipairs(SHOT_NAMES) do
+		local n = tonumber(sl[name]) or 0
+		if n > 0 then
+			table.insert(parts, name .. " x" .. tostring(n))
+		end
+	end
+	local txt = string.format("W %d  L %d  ·  stalls %d (best chain x%d)  goals %d  saves %d  shots %d  |  %d min", tonumber(ls.w) or 0, tonumber(ls.l) or 0, tonumber(ls.stalls) or 0, tonumber(ls.bestChain) or 0, tonumber(ls.goals) or 0, tonumber(ls.saves) or 0, tonumber(ls.shots) or 0, tonumber(ls.mins) or 0)
+	local gainParts = {}
+	if (tonumber(ls.xp) or 0) > 0 then
+		gainParts[#gainParts + 1] = "XP +" .. tostring(tonumber(ls.xp) or 0)
+	end
+	if (tonumber(ls.coins) or 0) > 0 then
+		gainParts[#gainParts + 1] = "Bolts +" .. tostring(tonumber(ls.coins) or 0)
+	end
+	if (tonumber(ls.passXp) or 0) > 0 then
+		gainParts[#gainParts + 1] = "Pass XP +" .. tostring(tonumber(ls.passXp) or 0)
+	end
+	if (tonumber(ls.mvps) or 0) > 0 then
+		gainParts[#gainParts + 1] = "MVP x" .. tostring(tonumber(ls.mvps) or 0)
+	end
+	if #gainParts > 0 then
+		txt = txt .. "\n" .. table.concat(gainParts, "  ")
+	end
+	if #parts > 0 then
+		txt = txt .. "\n" .. table.concat(parts, ", ")
+	end
+	local n = tonumber(total) or 0
+	if n > 0 then
+		txt = txt .. "\nSessions saved: " .. tostring(n)
+	end
+	return txt
+end
+
+-- Recent sessions list (newest first): time, W/L, minutes and XP.
+local function sessionsText(list)
+	if type(list) ~= "table" or #list == 0 then
+		return "No sessions yet"
+	end
+	local out = {}
+	for i = #list, 1, -1 do
+		local s = list[i]
+		if type(s) == "table" then
+			local stamp = "?"
+			if tonumber(s.at) then
+				local okD, t = pcall(function()
+					return os.date("%m-%d %H:%M", tonumber(s.at))
+				end)
+				if okD and type(t) == "string" then
+					stamp = t
+				end
+			end
+			out[#out + 1] = string.format("%s  W %d  L %d  ·  %d min  ·  XP +%d", stamp, tonumber(s.w) or 0, tonumber(s.l) or 0, tonumber(s.mins) or 0, tonumber(s.xp) or 0)
+		end
+	end
+	if #out == 0 then
+		return "No sessions yet"
+	end
+	return table.concat(out, "\n")
+end
+
 -- rank name from the MMR thresholds confirmed from the ranked ladder
 local function rankFromMmr(mmr)
 	local m = tonumber(mmr)
@@ -2514,7 +2722,7 @@ local function decide(now)
 	end
 
 	if now - bot.targetSetAt > 4.0 or bot.targetSetAt == 0 then
-		pickTarget(w, slot, team, now)
+		pickTarget(w, slot, team, now, mode)
 	end
 
 	bot.pathAge = bot.pathAge + 1
@@ -2791,7 +2999,7 @@ local function decide(now)
 		local nAlign = nx * ux + ny * uy
 		if defending and ownGoal then
 			-- clear the ball away from our goal: push it from the goal side
-			local ox, oy = ownGoal.line, (ownGoal.y1 + ownGoal.y2) / 2
+			local ox, oy = modeAim(mode, ownGoal, ownGoal.line, (ownGoal.y1 + ownGoal.y2) / 2)
 			local cdx, cdy = bx - ox, by - oy
 			local cl = len(cdx, cdy)
 			if cl > 1e-3 then
@@ -3683,8 +3891,17 @@ local function step()
 						end
 					end
 				end
+				local claimTxt = claimReadyText(prof.challenges)
+				if claimTxt ~= "" and claimTxt ~= state.claimReadySeen then
+					state.claimReadySeen = claimTxt
+					if UI and UI.notify then
+						UI.notify(claimTxt, true)
+					end
+				elseif claimTxt == "" then
+					state.claimReadySeen = nil
+				end
 				local rw = type(Stats.data.rewards) == "table" and Stats.data.rewards or {}
-				local sig = string.format("%d:%d:%d:%d:%s:%d:%d:%d:%d:%s", pr.level, pr.xp, pr.coins, pr.passTier, challengeText(prof.challenges), tonumber(state.sessionXp) or 0, tonumber(rw.matches) or 0, tonumber(rw.xp) or 0, tonumber(pr.crates) or 0, boostText(pr, os.time()))
+				local sig = string.format("%d:%d:%d:%d:%s:%d:%d:%d:%d:%s:%d:%d:%d", pr.level, pr.xp, pr.coins, pr.passTier, challengeText(prof.challenges), tonumber(state.sessionXp) or 0, tonumber(rw.matches) or 0, tonumber(rw.xp) or 0, tonumber(pr.crates) or 0, boostText(pr, os.time()), tonumber(pr.winStreak) or 0, tonumber(pr.lostStreak) or 0, tonumber(pr.matches) or 0)
 				if sig ~= state.progressSig then
 					state.progressSig = sig
 					if UI and UI.updateProgress then
@@ -3704,7 +3921,15 @@ local function step()
 				state.queueSeenAt = now
 			end
 			local elapsed = (type(q) == "table") and (now - (state.queueSeenAt or now)) or 0
-			local qtxt = queueStatusText(q, elapsed, ClientState.population, CONFIG.queueMode, CONFIG.queueSize, CONFIG.queueType)
+			if type(q) == "table" then
+				local qm = q.mode or CONFIG.queueMode
+				local qs = q.size or CONFIG.queueSize
+				local qt = q.ranked and "ranked" or CONFIG.queueType
+				state.queueWait = (tonumber(q.waited) or 0) + elapsed
+				state.queueWaitKey = queueWaitKey(qm, qs, qt)
+				state.queueWaitAt = now
+			end
+			local qtxt = queueStatusLine(q, elapsed, ClientState.population, CONFIG.queueMode, CONFIG.queueSize, CONFIG.queueType, Stats.data.waits)
 			if qtxt ~= state.queueStatusSig then
 				state.queueStatusSig = qtxt
 				if UI and UI.setQueueStatus then
@@ -4117,6 +4342,12 @@ local function step()
 	local sessionNow = ClientState.session
 	if sessionNow and sessionNow.sid ~= state.matchSid then
 		state.matchSid = sessionNow.sid
+		if state.queueWait and state.queueWaitKey and state.queueWait > 0 and (now - (state.queueWaitAt or -99)) < 30 then
+			Stats.data.waits = queueWaitAdd(Stats.data.waits, state.queueWaitKey, state.queueWait)
+			Stats.dirty = true
+		end
+		state.queueWait = nil
+		state.queueWaitKey = nil
 		state.match = { boost = 0, aerials = 0, aerialHits = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, heat = { 0, 0, 0, 0, 0, 0 }, at = now }
 		state.lastMyScore = nil
 		state.lastMySaves = nil
@@ -5066,6 +5297,8 @@ local function makeUI()
 			homeYou:SetDesc(string.format("%s  ·  %s  ·  v%s  ·  Matches %d  ·  Mode %s", youExec, youDev, VERSION, tonumber(games) or 0, string.upper(tostring(effMode))))
 		end
 		refreshYou()
+		TabHome:Section({ Title = "Game Profile" })
+		local homeProfile = TabHome:Paragraph({ Title = "Game profile", Desc = profileStatsText(Stats.data.progress) })
 		TabHome:Section({ Title = "Mode" })
 		homeMode = addDropdown(TabHome, "queueMode", "Game Mode", "Game mode used by Auto Queue. Ranked always uses Soccar.", MODES, function(v)
 			syncQueueMode(v)
@@ -5392,6 +5625,7 @@ local function makeUI()
 		})
 		local rankPara = TabStats:Paragraph({ Title = "Rank  -", Desc = "" })
 		local histPara = TabStats:Paragraph({ Title = "Match history", Desc = "No matches yet" })
+		local modesPara = TabStats:Paragraph({ Title = "Mode records", Desc = modesText(Stats.data.modes) })
 		TabStats:Section({ Title = "Rank Goal" })
 		local goalBar = TabStats:ProgressBar({
 			Title = "Rank goal NONE",
@@ -5437,7 +5671,7 @@ local function makeUI()
 			Callback = function()
 				pcall(function()
 					local info = Stats.summary()
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nMAPS  " .. tostring(info.maps or "")
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "")
 					copyText(txt, "STATS COPIED")
 				end)
 			end,
@@ -5496,45 +5730,10 @@ local function makeUI()
 		local loaderPara = TabAbout:Paragraph({ Title = "Loader", Desc = LOADER_LINE .. "\nRepo: github.com/ezurinho/sidestrike-wraith\nStop: UNLOAD button, End key or getgenv().SidestrikeWraith.stop()" })
 		local lastSessPara = TabAbout:Paragraph({ Title = "Last session", Desc = "No session saved yet" })
 		local function lastSessionText()
-			local ls = Stats.data.lastSession
-			if type(ls) ~= "table" then
-				return "No session saved yet"
-			end
-			local parts = {}
-			local sl = type(ls.shotList) == "table" and ls.shotList or {}
-			for _, name in ipairs(SHOT_NAMES) do
-				local n = tonumber(sl[name]) or 0
-				if n > 0 then
-					table.insert(parts, name .. " x" .. tostring(n))
-				end
-			end
-			local txt = string.format("W %d  L %d  ·  stalls %d (best chain x%d)  goals %d  saves %d  shots %d  |  %d min", tonumber(ls.w) or 0, tonumber(ls.l) or 0, tonumber(ls.stalls) or 0, tonumber(ls.bestChain) or 0, tonumber(ls.goals) or 0, tonumber(ls.saves) or 0, tonumber(ls.shots) or 0, tonumber(ls.mins) or 0)
-			local gainParts = {}
-			if (tonumber(ls.xp) or 0) > 0 then
-				gainParts[#gainParts + 1] = "XP +" .. tostring(tonumber(ls.xp) or 0)
-			end
-			if (tonumber(ls.coins) or 0) > 0 then
-				gainParts[#gainParts + 1] = "Bolts +" .. tostring(tonumber(ls.coins) or 0)
-			end
-			if (tonumber(ls.passXp) or 0) > 0 then
-				gainParts[#gainParts + 1] = "Pass XP +" .. tostring(tonumber(ls.passXp) or 0)
-			end
-			if (tonumber(ls.mvps) or 0) > 0 then
-				gainParts[#gainParts + 1] = "MVP x" .. tostring(tonumber(ls.mvps) or 0)
-			end
-			if #gainParts > 0 then
-				txt = txt .. "\n" .. table.concat(gainParts, "  ")
-			end
-			if #parts > 0 then
-				txt = txt .. "\n" .. table.concat(parts, ", ")
-			end
-			local total = tonumber(Stats.data.sessions) or 0
-			if total > 0 then
-				txt = txt .. "\nSessions saved: " .. tostring(total)
-			end
-			return txt
+			return sessionCopyText(Stats.data.lastSession, Stats.data.sessions)
 		end
 		lastSessPara:SetDesc(lastSessionText())
+		local sessionsPara = TabAbout:Paragraph({ Title = "Recent sessions", Desc = sessionsText(Stats.data.sessionList) })
 		TabAbout:Section({ Title = "Earnings" })
 		local earnPara = TabAbout:Paragraph({ Title = "Earnings", Desc = earningsText(Stats.data.rewards, Stats.data.lastReward) })
 		TabAbout:Section({ Title = "Actions" })
@@ -5552,6 +5751,20 @@ local function makeUI()
 			Icon = "github",
 			Callback = function()
 				copyText(REPO_LINK, "LINK COPIED")
+			end,
+		})
+		TabAbout:Button({
+			Title = "Copy Session",
+			Desc = "Copy the last session summary.",
+			Icon = "clipboard",
+			Callback = function()
+				pcall(function()
+					if type(Stats.data.lastSession) ~= "table" then
+						notify("NO SESSION YET", false)
+						return
+					end
+					copyText(sessionCopyText(Stats.data.lastSession, Stats.data.sessions), "SESSION COPIED")
+				end)
 			end,
 		})
 		TabAbout:Button({
@@ -5667,6 +5880,7 @@ local function makeUI()
 			end
 			progBar:SetDesc(desc)
 			progBar:Set(xpProgress(p.xp, p.xpThis, p.xpNext))
+			homeProfile:SetDesc(profileStatsText(p))
 			earnPara:SetDesc(earningsText(rewards, lastReward))
 			milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(p))
 		end
@@ -5957,6 +6171,7 @@ local function makeUI()
 					clipPara:SetDesc(clip and ("LAST  " .. clip) or "-")
 					renderMatches(info.matches)
 					refreshYou()
+					modesPara:SetDesc(modesText(Stats.data.modes))
 					milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(Stats.data.progress))
 					earnPara:SetDesc(earningsText(Stats.data.rewards, Stats.data.lastReward))
 					refreshDaily()
@@ -5972,6 +6187,7 @@ local function makeUI()
 						mapPara:SetDesc(info.maps)
 					end
 					lastSessPara:SetDesc(lastSessionText())
+					sessionsPara:SetDesc(sessionsText(Stats.data.sessionList))
 					miniWl.Text = tostring(v[1] or "0") .. "W " .. tostring(v[2] or "0") .. "L"
 					local st = tonumber(v[4]) or 0
 					miniStreak.Text = st > 0 and ("W" .. tostring(st)) or ""
@@ -6021,7 +6237,7 @@ local function makeUI()
 			refreshYou()
 			refreshDaily()
 			refreshProgress(Stats.data.progress, nil, Stats.data.rewards, Stats.data.lastReward, state)
-			UI.setQueueStatus(queueStatusText(ClientState.queue, 0, ClientState.population, CONFIG.queueMode, CONFIG.queueSize, CONFIG.queueType))
+			UI.setQueueStatus(queueStatusLine(ClientState.queue, 0, ClientState.population, CONFIG.queueMode, CONFIG.queueSize, CONFIG.queueType, Stats.data.waits))
 			UI.setWarmup(nil, (state.warmup and state.warmup.summary) or "")
 			UI.setRankGoal(CONFIG.rankGoal or "None", "-", nil, 0, "SET A GOAL IN QUEUE")
 			renderMatches(Stats.data.matches)
@@ -6089,7 +6305,15 @@ stop = function()
 			total = total + (tonumber(v) or 0)
 		end
 		local mins = math.floor((os.clock() - (s.startedAt or os.clock())) / 60)
-		Stats.data.lastSession = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, mins = mins, at = os.time() }
+		local rec = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, mins = mins, at = os.time() }
+		Stats.data.lastSession = rec
+		if type(Stats.data.sessionList) ~= "table" then
+			Stats.data.sessionList = {}
+		end
+		table.insert(Stats.data.sessionList, rec)
+		while #Stats.data.sessionList > 5 do
+			table.remove(Stats.data.sessionList, 1)
+		end
 		Stats.data.sessions = (tonumber(Stats.data.sessions) or 0) + 1
 		Stats.dirty = true
 	end)
