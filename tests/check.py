@@ -268,6 +268,7 @@ def main():
     "leaving counts as a loss", "No clock  ·  No score", "rawTitle.text", "sstreak", "ginfoNow", "titleCase(gttxt)",
     "DAILY LIMIT  toolbox reset ready", "state.dailyResetAt", 'rwNow.crateWhy == "cap"',
     "Leaving ranked counts as a loss.", "PAUSED  the match keeps running for everyone else", "state.pausedSeen", "pausedNow",
+    "Stop Watching skips", "WATCHING  you are watching this match", "state.spectateSeen", "specNow", "session.ranked == true",
     "Camera %s  ·  Zoom %.1f  ·  Smooth %s  ·  Side %s", "Aim %s  ·  Roll %s  ·  Stick roll %s  ·  Jump boost %s",
     "Effects %s  ·  Low fx %s  ·  Shake %s  ·  Goal fx %s  ·  Music %s",
     "Quick chat %s  ·  Popups %s  ·  Trades %s  ·  Help %s", 'Title = "Game settings"', "setGameSettings",

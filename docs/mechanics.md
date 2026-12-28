@@ -653,6 +653,15 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Ranked tag, replay hint and spectate toast (v4.64)
+
+- Ranked session (ClientHUD.lua): session.ranked is true in ranked
+  matches. matchTag returns "RANKED" for the live status.
+- Replay (ClientHUD.lua): the replay has a "Stop Watching" button.
+  phaseStatus REPLAY adds "  ·  Stop Watching skips".
+- Spectating (ClientHUD.lua): session.spectating shows "You Are Watching
+  This Match". The bot toasts it once when spectating starts.
+
 ## Ranked leave note, session map fallback and pause toast (v4.63)
 
 - Leave button (ClientHUD.lua): ranked matches show "Leave (Counts As A

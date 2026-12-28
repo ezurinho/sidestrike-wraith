@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.64.0
+- Ranked tag in the live status: matchTag returns "RANKED" when
+  session.ranked is true (ClientHUD.lua session.ranked).
+- Replay hint: phaseStatus REPLAY adds "  ·  Stop Watching skips"
+  (ClientHUD.lua "Stop Watching").
+- Spectate toast: when session.spectating turns true the bot toasts
+  "WATCHING  you are watching this match" once (ClientHUD.lua "You Are
+  Watching This Match").
+- Tests: func_test adds the ranked tag and replay hint (1366 checks).
+  check.py adds 4.64.0 needles. Loader pinned to v4.64.0.
+
 ## 4.63.0
 - Ranked leave warning: the Queue Type dropdown description now says
   "Leaving ranked counts as a loss." (ClientHUD.lua "Leave (Counts As A

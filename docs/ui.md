@@ -340,6 +340,14 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Ranked tag, replay hint and spectate toast (4.64.0)
+
+- HOME Live card: `RANKED  2 - 1  1:12  OT` when the match is ranked.
+- HOME Live card: `REPLAY  2 - 1  ·  Stop Watching skips` while the goal
+  replay runs.
+- Toast: `WATCHING  you are watching this match` once when spectating
+  starts.
+
 ## Ranked leave note, session map fallback and pause toast (4.63.0)
 
 - QUEUE Type dropdown: `Casual or ranked queue. Ranked always uses Soccar.

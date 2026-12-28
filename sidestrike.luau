@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.63.0
+	Sidestrike Wraith v4.64.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.63.0"
+local VERSION = "4.64.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1401,7 +1401,7 @@ local function phaseStatus(st, myTeam, now, replaying)
 		return string.format("KICKOFF  %d  ·  %s", left, score)
 	elseif phase == "Goal" then
 		if st.replay and not st.skipped and replaying then
-			return "REPLAY  " .. score
+			return "REPLAY  " .. score .. "  ·  Stop Watching skips"
 		end
 		local scorer = tonumber(st.scorer)
 		local who = ""
@@ -1466,6 +1466,9 @@ end
 local function matchTag(kind, practice, session)
 	if practice then
 		return "PRACTICE"
+	end
+	if type(session) == "table" and session.ranked == true then
+		return "RANKED"
 	end
 	local k = tostring(kind or "")
 	if k == "private" then
@@ -6044,6 +6047,7 @@ local function step()
 		state.phaseSeen = nil
 		state.premiumHintSeen = nil
 		state.pausedSeen = nil
+		state.spectateSeen = nil
 	end
 	pcall(function()
 		local st = ClientState.state
@@ -6087,6 +6091,13 @@ local function step()
 			state.pausedSeen = pausedNow
 			if pausedNow and UI and UI.notify then
 				UI.notify("PAUSED  the match keeps running for everyone else", false)
+			end
+		end
+		local specNow = sessionNow ~= nil and sessionNow.spectating == true
+		if specNow ~= state.spectateSeen then
+			state.spectateSeen = specNow
+			if specNow and UI and UI.notify then
+				UI.notify("WATCHING  you are watching this match", false)
 			end
 		end
 		if state.goalFx ~= state.goalFxSeen then

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.63.0
+# Sidestrike Wraith v4.64.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.63.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.64.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,17 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.64.0:
+- **Ranked tag in the live status**: matchTag returns `RANKED` when
+  session.ranked is true (ClientHUD.lua session.ranked).
+- **Replay hint**: the replay status now says `REPLAY  2 - 1  ·  Stop
+  Watching skips` (ClientHUD.lua "Stop Watching").
+- **Spectate toast**: when you start watching a match the bot toasts
+  `WATCHING  you are watching this match` once (ClientHUD.lua "You Are
+  Watching This Match").
+- Tests: func_test adds the ranked tag and replay hint (1366 checks).
+  check.py adds 4.64.0 needles. Loader pinned to v4.64.0.
 
 New in 4.63.0:
 - **Ranked leave warning**: the Queue Type dropdown now says `Leaving
@@ -832,7 +843,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.63)
+## Status (v4.64)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

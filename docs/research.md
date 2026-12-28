@@ -303,6 +303,18 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Ranked tag, replay hint and spectate toast (v4.64.0)
+
+Sources: the game dumps in potassium/src (ClientHUD.lua session.ranked,
+replay buttons and spectating note).
+
+- ClientHUD.lua: session.ranked is true in ranked matches; the leave
+  button shows "Leave (Counts As A Loss)".
+- ClientHUD.lua replay: the pause grid shows "Stop Watching" while the
+  replay runs.
+- ClientHUD.lua PauseNote: "You Are Watching This Match" when
+  session.spectating is true.
+
 ## Ranked leave note, session map fallback and pause toast (v4.63.0)
 
 Sources: the game dumps in potassium/src (ClientHUD.lua leave button,
