@@ -1,5 +1,33 @@
 # Changelog
 
+## 4.41.0
+- Mode-aware queue (data from the game's Modes.lua): the Mode list is now
+  soccar, hoops, heatseeker, volleyball and mutators. Snowday is retired
+  (Christmas only) and mutators is casual only (RANKED_MUTATORS is false).
+  Team sizes follow the game: soccar 1v1, 2v2 and 3v3; the other modes 1v1
+  and 2v2. Ranked always queues soccar. New pure functions sanitizeMode,
+  modeAllowsSize, clampSize, queueModeFor and sizeValues. Old saved
+  settings are fixed on load (snowday -> soccar, 3v3 on a 2v2 mode -> 2v2).
+- Team Size dropdown follows the Mode: it shows 1, 2, 3 for soccar and 1, 2
+  for the other modes, and it refreshes when Mode or Type changes. If the
+  size no longer fits, it drops to 2 and shows a TEAM SIZE toast. The Mode
+  and Type descriptions note that ranked always uses Soccar.
+- Rank result toasts: the results screen now reads res.rank (ResultsScreen
+  showRank): PLACED, RANK UP, RANK DOWN, PLACEMENT MATCH and the MMR
+  change (MMR +18 / MMR -15) each get a toast. New pure function
+  rankResultLines.
+- MVP tracking: the results screen MVP rule (top points, active, at least
+  one point) is checked on every match (mvpCheck). MVP matches show an MVP
+  toast, add to Stats.data.mvps (shown in the ALL summary line as MVP N)
+  and to the session. Reset Stats clears it.
+- Session summary: the end-of-session print and the Last session card now
+  include XP, Bolts, Pass XP and MVP count for the session.
+- Tests: func_test adds mode rules, size clamp, ranked mode, rank result
+  lines, MVP rule, MVP record and summary, session gains and Stats.init
+  migration (801 checks). ui_mount checks the Team Size refresh, size
+  clamp, Home/Queue sync, ranked soccar sizes and the TEAM SIZE toast.
+  check.py adds 4.41.0 needles. Loader pinned to v4.41.0.
+
 ## 4.40.0
 - Progress card (Home): reads the game profile (ClientState.profile) and
   shows level, an XP bar to the next level, Bolts, Season Pass tier, daily

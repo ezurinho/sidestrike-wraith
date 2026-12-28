@@ -74,7 +74,7 @@ after the window is created.
 WindUI:CreateWindow({
     Title = "Sidestrike Wraith",
     Icon = "trophy",
-    Author = "v4.40.0  free  no key",
+    Author = "v4.41.0  free  no key",
     Folder = "SidestrikeWraith",
     Theme = "Wraith",
     Size = UDim2.fromOffset(660, 560),
@@ -127,6 +127,35 @@ Play (default `LeftShift`) and `End` to unload.
 as content, icon `check` (good) or `circle-alert` (bad) and a 2.2 s
 duration. The short ping sound still plays when Sounds is on, at the volume
 set by the Sound Volume slider (0 = silent).
+
+## Queue modes (4.41.0)
+
+The Mode dropdown lists the open game modes from the game's own `Modes.lua`:
+`soccar`, `hoops`, `heatseeker`, `volleyball` and `mutators`. `snowday` is
+retired (Christmas only) and `mutators` is casual only (`RANKED_MUTATORS` is
+false in the game). Ranked is soccar only (only soccar has `ranked = true`).
+
+| Mode | Team sizes | Ranked |
+|---|---|---|
+| soccar | 1, 2, 3 | yes |
+| hoops | 1, 2 | no |
+| heatseeker | 1, 2 | no |
+| volleyball | 1, 2 | no |
+| mutators | 1, 2 | no |
+
+`queueModeFor(mode, type)` returns `soccar` for ranked and the sanitized
+mode for casual. `clampSize(mode, size)` keeps a valid size, drops 3 to 2
+on the 2v2 modes and turns nil into 2. `sizeValues(mode)` returns the
+dropdown values (`{"1","2","3"}` or `{"1","2"}`). The Team Size dropdown
+refreshes when Mode or Type changes; when the size is clamped the panel
+shows a `TEAM SIZE 2` toast. Old saved settings are fixed in `Stats.init`.
+
+Ranked results (`res.rank` from `ResultsScreen showRank`) show toasts:
+`PLACED <label>`, `RANK UP <label>`, `RANK DOWN <label>`,
+`PLACEMENT MATCH <label>` and `MMR +N` / `MMR -N` (`rankResultLines`).
+The MVP rule from `ResultsScreen mvpOf` (`mvpCheck`): top points on the
+board, active player, at least one point. MVP matches show `MVP  top
+points`, add to `Stats.data.mvps` (ALL line: `MVP N`) and to the session.
 
 ## Progress and rewards (4.40.0)
 

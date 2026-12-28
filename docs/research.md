@@ -47,6 +47,34 @@ Season Pass: Tier 20 and Tier 40 badges; Bolts (shop currency) and XP (pass
 progress) are separate (sideswipesoccer.wiki/guides/season-pass/). The
 Roblox page showed the game updated 12/27/2026.
 
+## Modes and queue rules (v4.41.0)
+
+Read from the game's own client code (dump: `Modes.lua`, `QueueStrip.lua`,
+`ClientMenu.lua`, `ResultsScreen.lua`):
+
+| Mode | Team sizes | Ranked | Notes |
+|---|---|---|---|
+| soccar | 1, 2, 3 | yes | classic mode |
+| hoops | 1, 2 | no | heavy ball, hoop |
+| heatseeker | 1, 2 | no | ball flies at the goal |
+| volleyball | 1, 2 | no | net, own half |
+| mutators | 1, 2 | no | random rules, `RANKED_MUTATORS = false` |
+| snowday | 1, 2 | no | `retired = true` (Christmas only) |
+
+`Modes.ids` is the list of non-retired modes. `Modes.allowsSize(mode, size)`
+checks `teamSizes` and `isOpen`. `Modes.sanitize(mode)` falls back to
+`soccar`. The casual quick queue sends `playPublic { size, mode }`; the
+ranked queue sends `playRanked { sizes = { n }, mutators = false }`. The
+results screen rematch sends `playRanked` with the team size number (or
+`{ mutators = true, sizes = {} }` for mutators) and `playPublic { size,
+mode }` for casual.
+
+Rank results (`ResultsScreen showRank`): `res.rank` has `placed`,
+`justPlaced`, `tierUp`, `tierDown`, `change` (MMR delta), `mmr`, `label`,
+`reduced`, `boosted`, `shielded`. MVP (`ResultsScreen mvpOf`): the player
+with the most points on the board; the local player gets MVP when their
+points are above zero, they are active and nobody has more points.
+
 ## Profile and rewards data (v4.40.0)
 
 Read from the game's own client code (dumps in the local research folder:

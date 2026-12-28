@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.40.0
+# Sidestrike Wraith v4.41.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.40.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.41.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -236,6 +236,23 @@ screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
 
+New in 4.41.0:
+- **Mode-aware queue**: the Mode list follows the real game modes (source:
+  Modes.lua): soccar, hoops, heatseeker, volleyball and mutators. Snowday
+  is retired (Christmas only) and mutators is casual only. Team sizes
+  follow the game: soccar 1v1, 2v2 or 3v3; the other modes 1v1 or 2v2.
+  Ranked always queues soccar. Old saved settings are fixed on load.
+- **Team Size follows Mode**: the Team Size dropdown shows only the sizes
+  the mode allows and refreshes when Mode or Type changes. If the size no
+  longer fits it drops to 2 and shows a TEAM SIZE toast.
+- **Rank result toasts**: PLACED, RANK UP, RANK DOWN, PLACEMENT MATCH and
+  the MMR change (MMR +18 / MMR -15) show as toasts after ranked matches.
+- **MVP tracking**: top points on the board (active, at least one point)
+  shows an MVP toast, counts in the ALL summary line (MVP N) and in the
+  session summary.
+- **Session summary**: the Last session card and the end-of-session print
+  now include XP, Bolts, Pass XP and MVP count.
+
 New in 4.40.0:
 - **Progress card (Home)**: reads the game profile and shows your level, an
   XP bar to the next level, Bolts, Season Pass tier, daily and weekly
@@ -291,7 +308,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.40)
+## Status (v4.41)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

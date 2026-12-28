@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.40.0"
+local VERSION = "4.41.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -57,7 +57,10 @@ local CONFIG = {
 	accent = "Blue",
 }
 
-local MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
+-- Open game modes from Modes.lua: soccar, hoops, heatseeker, volleyball and
+-- mutators. Snowday is retired (Christmas only). Mutators is casual only
+-- (RANKED_MUTATORS is false in the game).
+local MODES = { "soccar", "hoops", "heatseeker", "volleyball", "mutators" }
 local SIZES = { 1, 2, 3 }
 local KEYS = { "LeftShift", "RightShift", "T", "F", "G", "H", "M", "K", "F2", "F3" }
 local DRILLS = { "free", "aerial", "keeper", "stall", "attack", "defense" }
@@ -523,6 +526,73 @@ local function nextMode(cur)
 	return MODES[1]
 end
 
+-- Team sizes per mode from Modes.lua: soccar allows 1v1, 2v2 and 3v3; the
+-- other open modes allow 1v1 and 2v2 only.
+local MODE_SIZES = {
+	soccar = { 1, 2, 3 },
+	hoops = { 1, 2 },
+	heatseeker = { 1, 2 },
+	volleyball = { 1, 2 },
+	mutators = { 1, 2 },
+}
+
+local function sanitizeMode(mode)
+	local m = tostring(mode or "")
+	if MODE_SIZES[m] then
+		return m
+	end
+	return "soccar"
+end
+
+local function modeAllowsSize(mode, size)
+	local list = MODE_SIZES[sanitizeMode(mode)]
+	local n = tonumber(size)
+	if not list or not n then
+		return false
+	end
+	for i = 1, #list do
+		if list[i] == n then
+			return true
+		end
+	end
+	return false
+end
+
+local function clampSize(mode, size)
+	local list = MODE_SIZES[sanitizeMode(mode)]
+	if not list then
+		return 2
+	end
+	local n = tonumber(size)
+	if n and modeAllowsSize(mode, n) then
+		return n
+	end
+	if n and n >= 3 then
+		return list[#list]
+	end
+	if n and n <= 1 then
+		return list[1]
+	end
+	return list[#list] >= 2 and 2 or list[1]
+end
+
+-- Ranked is soccar only (only soccar has ranked = true in Modes.lua).
+local function queueModeFor(mode, typ)
+	if tostring(typ or "casual") == "ranked" then
+		return "soccar"
+	end
+	return sanitizeMode(mode)
+end
+
+local function sizeValues(mode)
+	local list = MODE_SIZES[sanitizeMode(mode)] or { 1, 2 }
+	local out = {}
+	for i = 1, #list do
+		out[i] = tostring(list[i])
+	end
+	return out
+end
+
 -- Panel accent colors.
 local ACCENTS = {
 	Blue = "#2F8CFF",
@@ -755,6 +825,56 @@ local function progressReport(progress, challenges, rewards, lastReward)
 	return table.concat(lines, "\n")
 end
 
+-- Rank result lines from res.rank (ResultsScreen showRank): placement, tier
+-- up or down, placement match and the MMR change.
+local function rankResultLines(rank)
+	local out = {}
+	if type(rank) ~= "table" then
+		return out
+	end
+	local label = tostring(rank.label or rank.name or rank.tier or "")
+	local tag = label ~= "" and ("  " .. string.upper(label)) or ""
+	if rank.justPlaced then
+		out[#out + 1] = { text = "PLACED" .. tag, good = true }
+	elseif rank.tierUp then
+		out[#out + 1] = { text = "RANK UP" .. tag, good = true }
+	elseif rank.tierDown then
+		out[#out + 1] = { text = "RANK DOWN" .. tag, good = false }
+	elseif rank.placed == false then
+		out[#out + 1] = { text = "PLACEMENT MATCH" .. tag, good = true }
+	end
+	local change = tonumber(rank.change)
+	if change and change ~= 0 then
+		local n = math.floor(change + 0.5)
+		if n ~= 0 then
+			out[#out + 1] = { text = string.format("MMR  %s%d", n >= 0 and "+" or "", n), good = n >= 0 }
+		end
+	end
+	return out
+end
+
+-- MVP rule from ResultsScreen.mvpOf: top points on the board, must be active
+-- and score at least one point.
+local function mvpCheck(players, mySlot)
+	if type(players) ~= "table" or mySlot == nil then
+		return false
+	end
+	local me = players[mySlot]
+	if type(me) ~= "table" or me.active == false then
+		return false
+	end
+	local mine = tonumber(me.points) or 0
+	if mine <= 0 then
+		return false
+	end
+	for _, p in pairs(players) do
+		if type(p) == "table" and (tonumber(p.points) or 0) > mine then
+			return false
+		end
+	end
+	return true
+end
+
 -- Highlights: last 12 big moments (goal, save, win, loss) with time and score.
 function Stats.addHighlight(kind, score, mode, clock)
 	if type(Stats.data.highlights) ~= "table" then
@@ -876,6 +996,9 @@ function Stats.init()
 					if type(dec.lastReward) == "table" then
 						Stats.data.lastReward = dec.lastReward
 					end
+					if tonumber(dec.mvps) then
+						Stats.data.mvps = tonumber(dec.mvps)
+					end
 					if type(dec.highlights) == "table" then
 						Stats.data.highlights = dec.highlights
 					end
@@ -915,6 +1038,8 @@ function Stats.init()
 			end
 		end
 	end)
+	CONFIG.queueMode = sanitizeMode(CONFIG.queueMode)
+	CONFIG.queueSize = clampSize(queueModeFor(CONFIG.queueMode, CONFIG.queueType), CONFIG.queueSize)
 end
 
 function Stats.record(res, session)
@@ -933,6 +1058,11 @@ function Stats.record(res, session)
 	local saves = (me and tonumber(me.saves)) or 0
 	local assists = (me and tonumber(me.assists)) or 0
 	local points = (me and tonumber(me.points)) or 0
+	local mvp = mvpCheck(res.players, res.mySlot)
+	Stats.mvpNow = mvp and true or nil
+	if mvp then
+		Stats.data.mvps = (tonumber(Stats.data.mvps) or 0) + 1
+	end
 	local win = res.winner ~= nil and res.winner ~= 0 and res.winner == res.myTeam
 	local lose = res.winner ~= nil and res.winner ~= 0 and res.winner ~= res.myTeam
 	local mode = tostring(res.mode or session.mode or "soccar")
@@ -1094,6 +1224,8 @@ function Stats.reset()
 	Stats.data.progress = nil
 	Stats.data.rewards = nil
 	Stats.data.lastReward = nil
+	Stats.data.mvps = nil
+	Stats.mvpNow = nil
 	Stats.dailyGoalHit = nil
 	Stats.milestoneHits = nil
 	Stats.data.brain = {}
@@ -1149,6 +1281,8 @@ function Stats.importText(raw)
 			end
 		end
 	end
+	CONFIG.queueMode = sanitizeMode(CONFIG.queueMode)
+	CONFIG.queueSize = clampSize(queueModeFor(CONFIG.queueMode, CONFIG.queueType), CONFIG.queueSize)
 	if type(dec.stats) == "table" then
 		local kept = { v = 1, cv = 2, user = USER_ID }
 		for k, v in pairs(dec.stats) do
@@ -1165,8 +1299,8 @@ end
 
 function Stats.summary()
 	local t = Stats.data.total or blankStats()
-	local mode = tostring(CONFIG.queueMode or "soccar")
-	local size = tostring(CONFIG.queueSize or 2)
+	local mode = queueModeFor(CONFIG.queueMode, CONFIG.queueType)
+	local size = tostring(clampSize(mode, CONFIG.queueSize))
 	local typ = tostring(CONFIG.queueType or "casual")
 	local key = mode .. ":" .. size .. ":" .. typ
 	local m = (Stats.data.modes and Stats.data.modes[key]) or blankStats()
@@ -1233,7 +1367,12 @@ function Stats.summary()
 	if type(dl) == "table" and dl.d == todayKey() then
 		todayTxt = string.format("  |  TODAY %dW %dL", dl.w or 0, dl.l or 0)
 	end
-	local all = string.format("ALL %d games  %dW %dL  %d goals%s  |  S %dW %dL  |  LEARNED %d/%d%s", t.m or 0, t.w or 0, t.l or 0, t.g or 0, lastTxt, Stats.sessionW or 0, Stats.sessionL or 0, seenL, statesL * 2, todayTxt)
+	local mvpTxt = ""
+	local mvps = tonumber(Stats.data.mvps) or 0
+	if mvps > 0 then
+		mvpTxt = string.format("  |  MVP %d", mvps)
+	end
+	local all = string.format("ALL %d games  %dW %dL  %d goals%s  |  S %dW %dL  |  LEARNED %d/%d%s%s", t.m or 0, t.w or 0, t.l or 0, t.g or 0, lastTxt, Stats.sessionW or 0, Stats.sessionL or 0, seenL, statesL * 2, todayTxt, mvpTxt)
 	local hist = {}
 	for i = 1, 8 do
 		hist[i] = 3
@@ -1401,7 +1540,7 @@ state = {
 		name = "",
 		goalsAt = 0,
 	},
-	session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, startedAt = os.clock() },
+	session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, xp = 0, coins = 0, passXp = 0, mvps = 0, startedAt = os.clock() },
 	warmup = {
 		active = false,
 		startedAt = 0,
@@ -1856,6 +1995,19 @@ local function sessionSummary(s, mins)
 	if #parts > 0 then
 		txt = txt .. "  [" .. table.concat(parts, ", ") .. "]"
 	end
+	local xp = tonumber(s.xp) or 0
+	local coins = tonumber(s.coins) or 0
+	local passXp = tonumber(s.passXp) or 0
+	local mvps = tonumber(s.mvps) or 0
+	if xp > 0 or coins > 0 or passXp > 0 then
+		txt = txt .. string.format("  XP +%d  Bolts +%d", xp, coins)
+		if passXp > 0 then
+			txt = txt .. string.format("  Pass XP +%d", passXp)
+		end
+	end
+	if mvps > 0 then
+		txt = txt .. string.format("  MVP x%d", mvps)
+	end
 	return txt
 end
 
@@ -1964,8 +2116,8 @@ local function rankInfo()
 	pcall(function()
 		local prof = ClientState.profile
 		if prof and type(prof.ranked) == "table" then
-			local mode = tostring(CONFIG.queueMode or "soccar")
-			local size = tostring(CONFIG.queueSize or 2)
+			local mode = queueModeFor(CONFIG.queueMode, CONFIG.queueType)
+			local size = tostring(clampSize(mode, CONFIG.queueSize))
 			local rkey = (mode == "mutators") and "m" or size
 			local entry = prof.ranked[rkey]
 			if type(entry) == "string" then
@@ -2883,11 +3035,11 @@ local function manageQueue(now)
 		if now >= state.queueHoldUntil then
 			state.queueTries = (state.queueTries or 0) + 1
 			state.queueHoldUntil = now + math.min(30, 3 + state.queueTries * 2) + rand(0, 2)
-			local size = CONFIG.queueSize
-			local mode = CONFIG.queueMode
+			local mode = queueModeFor(CONFIG.queueMode, CONFIG.queueType)
+			local size = clampSize(mode, CONFIG.queueSize)
 			pcall(function()
 				if CONFIG.queueType == "ranked" then
-					ClientState.act("playRanked", { sizes = { size }, mutators = (mode == "mutators") })
+					ClientState.act("playRanked", { sizes = { size }, mutators = false })
 				else
 					ClientState.act("playPublic", { size = size, mode = mode })
 				end
@@ -2906,14 +3058,15 @@ local function manageQueue(now)
 			end)
 		elseif res and res.ranked then
 			pcall(function()
-				local arg = (res.mode == "mutators") and { mutators = true, sizes = {} } or (res.teamSize or CONFIG.queueSize)
+				local arg = (res.mode == "mutators") and { mutators = true, sizes = {} } or clampSize("soccar", res.teamSize or CONFIG.queueSize)
 				ClientState.act("playRanked", arg)
 			end)
 		else
 			pcall(function()
+				local rmode = queueModeFor((res and res.mode) or queueMode(session), "casual")
 				ClientState.act("playPublic", {
-					size = (res and res.teamSize) or queueSize(session),
-					mode = (res and res.mode) or queueMode(session),
+					size = clampSize(rmode, (res and res.teamSize) or queueSize(session)),
+					mode = rmode,
 				})
 			end)
 		end
@@ -3095,6 +3248,24 @@ local function step()
 				if UI and UI.notify then
 					UI.notify((draw and "DRAW " or (win and "WIN " or "LOSS ")) .. sc, win)
 				end
+				local rkRes = type(res.rank) == "table" and res.rank or nil
+				if rkRes then
+					for _, rline in ipairs(rankResultLines(rkRes)) do
+						if UI and UI.notify then
+							UI.notify(rline.text, rline.good)
+						end
+					end
+				end
+				if Stats.mvpNow then
+					Stats.mvpNow = nil
+					local ssMvp = state.session
+					if ssMvp then
+						ssMvp.mvps = (ssMvp.mvps or 0) + 1
+					end
+					if UI and UI.notify then
+						UI.notify("MVP  top points", true)
+					end
+				end
 				state.sessionMatches = (state.sessionMatches or 0) + 1
 				local qmax = tonumber(CONFIG.autoQueueMax) or 0
 				if qmax > 0 and state.sessionMatches >= qmax and not state.queueLimitHit then
@@ -3131,6 +3302,12 @@ local function step()
 					state.sessionXp = (state.sessionXp or 0) + (tonumber(rwNow.xp) or 0)
 					state.sessionCoins = (state.sessionCoins or 0) + (tonumber(rwNow.coins) or 0)
 					state.sessionPassXp = (state.sessionPassXp or 0) + (tonumber(rwNow.passXp) or 0)
+					local ssRw = state.session
+					if ssRw then
+						ssRw.xp = (ssRw.xp or 0) + (tonumber(rwNow.xp) or 0)
+						ssRw.coins = (ssRw.coins or 0) + (tonumber(rwNow.coins) or 0)
+						ssRw.passXp = (ssRw.passXp or 0) + (tonumber(rwNow.passXp) or 0)
+					end
 					local rtxt = rewardText(rwNow)
 					if rtxt ~= "" and UI and UI.notify then
 						UI.notify("REWARD  " .. rtxt, true)
@@ -4291,7 +4468,7 @@ local function makeUI()
 		local toggles = {}
 		local sliders = {}
 		local refreshers = {}
-		local refreshLive, refreshSetup, refreshKeys, refreshShotCatalog, refreshLadder, refreshYou, renderMatches, refreshProgress
+		local refreshLive, refreshSetup, refreshKeys, refreshShotCatalog, refreshLadder, refreshYou, renderMatches, refreshProgress, syncQueueMode
 		local function saveCfg()
 			pcall(Stats.save)
 		end
@@ -4442,6 +4619,48 @@ local function makeUI()
 			return el
 		end
 
+		local homeMode, modeDrop, sizeDrop
+		local function syncQueueSize()
+			local eff = queueModeFor(CONFIG.queueMode, CONFIG.queueType)
+			local before = tonumber(CONFIG.queueSize) or 2
+			local size = clampSize(eff, before)
+			CONFIG.queueSize = size
+			if sizeDrop then
+				pcall(function()
+					sizeDrop:Refresh(sizeValues(eff))
+					sizeDrop:Select(tostring(size))
+				end)
+			elseif refreshers.queueSize then
+				refreshers.queueSize()
+			end
+			if size ~= before then
+				notify("TEAM SIZE " .. tostring(size), true)
+			end
+		end
+		syncQueueMode = function(v, quiet)
+			local m = sanitizeMode(v)
+			CONFIG.queueMode = m
+			if refreshers.queueMode then
+				refreshers.queueMode()
+			end
+			if homeMode then
+				pcall(function()
+					homeMode:Select(m)
+				end)
+			end
+			if modeDrop then
+				pcall(function()
+					modeDrop:Select(m)
+				end)
+			end
+			syncQueueSize()
+			refreshYou()
+			saveCfg()
+			if not quiet then
+				notify("MODE " .. string.upper(m), true)
+			end
+		end
+
 		-- ===== HOME =====
 		local pname = tostring(LocalPlayer.DisplayName or LocalPlayer.Name or "player")
 		local curStatus = tostring(state.status or "LOBBY")
@@ -4523,16 +4742,13 @@ local function makeUI()
 		local youDev = (UserInputService and UserInputService.TouchEnabled) and "Mobile" or "PC"
 		refreshYou = function()
 			local games = (Stats.data.total and Stats.data.total.m) or 0
-			homeYou:SetDesc(string.format("%s  ·  %s  ·  v%s  ·  Matches %d  ·  Mode %s", youExec, youDev, VERSION, tonumber(games) or 0, string.upper(tostring(CONFIG.queueMode or "soccar"))))
+			local effMode = queueModeFor(CONFIG.queueMode, CONFIG.queueType)
+			homeYou:SetDesc(string.format("%s  ·  %s  ·  v%s  ·  Matches %d  ·  Mode %s", youExec, youDev, VERSION, tonumber(games) or 0, string.upper(tostring(effMode))))
 		end
 		refreshYou()
 		TabHome:Section({ Title = "Mode" })
-		local homeMode = addDropdown(TabHome, "queueMode", "Game Mode", "Game mode used by Auto Queue.", MODES, function(v)
-			refreshYou()
-			if refreshers.queueMode then
-				refreshers.queueMode()
-			end
-			notify("MODE " .. string.upper(tostring(v)), true)
+		homeMode = addDropdown(TabHome, "queueMode", "Game Mode", "Game mode used by Auto Queue. Ranked always uses Soccar.", MODES, function(v)
+			syncQueueMode(v)
 		end)
 		TabHome:Section({ Title = "Form" })
 		local homeForm = TabHome:Paragraph({ Title = "Last 6 matches", Desc = "No matches yet" })
@@ -4611,20 +4827,19 @@ local function makeUI()
 			state.queueLimitHit = nil
 		end)
 		addToggle(TabQueue, "rotateModes", "Rotate Modes", "Changes the game mode after every match.", "shuffle")
-		local modeDrop = addDropdown(TabQueue, "queueMode", "Mode", "Game mode used by Auto Queue.", MODES, function(v)
-			refreshYou()
-			if homeMode then
-				pcall(function()
-					homeMode:Select(v)
-				end)
-			end
+		modeDrop = addDropdown(TabQueue, "queueMode", "Mode", "Game mode used by Auto Queue. Ranked always uses Soccar.", MODES, function(v)
+			syncQueueMode(v)
 		end)
-		addDropdown(TabQueue, "queueSize", "Team Size", "Players per team.", { "1", "2", "3" }, nil, function(v)
+		sizeDrop = addDropdown(TabQueue, "queueSize", "Team Size", "Players per team. Soccar 1v1, 2v2 or 3v3; other modes 1v1 or 2v2.", sizeValues(queueModeFor(CONFIG.queueMode, CONFIG.queueType)), function()
+			CONFIG.queueSize = clampSize(queueModeFor(CONFIG.queueMode, CONFIG.queueType), CONFIG.queueSize)
+		end, function(v)
 			return tonumber(v) or 2
 		end, function(v)
 			return tostring(v or 2)
 		end)
-		addDropdown(TabQueue, "queueType", "Type", "Casual or ranked queue.", { "casual", "ranked" })
+		addDropdown(TabQueue, "queueType", "Type", "Casual or ranked queue. Ranked always uses Soccar.", { "casual", "ranked" }, function()
+			syncQueueSize()
+		end)
 		addDropdown(TabQueue, "humanizerLevel", "Legit Level", "How human the Humanizer looks.", { "low", "normal", "high" }, function()
 			refreshLive()
 			refreshSetup()
@@ -4977,6 +5192,22 @@ local function makeUI()
 				end
 			end
 			local txt = string.format("stalls %d (best chain x%d)  goals %d  saves %d  shots %d  |  %d min", tonumber(ls.stalls) or 0, tonumber(ls.bestChain) or 0, tonumber(ls.goals) or 0, tonumber(ls.saves) or 0, tonumber(ls.shots) or 0, tonumber(ls.mins) or 0)
+			local gainParts = {}
+			if (tonumber(ls.xp) or 0) > 0 then
+				gainParts[#gainParts + 1] = "XP +" .. tostring(tonumber(ls.xp) or 0)
+			end
+			if (tonumber(ls.coins) or 0) > 0 then
+				gainParts[#gainParts + 1] = "Bolts +" .. tostring(tonumber(ls.coins) or 0)
+			end
+			if (tonumber(ls.passXp) or 0) > 0 then
+				gainParts[#gainParts + 1] = "Pass XP +" .. tostring(tonumber(ls.passXp) or 0)
+			end
+			if (tonumber(ls.mvps) or 0) > 0 then
+				gainParts[#gainParts + 1] = "MVP x" .. tostring(tonumber(ls.mvps) or 0)
+			end
+			if #gainParts > 0 then
+				txt = txt .. "\n" .. table.concat(gainParts, "  ")
+			end
 			if #parts > 0 then
 				txt = txt .. "\n" .. table.concat(parts, ", ")
 			end
@@ -5362,17 +5593,7 @@ local function makeUI()
 			end,
 			setQueueMode = function(v)
 				pcall(function()
-					CONFIG.queueMode = tostring(v or "soccar")
-					if refreshers.queueMode then
-						refreshers.queueMode()
-					end
-					if homeMode then
-						pcall(function()
-							homeMode:Select(CONFIG.queueMode)
-						end)
-					end
-					refreshYou()
-					saveCfg()
+					syncQueueMode(v, true)
 				end)
 			end,
 			updateProgress = function(pr, challenges, rewards, lastReward, st)
@@ -5533,7 +5754,7 @@ stop = function()
 			total = total + (tonumber(v) or 0)
 		end
 		local mins = math.floor((os.clock() - (s.startedAt or os.clock())) / 60)
-		Stats.data.lastSession = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, mins = mins, at = os.time() }
+		Stats.data.lastSession = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, mins = mins, at = os.time() }
 		Stats.data.sessions = (tonumber(Stats.data.sessions) or 0) + 1
 		Stats.dirty = true
 	end)
@@ -5545,7 +5766,7 @@ stop = function()
 	pcall(function()
 		local ls = Stats.data.lastSession
 		if type(ls) == "table" then
-			print("[sidestrike-wraith] " .. sessionSummary({ stalls = ls.stalls, bestChain = ls.bestChain, goals = ls.goals, saves = ls.saves, shots = ls.shotList }, ls.mins))
+			print("[sidestrike-wraith] " .. sessionSummary({ stalls = ls.stalls, bestChain = ls.bestChain, goals = ls.goals, saves = ls.saves, shots = ls.shotList, xp = ls.xp, coins = ls.coins, passXp = ls.passXp, mvps = ls.mvps }, ls.mins))
 		end
 	end)
 	pcall(function()

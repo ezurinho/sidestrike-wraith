@@ -239,6 +239,12 @@ ok(ss:find("stalls 3 (best chain x2)", 1, true) ~= nil, "session summary stalls"
 ok(ss:find("goals 1", 1, true) ~= nil and ss:find("saves 2", 1, true) ~= nil, "session summary goals saves")
 ok(ss:find("shots 6", 1, true) ~= nil, "session summary shot total")
 ok(ss:find("FLIP SHOT x4", 1, true) ~= nil and ss:find("DASH x2", 1, true) ~= nil, "session summary shot list")
+local ssGain = sessionSummary({ stalls = 1, bestChain = 1, goals = 2, saves = 0, shots = {}, xp = 240, coins = 90, passXp = 120, mvps = 2 }, 8)
+ok(ssGain:find("XP +240  Bolts +90  Pass XP +120  MVP x2", 1, true) ~= nil, "session summary gains")
+local ssNo = sessionSummary({ xp = 0, coins = 0, passXp = 0, mvps = 0 }, 1)
+ok(ssNo:find("XP +", 1, true) == nil and ssNo:find("MVP x", 1, true) == nil, "session summary no gains")
+local ssXp = sessionSummary({ xp = 50 }, 1)
+ok(ssXp:find("XP +50  Bolts +0", 1, true) ~= nil and ssXp:find("Pass XP", 1, true) == nil, "session summary xp only")
 
 -- rank ladder and goal progress
 ok(ladderIndex("Unranked") == 1, "ladder unranked")
@@ -393,9 +399,38 @@ ok(badgeText(nil, nil):find("Hat Trick 0/1", 1, true) ~= nil, "badge text nil")
 ok(nextMode("soccar") == "hoops", "next mode soccar")
 ok(nextMode("hoops") == "heatseeker", "next mode hoops")
 ok(nextMode("heatseeker") == "volleyball", "next mode heatseeker")
-ok(nextMode("volleyball") == "snowday", "next mode volleyball")
-ok(nextMode("snowday") == "soccar", "next mode wraps")
-ok(nextMode("mutators") == "soccar", "next mode unknown")
+ok(nextMode("volleyball") == "mutators", "next mode volleyball")
+ok(nextMode("mutators") == "soccar", "next mode wraps")
+ok(nextMode("snowday") == "soccar", "next mode retired")
+ok(nextMode("nope") == "soccar", "next mode unknown")
+-- mode rules from Modes.lua: sizes per mode, ranked is soccar only
+ok(sanitizeMode("hoops") == "hoops", "sanitize hoops")
+ok(sanitizeMode("mutators") == "mutators", "sanitize mutators")
+ok(sanitizeMode("snowday") == "soccar", "sanitize retired snowday")
+ok(sanitizeMode(nil) == "soccar", "sanitize nil")
+ok(sanitizeMode("nope") == "soccar", "sanitize unknown")
+ok(modeAllowsSize("soccar", 3) == true and modeAllowsSize("soccar", 1) == true, "soccar sizes")
+ok(modeAllowsSize("hoops", 3) == false and modeAllowsSize("hoops", 2) == true, "hoops sizes")
+ok(modeAllowsSize("heatseeker", 2) == true and modeAllowsSize("heatseeker", 3) == false, "heatseeker sizes")
+ok(modeAllowsSize("volleyball", 1) == true and modeAllowsSize("volleyball", 3) == false, "volleyball sizes")
+ok(modeAllowsSize("mutators", 2) == true and modeAllowsSize("mutators", 3) == false, "mutators sizes")
+ok(modeAllowsSize("hoops", nil) == false and modeAllowsSize("hoops", "x") == false, "mode size bad")
+ok(clampSize("soccar", 3) == 3 and clampSize("soccar", 1) == 1, "clamp soccar keeps")
+ok(clampSize("hoops", 3) == 2, "clamp hoops 3 to 2")
+ok(clampSize("hoops", 1) == 1, "clamp hoops 1")
+ok(clampSize("hoops", nil) == 2, "clamp nil to 2")
+ok(clampSize("hoops", 0) == 1, "clamp zero to 1")
+ok(clampSize("snowday", 3) == 3, "clamp retired falls to soccar")
+ok(queueModeFor("hoops", "casual") == "hoops", "queue mode casual hoops")
+ok(queueModeFor("mutators", "casual") == "mutators", "queue mode casual mutators")
+ok(queueModeFor("mutators", "ranked") == "soccar", "queue mode ranked mutators")
+ok(queueModeFor("hoops", "ranked") == "soccar", "queue mode ranked hoops")
+ok(queueModeFor("snowday", "casual") == "soccar", "queue mode retired")
+local sv3 = sizeValues("soccar")
+ok(#sv3 == 3 and sv3[1] == "1" and sv3[2] == "2" and sv3[3] == "3", "size values soccar")
+local sv2 = sizeValues("hoops")
+ok(#sv2 == 2 and sv2[1] == "1" and sv2[2] == "2", "size values hoops")
+ok(#sizeValues("mutators") == 2 and #sizeValues("nope") == 3, "size values mutators unknown")
 ok(accentColor("Blue") == "#2F8CFF", "accent blue")
 ok(accentColor("Orange") == "#FF6A2B", "accent orange")
 ok(accentColor("Green") == "#22C55E", "accent green")
@@ -559,6 +594,82 @@ ok(Stats.data.rewards.xp == 120 and Stats.data.rewards.matches == 1, "no reward 
 Stats.reset()
 ok(Stats.data.rewards == nil and Stats.data.lastReward == nil and Stats.data.progress == nil, "reset clears rewards and progress")
 
+-- rank result lines: placement, tier up/down, placement match, MMR change
+local rr1 = rankResultLines({ label = "Apex II", tierUp = true, change = 18.4, placed = true })
+ok(#rr1 == 2 and rr1[1].text == "RANK UP  APEX II" and rr1[1].good == true, "rank result tier up")
+ok(rr1[2].text == "MMR  +18" and rr1[2].good == true, "rank result mmr up")
+local rr2 = rankResultLines({ label = "Apex I", tierDown = true, change = -14.6 })
+ok(#rr2 == 2 and rr2[1].text == "RANK DOWN  APEX I" and rr2[1].good == false, "rank result tier down")
+ok(rr2[2].text == "MMR  -15" and rr2[2].good == false, "rank result mmr down")
+local rr3 = rankResultLines({ label = "3/5", justPlaced = true, change = 0 })
+ok(#rr3 == 1 and rr3[1].text == "PLACED  3/5" and rr3[1].good == true, "rank result placed")
+local rr4 = rankResultLines({ label = "Apex II", placed = false, change = 0 })
+ok(#rr4 == 1 and rr4[1].text == "PLACEMENT MATCH  APEX II", "rank result placement match")
+local rr5 = rankResultLines({ label = "Apex II", placed = true, change = 0.4 })
+ok(#rr5 == 0, "rank result no change")
+ok(#rankResultLines(nil) == 0 and #rankResultLines("x") == 0, "rank result nil")
+local rr6 = rankResultLines({ name = "Apex III", change = 5 })
+ok(#rr6 == 1 and rr6[1].text == "MMR  +5" and rr6[1].good == true, "rank result name fallback")
+local rr7 = rankResultLines({ label = "Apex II", justPlaced = true, tierUp = true, change = -3 })
+ok(#rr7 == 2 and rr7[1].text == "PLACED  APEX II" and rr7[2].text == "MMR  -3" and rr7[2].good == false, "rank result placed beats tier up")
+
+-- MVP rule: top points, active, at least one point
+local pl = { [1] = { points = 520, active = true }, [2] = { points = 300 }, [3] = { points = 120 } }
+ok(mvpCheck(pl, 1) == true, "mvp top points")
+ok(mvpCheck(pl, 2) == false, "mvp not top")
+ok(mvpCheck({ [1] = { points = 0 }, [2] = { points = 0 } }, 1) == false, "mvp zero points")
+ok(mvpCheck({ [1] = { points = 400, active = false }, [2] = { points = 100 } }, 1) == false, "mvp inactive")
+ok(mvpCheck({ [1] = { points = 400 }, [2] = { points = 400 } }, 1) == true, "mvp tie counts")
+ok(mvpCheck(nil, 1) == false and mvpCheck(pl, nil) == false, "mvp nil")
+ok(mvpCheck({ [1] = { points = 250 } }, 1) == true, "mvp solo")
+ok(mvpCheck({ [1] = { points = "x" } }, 1) == false, "mvp bad points")
+
+-- MVP count on record and summary
+Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
+Stats.lastResult = nil
+Stats.mvpNow = nil
+local r6 = fakeRes(1, 1, 3, 1, 2, 1)
+r6.players = { [1] = { goals = 2, saves = 1, assists = 0, points = 520, active = true }, [2] = { goals = 1, saves = 0, assists = 0, points = 300 } }
+Stats.record(r6, { mode = "soccar", teamSize = 2 })
+ok(Stats.mvpNow == true and Stats.data.mvps == 1, "mvp on record")
+local minfo2 = Stats.summary()
+ok(minfo2.all:find("MVP 1", 1, true) ~= nil, "summary shows mvp")
+Stats.lastResult = nil
+local r7 = fakeRes(1, 1, 2, 0, 0, 0)
+r7.players = { [1] = { goals = 0, saves = 0, assists = 0, points = 100 }, [2] = { goals = 1, saves = 0, assists = 0, points = 400 } }
+Stats.record(r7, { mode = "soccar", teamSize = 2 })
+ok(Stats.mvpNow == nil and Stats.data.mvps == 1, "no mvp when behind")
+Stats.reset()
+ok(Stats.data.mvps == nil and Stats.mvpNow == nil, "reset clears mvp")
+local minfo3 = Stats.summary()
+ok(minfo3.all:find("MVP ", 1, true) == nil, "summary hides zero mvp")
+
+-- Stats.init migrates old mode and size
+CONFIG.queueMode = "snowday"
+CONFIG.queueSize = 3
+Stats.init()
+ok(CONFIG.queueMode == "soccar" and CONFIG.queueSize == 3, "init migrates retired mode")
+CONFIG.queueMode = "hoops"
+CONFIG.queueSize = 3
+Stats.init()
+ok(CONFIG.queueMode == "hoops" and CONFIG.queueSize == 2, "init clamps size for mode")
+CONFIG.queueMode = "hoops"
+CONFIG.queueSize = 2
+CONFIG.queueType = "ranked"
+Stats.init()
+ok(CONFIG.queueMode == "hoops" and CONFIG.queueSize == 2, "init keeps ranked mode setting")
+CONFIG.queueMode = "soccar"
+CONFIG.queueSize = 2
+CONFIG.queueType = "casual"
+Stats.init()
+CONFIG.queueMode = "hoops"
+CONFIG.queueType = "ranked"
+CONFIG.queueSize = 2
+local minfo4 = Stats.summary()
+ok(minfo4.line:find("SOCCAR 2V2", 1, true) == 1, "summary line uses ranked soccar")
+CONFIG.queueMode = "soccar"
+CONFIG.queueType = "casual"
+
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
 ok(sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256 abc")
@@ -618,7 +729,7 @@ def main():
         print("FAIL: payload contains the long string delimiter")
         return 1
     parts = [
-        "local state = {}\nlocal Stats = { data = {}, dirty = false, save = function() end }\nlocal MODES = { \"soccar\", \"hoops\", \"heatseeker\", \"volleyball\", \"snowday\" }\n",
+        "local state = {}\nlocal Stats = { data = {}, dirty = false, save = function() end }\nlocal MODES = { \"soccar\", \"hoops\", \"heatseeker\", \"volleyball\", \"mutators\" }\n",
         cut(script, "local CONFIG = {", "local MODES ="),
         cut(script, "local LADDER = {", "local WARMUP_T_FREE"),
         cut(script, "local RANK_PRESETS = {", "-- One click profiles"),

@@ -140,6 +140,10 @@ def main():
     "progressReport", "updateProgress", "refreshProgress", "Copy Progress", "Earnings", "REWARD  ", "LEVEL UP",
     "PASS TIER", "EVENT TIER", "sessionXp", "Stats.data.rewards", "Stats.data.lastReward", "Stats.data.progress",
     "Level 10", "Level 25", "Level 50", "Season Pass Tier 20", "Season Pass Tier 40",
+    "MODE_SIZES", "sanitizeMode", "modeAllowsSize", "clampSize", "queueModeFor", "sizeValues",
+    "rankResultLines", "mvpCheck", "Stats.mvpNow", "Stats.data.mvps", "MVP  top points",
+    "PLACED", "RANK UP", "RANK DOWN", "PLACEMENT MATCH", "MMR  ", "syncQueueSize", "syncQueueMode",
+    "TEAM SIZE ", "Pass XP +", "MVP x", "Ranked always uses Soccar", "Soccar 1v1, 2v2 or 3v3",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

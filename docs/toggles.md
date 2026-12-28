@@ -24,9 +24,9 @@ Auto Play and Auto Keeper are on.
 | Control | Default | What it does |
 |---|---|---|
 | Auto Queue | OFF | Queue the next match by itself. Backs off (3 s up to 30 s) when the queue does not start. |
-| Mode | SOCCAR | soccar, hoops, heatseeker, volleyball, snowday. |
-| Team Size | 2 | 1, 2 or 3. |
-| Type | CASUAL | casual or ranked. |
+| Mode | SOCCAR | soccar, hoops, heatseeker, volleyball, mutators. Snowday is retired. Ranked always uses soccar. |
+| Team Size | 2 | 1, 2 or 3 for soccar; 1 or 2 for the other modes. Follows Mode. |
+| Type | CASUAL | casual or ranked. Ranked always uses soccar. |
 | Legit Level | NORMAL | Humanizer strength: low, normal, high. |
 | Rank Preset | SAFE | Sets reaction, fail rate, precision, mechanics level, aggression, stick power and stick speed. |
 | Profile | SAFE | One click play style: Safe, Aggro, Defense, Farm. |

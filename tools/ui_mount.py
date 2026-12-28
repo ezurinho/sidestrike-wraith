@@ -89,11 +89,45 @@ env.milestoneReached = function(before, after) return {} end
 env.badgeText = function(modes, hatTrick) return "Hoops Win 0/1  ·  Heatseeker Win 0/1  ·  Volleyball Win 0/1  ·  Hat Trick 0/1" end
 env.weekReport = function(days, nowT) return "No matches in the last 7 days" end
 env.nextMode = function(cur)
-	local list = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
+	local list = { "soccar", "hoops", "heatseeker", "volleyball", "mutators" }
 	for i = 1, #list do
 		if list[i] == cur then return list[i % #list + 1] end
 	end
 	return list[1]
+end
+env.MODE_SIZES = { soccar = { 1, 2, 3 }, hoops = { 1, 2 }, heatseeker = { 1, 2 }, volleyball = { 1, 2 }, mutators = { 1, 2 } }
+env.sanitizeMode = function(mode)
+	local m = tostring(mode or "")
+	if env.MODE_SIZES[m] then return m end
+	return "soccar"
+end
+env.modeAllowsSize = function(mode, size)
+	local list = env.MODE_SIZES[env.sanitizeMode(mode)]
+	local n = tonumber(size)
+	if not list or not n then return false end
+	for i = 1, #list do
+		if list[i] == n then return true end
+	end
+	return false
+end
+env.clampSize = function(mode, size)
+	local list = env.MODE_SIZES[env.sanitizeMode(mode)]
+	if not list then return 2 end
+	local n = tonumber(size)
+	if n and env.modeAllowsSize(mode, n) then return n end
+	if n and n >= 3 then return list[#list] end
+	if n and n <= 1 then return list[1] end
+	return list[#list] >= 2 and 2 or list[1]
+end
+env.queueModeFor = function(mode, typ)
+	if tostring(typ or "casual") == "ranked" then return "soccar" end
+	return env.sanitizeMode(mode)
+end
+env.sizeValues = function(mode)
+	local list = env.MODE_SIZES[env.sanitizeMode(mode)] or { 1, 2 }
+	local out = {}
+	for i = 1, #list do out[i] = tostring(list[i]) end
+	return out
 end
 env.accentColor = function(name)
 	local map = { Blue = "#2F8CFF", Orange = "#FF6A2B", Green = "#22C55E", Purple = "#A855F7" }
@@ -110,7 +144,7 @@ env.challengeText = function(ch) return "Daily 1/2  ·  Weekly 0/3" end
 env.earningsText = function(rewards, lastReward) return "Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches\nLast: XP +120  ·  BOLTS +45  ·  PASS +60" end
 env.progressText = function(p) return "Level 10 10/10 done  ·  Level 25 12/25  ·  Level 50 12/50  ·  Season Pass Tier 20 8/20  ·  Season Pass Tier 40 8/40" end
 env.VERSION = "test"
-env.MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
+env.MODES = { "soccar", "hoops", "heatseeker", "volleyball", "mutators" }
 env.SIZES = { 1, 2, 3 }
 env.KEYS = { "LeftShift", "RightShift", "T", "F", "G", "H", "M", "K", "F2", "F3" }
 env.DRILLS = { "free", "aerial", "keeper", "stall" }
@@ -394,6 +428,79 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not progBtn then
 		error("Copy Progress button missing")
+	end
+	local homeTab = env.WINDUI_MOCK.window.tabs[1]
+	local homeModeDrop
+	for _, e in ipairs(homeTab.elements) do
+		if e.__type == "Dropdown" and e.opts.Title == "Game Mode" then
+			homeModeDrop = e
+		end
+	end
+	if not homeModeDrop then
+		error("Home Game Mode dropdown missing")
+	end
+	local queueModeDrop, sizeDrop, typeDrop
+	for _, e in ipairs(queueTab.elements) do
+		if e.__type == "Dropdown" then
+			if e.opts.Title == "Mode" then
+				queueModeDrop = e
+			elseif e.opts.Title == "Team Size" then
+				sizeDrop = e
+			elseif e.opts.Title == "Type" then
+				typeDrop = e
+			end
+		end
+	end
+	if not (queueModeDrop and sizeDrop and typeDrop) then
+		error("Queue dropdowns missing")
+	end
+	if #sizeDrop.opts.Values ~= 3 then
+		error("Team Size values for soccar: " .. tostring(#sizeDrop.opts.Values))
+	end
+	env.CONFIG.queueSize = 3
+	queueModeDrop.opts.Callback("hoops")
+	if env.CONFIG.queueMode ~= "hoops" or env.CONFIG.queueSize ~= 2 then
+		error("mode change did not clamp size: " .. tostring(env.CONFIG.queueMode) .. " " .. tostring(env.CONFIG.queueSize))
+	end
+	if #sizeDrop.opts.Values ~= 2 or sizeDrop.opts.Values[1] ~= "1" or sizeDrop.opts.Values[2] ~= "2" then
+		error("Team Size values not refreshed for hoops")
+	end
+	if sizeDrop.Value ~= "2" then
+		error("Team Size value not synced: " .. tostring(sizeDrop.Value))
+	end
+	if homeModeDrop.Value ~= "hoops" then
+		error("Home mode dropdown not synced: " .. tostring(homeModeDrop.Value))
+	end
+	local sawSize = false
+	for _, n in ipairs(env.WINDUI_MOCK.notifies) do
+		if n.Content == "TEAM SIZE 2" then
+			sawSize = true
+		end
+	end
+	if not sawSize then
+		error("TEAM SIZE toast missing")
+	end
+	homeModeDrop.opts.Callback("soccar")
+	if env.CONFIG.queueMode ~= "soccar" or #sizeDrop.opts.Values ~= 3 then
+		error("Home mode change did not restore soccar sizes")
+	end
+	env.CONFIG.queueSize = 3
+	typeDrop.opts.Callback("ranked")
+	if env.CONFIG.queueType ~= "ranked" or #sizeDrop.opts.Values ~= 3 or env.CONFIG.queueSize ~= 3 then
+		error("ranked type did not use soccar sizes")
+	end
+	queueModeDrop.opts.Callback("hoops")
+	if env.CONFIG.queueSize ~= 3 or #sizeDrop.opts.Values ~= 3 then
+		error("ranked mode change should keep soccar sizes")
+	end
+	typeDrop.opts.Callback("casual")
+	if #sizeDrop.opts.Values ~= 2 or env.CONFIG.queueSize ~= 2 then
+		error("casual type did not clamp hoops size")
+	end
+	env.CONFIG.queueSize = 2
+	queueModeDrop.opts.Callback("snowday")
+	if env.CONFIG.queueMode ~= "soccar" then
+		error("retired mode not sanitized")
 	end
 	env.UI.destroy()
 end)

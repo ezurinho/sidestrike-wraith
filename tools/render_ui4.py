@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.40) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.41) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -418,7 +418,7 @@ def page_home(d, x, y, w):
     txt(d, x + 12, y + 16, "Potassium  ·  PC  ·  v" + VERSION + "  ·  Matches 12  ·  Mode SOCCAR", "body", 8.8, MUTED)
     y += 34
     y = section(d, x, y, w, "Mode")
-    y = dropdown_card(d, x, y, w, "Game Mode", "Game mode used by Auto Queue.", "soccar")
+    y = dropdown_card(d, x, y, w, "Game Mode", "Game mode used by Auto Queue. Ranked always uses Soccar.", "soccar")
     y += 1
     y = section(d, x, y, w, "Form")
     card(d, x, y, w, 32)
@@ -454,9 +454,9 @@ def page_queue(d, x, y, w):
     y = toggle_card(d, x, y, w, "Auto Queue", "Joins the queue again after every match.", "repeat", False)
     y = slider_card(d, x, y, w, "Auto Queue Limit", "Stop Auto Queue after this many matches. 0 = no limit.", 0.0, "0")
     y = toggle_card(d, x, y, w, "Rotate Modes", "Changes the game mode after every match.", "shuffle", False)
-    y = dropdown_card(d, x, y, w, "Mode", "Game mode used by Auto Queue.", "soccar")
-    y = dropdown_card(d, x, y, w, "Team Size", "Players per team.", "2")
-    y = dropdown_card(d, x, y, w, "Type", "Casual or ranked queue.", "casual")
+    y = dropdown_card(d, x, y, w, "Mode", "Game mode used by Auto Queue. Ranked always uses Soccar.", "soccar")
+    y = dropdown_card(d, x, y, w, "Team Size", "Players per team. Soccar 1v1, 2v2 or 3v3; other modes 1v1 or 2v2.", "2")
+    y = dropdown_card(d, x, y, w, "Type", "Casual or ranked queue. Ranked always uses Soccar.", "casual")
     y = dropdown_card(d, x, y, w, "Legit Level", "How human the Humanizer looks.", "normal")
     y = dropdown_card(d, x, y, w, "Rank Preset", "Sets reaction, precision, aggro and stick in one click.", "Safe")
     y = dropdown_card(d, x, y, w, "Profile", "One click play style.", "Safe")
@@ -568,11 +568,12 @@ def page_about(d, x, y, w):
     txt(d, x + 12, y + 17, 'loadstring(game:HttpGet(".../main/loader.luau"))()', "mono", 8.5, MUTED)
     txt(d, x + 12, y + 30, "Repo: github.com/ezurinho/sidestrike-wraith", "mono", 8.5, MUTED)
     y += 46
-    card(d, x, y, w, 44)
+    card(d, x, y, w, 57)
     txt(d, x + 12, y + 3, "Last session", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 17, "stalls 5 (best chain x2)  goals 2  saves 3  shots 8  |  14 min", "mono", 8.5, MUTED)
-    txt(d, x + 12, y + 30, "Sessions saved: 4", "mono", 8.5, MUTED)
-    y += 46
+    txt(d, x + 12, y + 30, "XP +240  Bolts +90  Pass XP +120  MVP x2", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 43, "Sessions saved: 4", "mono", 8.5, MUTED)
+    y += 59
     y = section(d, x, y, w, "Earnings")
     y = paragraph_card(d, x, y, w, "Earnings", ["Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches", "Last: XP +120  ·  BONUS +20  ·  BOLTS +45  ·  PASS +60"], 2, h=49)
     y = section(d, x, y, w, "Actions")
