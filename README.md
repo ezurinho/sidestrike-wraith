@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.41.0
+# Sidestrike Wraith v4.42.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.41.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.42.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -236,6 +236,21 @@ screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
 
+New in 4.42.0:
+- **Queue status card (Queue)**: live queue info from the game: wait timer,
+  players waiting on this server, start countdown, ranked search window,
+  party size, match found state, and how many players are in the selected
+  queue (casual or ranked) when you are not queueing.
+- **Match notes toasts**: toolbox drops (with First Win Of The Day), extra
+  toolboxes, blueprints, new items, challenges done, teammate left, forfeit,
+  ended early, bot finished and custom match each show a toast after the
+  match.
+- **Drops in Earnings**: the Earnings card (About) adds a Drops line with
+  lifetime toolboxes, blueprints and challenges from match rewards.
+- **XP Boost and Toolboxes (Home)**: the Progress card title shows the
+  active XP Boost / Boost timer, and the desc shows how many Toolboxes you
+  have to open.
+
 New in 4.41.0:
 - **Mode-aware queue**: the Mode list follows the real game modes (source:
   Modes.lua): soccar, hoops, heatseeker, volleyball and mutators. Snowday
@@ -308,7 +323,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.41)
+## Status (v4.42)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

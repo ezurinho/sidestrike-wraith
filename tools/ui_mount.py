@@ -129,6 +129,89 @@ env.sizeValues = function(mode)
 	for i = 1, #list do out[i] = tostring(list[i]) end
 	return out
 end
+env.durText = function(secs)
+	local s = math.max(0, math.floor((tonumber(secs) or 0) + 0.5))
+	if s >= 86400 then return string.format("%dd %dh", s // 86400, (s % 86400) // 3600)
+	elseif s >= 3600 then return string.format("%dh %dm", s // 3600, (s % 3600) // 60)
+	elseif s >= 60 then return string.format("%dm", s // 60) end
+	return string.format("%ds", s)
+end
+env.boostText = function(progress, nowT)
+	local p = type(progress) == "table" and progress or {}
+	local now = tonumber(nowT) or os.time()
+	local parts = {}
+	local xpUntil = tonumber(p.xpBoostUntil) or 0
+	if xpUntil > now then parts[#parts + 1] = "XP Boost " .. env.durText(xpUntil - now) end
+	local boostUntil = tonumber(p.boostUntil) or 0
+	if boostUntil > now then parts[#parts + 1] = "Boost " .. env.durText(boostUntil - now) end
+	return table.concat(parts, "  ·  ")
+end
+env.cratesText = function(progress)
+	local p = type(progress) == "table" and progress or {}
+	local n = tonumber(p.crates) or 0
+	if n > 0 then return "Toolboxes " .. tostring(n) end
+	return ""
+end
+env.clockText = function(secs)
+	local s = math.max(0, math.floor(tonumber(secs) or 0))
+	return string.format("%d:%02d", s // 60, s % 60)
+end
+env.queuePopulationText = function(pop, mode, size, typ)
+	if type(pop) ~= "table" or pop.off then return "" end
+	local effMode = env.queueModeFor(mode, typ)
+	local effSize = env.clampSize(effMode, size)
+	local parts = {}
+	if tostring(typ or "casual") == "ranked" then
+		parts[#parts + 1] = string.format("%d playing", tonumber(pop["r" .. tostring(effSize)]) or 0)
+		local searching = tonumber(pop["sr" .. tostring(effSize)]) or 0
+		if searching > 0 then parts[#parts + 1] = string.format("%d searching", searching) end
+	else
+		parts[#parts + 1] = string.format("%d playing", tonumber(pop["c" .. tostring(effSize) .. "_" .. effMode]) or 0)
+	end
+	return table.concat(parts, "  ·  ")
+end
+env.queueStatusText = function(queue, elapsed, pop, mode, size, typ)
+	local effMode = env.queueModeFor(mode, typ)
+	local effSize = env.clampSize(effMode, size)
+	local head
+	if type(queue) == "table" then
+		local waited = (tonumber(queue.waited) or 0) + (tonumber(elapsed) or 0)
+		local name
+		if queue.state == "teleporting" then
+			name = "MATCH FOUND"
+		elseif queue.ranked then
+			local sizes = type(queue.sizes) == "table" and queue.sizes or { queue.size }
+			local parts = {}
+			for i = 1, #sizes do parts[#parts + 1] = tostring(sizes[i]) .. "V" .. tostring(sizes[i]) end
+			name = "RANKED " .. (#parts > 0 and table.concat(parts, "/") or (tostring(effSize) .. "V" .. tostring(effSize)))
+		else
+			local qm = env.sanitizeMode(queue.mode or effMode)
+			local qs = tonumber(queue.size) or effSize
+			name = string.upper(qm) .. " " .. tostring(qs) .. "V" .. tostring(qs)
+		end
+		if (tonumber(queue.party) or 0) > 1 then
+			name = "PARTY OF " .. tostring(tonumber(queue.party)) .. "  ·  " .. name
+		end
+		head = name .. "  ·  " .. env.clockText(waited)
+		if queue.state == "teleporting" then
+			head = head .. (queue.waiting and "  ·  waiting for players" or "  ·  joining the match server")
+		elseif queue.ranked then
+			head = head .. string.format("  ·  %d searching  ·  ±%d", tonumber(queue.here) or 1, tonumber(queue.window) or 0)
+		else
+			local here = tonumber(queue.here) or 0
+			local left = math.ceil((tonumber(queue.botFillAfter) or 0) - waited)
+			if here > 1 then head = head .. string.format("  ·  %d waiting on this server", here)
+			elseif queue.cross then head = head .. "  ·  looking on all servers" end
+			if left > 0 then head = head .. string.format("  ·  starts in %ds", left)
+			else head = head .. "  ·  starting match" end
+		end
+	else
+		head = string.format("Not in queue  ·  %s %dV%d", string.upper(effMode), effSize, effSize)
+	end
+	local popTxt = env.queuePopulationText(pop, effMode, effSize, typ)
+	if popTxt == "" then return head end
+	return head .. "\n" .. popTxt
+end
 env.accentColor = function(name)
 	local map = { Blue = "#2F8CFF", Orange = "#FF6A2B", Green = "#22C55E", Purple = "#A855F7" }
 	return map[tostring(name or "")] or map.Blue
@@ -141,7 +224,16 @@ env.xpProgress = function(xp, xpThis, xpNext)
 	return pct
 end
 env.challengeText = function(ch) return "Daily 1/2  ·  Weekly 0/3" end
-env.earningsText = function(rewards, lastReward) return "Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches\nLast: XP +120  ·  BOLTS +45  ·  PASS +60" end
+env.earningsText = function(rewards, lastReward)
+	local r = type(rewards) == "table" and rewards or {}
+	local line = "Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches\nLast: XP +120  ·  BOLTS +45  ·  PASS +60"
+	local drops = {}
+	if (tonumber(r.crates) or 0) > 0 then drops[#drops + 1] = "Toolboxes " .. tostring(tonumber(r.crates) or 0) end
+	if (tonumber(r.blueprints) or 0) > 0 then drops[#drops + 1] = "Blueprints " .. tostring(tonumber(r.blueprints) or 0) end
+	if (tonumber(r.challenges) or 0) > 0 then drops[#drops + 1] = "Challenges " .. tostring(tonumber(r.challenges) or 0) end
+	if #drops > 0 then line = line .. "\nDrops: " .. table.concat(drops, "  ·  ") end
+	return line
+end
 env.progressText = function(p) return "Level 10 10/10 done  ·  Level 25 12/25  ·  Level 50 12/50  ·  Season Pass Tier 20 8/20  ·  Season Pass Tier 40 8/40" end
 env.VERSION = "test"
 env.MODES = { "soccar", "hoops", "heatseeker", "volleyball", "mutators" }
@@ -366,6 +458,7 @@ env.UI.setPing(nil, nil, nil)
 env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = {} })
 	env.UI.notify("HI", true)
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
+	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, crates = 3, xpBoostUntil = os.time() + 3600 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12, crates = 2, blueprints = 1, challenges = 4 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
 	env.UI.setUpdate("9.9.9")
 	local statsTab = env.WINDUI_MOCK.window.tabs[6]
 	local resetBtn
@@ -430,6 +523,46 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 		error("Copy Progress button missing")
 	end
 	local homeTab = env.WINDUI_MOCK.window.tabs[1]
+	local homeProgBar
+	for _, e in ipairs(homeTab.elements) do
+		if e.__type == "ProgressBar" and tostring(e.opts.Title or ""):find("Level", 1, true) == 1 then
+			homeProgBar = e
+		end
+	end
+	if not homeProgBar then
+		error("Home progress bar missing")
+	end
+	if not tostring(homeProgBar.opts.Title):find("XP Boost", 1, true) then
+		error("Progress title missing XP Boost: " .. tostring(homeProgBar.opts.Title))
+	end
+	if not tostring(homeProgBar.opts.Desc):find("Toolboxes 3", 1, true) then
+		error("Progress desc missing Toolboxes: " .. tostring(homeProgBar.opts.Desc))
+	end
+	local earnPara
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[7].elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Earnings" then
+			earnPara = e
+		end
+	end
+	if not earnPara or not tostring(earnPara.opts.Desc):find("Drops: Toolboxes 2", 1, true) then
+		error("Earnings drops line missing")
+	end
+	local queueStatusPara
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[3].elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Queue status" then
+			queueStatusPara = e
+		end
+	end
+	if not queueStatusPara then
+		error("Queue status paragraph missing")
+	end
+	if not tostring(queueStatusPara.opts.Desc):find("Not in queue", 1, true) then
+		error("Queue status initial text: " .. tostring(queueStatusPara.opts.Desc))
+	end
+	env.UI.setQueueStatus("SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s")
+	if queueStatusPara.opts.Desc ~= "SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s" then
+		error("Queue status setter failed: " .. tostring(queueStatusPara.opts.Desc))
+	end
 	local homeModeDrop
 	for _, e in ipairs(homeTab.elements) do
 		if e.__type == "Dropdown" and e.opts.Title == "Game Mode" then

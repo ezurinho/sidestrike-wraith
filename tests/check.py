@@ -144,6 +144,12 @@ def main():
     "rankResultLines", "mvpCheck", "Stats.mvpNow", "Stats.data.mvps", "MVP  top points",
     "PLACED", "RANK UP", "RANK DOWN", "PLACEMENT MATCH", "MMR  ", "syncQueueSize", "syncQueueMode",
     "TEAM SIZE ", "Pass XP +", "MVP x", "Ranked always uses Soccar", "Soccar 1v1, 2v2 or 3v3",
+    "durText", "boostText", "cratesText", "matchNotes", "clockText", "queuePopulationText",
+    "queueStatusText", "setQueueStatus", "Queue status", "TOOLBOX  ", "TOOLBOXES  +", "TOOLBOX LIMIT",
+    "BLUEPRINT  ", "NEW ITEM", "NEW ITEMS", "CHALLENGE DONE", "CHALLENGES DONE", "TEAMMATE LEFT",
+    "FORFEITED", "ENDED EARLY", "BOT FINISHED", "CUSTOM MATCH", "Drops: ", "Toolboxes ", "XP Boost ",
+    "boostUntil", "prof.crates", "queue.botFillAfter", "queue.here", "queue.waited",
+    "ClientState.population", "state.queueStatusSig", "FIRST WIN", "daily cap reached",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

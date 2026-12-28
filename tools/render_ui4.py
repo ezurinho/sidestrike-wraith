@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.41) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.42) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -428,7 +428,7 @@ def page_home(d, x, y, w):
     y = section(d, x, y, w, "Daily")
     y = progress_card(d, x, y, w, "Daily goal 3/5", "W 3  ·  L 1  ·  Goals 5  ·  Streak 4d", 0.6, "60%")
     y = section(d, x, y, w, "Progress")
-    y = progress_card(d, x, y, w, "Level 12  ·  XP 340 / 500", "Bolts 1,250  ·  Pass Tier 8  ·  Daily 2/3  ·  Weekly 4/7  ·  Session +120 XP", 0.68, "68%")
+    y = progress_card(d, x, y, w, "Level 12  ·  XP 340 / 500  ·  XP Boost 1h 20m", "Bolts 1,250  ·  Pass Tier 8  ·  Daily 2/3  ·  Weekly 4/7  ·  Session +120 XP  ·  Toolboxes 3", 0.68, "68%")
 
 
 def page_toggles(d, x, y, w):
@@ -461,7 +461,7 @@ def page_queue(d, x, y, w):
     y = dropdown_card(d, x, y, w, "Rank Preset", "Sets reaction, precision, aggro and stick in one click.", "Safe")
     y = dropdown_card(d, x, y, w, "Profile", "One click play style.", "Safe")
     y = dropdown_card(d, x, y, w, "Rank Goal", "Tracks your climb from the rank you have now.", "None")
-    y = paragraph_card(d, x, y, w, "Rank Goal", ["Rank Goal tracks your climb from the rank you had when you set it.", "Rank presets set reaction, precision, aggro and stick in one click."], 2, h=42)
+    y = paragraph_card(d, x, y, w, "Queue status", ["SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s", "12 playing  ·  3 searching"], 2, h=42)
     y = slider_card(d, x, y, w, "Daily Goal", "Wins per day goal. 0 = off.", 0.0, "0")
     y = section(d, x, y, w, "Ladder")
     card(d, x, y, w, 34)
@@ -575,7 +575,7 @@ def page_about(d, x, y, w):
     txt(d, x + 12, y + 43, "Sessions saved: 4", "mono", 8.5, MUTED)
     y += 59
     y = section(d, x, y, w, "Earnings")
-    y = paragraph_card(d, x, y, w, "Earnings", ["Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches", "Last: XP +120  ·  BONUS +20  ·  BOLTS +45  ·  PASS +60"], 2, h=49)
+    y = paragraph_card(d, x, y, w, "Earnings", ["Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches", "Last: XP +120  ·  BONUS +20  ·  BOLTS +45  ·  PASS +60", "Drops: Toolboxes 2  ·  Blueprints 1  ·  Challenges 4"], 3, h=62)
     y = section(d, x, y, w, "Actions")
     y = button_card(d, x, y, w, "Copy Loader", "Copy the loader line to the clipboard.", "copy")
     y = button_card(d, x, y, w, "Copy Repo Link", "Copy the GitHub link.", "github")

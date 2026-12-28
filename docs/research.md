@@ -47,6 +47,31 @@ Season Pass: Tier 20 and Tier 40 badges; Bolts (shop currency) and XP (pass
 progress) are separate (sideswipesoccer.wiki/guides/season-pass/). The
 Roblox page showed the game updated 12/27/2026.
 
+## Queue status, drops and boosts (v4.42.0)
+
+Read from the game's own client code (dump: `ClientState.lua`,
+`ClientMenu.lua`, `QueueStrip.lua`, `ResultsScreen.lua`, `HomeScreen.lua`):
+
+| Where | Fields | Use in the bot |
+|---|---|---|
+| ClientState.queue | waited, state (search/teleporting), ranked, mode, size, sizes, party, here, window, cross, botFillAfter, waiting | Queue status card |
+| ClientState.population | c<size>_<mode>, r<size>, sr<size>, cat_*, off | players in the selected queue |
+| results.reward | crate, crateWhy (firstWin/cap), extraCrates, blueprint, unlocked, challenges, custom | match notes toasts, drops totals |
+| results | teammateLeft, forfeit, endedEarly, replaced | match notes toasts |
+| profile | crates (table of counts), xpBoostUntil, boostUntil | Toolboxes and boost timers |
+
+The game's queue card shows `waited + elapsed` as m:ss, `Match Found` when
+`state == "teleporting"`, `N Searching On This Server` and `±window` for
+ranked, `N Players Waiting On This Server` and `Match Starts In Ns` from
+`botFillAfter - waited` for casual. The results screen shows the toolbox
+tier (`Crates.isTier`), `First Win Of The Day` when `crateWhy == "firstWin"`,
+`Daily Toolbox Limit Reached` when `crateWhy == "cap"`, `More Toolboxes`
+(`extraCrates`), `Blueprint · <item>`, `New!` items (`unlocked`),
+`Challenges Done` (`challenges`) and notes for forfeit, teammate left,
+ended early and bot finished. HomeScreen shows the XP pill when
+`xpBoostUntil` or `boostUntil` is in the future and sums `profile.crates`
+for the toolbox badge.
+
 ## Modes and queue rules (v4.41.0)
 
 Read from the game's own client code (dump: `Modes.lua`, `QueueStrip.lua`,

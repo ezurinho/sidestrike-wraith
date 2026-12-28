@@ -1,5 +1,31 @@
 # Changelog
 
+## 4.42.0
+- Queue status card in Queue (replaces the static Rank Goal help text):
+  reads ClientState.queue and ClientState.population every 0.5 s and shows
+  the wait timer, players waiting on this server, start countdown, ranked
+  search window, party size, match found state, and the players in the
+  selected queue when idle. New pure functions clockText,
+  queuePopulationText and queueStatusText. UI.setQueueStatus updates the
+  card only when the text changes.
+- Match notes toasts: res.reward crate (toolbox tier, First Win Of The Day,
+  daily cap), extraCrates, blueprint, unlocked items and challenges done,
+  plus res.teammateLeft, forfeit, endedEarly, replaced and custom match
+  each show a toast after the match. New pure function matchNotes.
+- Drops in Earnings: Stats.data.rewards now counts crates, blueprints and
+  challenges from match rewards; earningsText adds a Drops line when any
+  are above zero.
+- XP Boost and Toolboxes on Home: progressFromProfile reads profile.crates
+  (sum of toolbox counts) and profile.boostUntil; new pure functions
+  durText, boostText and cratesText. The Progress card title shows the
+  active XP Boost / Boost timer and the desc shows Toolboxes N.
+- Tests: func_test adds progress crates/boost, durText, boostText,
+  cratesText, earnings drops, matchNotes, clockText, queuePopulationText,
+  queueStatusText and drops totals on record (856 checks). ui_mount checks
+  the Queue status card and setter, the XP Boost title, Toolboxes desc and
+  the Earnings drops line. check.py adds 4.42.0 needles. Loader pinned to
+  v4.42.0.
+
 ## 4.41.0
 - Mode-aware queue (data from the game's Modes.lua): the Mode list is now
   soccar, hoops, heatseeker, volleyball and mutators. Snowday is retired

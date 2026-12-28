@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.41.0"
+local VERSION = "4.42.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -607,7 +607,7 @@ end
 
 -- Progress from the game profile: level, xp, bolts, season pass tier.
 local function progressFromProfile(prof)
-	local out = { level = 0, xp = 0, xpThis = 0, xpNext = 0, coins = 0, passTier = 0, passId = "", premium = false, xpBoostUntil = 0 }
+	local out = { level = 0, xp = 0, xpThis = 0, xpNext = 0, coins = 0, passTier = 0, passId = "", premium = false, xpBoostUntil = 0, boostUntil = 0, crates = 0 }
 	if type(prof) ~= "table" then
 		return out
 	end
@@ -617,6 +617,14 @@ local function progressFromProfile(prof)
 	out.xpNext = tonumber(prof.xpNext) or 0
 	out.coins = tonumber(prof.coins) or 0
 	out.xpBoostUntil = tonumber(prof.xpBoostUntil) or 0
+	out.boostUntil = tonumber(prof.boostUntil) or 0
+	if type(prof.crates) == "table" then
+		local total = 0
+		for _, n in pairs(prof.crates) do
+			total = total + (tonumber(n) or 0)
+		end
+		out.crates = total
+	end
 	local season = prof.season
 	if type(season) == "table" then
 		out.passTier = tonumber(season.tier) or 0
@@ -757,6 +765,19 @@ local function earningsText(rewards, lastReward)
 	if last ~= "" then
 		line = line .. "\nLast: " .. last
 	end
+	local drops = {}
+	if (tonumber(r.crates) or 0) > 0 then
+		drops[#drops + 1] = "Toolboxes " .. tostring(tonumber(r.crates) or 0)
+	end
+	if (tonumber(r.blueprints) or 0) > 0 then
+		drops[#drops + 1] = "Blueprints " .. tostring(tonumber(r.blueprints) or 0)
+	end
+	if (tonumber(r.challenges) or 0) > 0 then
+		drops[#drops + 1] = "Challenges " .. tostring(tonumber(r.challenges) or 0)
+	end
+	if #drops > 0 then
+		line = line .. "\nDrops: " .. table.concat(drops, "  ·  ")
+	end
 	return line
 end
 
@@ -823,6 +844,188 @@ local function progressReport(progress, challenges, rewards, lastReward)
 	lines[#lines + 1] = earningsText(rewards, lastReward)
 	lines[#lines + 1] = "Milestones: " .. progressText(p)
 	return table.concat(lines, "\n")
+end
+
+-- Short duration text: 2d 3h, 1h 20m, 12m, 45s.
+local function durText(secs)
+	local s = math.max(0, math.floor((tonumber(secs) or 0) + 0.5))
+	if s >= 86400 then
+		return string.format("%dd %dh", s // 86400, (s % 86400) // 3600)
+	elseif s >= 3600 then
+		return string.format("%dh %dm", s // 3600, (s % 3600) // 60)
+	elseif s >= 60 then
+		return string.format("%dm", s // 60)
+	end
+	return string.format("%ds", s)
+end
+
+-- Active XP boost and boost timers from the profile (xpBoostUntil, boostUntil).
+local function boostText(progress, nowT)
+	local p = type(progress) == "table" and progress or {}
+	local now = tonumber(nowT) or os.time()
+	local parts = {}
+	local xpUntil = tonumber(p.xpBoostUntil) or 0
+	if xpUntil > now then
+		parts[#parts + 1] = "XP Boost " .. durText(xpUntil - now)
+	end
+	local boostUntil = tonumber(p.boostUntil) or 0
+	if boostUntil > now then
+		parts[#parts + 1] = "Boost " .. durText(boostUntil - now)
+	end
+	return table.concat(parts, "  ·  ")
+end
+
+local function cratesText(progress)
+	local p = type(progress) == "table" and progress or {}
+	local n = tonumber(p.crates) or 0
+	if n > 0 then
+		return "Toolboxes " .. tostring(n)
+	end
+	return ""
+end
+
+-- Match notes from the results screen: toolbox drops, blueprints, new items,
+-- challenges done and match notes (teammate left, forfeit, ended early).
+local function matchNotes(res)
+	local out = {}
+	if type(res) ~= "table" then
+		return out
+	end
+	local rw = type(res.reward) == "table" and res.reward or nil
+	if rw then
+		local crate = type(rw.crate) == "string" and rw.crate or ""
+		if crate ~= "" and rw.crateWhy ~= "cap" then
+			local txt = "TOOLBOX  " .. string.upper(crate)
+			if rw.crateWhy == "firstWin" then
+				txt = txt .. "  ·  FIRST WIN"
+			end
+			out[#out + 1] = { text = txt, good = true }
+		elseif rw.crateWhy == "cap" then
+			out[#out + 1] = { text = "TOOLBOX LIMIT  daily cap reached", good = false }
+		end
+		local extra = tonumber(rw.extraCrates) or 0
+		if extra > 0 then
+			out[#out + 1] = { text = "TOOLBOXES  +" .. tostring(extra), good = true }
+		end
+		if type(rw.blueprint) == "string" and rw.blueprint ~= "" then
+			out[#out + 1] = { text = "BLUEPRINT  " .. string.upper(rw.blueprint), good = true }
+		end
+		if type(rw.unlocked) == "table" and #rw.unlocked > 0 then
+			if #rw.unlocked == 1 then
+				out[#out + 1] = { text = "NEW ITEM  " .. string.upper(tostring(rw.unlocked[1])), good = true }
+			else
+				out[#out + 1] = { text = "NEW ITEMS  x" .. tostring(#rw.unlocked), good = true }
+			end
+		end
+		if type(rw.challenges) == "table" and #rw.challenges > 0 then
+			if #rw.challenges == 1 then
+				out[#out + 1] = { text = "CHALLENGE DONE  " .. tostring(rw.challenges[1]), good = true }
+			else
+				out[#out + 1] = { text = "CHALLENGES DONE  x" .. tostring(#rw.challenges), good = true }
+			end
+		end
+	end
+	if res.teammateLeft then
+		out[#out + 1] = { text = "TEAMMATE LEFT", good = false }
+	end
+	if res.forfeit then
+		if res.myTeam ~= nil and res.forfeit == res.myTeam then
+			out[#out + 1] = { text = "YOUR TEAM FORFEITED", good = false }
+		else
+			out[#out + 1] = { text = "OTHER TEAM FORFEITED", good = true }
+		end
+	end
+	if res.endedEarly then
+		out[#out + 1] = { text = "ENDED EARLY  no rewards", good = false }
+	end
+	if res.replaced then
+		out[#out + 1] = { text = "BOT FINISHED  no rewards", good = false }
+	end
+	if rw and rw.custom then
+		out[#out + 1] = { text = "CUSTOM MATCH", good = true }
+	end
+	return out
+end
+
+local function clockText(secs)
+	local s = math.max(0, math.floor(tonumber(secs) or 0))
+	return string.format("%d:%02d", s // 60, s % 60)
+end
+
+-- Players in the selected queue from ClientState.population:
+-- c<size>_<mode> for casual, r<size> playing and sr<size> searching for ranked.
+local function queuePopulationText(pop, mode, size, typ)
+	if type(pop) ~= "table" or pop.off then
+		return ""
+	end
+	local effMode = queueModeFor(mode, typ)
+	local effSize = clampSize(effMode, size)
+	local parts = {}
+	if tostring(typ or "casual") == "ranked" then
+		parts[#parts + 1] = string.format("%d playing", tonumber(pop["r" .. tostring(effSize)]) or 0)
+		local searching = tonumber(pop["sr" .. tostring(effSize)]) or 0
+		if searching > 0 then
+			parts[#parts + 1] = string.format("%d searching", searching)
+		end
+	else
+		parts[#parts + 1] = string.format("%d playing", tonumber(pop["c" .. tostring(effSize) .. "_" .. effMode]) or 0)
+	end
+	return table.concat(parts, "  ·  ")
+end
+
+-- Live queue status from ClientState.queue (waited, state, ranked, mode, size,
+-- sizes, here, window, cross, botFillAfter, party, waiting).
+local function queueStatusText(queue, elapsed, pop, mode, size, typ)
+	local effMode = queueModeFor(mode, typ)
+	local effSize = clampSize(effMode, size)
+	local head
+	if type(queue) == "table" then
+		local waited = (tonumber(queue.waited) or 0) + (tonumber(elapsed) or 0)
+		local name
+		if queue.state == "teleporting" then
+			name = "MATCH FOUND"
+		elseif queue.ranked then
+			local sizes = type(queue.sizes) == "table" and queue.sizes or { queue.size }
+			local parts = {}
+			for i = 1, #sizes do
+				parts[#parts + 1] = tostring(sizes[i]) .. "V" .. tostring(sizes[i])
+			end
+			name = "RANKED " .. (#parts > 0 and table.concat(parts, "/") or (tostring(effSize) .. "V" .. tostring(effSize)))
+		else
+			local qm = sanitizeMode(queue.mode or effMode)
+			local qs = tonumber(queue.size) or effSize
+			name = string.upper(qm) .. " " .. tostring(qs) .. "V" .. tostring(qs)
+		end
+		if (tonumber(queue.party) or 0) > 1 then
+			name = "PARTY OF " .. tostring(tonumber(queue.party)) .. "  ·  " .. name
+		end
+		head = name .. "  ·  " .. clockText(waited)
+		if queue.state == "teleporting" then
+			head = head .. (queue.waiting and "  ·  waiting for players" or "  ·  joining the match server")
+		elseif queue.ranked then
+			head = head .. string.format("  ·  %d searching  ·  ±%d", tonumber(queue.here) or 1, tonumber(queue.window) or 0)
+		else
+			local here = tonumber(queue.here) or 0
+			local left = math.ceil((tonumber(queue.botFillAfter) or 0) - waited)
+			if here > 1 then
+				head = head .. string.format("  ·  %d waiting on this server", here)
+			elseif queue.cross then
+				head = head .. "  ·  looking on all servers"
+			end
+			if left > 0 then
+				head = head .. string.format("  ·  starts in %ds", left)
+			else
+				head = head .. "  ·  starting match"
+			end
+		end
+	else
+		head = string.format("Not in queue  ·  %s %dV%d", string.upper(effMode), effSize, effSize)
+	end
+	local popTxt = queuePopulationText(pop, effMode, effSize, typ)
+	if popTxt == "" then
+		return head
+	end
+	return head .. "\n" .. popTxt
 end
 
 -- Rank result lines from res.rank (ResultsScreen showRank): placement, tier
@@ -1196,6 +1399,9 @@ function Stats.record(res, session)
 		rw.coins = (rw.coins or 0) + (tonumber(reward.coins) or 0)
 		rw.passXp = (rw.passXp or 0) + (tonumber(reward.passXp) or 0)
 		rw.matches = (rw.matches or 0) + 1
+		rw.crates = (rw.crates or 0) + ((type(reward.crate) == "string" and reward.crate ~= "" and reward.crateWhy ~= "cap") and 1 or 0) + (tonumber(reward.extraCrates) or 0)
+		rw.blueprints = (rw.blueprints or 0) + ((type(reward.blueprint) == "string" and reward.blueprint ~= "") and 1 or 0)
+		rw.challenges = (rw.challenges or 0) + (type(reward.challenges) == "table" and #reward.challenges or 0)
 		local ev = type(reward.event) == "table" and reward.event or nil
 		Stats.data.lastReward = {
 			xp = tonumber(reward.xp) or 0,
@@ -3266,6 +3472,11 @@ local function step()
 						UI.notify("MVP  top points", true)
 					end
 				end
+				for _, note in ipairs(matchNotes(res)) do
+					if UI and UI.notify then
+						UI.notify(note.text, note.good)
+					end
+				end
 				state.sessionMatches = (state.sessionMatches or 0) + 1
 				local qmax = tonumber(CONFIG.autoQueueMax) or 0
 				if qmax > 0 and state.sessionMatches >= qmax and not state.queueLimitHit then
@@ -3389,12 +3600,31 @@ local function step()
 					end
 				end
 				local rw = type(Stats.data.rewards) == "table" and Stats.data.rewards or {}
-				local sig = string.format("%d:%d:%d:%d:%s:%d:%d:%d", pr.level, pr.xp, pr.coins, pr.passTier, challengeText(prof.challenges), tonumber(state.sessionXp) or 0, tonumber(rw.matches) or 0, tonumber(rw.xp) or 0)
+				local sig = string.format("%d:%d:%d:%d:%s:%d:%d:%d:%d:%s", pr.level, pr.xp, pr.coins, pr.passTier, challengeText(prof.challenges), tonumber(state.sessionXp) or 0, tonumber(rw.matches) or 0, tonumber(rw.xp) or 0, tonumber(pr.crates) or 0, boostText(pr, os.time()))
 				if sig ~= state.progressSig then
 					state.progressSig = sig
 					if UI and UI.updateProgress then
 						UI.updateProgress(pr, prof.challenges, Stats.data.rewards, Stats.data.lastReward, state)
 					end
+				end
+			end
+		end)
+	end
+
+	if now - (state.lastQueueStatusAt or 0) > 0.5 then
+		state.lastQueueStatusAt = now
+		pcall(function()
+			local q = ClientState.queue
+			if q ~= state.queueRef then
+				state.queueRef = q
+				state.queueSeenAt = now
+			end
+			local elapsed = (type(q) == "table") and (now - (state.queueSeenAt or now)) or 0
+			local qtxt = queueStatusText(q, elapsed, ClientState.population, CONFIG.queueMode, CONFIG.queueSize, CONFIG.queueType)
+			if qtxt ~= state.queueStatusSig then
+				state.queueStatusSig = qtxt
+				if UI and UI.setQueueStatus then
+					UI.setQueueStatus(qtxt)
 				end
 			end
 		end)
@@ -4666,7 +4896,7 @@ local function makeUI()
 		local curStatus = tostring(state.status or "LOBBY")
 		local curAction = tostring(state.action or "IDLE")
 		local curClock = ""
-		local boostText = "0"
+		local boostUsedTxt = "0"
 		local function heroCfgText()
 			local base = string.upper(tostring(CONFIG.profile or "Safe")) .. "  ·  BRAIN " .. (CONFIG.aiBrain and "ON" or "OFF")
 			if CONFIG.shotTrainer then
@@ -4879,10 +5109,7 @@ local function makeUI()
 			saveCfg()
 			notify(v == "None" and "RANK GOAL OFF" or ("RANK GOAL  " .. string.upper(tostring(v))), true)
 		end)
-		TabQueue:Paragraph({
-			Title = "Rank Goal",
-			Desc = "Rank Goal tracks your climb from the rank you had when you set it. Rank presets set reaction, precision, aggro and stick in one click.",
-		})
+		local queueStatusPara = TabQueue:Paragraph({ Title = "Queue status", Desc = queueStatusText(nil, 0, nil, CONFIG.queueMode, CONFIG.queueSize, CONFIG.queueType) })
 		addSlider(TabQueue, "dailyGoal", "Daily Goal", "Wins per day goal. 0 = off.", 0, 15, 1, function()
 			refreshDaily()
 		end)
@@ -5334,10 +5561,19 @@ local function makeUI()
 			local level = tonumber(p.level) or 0
 			local cur = math.max(0, (tonumber(p.xp) or 0) - (tonumber(p.xpThis) or 0))
 			local need = math.max(0, (tonumber(p.xpNext) or 0) - (tonumber(p.xpThis) or 0))
-			progBar:SetTitle(string.format("Level %d  ·  XP %d / %d", level, cur, need))
+			local title = string.format("Level %d  ·  XP %d / %d", level, cur, need)
+			local boost = boostText(p, os.time())
+			if boost ~= "" then
+				title = title .. "  ·  " .. boost
+			end
+			progBar:SetTitle(title)
 			local desc = string.format("Bolts %d  ·  Pass Tier %d  ·  %s", tonumber(p.coins) or 0, tonumber(p.passTier) or 0, challengeText(challenges))
 			if st and (tonumber(st.sessionXp) or 0) > 0 then
 				desc = desc .. string.format("  ·  Session +%d XP", tonumber(st.sessionXp) or 0)
+			end
+			local crates = cratesText(p)
+			if crates ~= "" then
+				desc = desc .. "  ·  " .. crates
 			end
 			progBar:SetDesc(desc)
 			progBar:Set(xpProgress(p.xp, p.xpThis, p.xpNext))
@@ -5443,7 +5679,7 @@ local function makeUI()
 						n = n + 1
 					end
 					local secs = math.max(0, math.floor(os.clock() - (state.startedAt or os.clock())))
-					homeServer:SetDesc(string.format("Players %d  ·  Ping %s  ·  FPS %s%s  ·  Boost used %s  ·  Running %dm %02ds", n, ms and (tostring(ms) .. " ms") or "-", tostring(fps or 0), fpsMin and (" / " .. tostring(fpsMin)) or "", boostText, secs // 60, secs % 60))
+					homeServer:SetDesc(string.format("Players %d  ·  Ping %s  ·  FPS %s%s  ·  Boost used %s  ·  Running %dm %02ds", n, ms and (tostring(ms) .. " ms") or "-", tostring(fps or 0), fpsMin and (" / " .. tostring(fpsMin)) or "", boostUsedTxt, secs // 60, secs % 60))
 				end)
 			end,
 			setClock = function(txt)
@@ -5582,9 +5818,9 @@ local function makeUI()
 			setBoost = function(used, cur)
 				pcall(function()
 					if cur ~= nil and cur < 30 then
-						boostText = "LOW " .. tostring(math.floor(cur))
+						boostUsedTxt = "LOW " .. tostring(math.floor(cur))
 					else
-						boostText = tostring(math.floor(used or 0))
+						boostUsedTxt = tostring(math.floor(used or 0))
 					end
 				end)
 			end,
@@ -5594,6 +5830,11 @@ local function makeUI()
 			setQueueMode = function(v)
 				pcall(function()
 					syncQueueMode(v, true)
+				end)
+			end,
+			setQueueStatus = function(txt)
+				pcall(function()
+					queueStatusPara:SetDesc(tostring(txt or ""))
 				end)
 			end,
 			updateProgress = function(pr, challenges, rewards, lastReward, st)
@@ -5687,6 +5928,7 @@ local function makeUI()
 			refreshYou()
 			refreshDaily()
 			refreshProgress(Stats.data.progress, nil, Stats.data.rewards, Stats.data.lastReward, state)
+			UI.setQueueStatus(queueStatusText(ClientState.queue, 0, ClientState.population, CONFIG.queueMode, CONFIG.queueSize, CONFIG.queueType))
 			UI.setWarmup(nil, (state.warmup and state.warmup.summary) or "")
 			UI.setRankGoal(CONFIG.rankGoal or "None", "-", nil, 0, "SET A GOAL IN QUEUE")
 			renderMatches(Stats.data.matches)

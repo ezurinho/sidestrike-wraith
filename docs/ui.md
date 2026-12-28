@@ -74,7 +74,7 @@ after the window is created.
 WindUI:CreateWindow({
     Title = "Sidestrike Wraith",
     Icon = "trophy",
-    Author = "v4.41.0  free  no key",
+    Author = "v4.42.0  free  no key",
     Folder = "SidestrikeWraith",
     Theme = "Wraith",
     Size = UDim2.fromOffset(660, 560),
@@ -127,6 +127,39 @@ Play (default `LeftShift`) and `End` to unload.
 as content, icon `check` (good) or `circle-alert` (bad) and a 2.2 s
 duration. The short ping sound still plays when Sounds is on, at the volume
 set by the Sound Volume slider (0 = silent).
+
+## Queue status and drops (4.42.0)
+
+The Queue tab has a Queue status card (it replaces the old static Rank Goal
+help text). Every 0.5 s the script reads `ClientState.queue` and
+`ClientState.population` and updates the card only when the text changes
+(`UI.setQueueStatus`):
+- `queue.waited` + elapsed time -> wait timer (`clockText`, m:ss).
+- `queue.state == "teleporting"` -> `MATCH FOUND` with `waiting for players`
+  or `joining the match server`.
+- `queue.ranked` -> `RANKED 2V2` with `queue.here` searching and
+  `queue.window` (±window).
+- casual -> `MODE 2V2` with `queue.here` waiting on this server,
+  `queue.cross` (looking on all servers) and the start countdown from
+  `queue.botFillAfter - waited`.
+- `queue.party > 1` -> `PARTY OF N` prefix.
+- idle -> `Not in queue` plus the players in the selected queue from
+  `population`: `c<size>_<mode>` for casual, `r<size>` playing and
+  `sr<size>` searching for ranked (`queuePopulationText`). `population.off`
+  hides the counts.
+
+Match notes (`matchNotes`) come from the results screen: `reward.crate`
+(toolbox tier; `crateWhy == "firstWin"` adds FIRST WIN, `"cap"` shows the
+daily limit), `reward.extraCrates`, `reward.blueprint`, `reward.unlocked`
+(new items), `reward.challenges` (challenges done), `res.teammateLeft`,
+`res.forfeit`, `res.endedEarly`, `res.replaced` and `reward.custom`.
+`Stats.data.rewards` counts crates, blueprints and challenges; the Earnings
+card adds a `Drops:` line when any are above zero.
+
+The Home Progress card title shows the active boost timers from
+`profile.xpBoostUntil` and `profile.boostUntil` (`boostText`, `durText`),
+and the desc shows `Toolboxes N` from the sum of `profile.crates`
+(`cratesText`).
 
 ## Queue modes (4.41.0)
 
