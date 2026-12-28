@@ -1,5 +1,44 @@
 # Changelog
 
+## 4.50.0
+- Car speed per mode: new pure function carSpeed(mut) returns the car top
+  speed from the vehicle preset (Tuning.VehicleVariants): 17.25 m/s for
+  medpace (1725 UU/s, used by hoops and volleyball) and 14.5 m/s for
+  standard (1450 UU/s). searchPlan takes bounds.speed (aerial reach
+  d / (speed + 1.0) + 0.35, ground d / (speed + 0.5) + 0.10, same numbers
+  as before at 14.5), the "beaten to the ball" check divides by
+  carSpeed(w.mut) and aerialJumpLead takes an optional speed (default
+  14.5) that scales the sideways limit (cap 12 m * speed / 14.5).
+- Replay, spectating and test drive safety: readEnv keeps auto play off
+  when session.replay, session.spectating, session.testDrive or
+  state.practice is set. New pure function sessionState returns REPLAY,
+  SPECTATING, TEST DRIVE, FREEPLAY or PRACTICE; decide() shows it as the
+  Live card status and sets the action to WATCHING for replay and
+  spectating.
+- Match tag in the Live card: new pure function matchTag(kind, practice)
+  returns PRIVATE, TOURNAMENT or PRACTICE (ClientState.session.kind and
+  state.practice). decide() prefixes the live status with the tag
+  (PRIVATE  2 - 1  1:12) and practice shows PRACTICE with no score or
+  clock. phaseStatus countdown uses max(1, ceil(phaseEnd - now)) like
+  ClientHUD, so it never shows 0.
+- Goal speed toast: the fx listener now also handles the game "goal"
+  event (team, x, y, scorerSlot, speed m/s) and stores it in state.goalFx.
+  New pure function goalSpeedText returns GOAL  95 km/h  ·  YOUR TEAM (or
+  OTHER TEAM), hidden in hoops and volleyball and when speed is 0, same
+  as ClientHUD GoalSpeed.kmh. step() toasts it once per goal.
+- Game profile win rate: profileStatsText adds the win rate next to the
+  wins when matches > 0 (30 wins (63%)).
+- Reward balance: rewardText appends Balance N when reward.totalCoins is
+  present (ResultsScreen balance line).
+- You card live mode and clock: refreshYou prefers the live match mode
+  (session.mode or state.mode while session.phase == "match") over the
+  queued mode. UI.setClock now passes just the clock (m:ss, empty at
+  End) and refreshLive skips it when the status title already shows it.
+- Tests: func_test adds carSpeed, searchPlan bounds.speed, aerialJumpLead
+  speed, matchTag, sessionState, goalSpeedText, the win rate, the reward
+  balance and the countdown clamp (1163 checks). check.py adds 4.50.0
+  needles. Loader pinned to v4.50.0.
+
 ## 4.49.0
 - Live match phases: new pure function phaseStatus reads ClientState.state
   (phase, phaseEnd, scorer, replay, skipped, s1, s2) and returns

@@ -53,6 +53,12 @@ for i = 1, 50 do
 	ok(r >= 2 and r <= 3, "rand bounds")
 end
 
+-- car top speed from the vehicle preset (Tuning.VehicleVariants)
+ok(carSpeed(nil) == 14.5 and carSpeed({}) == 14.5, "car speed default")
+ok(carSpeed({ vehicle = "standard" }) == 14.5, "car speed standard")
+ok(carSpeed({ vehicle = "medpace" }) == 17.25, "car speed medpace")
+ok(carSpeed("x") == 14.5, "car speed bad input")
+
 -- jump time: 0 on the ground, grows with height, nil when too high
 ok(jumpTimeForHeight(0.5) == 0, "jump time below car")
 ok(jumpTimeForHeight(0.9) == 0, "jump time at car")
@@ -498,6 +504,9 @@ ok(rewardText(rw) == "XP +120  ·  BONUS +20  ·  BOLTS +45  ·  PASS +60  ·  E
 ok(rewardText({ xp = 80 }) == "XP +80", "reward text xp only")
 ok(rewardText(nil) == "", "reward text nil")
 ok(rewardText({}) == "", "reward text empty")
+ok(rewardText({ xp = 80, totalCoins = 1250 }) == "XP +80  ·  Balance 1250", "reward text balance")
+ok(rewardText({ coins = 45, totalCoins = 1250.4 }) == "BOLTS +45  ·  Balance 1250", "reward text balance rounds")
+ok(rewardText({ xp = 80, totalCoins = 0 }) == "XP +80", "reward text balance zero")
 local ups = rewardUps({ leveledUp = true, level = 13, passTierUp = true, passTier = 9, event = { tierUp = true, tier = 3 } })
 ok(#ups == 3 and ups[1] == "LEVEL UP  Lv 13" and ups[2] == "PASS TIER  9" and ups[3] == "EVENT TIER  3", "reward ups")
 ok(#rewardUps({}) == 0 and #rewardUps(nil) == 0, "reward ups none")
@@ -941,9 +950,13 @@ ok(profileStatsText({ winStreak = 3, lostStreak = 0, matches = 48 }) == "Win str
 ok(profileStatsText({ winStreak = 0, lostStreak = 2, matches = 48 }) == "Lost streak 2  ·  48 matches", "profile stats lost streak")
 ok(profileStatsText({ matches = 12 }) == "12 matches", "profile stats matches only")
 ok(profileStatsText({ winStreak = 1 }) == "Win streak 1", "profile stats streak only")
-ok(profileStatsText({ winStreak = 3, matches = 48, wins = 30, goals = 120, assists = 40, saves = 25, shots = 210 }) == "Win streak 3  ·  48 matches  ·  30 wins  ·  120 goals  ·  40 assists  ·  25 saves  ·  210 shots", "profile stats full record")
+ok(profileStatsText({ winStreak = 3, matches = 48, wins = 30, goals = 120, assists = 40, saves = 25, shots = 210 }) == "Win streak 3  ·  48 matches  ·  30 wins (63%)  ·  120 goals  ·  40 assists  ·  25 saves  ·  210 shots", "profile stats full record")
 ok(profileStatsText({ wins = 7, goals = 12 }) == "7 wins  ·  12 goals", "profile stats wins goals only")
 ok(profileStatsText({ shots = 5 }) == "5 shots", "profile stats shots only")
+ok(profileStatsText({ matches = 49, wins = 31 }) == "49 matches  ·  31 wins (63%)", "profile stats win rate")
+ok(profileStatsText({ matches = 5, wins = 2 }) == "5 matches  ·  2 wins (40%)", "profile stats win rate low")
+ok(profileStatsText({ matches = 3, wins = 3 }) == "3 matches  ·  3 wins (100%)", "profile stats win rate full")
+ok(profileStatsText({ wins = 7 }) == "7 wins", "profile stats wins without matches")
 
 -- action stats from the results screen (acts table, fallback to basic counts)
 local af0 = actsFromResult(nil)
@@ -1019,6 +1032,7 @@ ok(phaseStatus({ phase = "Play", s1 = 2, s2 = 1 }, 1, 0) == "", "phase status pl
 ok(phaseStatus({ phase = "Countdown", phaseEnd = 103.2, s1 = 0, s2 = 0 }, 1, 100) == "KICKOFF  4  ·  0 - 0", "phase status countdown")
 ok(phaseStatus({ phase = "Countdown", phaseEnd = 100.2, s1 = 1, s2 = 2 }, 2, 100) == "KICKOFF  1  ·  2 - 1", "phase status countdown team 2")
 ok(phaseStatus({ phase = "Countdown", s1 = 0, s2 = 0 }, 1, nil) == "KICKOFF  0  ·  0 - 0", "phase status countdown no time")
+ok(phaseStatus({ phase = "Countdown", phaseEnd = 99, s1 = 0, s2 = 0 }, 1, 100) == "KICKOFF  1  ·  0 - 0", "phase status countdown clamp")
 ok(phaseStatus({ phase = "Goal", scorer = 1, s1 = 2, s2 = 1 }, 1, 0) == "GOAL  2 - 1  ·  YOUR TEAM", "phase status goal ours")
 ok(phaseStatus({ phase = "Goal", scorer = 2, s1 = 2, s2 = 1 }, 1, 0) == "GOAL  2 - 1  ·  OTHER TEAM", "phase status goal theirs")
 ok(phaseStatus({ phase = "Goal", scorer = 1, s1 = 2, s2 = 1, replay = true }, 1, 0) == "REPLAY  2 - 1", "phase status replay")
@@ -1033,6 +1047,28 @@ ok(forfeitText({ votes = 0, needed = 2 }) == "" and forfeitText({ votes = 2, nee
 ok(mapLabel(nil, nil) == "" and mapLabel("", nil) == "", "map label empty")
 ok(mapLabel("standard", nil) == "standard" and mapLabel("HOOPS", nil) == "hoops", "map label arena")
 ok(mapLabel("standard", { pieces = {} }) == "custom", "map label custom")
+-- match tag: private, tournament, practice (ClientState.session.kind / state.practice)
+ok(matchTag(nil, nil) == "" and matchTag("match", false) == "" and matchTag("freeplay", false) == "", "match tag none")
+ok(matchTag("private", false) == "PRIVATE", "match tag private")
+ok(matchTag("tournament", false) == "TOURNAMENT", "match tag tournament")
+ok(matchTag("match", true) == "PRACTICE" and matchTag("private", true) == "PRACTICE", "match tag practice")
+-- session state when auto play is off: replay, spectating, test drive, freeplay, practice
+ok(sessionState(nil, false) == "" and sessionState({}, false) == "", "session state none")
+ok(sessionState({ kind = "match", phase = "match" }, false) == "", "session state normal match")
+ok(sessionState({ kind = "match", replay = true }, false) == "REPLAY", "session state replay")
+ok(sessionState({ kind = "match", spectating = true }, false) == "SPECTATING", "session state spectating")
+ok(sessionState({ kind = "match", testDrive = true }, false) == "TEST DRIVE", "session state test drive")
+ok(sessionState({ kind = "freeplay" }, false) == "FREEPLAY" and sessionState({ kind = "freeplay" }, true) == "FREEPLAY", "session state freeplay")
+ok(sessionState({ kind = "match" }, true) == "PRACTICE", "session state practice")
+ok(sessionState({ kind = "match", replay = true, spectating = true }, false) == "REPLAY", "session state replay first")
+-- goal speed toast from the "goal" fx event (speed in m/s -> km/h)
+ok(goalSpeedText(nil, 1, "soccar") == "" and goalSpeedText({}, 1, "soccar") == "", "goal speed empty")
+ok(goalSpeedText({ team = 1, speed = 26.4 }, 1, "soccar") == "GOAL  95 km/h  ·  YOUR TEAM", "goal speed ours")
+ok(goalSpeedText({ team = 2, speed = 26.4 }, 1, "soccar") == "GOAL  95 km/h  ·  OTHER TEAM", "goal speed theirs")
+ok(goalSpeedText({ team = 1, speed = 10 }, 1, "soccar") == "GOAL  36 km/h  ·  YOUR TEAM", "goal speed rounds")
+ok(goalSpeedText({ team = 1, speed = 26.4 }, 1, "hoops") == "" and goalSpeedText({ team = 1, speed = 26.4 }, 1, "volleyball") == "", "goal speed hidden hoops volley")
+ok(goalSpeedText({ team = 1, speed = 0 }, 1, "soccar") == "" and goalSpeedText({ team = 1 }, 1, "soccar") == "", "goal speed zero")
+ok(goalSpeedText({ speed = 20 }, 1, "soccar") == "GOAL  72 km/h", "goal speed no team")
 -- volleyball net: ball-only wall at x = 0 up to 8.225 m, ball radius 1.5 m
 ok(math.abs(volleyClearY() - 9.975) < 1e-6, "volley clear height")
 ok(volleyCrosses(nil, 1) == false and volleyCrosses({}, 1) == false, "volley crosses empty")
@@ -1133,6 +1169,22 @@ ok(aj4 == 0.72, "aerial lead low ball")
 ok(aerialJumpLead({ x = 8, y = 4.2 }, 0, 0.9, 1, 1) == 0.72, "aerial lead low near")
 ok(aerialJumpLead({ x = 9, y = 4.2 }, 0, 0.9, 1, 1) == nil, "aerial lead low far")
 ok(aerialJumpLead({ x = 0, y = 12 }, 0, 0.9, 1, 1) > 0.72, "aerial lead 12 m earlier")
+-- medpace car speed (hoops, volleyball) widens the sideways aerial limit
+ok(aerialJumpLead({ x = 13, y = 10 }, 0, 0.9, 1, 1, 14.5) == nil, "aerial lead standard speed limit")
+ok(aerialJumpLead({ x = 13, y = 10 }, 0, 0.9, 1, 1, 17.25) ~= nil, "aerial lead medpace speed limit")
+ok(aerialJumpLead({ x = 13, y = 10 }, 0, 0.9, 1, 1) == nil, "aerial lead default speed limit")
+-- plan search: bounds.speed (carSpeed) moves the reach estimate
+local spA = { { x = 0, y = 6.5, vy = 0, t = 0.2 }, { x = 0, y = 6.5, vy = 0, t = 0.3 }, { x = 0, y = 6.5, vy = 0, t = 0.5 } }
+local spStd = searchPlan(spA, 0, 0.9, 0, 12.8, nil, false, nil, 0, 0, true, 0, { minX = -24.5, maxX = 24.5, top = 12, speed = 14.5 })
+local spMed = searchPlan(spA, 0, 0.9, 0, 12.8, nil, false, nil, 0, 0, true, 0, { minX = -24.5, maxX = 24.5, top = 12, speed = 17.25 })
+ok(spStd == nil, "search plan standard misses the far aerial")
+ok(spMed ~= nil and spMed.aerial == true and spMed.p.t == 0.5, "search plan medpace reaches the far aerial")
+local spDef = searchPlan(spA, 0, 0.9, 0, 12.8, nil, false, nil, 0, 0, true, 0, nil)
+ok(spDef == nil, "search plan default speed misses")
+local spG = { { x = 0, y = 2.0, vy = 0, t = 0.2 }, { x = 0, y = 2.0, vy = 0, t = 0.3 }, { x = 0, y = 2.0, vy = 0, t = 0.5 } }
+local spGStd = searchPlan(spG, 7, 0.9, 0, 12.8, nil, false, nil, 0, 0, true, 0, { minX = -24.5, maxX = 24.5, top = 12, speed = 14.5 })
+local spGMed = searchPlan(spG, 7, 0.9, 0, 12.8, nil, false, nil, 0, 0, true, 0, { minX = -24.5, maxX = 24.5, top = 12, speed = 17.25 })
+ok(spGStd == nil and spGMed ~= nil and spGMed.aerial == false, "search plan medpace reaches the far ground ball")
 -- match notes: match server
 local mn4 = matchNotes({ matchServer = true })
 ok(#mn4 == 1 and mn4[1].text == "MATCH SERVER  next match" and mn4[1].good == true, "match notes match server")
@@ -1267,6 +1319,7 @@ def main():
         cut(script, "local function featureKey", "-- ======================= stats"),
         cut(script, "local Human = {", "-- ======================= state"),
         cut(script, "local function jumpTimeForHeight", "-- ======================= game state reading"),
+        cut(script, "local function searchPlan", "local function threatTime"),
         cut(script, "local function stallFeedback(dt, offCenter, falling)", "-- returns sx, sy, jp, jh, boost, roll, rroll, action"),
         cut(script, "local USER_ID = tostring(", "-- ======================= humanizer ======================="),
         cut(loader, "local function sha256(msg)", "local src, got"),

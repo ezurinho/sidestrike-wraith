@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.49) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.50) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -394,8 +394,8 @@ def window(img, d, x0, y0, active, h=None):
 def page_home(d, x, y, w):
     y = section(d, x, y, w, "Live")
     card(d, x, y, w, 44)
-    txt(d, x + 12, y + 5, "MATCH  2 - 1  1:12  OT", "bold", 15, TEXT)
-    txt(d, x + 12, y + 25, "NET POP  ·  VOLLEYBALL  ·  SAFE  ·  BRAIN OFF", "body", 9.5, MUTED)
+    txt(d, x + 12, y + 5, "PRIVATE  2 - 1  1:12  OT", "bold", 15, TEXT)
+    txt(d, x + 12, y + 25, "NET POP  ·  SAFE  ·  BRAIN OFF", "body", 9.5, MUTED)
     rrect(d, x + w - 70, y + 10, 58, 22, 11, fill=BLUE_DIM)
     d.ellipse([(x + w - 61) * S, (y + 17) * S, (x + w - 53) * S, (y + 25) * S], fill=BLUE)
     txt(d, x + w - 48, y + 21, "LIVE", "semi", 9, TEXT, anchor="lm")
@@ -416,12 +416,12 @@ def page_home(d, x, y, w):
     y = section(d, x, y, w, "You")
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "TESTER", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 16, "Potassium  ·  PC  ·  v" + VERSION + "  ·  Matches 12  ·  Mode SOCCAR  ·  Map STANDARD", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 16, "Potassium  ·  PC  ·  v" + VERSION + "  ·  Matches 12  ·  Mode VOLLEYBALL  ·  Map STANDARD", "body", 8.8, MUTED)
     y += 34
     y = section(d, x, y, w, "Game Profile")
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "Game profile", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 16, "Win streak 3  ·  48 matches  ·  30 wins  ·  120 goals  ·  40 assists  ·  25 saves  ·  210 shots", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 16, "Win streak 3  ·  48 matches  ·  30 wins (63%)  ·  120 goals  ·  40 assists  ·  25 saves  ·  210 shots", "body", 8.8, MUTED)
     y += 34
     y = section(d, x, y, w, "Mutators")
     card(d, x, y, w, 32)

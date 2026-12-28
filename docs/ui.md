@@ -340,6 +340,23 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Car speed, session guards, goal speed and win rate (4.50.0)
+
+- Home Live card: private matches show `PRIVATE  2 - 1  1:12`, tournaments
+  `TOURNAMENT  2 - 1  1:12` and practice `PRACTICE` (no score or clock).
+  When auto play is off the status shows REPLAY, SPECTATING, TEST DRIVE,
+  FREEPLAY or PRACTICE and the action shows WATCHING for replay and
+  spectating. The countdown never shows 0.
+- Home Live card clock: the clock is only added to the description when the
+  title does not already show it (`ATTACK  ·  SAFE  ·  BRAIN OFF` in Play,
+  `GET READY  ·  2:00  ·  SAFE  ·  BRAIN OFF` in the countdown).
+- Home You card: `Potassium  ·  PC  ·  v4.50.0  ·  Matches 12  ·  Mode
+  VOLLEYBALL  ·  Map STANDARD` (the live match mode while in a match).
+- Home Game profile card: `Win streak 3  ·  48 matches  ·  30 wins (63%)  ·
+  120 goals  ·  40 assists  ·  25 saves  ·  210 shots`.
+- Toasts: `GOAL  95 km/h  ·  YOUR TEAM` once per goal (not in hoops or
+  volleyball), and the reward toast ends with `Balance 1250`.
+
 ## Live phases, forfeit vote, mutator flags and map (4.49.0)
 
 - Home Live card: between plays the title shows `KICKOFF  3  ·  0 - 0`,

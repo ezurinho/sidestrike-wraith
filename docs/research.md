@@ -303,6 +303,44 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Car speed, session guards, goal speed and win rate (v4.50.0)
+
+Sources read: Tuning.lua (VehicleVariants standard / medpace, Settings
+maxBoostFuel 100), Vehicle.lua (maxDriveSpeed = Tuning.VehicleVariants[mut.vehicle].maxDriveSpeed),
+Modes.lua (hoops and volleyball set vehicle = "medpace"), CarPresets.lua
+(only box / suspension / density / friction, no speed), ClientState.lua
+(session fields, state.practice, replaying), ClientHUD.lua (HUD hidden on
+session.replay, "Stop Watching" on spectating, testDrive, Practice /
+Freeplay label, Countdown max(1, ceil), GoalSpeed.kmh, Scored By card),
+CARNET_LocalPlay.lua (goal fx event: team, x, y, scorerSlot, speed m/s),
+ResultsScreen.lua (reward.totalCoins, Balance line), ClientWorld.lua
+(state.replay, replayLead), ClientMenu.lua (profile.stats keys).
+
+Values:
+- Car speed: Tuning.VehicleVariants.standard = {} (maxDriveSpeed 1450
+  UU/s = 14.5 m/s), medpace = { maxDriveSpeed = 1725, ... } (17.25 m/s).
+  Modes.lua sets vehicle = "medpace" for hoops and volleyball. The bot
+  used 14.5 in the plan search estimate (15.5 / 15.0 with the +1.0 / +0.5
+  margin), the beaten check and the aerial sideways limit.
+- Session flags: ClientState.session.replay hides the HUD (ClientHUD
+  v201), session.spectating shows "Stop Watching", session.testDrive is
+  the garage test drive, session.kind is "match" / "private" /
+  "tournament" / "freeplay", state.practice hides the score cells and
+  shows "Practice" / "Freeplay" with "No Clock" / "No Score".
+- Goal speed: CARNET_LocalPlay emits _fx("goal", team, x, y, scorerSlot,
+  sqrt(vx^2 + vy^2)) with the ball speed in m/s. ClientHUD calls
+  GoalSpeed.kmh(speed) and shows "N km/h" only when speed > 0 and the mode
+  is not hoops or volleyball. km/h = m/s * 3.6.
+- Win rate: profile.stats has matches and wins; the bot shows
+  wins / matches * 100 rounded.
+- Balance: ResultsScreen shows "Balance {n}" from reward.totalCoins.
+
+Ideas kept out: a kickoff flag for hoops and volleyball (the ball is
+launched up at kickoff, so the normal aerial / volley plan already handles
+it); a goal speed record in the COACH line (the toast is enough and the
+line is already long); scaling the boost reserve with the kickoff tank
+(START_BOOST 33; the tank refills to 100 in about 1.5 s on the ground).
+
 ## Live phases, forfeit vote, mutator flags and map (v4.49.0)
 
 Sources read: ClientWorld.lua (state.phase, replay, skipped, replayLead),

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.49.0
+# Sidestrike Wraith v4.50.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.49.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.50.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -192,11 +192,13 @@ buttons and notifications. WindUI is loaded with `pcall` from GitHub, with a
 jsDelivr mirror. If both fail, a small notice frame appears and the bot
 keeps running without a panel.
 
-- **Home**: Live card (status, action, clock, score with OT in overtime,
-  profile / AI Brain / keeper line), Quick Actions (Copy Loader, GitHub,
-  Mini HUD, Unload), Server card (players, ping, FPS, boost used, running
-  for), You card (executor, device, version, matches, mode), Game profile
-  card (win streak, lost streak and matches from the game profile),
+- **Home**: Live card (status with match tag PRIVATE / TOURNAMENT /
+  PRACTICE, action, clock when the title has none, score with OT in
+  overtime, profile / AI Brain / keeper line), Quick Actions (Copy Loader,
+  GitHub, Mini HUD, Unload), Server card (players, ping, FPS, boost used,
+  running for), You card (executor, device, version, matches, mode from
+  the live match or the queue, map), Game profile card (win streak, lost
+  streak, matches and wins with win rate from the game profile),
   Mutators card (active mutators or Standard rules), Game Mode dropdown,
   Form card (last 6 results) the Daily card (progress bar for today's wins
   vs your daily goal with today's wins, losses, goals and the day streak)
@@ -248,6 +250,36 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.50.0:
+- **Car speed per mode**: the bot now uses the real car top speed from the
+  vehicle preset (Tuning.VehicleVariants). Standard is 1450 UU/s (14.5 m/s);
+  medpace, used by hoops and volleyball, is 1725 UU/s (17.25 m/s). The plan
+  search reach estimate, the "beaten to the ball" check and the sideways
+  aerial jump limit all scale with it, so in hoops and volleyball the bot
+  goes for balls it can really reach and stops giving up on balls it can win.
+- **Replay, spectating and test drive safety**: auto play now stays off
+  during a replay (session.replay), while spectating (session.spectating),
+  in test drive (session.testDrive) and in practice (state.practice). The
+  Live card shows REPLAY, SPECTATING, TEST DRIVE, FREEPLAY or PRACTICE and
+  the action shows WATCHING for replay and spectating.
+- **Match tag in the Live card**: private matches show `PRIVATE  2 - 1  1:12`,
+  tournaments show `TOURNAMENT  ...` and practice shows `PRACTICE` (no
+  score or clock). The countdown never shows 0 (same as the game HUD).
+- **Goal speed toast**: the bot listens to the game's goal event (fx "goal",
+  speed in m/s) and toasts `GOAL  95 km/h  ·  YOUR TEAM` (or OTHER TEAM).
+  Hidden in hoops and volleyball, same as the game HUD.
+- **Game profile win rate**: the Game profile card and Copy Stats now show
+  the win rate next to the wins (`30 wins (63%)`).
+- **Reward balance**: the reward toast now ends with the new bolt balance
+  (`Balance 1250`) from the results screen.
+- **You card live mode and clock**: the You card shows the mode of the match
+  you are in (live mode) instead of the queued mode, and the Live card no
+  longer repeats the clock when the title already shows it.
+- Tests: func_test adds carSpeed, searchPlan bounds.speed, aerialJumpLead
+  speed, matchTag, sessionState, goalSpeedText, the win rate, the reward
+  balance and the countdown clamp (1163 checks). check.py adds 4.50.0
+  needles. Loader pinned to v4.50.0.
 
 New in 4.49.0:
 - **Live match phases**: the Live card now shows what happens between
@@ -526,7 +558,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.49)
+## Status (v4.50)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -571,7 +603,10 @@ boost reserve scaling, Shot Trainer game act confirmation, live match
 phase status (KICKOFF / GOAL / REPLAY / FULL TIME) with 30 and 10 second
 toasts, mutator flag rules (Car bumps, Ball cube / puck, Seek, Goal
 lock), the forfeit vote toast, the queue follower note and the You card
-map line, progress
+map line, medpace car speed for hoops and volleyball, replay / spectating /
+test drive / practice guards, the match tag in the Live card, the goal
+speed toast, the win rate in the Game profile card, the reward balance,
+the You card live mode and the Live card clock dedupe, progress
 tracking (level, XP bar, Bolts, Season Pass tier, challenges), match
 reward toasts and totals, progress milestones (Level 10/25/50, Pass Tier
 20/40) and Copy Progress, mode-aware aim (hoops rim, volleyball floor),

@@ -64,10 +64,10 @@ action, the two actions swap keys. `End` always unloads the script.
 
 | Control | What it does |
 |---|---|
-| Live card | Status, action, clock, score with OT in overtime, profile / AI Brain / keeper line. Between plays the status shows KICKOFF N · score (countdown), GOAL score · YOUR TEAM / OTHER TEAM, REPLAY score or FULL TIME score, and the action shows GET READY, GOAL, REPLAY or FULL TIME. While in the queue it shows the queue line. In volleyball the action shows NET POP, SPIKE or LET IT GO. Status PARTY means Auto Queue waits for the party leader. |
+| Live card | Status, action, clock (only when the title has none), score with OT in overtime, profile / AI Brain / keeper line. Between plays the status shows KICKOFF N · score (countdown, never 0), GOAL score · YOUR TEAM / OTHER TEAM, REPLAY score or FULL TIME score, and the action shows GET READY, GOAL, REPLAY or FULL TIME. Private matches show PRIVATE score, tournaments TOURNAMENT score and practice shows PRACTICE. Replay, spectating, test drive, freeplay and practice show REPLAY / SPECTATING / TEST DRIVE / FREEPLAY / PRACTICE when auto play is off (WATCHING for replay and spectating). While in the queue it shows the queue line. In volleyball the action shows NET POP, SPIKE or LET IT GO. Status PARTY means Auto Queue waits for the party leader. |
 | Server card | Players, ping, jitter (ms), FPS (average / recent minimum), boost used and running time. Jitter is the spread of the game's snapshot window (ClientState.jitterWindow). The mini HUD ping turns orange when ping is over 120 ms or jitter is over 60 ms. |
-| You card | Name, executor, device, version, matches, queued mode and the current map (Map STANDARD / HOOPS / VOLLEY / CUSTOM from ClientState.arenaId). |
-| Game profile | Win streak or lost streak, matches, wins, goals, assists, saves and shots from the game profile (profile.stats). |
+| You card | Name, executor, device, version, matches, mode (the live match mode while in a match, else the queued mode) and the current map (Map STANDARD / HOOPS / VOLLEY / CUSTOM from ClientState.arenaId). |
+| Game profile | Win streak or lost streak, matches, wins with win rate (30 wins (63%)), goals, assists, saves and shots from the game profile (profile.stats). |
 | Mutators | Active mutators when they differ from the default (Gravity 0.5 · Car 1.2 · Jumps 2), or Standard rules. Flag rules: Car bumps (carCollision), Ball cube / Ball puck (ball shape), Seek (heatseeker ball) and Goal lock (no boost or jump inside your goal). |
 | Progress card | Level, XP bar, XP Boost, Bolts, Pass Tier (with Premium when the season pass is premium), challenges, session XP and Toolboxes. |
 | Form card | Last 6 results with score, MMR change and MVP. |
@@ -95,6 +95,7 @@ action, the two actions swap keys. `End` always unloads the script.
 | Overtime toast | OVERTIME next goal wins, once when the match goes to overtime. |
 | Clock toasts | 30 SECONDS push for the goal and 10 SECONDS last push, once per match in Play (not in overtime). |
 | Forfeit vote | FORFEIT VOTE 1/2 · open the menu to vote when a teammate starts a forfeit vote (once per vote, not after you voted). |
+| Goal speed | GOAL 95 km/h · YOUR TEAM (or OTHER TEAM) from the game goal event, once per goal. Hidden in hoops and volleyball, same as the game HUD. |
 | Action stats | Totals from the results screen: shots, power shots, flip hits, aerials and assists (Shots 12 · Power shots 2 · Flip hits 5 · Aerials 3 · Assists 1). |
 | Reset | Clear this player's stats, brain, rival model, history, matches, highlights, arenas, rank history, shots, stall, action stats, last session, last warmup and rank goal (click twice). |
 | Copy Last Clip | Copy the last three goals / saves / results with their times. |

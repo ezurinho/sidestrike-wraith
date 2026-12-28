@@ -653,6 +653,31 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Car speed, session guards, goal speed and win rate (v4.50)
+
+- Car speed: carSpeed(mut) returns 17.25 m/s for mut.vehicle == "medpace"
+  (Tuning.VehicleVariants.medpace.maxDriveSpeed 1725 UU/s, used by hoops
+  and volleyball) and 14.5 m/s otherwise (standard 1450 UU/s). decide()
+  sets bounds.speed = carSpeed(w.mut) for searchPlan: aerial reach
+  d / (speed + 1.0) + 0.35 and ground d / (speed + 0.5) + 0.10 (same as
+  the old 15.5 / 15.0 at 14.5). The beaten check divides by
+  carSpeed(w.mut) and aerialJumpLead takes speed as a 6th argument: the
+  sideways limit is min(12 * speed / 14.5, speed * lead + 2) * reach.
+- Session guards: readEnv requires not session.replay, not
+  session.spectating, not session.testDrive and not st.practice.
+  sessionState(session, practice) returns REPLAY, SPECTATING, TEST DRIVE,
+  FREEPLAY or PRACTICE; decide() shows it when auto play is off and sets
+  WATCHING for replay and spectating.
+- Match tag: matchTag(kind, practice) returns PRIVATE, TOURNAMENT or
+  PRACTICE; the live status is TAG  score (PRACTICE alone when practice).
+- Goal speed: the fx listener stores the "goal" event (team, scorerSlot,
+  speed m/s) in state.goalFx; goalSpeedText returns GOAL  N km/h  ·
+  YOUR TEAM / OTHER TEAM (hidden in hoops and volleyball, speed > 0).
+- Win rate and balance: profileStatsText adds (N%) after wins when
+  matches > 0; rewardText adds Balance N from reward.totalCoins.
+- You card: refreshYou uses session.mode (or state.mode) while
+  session.phase == "match", else the queued mode.
+
 ## Live phases, forfeit vote, mutator flags and map (v4.49)
 
 - Phases (ClientWorld/ClientHUD): state.phase is Countdown (phaseEnd -

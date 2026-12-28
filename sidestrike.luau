@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.49.0
+	Sidestrike Wraith v4.50.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.49.0"
+local VERSION = "4.50.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -167,6 +167,15 @@ end
 
 local function rand(a, b)
 	return a + math.random() * (b - a)
+end
+
+-- Car top speed in m/s from the vehicle preset (Tuning.VehicleVariants):
+-- standard 1450 UU/s = 14.5 m/s, medpace (hoops, volleyball) 1725 UU/s = 17.25 m/s.
+local function carSpeed(mut)
+	if type(mut) == "table" and mut.vehicle == "medpace" then
+		return 17.25
+	end
+	return 14.5
 end
 
 
@@ -729,7 +738,8 @@ local function claimReadyText(challenges)
 	return tostring(n) .. " CHALLENGES READY TO CLAIM"
 end
 
--- Match reward line from the game results (xp, bolts, pass xp, event points).
+-- Match reward line from the game results (xp, bolts, pass xp, event points
+-- and the new bolt balance from ResultsScreen reward.totalCoins).
 local function rewardText(reward)
 	if type(reward) ~= "table" then
 		return ""
@@ -754,6 +764,10 @@ local function rewardText(reward)
 	local event = reward.event
 	if type(event) == "table" and (tonumber(event.points) or 0) > 0 then
 		parts[#parts + 1] = "EVENT +" .. tostring(math.floor(tonumber(event.points) + 0.5))
+	end
+	local total = tonumber(reward.totalCoins)
+	if total and total > 0 then
+		parts[#parts + 1] = "Balance " .. tostring(math.floor(total + 0.5))
 	end
 	return table.concat(parts, "  ·  ")
 end
@@ -912,8 +926,8 @@ local function cratesText(progress)
 	return ""
 end
 
--- Game profile record: win streak, lost streak, matches, wins, goals,
--- assists, saves and shots (profile.stats, ClientMenu.lua stat keys).
+-- Game profile record: win streak, lost streak, matches, wins with win rate,
+-- goals, assists, saves and shots (profile.stats, ClientMenu.lua stat keys).
 local function profileStatsText(progress)
 	local p = type(progress) == "table" and progress or {}
 	local w = tonumber(p.winStreak) or 0
@@ -937,7 +951,11 @@ local function profileStatsText(progress)
 		parts[#parts + 1] = tostring(m) .. " matches"
 	end
 	if wins > 0 then
-		parts[#parts + 1] = tostring(wins) .. " wins"
+		local wtxt = tostring(wins) .. " wins"
+		if m > 0 then
+			wtxt = wtxt .. " (" .. tostring(math.floor(wins / m * 100 + 0.5)) .. "%)"
+		end
+		parts[#parts + 1] = wtxt
 	end
 	if goals > 0 then
 		parts[#parts + 1] = tostring(goals) .. " goals"
@@ -1279,8 +1297,9 @@ local function liveScoreText(myScore, opScore, clockTxt, ot)
 end
 
 -- Live match phase text from ClientState.state (ClientWorld/ClientHUD):
--- Countdown (phaseEnd - server time), Goal (scorer team or replay), End
--- (full time). Returns "" during Play or when there is no state.
+-- Countdown (phaseEnd - server time, never below 1 like ClientHUD), Goal
+-- (scorer team or replay), End (full time). Returns "" during Play or when
+-- there is no state.
 local function phaseStatus(st, myTeam, now)
 	if type(st) ~= "table" then
 		return ""
@@ -1294,7 +1313,7 @@ local function phaseStatus(st, myTeam, now)
 	if phase == "Countdown" then
 		local left = 0
 		if type(st.phaseEnd) == "number" and type(now) == "number" then
-			left = math.max(0, math.ceil(st.phaseEnd - now))
+			left = math.max(1, math.ceil(st.phaseEnd - now))
 		end
 		return string.format("KICKOFF  %d  ·  %s", left, score)
 	elseif phase == "Goal" then
@@ -1336,6 +1355,67 @@ local function mapLabel(arenaId, customMap)
 		return ""
 	end
 	return string.lower(arenaId)
+end
+
+-- Match tag for the live status: private, tournament or practice matches
+-- (ClientState.session.kind and ClientState.state.practice, ClientHUD.lua).
+local function matchTag(kind, practice)
+	if practice then
+		return "PRACTICE"
+	end
+	local k = tostring(kind or "")
+	if k == "private" then
+		return "PRIVATE"
+	elseif k == "tournament" then
+		return "TOURNAMENT"
+	end
+	return ""
+end
+
+-- Session state shown when auto play is off: replay, spectating, test drive,
+-- freeplay or practice (ClientState.session fields, ClientHUD.lua).
+local function sessionState(session, practice)
+	if type(session) ~= "table" then
+		return ""
+	end
+	if session.replay then
+		return "REPLAY"
+	end
+	if session.spectating then
+		return "SPECTATING"
+	end
+	if session.testDrive then
+		return "TEST DRIVE"
+	end
+	if session.kind == "freeplay" then
+		return "FREEPLAY"
+	end
+	if practice then
+		return "PRACTICE"
+	end
+	return ""
+end
+
+-- Goal speed toast from the game "goal" fx event: ("goal", team, x, y,
+-- scorerSlot, speed in m/s). ClientHUD shows km/h only when speed > 0 and
+-- the mode is not hoops or volleyball (ClientHUD.lua GoalSpeed.kmh).
+local function goalSpeedText(ev, myTeam, mode)
+	if type(ev) ~= "table" then
+		return ""
+	end
+	local m = tostring(mode or "")
+	if m == "hoops" or m == "volleyball" then
+		return ""
+	end
+	local speed = tonumber(ev.speed) or 0
+	if speed <= 0 then
+		return ""
+	end
+	local txt = string.format("GOAL  %d km/h", math.floor(speed * 3.6 + 0.5))
+	if ev.team == 1 or ev.team == 2 then
+		txt = txt .. ((ev.team == myTeam) and "  ·  YOUR TEAM" or "  ·  OTHER TEAM")
+	end
+	return txt
 end
 
 -- Active mutators (Tuning.Mutators): only the values that differ from the
@@ -2597,13 +2677,14 @@ state = {
 	},
 }
 
--- Live game act events (ActionPredict.lua): the game emits "fx" with
--- ("act", slot, name, points) for aerial, fliphit and powershot. The Shot
--- Trainer uses these acts to confirm a hit with the game's own rules.
+-- Live game fx events: "act" (ActionPredict.lua: slot, name, points for
+-- aerial, fliphit and powershot) confirms a Shot Trainer hit with the game's
+-- own rules; "goal" (team, x, y, scorerSlot, speed m/s) feeds the goal speed
+-- toast in step().
 local fxOff = nil
 if type(ClientState.on) == "function" then
 	pcall(function()
-		fxOff = ClientState.on("fx", function(ev, a, b)
+		fxOff = ClientState.on("fx", function(ev, a, b, c, d, e)
 			if ev == "act" and ClientState.mySlot ~= nil and a == ClientState.mySlot and (b == "aerial" or b == "fliphit" or b == "powershot") then
 				local log = state.fxLog
 				if type(log) ~= "table" then
@@ -2613,6 +2694,11 @@ if type(ClientState.on) == "function" then
 				log[#log + 1] = { n = b, t = os.clock() }
 				while #log > 8 do
 					table.remove(log, 1)
+				end
+			elseif ev == "goal" then
+				local sess = ClientState.session
+				if not (type(sess) == "table" and sess.kind == "freeplay") then
+					state.goalFx = { team = a, slot = d, speed = e, t = os.clock() }
 				end
 			end
 		end)
@@ -2774,12 +2860,16 @@ end
 
 -- ======================= plan search (utility) =======================
 
+-- Picks the best point on the predicted ball path. bounds.speed is the car
+-- top speed in m/s (carSpeed: 14.5 standard, 17.25 medpace in hoops and
+-- volleyball), so the reach estimate matches the car.
 local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps, airBonus, groundBonus, allowAir, bounceBonus, bounds)
 	local best, bestScore = nil, -1e9
 	local stage, stageDef = nil, 1e9
 	local bminX = (bounds and tonumber(bounds.minX)) or -24.5
 	local bmaxX = (bounds and tonumber(bounds.maxX)) or 24.5
 	local btop = (bounds and tonumber(bounds.top)) or 12
+	local bspeed = (bounds and tonumber(bounds.speed)) or 14.5
 	for i = 3, #path, 3 do
 		local p = path[i]
 		local dx, dy = tx - p.x, ty - p.y
@@ -2802,7 +2892,7 @@ local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps, airBon
 			end
 			if ax > bminX and ax < bmaxX and ay > 0.4 and ay < btop then
 				local d = len(ax - cx, ay - cy)
-				local est = aerial and (d / 15.5 + 0.35) or (d / 15.0 + 0.10)
+				local est = aerial and (d / (bspeed + 1.0) + 0.35) or (d / (bspeed + 0.5) + 0.10)
 				if est <= p.t then
 					local score
 					if aerial then
@@ -2930,14 +3020,16 @@ end
 -- margin, and never less than the 0.72 s that low aerials used before.
 -- High balls (hoops rim, volleyball net, ceiling shots) jump earlier.
 -- Returns nil when the ball is too high or too far away. reach scales the
--- sideways limit with the mutator car and ball size.
-local function aerialJumpLead(p, cx, cy, gscale, reach)
+-- sideways limit with the mutator car and ball size; speed is the car top
+-- speed in m/s (carSpeed, default 14.5).
+local function aerialJumpLead(p, cx, cy, gscale, reach, speed)
 	if type(p) ~= "table" then
 		return nil
 	end
 	local py = tonumber(p.y) or 0
 	local px = tonumber(p.x) or 0
 	local r = tonumber(reach) or 1
+	local vmax = tonumber(speed) or 14.5
 	local vh = py - (tonumber(cy) or 0.9)
 	if vh > 25.0 then
 		return nil
@@ -2956,7 +3048,7 @@ local function aerialJumpLead(p, cx, cy, gscale, reach)
 		if math.sqrt(hd * hd + vh * vh) > 9.0 * r then
 			return nil
 		end
-	elseif hd > math.min(12.0, 14.5 * lead + 2.0) * r then
+	elseif hd > math.min(12.0 * vmax / 14.5, vmax * lead + 2.0) * r then
 		return nil
 	end
 	return lead
@@ -2980,8 +3072,12 @@ local function readEnv(now)
 		and CONFIG.autoPlay
 		and session.kind ~= "freeplay"
 		and session.phase == "match"
+		and not session.replay
+		and not session.spectating
+		and not session.testDrive
 		and st ~= nil
 		and st.phase == "Play"
+		and not st.practice
 		and not ClientState.overlay
 		and not ClientState.paused
 		and w.cars[slot] ~= nil
@@ -3407,8 +3503,18 @@ local function decide(now)
 	local env, session = readEnv(now)
 	if not env then
 		local actTxt = state.partyWait and "WAITING FOR LEADER" or "IDLE"
+		local sTxt = ""
+		pcall(function()
+			local st = ClientState.state
+			sTxt = sessionState(session, type(st) == "table" and st.practice == true)
+		end)
 		if session == nil then
 			state.status = (ClientState.queue ~= nil) and "QUEUE" or (state.partyWait and "PARTY" or "LOBBY")
+		elseif session.phase ~= "results" and sTxt ~= "" then
+			state.status = sTxt
+			if sTxt == "REPLAY" or sTxt == "SPECTATING" then
+				actTxt = "WATCHING"
+			end
 		elseif session.phase == "results" then
 			state.status = "RESULTS"
 		elseif session.phase == "match" then
@@ -3435,7 +3541,13 @@ local function decide(now)
 		return 0, 0, false, false, false, false, false, actTxt
 	end
 
-	state.status = "MATCH  " .. tostring(env.scoreTxt or "")
+	local tag = matchTag(session.kind)
+	local scoreTxt = tostring(env.scoreTxt or "")
+	if tag ~= "" then
+		state.status = tag .. "  " .. scoreTxt
+	else
+		state.status = "MATCH  " .. scoreTxt
+	end
 	local w, slot, team, teamSize, mode = env.w, env.slot, env.team, env.teamSize, env.mode
 	local reach = mutReach(w.mut)
 	local me = w.cars[slot]
@@ -4004,6 +4116,7 @@ local function decide(now)
 		end
 		local bounceB = (shotTrainer and shotName == "BOUNCE SHOT") and 0.35 or 0
 		local bounds = arenaBounds(w.arena)
+		bounds.speed = carSpeed(w.mut)
 		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending, opps, airB, grB, allowAir, bounceB, bounds)
 		if not plan and defending then
 			plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false, opps, airB, grB, allowAir, bounceB, bounds)
@@ -4020,7 +4133,7 @@ local function decide(now)
 			local beaten = false
 			for oi = 1, #opps do
 				local o = opps[oi]
-				if len(o.x - p.x, o.y - p.y) / 14.5 + 0.25 < p.t then
+				if len(o.x - p.x, o.y - p.y) / carSpeed(w.mut) + 0.25 < p.t then
 					beaten = true
 					break
 				end
@@ -4096,7 +4209,7 @@ local function decide(now)
 			bot.flipped = false
 			action = "GOLD KICKOFF"
 		elseif plan.aerial then
-			local lead = aerialJumpLead(p, cx, cy, w.mut and w.mut.gravityScale, reach)
+			local lead = aerialJumpLead(p, cx, cy, w.mut and w.mut.gravityScale, reach, carSpeed(w.mut))
 			if lead and p.t <= lead and bot.jumpT < 0 and jumpGate(now) then
 				jp = true
 				bot.jumpT = now
@@ -4704,7 +4817,8 @@ local function step()
 					end
 				elseif claimTxt == "" then
 					state.claimReadySeen = nil
-				end				local rw = type(Stats.data.rewards) == "table" and Stats.data.rewards or {}
+				end
+				local rw = type(Stats.data.rewards) == "table" and Stats.data.rewards or {}
 				local sig = string.format("%d:%d:%d:%d:%s:%s:%d:%d:%d:%d:%s:%d:%d:%d", pr.level, pr.xp, pr.coins, pr.passTier, tostring(pr.premium == true), challengeText(prof.challenges), tonumber(state.sessionXp) or 0, tonumber(rw.matches) or 0, tonumber(rw.xp) or 0, tonumber(pr.crates) or 0, boostText(pr, os.time()), tonumber(pr.winStreak) or 0, tonumber(pr.lostStreak) or 0, tonumber(pr.matches) or 0)
 				if sig ~= state.progressSig then
 					state.progressSig = sig
@@ -4907,17 +5021,13 @@ local function step()
 				if UI.setClock then
 					pcall(function()
 						local st = ClientState.state
-						local slot = ClientState.mySlot
-						local roster = ClientState.roster or {}
-						local info = slot and roster[slot]
-						local team = (info and info.team) or 1
-						if st then
-							local my = (team == 1 and st.s1 or st.s2) or 0
-							local op = (team == 1 and st.s2 or st.s1) or 0
+						local txt = ""
+						if st and st.phase ~= "End" then
 							local rem = (type(st.clockEnd) == "number" and st.clockEnd > 0) and (st.clockEnd - workspace:GetServerTimeNow()) or (tonumber(st.clock) or 0)
 							local secs = math.max(0, math.floor(rem))
-							UI.setClock(liveScoreText(my, op, string.format("   %d:%02d", secs // 60, secs % 60), st.ot))
+							txt = string.format("%d:%02d", secs // 60, secs % 60)
 						end
+						UI.setClock(txt)
 					end)
 				end
 				if UI.setBoost then
@@ -5171,6 +5281,8 @@ local function step()
 		state.tenSeen = nil
 		state.forfeit = nil
 		state.forfeitSeen = nil
+		state.goalFx = nil
+		state.goalFxSeen = nil
 	end
 	pcall(function()
 		local st = ClientState.state
@@ -5201,6 +5313,17 @@ local function step()
 			local ftxt = forfeitText(state.forfeit)
 			if ftxt ~= "" and UI and UI.notify then
 				UI.notify(ftxt, false)
+			end
+		end
+		if state.goalFx ~= state.goalFxSeen then
+			state.goalFxSeen = state.goalFx
+			local slotNow = ClientState.mySlot
+			local infoNow = slotNow and ClientState.roster and ClientState.roster[slotNow]
+			local myTeamNow = (infoNow and infoNow.team) or 1
+			local modeNow = tostring((sessionNow and sessionNow.mode) or (st and st.mode) or CONFIG.queueMode or "soccar")
+			local gtxt = goalSpeedText(state.goalFx, myTeamNow, modeNow)
+			if gtxt ~= "" and UI and UI.notify then
+				UI.notify(gtxt, true)
 			end
 		end
 	end)
@@ -6106,7 +6229,7 @@ local function makeUI()
 			else
 				table.insert(parts, curAction)
 			end
-			if curClock ~= "" then
+			if curClock ~= "" and not string.find(curStatus, curClock, 1, true) then
 				table.insert(parts, curClock)
 			end
 			table.insert(parts, heroCfgText())
@@ -6168,6 +6291,19 @@ local function makeUI()
 			local effMode = queueModeFor(CONFIG.queueMode, CONFIG.queueType)
 			local mapTxt = ""
 			pcall(function()
+				local liveMode = nil
+				local s = ClientState.session
+				local st = ClientState.state
+				if type(s) == "table" and s.phase == "match" then
+					if type(s.mode) == "string" and s.mode ~= "" then
+						liveMode = s.mode
+					elseif type(st) == "table" and type(st.mode) == "string" and st.mode ~= "" then
+						liveMode = st.mode
+					end
+				end
+				if liveMode then
+					effMode = sanitizeMode(liveMode)
+				end
 				local ml = mapLabel(ClientState.arenaId, ClientState.customMap)
 				if ml ~= "" then
 					mapTxt = "  ·  Map " .. string.upper(ml)

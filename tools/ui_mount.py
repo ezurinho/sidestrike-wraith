@@ -255,7 +255,11 @@ env.profileStatsText = function(p)
 	local parts = {}
 	if w > 0 then parts[#parts + 1] = "Win streak " .. tostring(w) elseif l > 0 then parts[#parts + 1] = "Lost streak " .. tostring(l) end
 	if m > 0 then parts[#parts + 1] = tostring(m) .. " matches" end
-	if wins > 0 then parts[#parts + 1] = tostring(wins) .. " wins" end
+	if wins > 0 then
+		local wtxt = tostring(wins) .. " wins"
+		if m > 0 then wtxt = wtxt .. " (" .. tostring(math.floor(wins / m * 100 + 0.5)) .. "%)" end
+		parts[#parts + 1] = wtxt
+	end
 	if goals > 0 then parts[#parts + 1] = tostring(goals) .. " goals" end
 	if assists > 0 then parts[#parts + 1] = tostring(assists) .. " assists" end
 	if saves > 0 then parts[#parts + 1] = tostring(saves) .. " saves" end
@@ -570,7 +574,7 @@ local ok2, err2 = pcall(function()
 	env.UI.setStatus("MATCH")
 	env.UI.setAction("ATTACK")
 	env.UI.setPing(40, 60, 58, 18)
-	env.UI.setClock("2 - 1  1:12")
+	env.UI.setClock("1:12")
 	env.UI.setReact(120, 100, { 100, 120 })
 	env.UI.setHeat({ 1, 2, 3, 4, 5, 6 })
 	env.UI.setStall(2, 3, 210, "PERFECT", 12, 7, 2)
@@ -711,6 +715,9 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not tostring(homeProfilePara.opts.Desc):find("121 goals", 1, true) or not tostring(homeProfilePara.opts.Desc):find("211 shots", 1, true) then
 		error("Game profile stats missing: " .. tostring(homeProfilePara.opts.Desc))
 	end
+	if not tostring(homeProfilePara.opts.Desc):find("31 wins (63%)", 1, true) then
+		error("Game profile win rate missing: " .. tostring(homeProfilePara.opts.Desc))
+	end
 	local homeServerPara
 	for _, e in ipairs(homeTab.elements) do
 		if e.__type == "Paragraph" and e.opts.Title == "Server" then
@@ -734,6 +741,16 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not tostring(homeYouPara.opts.Desc):find("Map HOOPS", 1, true) then
 		error("You map missing: " .. tostring(homeYouPara.opts.Desc))
+	end
+	env.ClientState.session = { phase = "match", mode = "volleyball" }
+	env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
+	if not tostring(homeYouPara.opts.Desc):find("Mode VOLLEYBALL", 1, true) then
+		error("You live mode missing: " .. tostring(homeYouPara.opts.Desc))
+	end
+	env.ClientState.session = nil
+	env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
+	if not tostring(homeYouPara.opts.Desc):find("Mode SOCCAR", 1, true) then
+		error("You queued mode missing: " .. tostring(homeYouPara.opts.Desc))
 	end
 	local mutPara
 	for _, e in ipairs(homeTab.elements) do
@@ -837,6 +854,18 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not tostring(homeLivePara.opts.Desc):find("ATTACK", 1, true) or tostring(homeLivePara.opts.Desc):find("SOCCAR 2V2", 1, true) then
 		error("Live desc did not return to the action: " .. tostring(homeLivePara.opts.Desc))
 	end
+	env.UI.setStatus("MATCH  2 - 1  1:12")
+	if not tostring(homeLivePara.opts.Desc):find("ATTACK", 1, true) then
+		error("Live desc missing action with clock in title: " .. tostring(homeLivePara.opts.Desc))
+	end
+	if tostring(homeLivePara.opts.Desc):find("1:12", 1, true) then
+		error("Live desc repeats the clock from the title: " .. tostring(homeLivePara.opts.Desc))
+	end
+	env.UI.setStatus("KICKOFF  4  ·  0 - 0")
+	if not tostring(homeLivePara.opts.Desc):find("1:12", 1, true) then
+		error("Live desc missing clock when title has none: " .. tostring(homeLivePara.opts.Desc))
+	end
+	env.UI.setStatus("LOBBY")
 	local homeModeDrop
 	for _, e in ipairs(homeTab.elements) do
 		if e.__type == "Dropdown" and e.opts.Title == "Game Mode" then
