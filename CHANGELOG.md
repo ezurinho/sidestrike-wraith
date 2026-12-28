@@ -1,5 +1,31 @@
 # Changelog
 
+## 4.38.0
+- Daily goal and day streak: new Daily Goal slider in Queue (0 to 15 wins,
+  default 0 = off). Home has a Daily progress bar with today's wins vs the
+  goal and the streak of days with at least one match. A DAILY GOAL toast
+  fires when the goal is reached. Days are saved in the player stats file
+  (last 14 days) and cleared by Reset Stats / Reset Player.
+- Milestones: 100 Wins, Veteran (100 matches), Goal Machine (250 goals),
+  Win Streak (10) and Wall (100 saves). Stats has a Milestones card with
+  progress and a MILESTONE toast fires when one is reached.
+- Auto Queue Limit: new slider in Queue (0 to 10 matches, default 0 = no
+  limit). Auto Queue stops after that many matches in a row and shows an
+  AUTO QUEUE DONE toast. Turning Auto Queue on starts a new count.
+- Copy Last Match button in Stats Actions: copies one line with result,
+  score, goals, saves, stalls, MMR change and mode.
+- WindUI polish: progress bars for win rate, rank goal, hit rate and daily
+  goal; version tag in the top bar; UI Scale slider in Tune (0.8 to 1.2)
+  and Sound Volume slider (0 to 1); Reset Stats and Reset Player now ask in
+  a WindUI dialog (Cancel / Reset) instead of click twice; Drill dropdown
+  moved from Tune to Train; shot card is 4 lines and the hit rate moved to
+  its own progress bar.
+- Tests: func_test adds daily goal, day streak, milestones, last match text
+  and record tests (653 checks). ui_mount mock adds ProgressBar, Dialog
+  open/close, Tag and SetUIScale checks. check.py adds 4.38.0 needles and
+  safe defaults (dailyGoal 0, autoQueueMax 0, soundVolume 0.6, uiScale 1).
+  Loader pinned to v4.38.0.
+
 ## 4.37.0
 - New panel on WindUI (Footagesus, MIT, v1.6.66): the hand-drawn Broadcast
   Scoreboard UI is replaced by a real UI library. Sidebar tabs with Lucide

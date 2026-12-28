@@ -72,7 +72,20 @@ env.UserInputService = setmetatable({ TouchEnabled = false }, { __index = functi
 	if k == "InputChanged" or k == "InputBegan" or k == "InputEnded" then return mkEvent() end
 	return nil
 end })
-env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", keyMini = "F2", keyWarmup = "F3", autoPlay = true, autoKeeper = true, aiBrain = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, training = false, shotTrainer = false, shot = "FLIP SHOT", shotAutoNext = false, queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", rankGoal = "None", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free" }
+env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", keyMini = "F2", keyWarmup = "F3", autoPlay = true, autoKeeper = true, aiBrain = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, soundVolume = 0.6, training = false, shotTrainer = false, shot = "FLIP SHOT", shotAutoNext = false, queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", rankGoal = "None", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free", autoQueue = false, autoQueueMax = 0, dailyGoal = 0, uiScale = 1 }
+env.todayKey = function() return "2026-12-27" end
+env.dayStreak = function(days, nowT) return 2 end
+env.dailyGoalProgress = function(wins, goal)
+	local g = tonumber(goal) or 0
+	if g <= 0 then return 0, false end
+	local w = tonumber(wins) or 0
+	local pct = math.floor((w / g) * 100 + 0.5)
+	if pct > 100 then pct = 100 end
+	return pct, w >= g
+end
+env.milestones = function(total) return {} end
+env.milestoneText = function(total) return "100 Wins 0/100  ·  Veteran 0/100  ·  Goal Machine 0/250  ·  Win Streak 0/10  ·  Wall 0/100" end
+env.milestoneReached = function(before, after) return {} end
 env.VERSION = "test"
 env.MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
 env.SIZES = { 1, 2, 3 }
@@ -94,7 +107,7 @@ env.SHOT_DEF = { ["FLIP SHOT"] = env.SHOTS[1], ["DASH"] = env.SHOTS[2] }
 env.shotPeek = function(name) return { a = 0, h = 0, best = 0 } end
 env.shotRec = function(name) return { a = 0, h = 0, best = 0 } end
 env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0, stall = { chain = 0, best = 0, lastMs = 0, feedback = "HOLD JUMP ~0.2 s, THEN LT" }, shot = { name = "", on = false, active = false, hit = false, streak = 0, feedback = "PICK A SHOT AND PRESS PLAY" }, session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, startedAt = 0 }, warmup = { active = false, summary = "" } }
-env.Stats = { data = { total = { m = 3 }, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
+env.Stats = { data = { total = { m = 3 }, days = {}, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, lastMatchText = function() return "W 3-1  G2 S1 ST3  +18 MMR  soccar" end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
 env.Learn = { count = function() return 4, 20 end }
 env.applyRankPreset = function() end
 env.applyProfile = function() end
@@ -131,7 +144,7 @@ local function mkEl(kind, opts)
 end
 local function mkTab(opts)
 	local tab = { __type = "Tab", opts = opts, elements = {} }
-	for _, kind in ipairs({ "Toggle", "Slider", "Dropdown", "Keybind", "Paragraph", "Button", "Input", "Section", "Group", "Space" }) do
+	for _, kind in ipairs({ "Toggle", "Slider", "Dropdown", "Keybind", "Paragraph", "Button", "Input", "Section", "Group", "Space", "ProgressBar" }) do
 		tab[kind] = function(self, o)
 			local e = mkEl(kind, o)
 			table.insert(self.elements, e)
@@ -214,7 +227,15 @@ env.WINDUI_MOCK = {
 			self.tag = t
 		end
 		function w:Dialog(d)
-			return { Close = function() end }
+			local dlg = { opts = d, opened = false, closed = false }
+			function dlg:Open()
+				self.opened = true
+			end
+			function dlg:Close()
+				self.closed = true
+			end
+			self.dialog = dlg
+			return dlg
 		end
 		function w:LockAll() end
 		function w:UnlockAll() end
@@ -288,6 +309,25 @@ env.UI.setPing(nil, nil, nil)
 env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = {} })
 	env.UI.notify("HI", true)
 	env.UI.setUpdate("9.9.9")
+	local statsTab = env.WINDUI_MOCK.window.tabs[6]
+	local resetBtn
+	for _, e in ipairs(statsTab.elements) do
+		if e.__type == "Button" and e.opts.Title == "Reset Stats" then
+			resetBtn = e
+		end
+	end
+	if not resetBtn then
+		error("Reset Stats button missing")
+	end
+	resetBtn.opts.Callback()
+	local dlg = env.WINDUI_MOCK.window.dialog
+	if not (dlg and dlg.opened) then
+		error("reset dialog not opened")
+	end
+	dlg.opts.Buttons[2].Callback()
+	if not dlg.closed then
+		error("reset dialog not closed")
+	end
 	env.UI.destroy()
 end)
 if not ok2 then
@@ -313,6 +353,26 @@ if #W.notifies == 0 then
 end
 if not W.window.destroyed then
 	print("FAIL: window not destroyed on unload")
+	error("FAIL", 0)
+end
+if not W.window.tag then
+	print("FAIL: version tag not set")
+	error("FAIL", 0)
+end
+if W.window.uiScale ~= 1 then
+	print("FAIL: ui scale not set: " .. tostring(W.window.uiScale))
+	error("FAIL", 0)
+end
+local pbCount = 0
+for _, tb in ipairs(W.window.tabs) do
+	for _, e in ipairs(tb.elements) do
+		if e.__type == "ProgressBar" then
+			pbCount = pbCount + 1
+		end
+	end
+end
+if pbCount ~= 4 then
+	print("FAIL: progress bars: " .. tostring(pbCount))
 	error("FAIL", 0)
 end
 env.WINDUI_FAIL = true

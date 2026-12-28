@@ -319,6 +319,90 @@ Stats.reset()
 ok(#Stats.data.matches == 0, "reset clears matches")
 ok(Stats.data.total.m == 0, "reset clears total")
 
+-- daily goal progress
+local dp, dd = dailyGoalProgress(0, 0)
+ok(dp == 0 and dd == false, "daily goal off")
+dp, dd = dailyGoalProgress(3, 0)
+ok(dp == 0 and dd == false, "daily goal zero")
+dp, dd = dailyGoalProgress(2, 4)
+ok(dp == 50 and dd == false, "daily goal half")
+dp, dd = dailyGoalProgress(4, 4)
+ok(dp == 100 and dd == true, "daily goal done")
+dp, dd = dailyGoalProgress(9, 4)
+ok(dp == 100 and dd == true, "daily goal capped")
+dp, dd = dailyGoalProgress(1, 3)
+ok(dp == 33 and dd == false, "daily goal round")
+dp, dd = dailyGoalProgress(nil, 5)
+ok(dp == 0 and dd == false, "daily goal nil wins")
+dp, dd = dailyGoalProgress(2, nil)
+ok(dp == 0 and dd == false, "daily goal nil goal")
+
+-- day streak: today and yesterday count, gaps break it
+local nowT = os.time()
+local function dkey(off)
+	local dt = os.date("*t", nowT)
+	return os.date("%Y-%m-%d", os.time({ year = dt.year, month = dt.month, day = dt.day - off, hour = 12 }))
+end
+ok(dayStreak(nil, nowT) == 0, "streak nil")
+ok(dayStreak({}, nowT) == 0, "streak empty")
+ok(dayStreak({ [dkey(0)] = { w = 1, l = 0 } }, nowT) == 1, "streak today")
+ok(dayStreak({ [dkey(1)] = { w = 0, l = 2 } }, nowT) == 1, "streak yesterday only")
+ok(dayStreak({ [dkey(0)] = { w = 1, l = 0 }, [dkey(1)] = { w = 2, l = 1 }, [dkey(2)] = { w = 0, l = 1 } }, nowT) == 3, "streak three days")
+ok(dayStreak({ [dkey(0)] = { w = 1, l = 0 }, [dkey(2)] = { w = 1, l = 0 } }, nowT) == 1, "streak gap breaks")
+ok(dayStreak({ [dkey(0)] = { w = 0, l = 0 } }, nowT) == 0, "streak empty day")
+
+-- milestones
+local ms = milestones({ w = 100, m = 5, g = 250, best = 9, s = 0 })
+ok(#ms == 5, "milestones count")
+ok(ms[1].key == "w" and ms[1].done == true and ms[1].cur == 100, "milestone wins done")
+ok(ms[2].done == false and ms[2].goal == 100, "milestone veteran pending")
+ok(ms[3].done == true, "milestone goals done")
+ok(ms[4].done == false and ms[4].goal == 10, "milestone streak pending")
+ok(ms[5].done == false and ms[5].goal == 100, "milestone saves pending")
+local mtx = milestoneText({ w = 150, m = 0, g = 0, best = 0, s = 0 })
+ok(mtx:find("100 Wins 100/100 done", 1, true) ~= nil, "milestone text capped done")
+ok(mtx:find("Veteran 0/100", 1, true) ~= nil, "milestone text pending")
+ok(milestoneText(nil):find("Goal Machine 0/250", 1, true) ~= nil, "milestone text nil")
+local mr = milestoneReached({ w = 99, m = 0, g = 249, best = 9, s = 0 }, { w = 100, m = 1, g = 250, best = 10, s = 0 })
+ok(#mr == 3, "milestone reached count")
+ok(mr[1] == "100 Wins" and mr[2] == "Goal Machine" and mr[3] == "Win Streak", "milestone reached names")
+ok(#milestoneReached({ w = 100 }, { w = 101 }) == 0, "milestone reached no repeat")
+ok(#milestoneReached(nil, nil) == 0, "milestone reached nil")
+
+-- last match text
+Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
+ok(Stats.lastMatchText() == "No matches yet", "last match empty")
+Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, m = "soccar" } }
+ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  +18 MMR  soccar", "last match win")
+Stats.data.matches = { { w = 0, d = 0, my = 1, op = 2, g = 0, s = 2, st = 0, m = "hoops" } }
+ok(Stats.lastMatchText() == "L 1-2  G0 S2 ST0  hoops", "last match loss no mmr")
+Stats.data.matches = { { w = 0, d = 1, my = 2, op = 2, g = 1, s = 0, st = 1, mmr0 = 1300, mmr1 = 1295, m = "soccar" } }
+ok(Stats.lastMatchText() == "D 2-2  G1 S0 ST1  -5 MMR  soccar", "last match draw")
+
+-- daily goal hit and milestone hits on record
+Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
+Stats.lastResult = nil
+Stats.dailyGoalHit = nil
+Stats.milestoneHits = nil
+CONFIG.dailyGoal = 1
+Stats.record(fakeRes(1, 1, 3, 1, 1, 0), { mode = "soccar", teamSize = 2 })
+ok(Stats.dailyGoalHit == true, "daily goal hit on win")
+ok(type(Stats.data.days) == "table" and Stats.data.days[todayKey()].w == 1, "days saved on win")
+ok(type(Stats.milestoneHits) == "table" and #Stats.milestoneHits == 0, "no milestone yet")
+Stats.lastResult = nil
+Stats.dailyGoalHit = nil
+Stats.record(fakeRes(1, 1, 2, 0, 0, 0), { mode = "soccar", teamSize = 2 })
+ok(Stats.dailyGoalHit == nil, "daily goal hit only once")
+ok(Stats.data.days[todayKey()].w == 2, "days wins add up")
+CONFIG.dailyGoal = 0
+Stats.data.total.w = 99
+Stats.lastResult = nil
+Stats.milestoneHits = nil
+Stats.record(fakeRes(1, 1, 1, 0, 0, 0), { mode = "soccar", teamSize = 2 })
+ok(type(Stats.milestoneHits) == "table" and Stats.milestoneHits[1] == "100 Wins", "milestone hit on record")
+Stats.reset()
+ok(Stats.data.days == nil and Stats.dailyGoalHit == nil and Stats.milestoneHits == nil, "reset clears daily and milestones")
+
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
 ok(sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256 abc")

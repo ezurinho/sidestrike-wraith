@@ -126,6 +126,11 @@ def main():
     "TabTrain", "TabStats", "TabAbout", "Keybind", "Paragraph", "Dropdown", "Slider", "Type = \"Toggle\"", "miniGui",
     "OnClose", "OnOpen", "SetDesc", "SetTitle", "OpenButton", "HideSearchBar", "2F8CFF", "FF6A2B", "Copy Last Clip",
     "Export Model", "Import Model", "Copy Stats", "Quick Actions", "Last session", "Match history", "Wraith",
+    "dailyGoalProgress", "dayStreak", "MILESTONES", "milestones", "milestoneText", "milestoneReached",
+    "Stats.lastMatchText", "Stats.data.days", "dailyGoalHit", "milestoneHits", "sessionMatches", "queueLimitHit",
+    "autoQueueMax", "dailyGoal", "soundVolume", "uiScale", "ProgressBar", "Window:Dialog", "Window:Tag",
+    "SetUIScale", "Copy Last Match", "Auto Queue Limit", "Daily Goal", "Sound Volume", "UI Scale", "Milestones",
+    "DAILY GOAL", "MILESTONE", "AUTO QUEUE DONE", "refreshDaily", 'DisplayMode = "Percent"', "Variant = \"Primary\"",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)
@@ -152,6 +157,10 @@ def main():
             "shotAutoNext": "false",
             "rankGoal": '"None"',
             "mechLevel": "0",
+            "dailyGoal": "0",
+            "autoQueueMax": "0",
+            "soundVolume": "0.6",
+            "uiScale": "1",
         }
         for key, val in want.items():
             mm = re.search(r"\b%s = ([^,\n]+)" % key, body)

@@ -74,7 +74,7 @@ after the window is created.
 WindUI:CreateWindow({
     Title = "Sidestrike Wraith",
     Icon = "trophy",
-    Author = "v4.37.0  free  no key",
+    Author = "v4.38.0  free  no key",
     Folder = "SidestrikeWraith",
     Theme = "Wraith",
     Size = UDim2.fromOffset(660, 560),
@@ -88,16 +88,26 @@ The library's own OpenButton is off: the panel uses its own mini HUD strip
 instead. `Window:OnClose` and `Window:OnOpen` keep the mode in sync when the
 window's own close button is used.
 
+4.38.0 adds three WindUI calls after the window is created:
+- `Window:Tag({ Title = "v" .. VERSION, Icon = "github", Color = "#1c1c1c", Border = true })`
+  shows a small version pill in the top bar.
+- `Window:SetUIScale(CONFIG.uiScale)` sets the panel scale (0.8 to 1.2,
+  default 1). The UI Scale slider in Tune calls it again on change.
+- `Window:Dialog({ Title, Content, Icon, Buttons })` is used by Reset Stats
+  and Reset Player. The dialog has Cancel (Secondary) and Reset (Primary);
+  the callbacks call `dlg:Close()` themselves because WindUI dialog buttons
+  do not close the dialog on their own.
+
 ## Tabs
 
 | Tab | Icon | Content |
 |---|---|---|
-| Home | house | Live card (status, action, clock, profile / AI Brain / keeper line), Quick Actions (Copy Loader, GitHub, Mini HUD, Unload), Server card (players, ping, FPS, boost used, running for), You card (executor, device, version, matches, mode), Game Mode dropdown, Form card (last 6 results), Hotkeys card |
+| Home | house | Live card (status, action, clock, profile / AI Brain / keeper line), Quick Actions (Copy Loader, GitHub, Mini HUD, Unload), Server card (players, ping, FPS, boost used, running for), You card (executor, device, version, matches, mode), Game Mode dropdown, Form card (last 6 results), Daily progress bar (today's wins vs goal, day streak) |
 | Toggles | toggle-left | 11 toggles with icons and one-line descriptions, Safe defaults note, Current Setup card |
-| Queue | list | Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset, Profile, Rank Goal dropdowns, Rank Goal note, Ladder card with the current rank in brackets |
-| Tune | sliders-horizontal | Stick Power and Stick Speed sliders, 4 keybinds (Auto Play, Hide Panel, Mini HUD, Warmup), Drill dropdown, Export Model and Import Model buttons, Player card, How keys work card |
-| Train | dumbbell | Warmup card with Start / Stop Warmup button, Shot Trainer toggle, Shot dropdown, shot card (name, timing, keys, hint, feedback, hits / attempts, best, streak), Shot list card |
-| Stats | bar-chart-3 | Win rate card, Rank card, Match history card, Rank goal card, Coach card, Rival card, Reaction time card, Learning card, Maps card, Rank history card, Stall Chain Trainer card, Heatmap card, Last clip card, Actions (Copy Last Clip, Copy Stats, Reset Stats) |
+| Queue | list | Auto Queue toggle, Auto Queue Limit slider, Mode, Team Size, Type, Legit Level, Rank Preset, Profile, Rank Goal dropdowns, Rank Goal note, Daily Goal slider, Ladder card with the current rank in brackets |
+| Tune | sliders-horizontal | Stick Power and Stick Speed sliders, Audio (Sound Volume slider), Window (UI Scale slider), 4 keybinds (Auto Play, Hide Panel, Mini HUD, Warmup), Export Model and Import Model buttons, Player card, How keys work card |
+| Train | dumbbell | Warmup card with Start / Stop Warmup button, Shot Trainer toggle, Shot dropdown, shot card (name, timing, keys, hint, feedback), Hit rate progress bar (hits / attempts, best, streak), Shot list card, Drill dropdown |
+| Stats | bar-chart-3 | Win rate progress bar, Rank card, Match history card, Rank goal progress bar, Coach card, Rival card, Reaction time card, Learning card, Maps card, Rank history card, Stall Chain Trainer card, Heatmap card, Last clip card, Milestones card, Actions (Copy Last Clip, Copy Stats, Copy Last Match, Reset Stats) |
 | About | info | Version card, Loader card, Last session card, Actions (Copy Loader, Copy Repo Link, Unload), Backup (Export All, Import All, Reset Player, Copy Diag), Note |
 
 ## Mini HUD
@@ -115,7 +125,20 @@ Play (default `LeftShift`) and `End` to unload.
 
 `UI.notify` calls `WindUI:Notify` with title "Sidestrike Wraith", the text
 as content, icon `check` (good) or `circle-alert` (bad) and a 2.2 s
-duration. The short ping sound still plays when Sounds is on.
+duration. The short ping sound still plays when Sounds is on, at the volume
+set by the Sound Volume slider (0 = silent).
+
+## Progress bars (4.38.0)
+
+WindUI `ProgressBar` elements (`Title`, `Desc`, `Value = { Min, Max,
+Default }`, `DisplayMode = "Percent"`, `:Set(v)`, `:SetTitle`, `:SetDesc`)
+show the numbers that used to be plain text:
+- Home Daily: today's wins vs the daily goal (0 to 100%).
+- Train Hit rate: hits / attempts for the selected shot.
+- Stats Win rate: win percent with W / L / streak / best / goals / saves /
+  avg in the description.
+- Stats Rank goal: climb percent from the rank you had when you set the
+  goal.
 
 ## Fallback
 

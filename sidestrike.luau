@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.37.0
+	Sidestrike Wraith v4.38.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.37.0"
+local VERSION = "4.38.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -20,6 +20,7 @@ local CONFIG = {
 	autoKeeper = true,
 	aimPost = false,
 	autoQueue = false,
+	autoQueueMax = 0,
 	aiBrain = false,
 	learn = false,
 	humanizer = false,
@@ -34,6 +35,7 @@ local CONFIG = {
 	rankPreset = "Safe",
 	rankGoal = "None",
 	sound = false,
+	soundVolume = 0.6,
 	training = false,
 	shotTrainer = false,
 	shot = "FLIP SHOT",
@@ -49,6 +51,8 @@ local CONFIG = {
 	queueMode = "soccar",
 	queueSize = 2,
 	queueType = "casual",
+	dailyGoal = 0,
+	uiScale = 1,
 }
 
 local MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
@@ -333,6 +337,111 @@ local function todayKey()
 	return (ok and type(d) == "string") and d or "today"
 end
 
+-- Daily goal: wins today vs the goal. Returns percent (0-100) and done flag.
+local function dailyGoalProgress(wins, goal)
+	local g = tonumber(goal) or 0
+	if g <= 0 then
+		return 0, false
+	end
+	local w = tonumber(wins) or 0
+	local pct = math.floor((w / g) * 100 + 0.5)
+	if pct > 100 then
+		pct = 100
+	elseif pct < 0 then
+		pct = 0
+	end
+	return pct, w >= g
+end
+
+-- Day streak: days in a row with at least one match, ending today or yesterday.
+local function dayStreak(days, nowT)
+	if type(days) ~= "table" then
+		return 0
+	end
+	local t = tonumber(nowT) or os.time()
+	local streak = 0
+	local probe = t
+	for _ = 1, 400 do
+		local ok, key = pcall(function()
+			return os.date("%Y-%m-%d", probe)
+		end)
+		if not ok or type(key) ~= "string" then
+			break
+		end
+		local rec = days[key]
+		local n = 0
+		if type(rec) == "table" then
+			n = (tonumber(rec.w) or 0) + (tonumber(rec.l) or 0)
+		end
+		if n > 0 then
+			streak = streak + 1
+		elseif streak > 0 then
+			break
+		end
+		local okN, noon = pcall(function()
+			local dt = os.date("*t", probe)
+			dt.hour = 12
+			dt.min = 0
+			dt.sec = 0
+			return os.time(dt)
+		end)
+		if not okN or type(noon) ~= "number" then
+			break
+		end
+		probe = noon - 86400
+	end
+	return streak
+end
+
+-- Milestones: long term goals shown in Stats.
+local MILESTONES = {
+	{ key = "w", name = "100 Wins", goal = 100 },
+	{ key = "m", name = "Veteran", goal = 100 },
+	{ key = "g", name = "Goal Machine", goal = 250 },
+	{ key = "best", name = "Win Streak", goal = 10 },
+	{ key = "s", name = "Wall", goal = 100 },
+}
+
+local function milestones(total)
+	local out = {}
+	local t = type(total) == "table" and total or {}
+	for i = 1, #MILESTONES do
+		local m = MILESTONES[i]
+		local cur = tonumber(t[m.key]) or 0
+		out[i] = { key = m.key, name = m.name, goal = m.goal, cur = cur, done = cur >= m.goal }
+	end
+	return out
+end
+
+local function milestoneText(total)
+	local list = milestones(total)
+	local parts = {}
+	for i = 1, #list do
+		local m = list[i]
+		local cur = m.cur
+		if cur > m.goal then
+			cur = m.goal
+		end
+		parts[i] = string.format("%s %d/%d%s", m.name, cur, m.goal, m.done and " done" or "")
+	end
+	return table.concat(parts, "  ·  ")
+end
+
+local function milestoneReached(before, after)
+	local b = type(before) == "table" and before or {}
+	local a = type(after) == "table" and after or {}
+	local out = {}
+	for i = 1, #MILESTONES do
+		local m = MILESTONES[i]
+		local bv = tonumber(b[m.key]) or 0
+		local av = tonumber(a[m.key]) or 0
+		if bv < m.goal and av >= m.goal then
+			out[#out + 1] = m.name
+		end
+	end
+	return out
+end
+
 -- Highlights: last 12 big moments (goal, save, win, loss) with time and score.
 function Stats.addHighlight(kind, score, mode, clock)
 	if type(Stats.data.highlights) ~= "table" then
@@ -380,6 +489,26 @@ function Stats.clipText(n)
 	return "Sidestrike Wraith clips: " .. table.concat(parts, " | ")
 end
 
+function Stats.lastMatchText()
+	local list = Stats.data.matches
+	if type(list) ~= "table" or #list == 0 then
+		return "No matches yet"
+	end
+	local m = list[#list]
+	local res = "D"
+	if tonumber(m.w) == 1 then
+		res = "W"
+	elseif tonumber(m.d) ~= 1 then
+		res = "L"
+	end
+	local txt = string.format("%s %s-%s  G%s S%s ST%s", res, tostring(m.my or 0), tostring(m.op or 0), tostring(m.g or 0), tostring(m.s or 0), tostring(m.st or 0))
+	if type(m.mmr0) == "number" and type(m.mmr1) == "number" then
+		local diff = math.floor((m.mmr1 - m.mmr0) + 0.5)
+		txt = txt .. string.format("  %s%d MMR", diff >= 0 and "+" or "", diff)
+	end
+	return txt .. "  " .. tostring(m.m or "")
+end
+
 function Stats.init()
 	Stats.data = { v = 1, cv = 2, total = blankStats(), modes = {}, user = USER_ID }
 	pcall(function()
@@ -418,6 +547,9 @@ function Stats.init()
 					end
 					if type(dec.daily) == "table" then
 						Stats.data.daily = dec.daily
+					end
+					if type(dec.days) == "table" then
+						Stats.data.days = dec.days
 					end
 					if type(dec.highlights) == "table" then
 						Stats.data.highlights = dec.highlights
@@ -493,6 +625,12 @@ function Stats.record(res, session)
 	elseif lose then
 		Stats.sessionL = (Stats.sessionL or 0) + 1
 	end
+	local beforeTotal = {}
+	if type(Stats.data.total) == "table" then
+		for k, v in pairs(Stats.data.total) do
+			beforeTotal[k] = v
+		end
+	end
 	addOne(Stats.data.total, goals, saves, assists, points, win, lose)
 	addOne(Stats.data.modes[key], goals, saves, assists, points, win, lose)
 	-- per map (arena) stats
@@ -520,6 +658,31 @@ function Stats.record(res, session)
 		dl.l = (dl.l or 0) + 1
 	end
 	dl.g = (dl.g or 0) + goals
+	if type(Stats.data.days) ~= "table" then
+		Stats.data.days = {}
+	end
+	local dd = Stats.data.days[dk]
+	if type(dd) ~= "table" then
+		dd = { w = 0, l = 0 }
+		Stats.data.days[dk] = dd
+	end
+	if win then
+		dd.w = (dd.w or 0) + 1
+	elseif lose then
+		dd.l = (dd.l or 0) + 1
+	end
+	local dayKeys = {}
+	for k in pairs(Stats.data.days) do
+		dayKeys[#dayKeys + 1] = k
+	end
+	table.sort(dayKeys)
+	while #dayKeys > 14 do
+		Stats.data.days[table.remove(dayKeys, 1)] = nil
+	end
+	if win and (tonumber(CONFIG.dailyGoal) or 0) > 0 and (dl.w or 0) == (tonumber(CONFIG.dailyGoal) or 0) then
+		Stats.dailyGoalHit = true
+	end
+	Stats.milestoneHits = milestoneReached(beforeTotal, Stats.data.total)
 	if type(Stats.data.history) ~= "table" then
 		Stats.data.history = {}
 	end
@@ -565,6 +728,9 @@ function Stats.reset()
 	Stats.data.history = {}
 	Stats.data.matches = {}
 	Stats.data.daily = nil
+	Stats.data.days = nil
+	Stats.dailyGoalHit = nil
+	Stats.milestoneHits = nil
 	Stats.data.brain = {}
 	Stats.data.opp = {}
 	Stats.data.highlights = {}
@@ -2339,6 +2505,10 @@ local function manageQueue(now)
 	if CONFIG.training then
 		return
 	end
+	local qmax = tonumber(CONFIG.autoQueueMax) or 0
+	if qmax > 0 and (state.sessionMatches or 0) >= qmax then
+		return
+	end
 	local session = ClientState.session
 	if session == nil then
 		if ClientState.queue ~= nil then
@@ -2559,6 +2729,30 @@ local function step()
 				end
 				if UI and UI.notify then
 					UI.notify((draw and "DRAW " or (win and "WIN " or "LOSS ")) .. sc, win)
+				end
+				state.sessionMatches = (state.sessionMatches or 0) + 1
+				local qmax = tonumber(CONFIG.autoQueueMax) or 0
+				if qmax > 0 and state.sessionMatches >= qmax and not state.queueLimitHit then
+					state.queueLimitHit = true
+					if UI and UI.notify then
+						UI.notify("AUTO QUEUE DONE  " .. tostring(state.sessionMatches) .. " MATCHES", true)
+					end
+				end
+				if Stats.dailyGoalHit then
+					Stats.dailyGoalHit = nil
+					local dlNow = type(Stats.data.daily) == "table" and Stats.data.daily or {}
+					if UI and UI.notify then
+						UI.notify(string.format("DAILY GOAL  %d/%d", tonumber(dlNow.w) or 0, tonumber(CONFIG.dailyGoal) or 0), true)
+					end
+				end
+				if type(Stats.milestoneHits) == "table" then
+					local hits = Stats.milestoneHits
+					Stats.milestoneHits = nil
+					for _, mname in ipairs(hits) do
+						if UI and UI.notify then
+							UI.notify("MILESTONE  " .. tostring(mname), true)
+						end
+					end
 				end
 				-- coach: match report with detail and a tip
 				local m = state.match
@@ -3349,13 +3543,14 @@ local function makeUI()
 			SoundService = game:GetService("SoundService")
 		end)
 		local function playNotif(good)
-			if not CONFIG.sound or not SoundService then
+			local vol = tonumber(CONFIG.soundVolume) or 0.6
+			if not CONFIG.sound or not SoundService or vol <= 0 then
 				return
 			end
 			pcall(function()
 				local s = Instance.new("Sound")
 				s.SoundId = "rbxasset://sounds/electronicpingshort.wav"
-				s.Volume = 0.45
+				s.Volume = 0.45 * vol
 				s.PlaybackSpeed = good and 1.15 or 0.85
 				s.Parent = SoundService
 				s:Play()
@@ -3367,13 +3562,14 @@ local function makeUI()
 			end)
 		end
 		local function playShot(kind)
-			if not CONFIG.sound or not SoundService then
+			local vol = tonumber(CONFIG.soundVolume) or 0.6
+			if not CONFIG.sound or not SoundService or vol <= 0 then
 				return
 			end
 			pcall(function()
 				local s = Instance.new("Sound")
 				s.SoundId = "rbxasset://sounds/electronicpingshort.wav"
-				s.Volume = 0.5
+				s.Volume = 0.5 * vol
 				s.PlaybackSpeed = (kind == "goal" and 1.6) or ((kind == "hit" and 1.3) or ((kind == "miss" and 0.7) or 1.0))
 				s.Parent = SoundService
 				s:Play()
@@ -3544,6 +3740,17 @@ local function makeUI()
 		pcall(function()
 			WindUI:SetTheme("Wraith")
 		end)
+		pcall(function()
+			Window:Tag({
+				Title = "v" .. VERSION,
+				Icon = "github",
+				Color = Color3.fromHex("#1c1c1c"),
+				Border = true,
+			})
+		end)
+		pcall(function()
+			Window:SetUIScale(tonumber(CONFIG.uiScale) or 1)
+		end)
 
 		-- mini HUD: compact strip for playing without the big panel
 		local function mk(class, parent, props)
@@ -3665,7 +3872,7 @@ local function makeUI()
 		local toggles = {}
 		local sliders = {}
 		local refreshers = {}
-		local refreshLive, refreshSetup, refreshHomeKeys, refreshKeys, refreshShotCatalog, refreshLadder, refreshYou, renderMatches
+		local refreshLive, refreshSetup, refreshKeys, refreshShotCatalog, refreshLadder, refreshYou, renderMatches
 		local function saveCfg()
 			pcall(Stats.save)
 		end
@@ -3701,17 +3908,34 @@ local function makeUI()
 			end
 			return s
 		end
-		local resetClickAt = 0
 		local function confirmReset(fn, labelText)
-			local t = os.clock()
-			if t - resetClickAt < 3 then
-				resetClickAt = 0
-				pcall(fn)
-				notify(labelText or "STATS RESET", true)
-			else
-				resetClickAt = t
-				notify("CLICK AGAIN TO RESET", false)
-			end
+			pcall(function()
+				local dlg
+				dlg = Window:Dialog({
+					Title = labelText or "Reset",
+					Content = "This clears saved data for this player. This cannot be undone.",
+					Icon = "circle-alert",
+					Buttons = {
+						{
+							Title = "Cancel",
+							Variant = "Secondary",
+							Callback = function()
+								dlg:Close()
+							end,
+						},
+						{
+							Title = "Reset",
+							Variant = "Primary",
+							Callback = function()
+								dlg:Close()
+								pcall(fn)
+								notify(labelText or "STATS RESET", true)
+							end,
+						},
+					},
+				})
+				dlg:Open()
+			end)
 		end
 		local function addToggle(tab, key, title, desc, icon)
 			local el
@@ -3723,6 +3947,10 @@ local function makeUI()
 				Value = CONFIG[key] == true,
 				Callback = function(on)
 					CONFIG[key] = on and true or false
+					if key == "autoQueue" and CONFIG.autoQueue then
+						state.sessionMatches = 0
+						state.queueLimitHit = nil
+					end
 					if key == "shotTrainer" and CONFIG.shotTrainer then
 						CONFIG.training = false
 						if toggles.training then
@@ -3772,7 +4000,7 @@ local function makeUI()
 			end
 			return el
 		end
-		local function addSlider(tab, key, title, desc, minV, maxV, step)
+		local function addSlider(tab, key, title, desc, minV, maxV, step, onChange)
 			local el
 			el = tab:Slider({
 				Title = title,
@@ -3781,6 +4009,9 @@ local function makeUI()
 				Value = { Min = minV, Max = maxV, Default = tonumber(CONFIG[key]) or minV },
 				Callback = function(v)
 					CONFIG[key] = tonumber(v) or minV
+					if onChange then
+						onChange(CONFIG[key])
+					end
 					saveCfg()
 				end,
 			})
@@ -3886,12 +4117,31 @@ local function makeUI()
 		end)
 		TabHome:Section({ Title = "Form" })
 		local homeForm = TabHome:Paragraph({ Title = "Last 6 matches", Desc = "No matches yet" })
-		TabHome:Section({ Title = "Hotkeys" })
-		local homeKeys = TabHome:Paragraph({ Title = "Keys", Desc = "" })
-		refreshHomeKeys = function()
-			homeKeys:SetDesc(string.format("%s Auto Play  ·  %s Hide  ·  %s Mini HUD  ·  %s Warmup  ·  END Unload", keyShort(CONFIG.keyAutoPlay or "LeftShift"), keyShort(CONFIG.keyHide or "RightShift"), keyShort(CONFIG.keyMini or "F2"), keyShort(CONFIG.keyWarmup or "F3")))
+		TabHome:Section({ Title = "Daily" })
+		local dailyBar = TabHome:ProgressBar({
+			Title = "Daily goal off",
+			Desc = "Set a daily win goal in Queue.",
+			Value = { Min = 0, Max = 100, Default = 0 },
+			DisplayMode = "Percent",
+		})
+		local function refreshDaily()
+			local goal = tonumber(CONFIG.dailyGoal) or 0
+			local dl = type(Stats.data.daily) == "table" and Stats.data.daily or {}
+			local wins = (dl.d == todayKey() and tonumber(dl.w)) or 0
+			local streak = dayStreak(Stats.data.days, os.time())
+			local streakTxt = streak > 0 and ("  ·  Streak " .. tostring(streak) .. "d") or ""
+			if goal > 0 then
+				local pct, done = dailyGoalProgress(wins, goal)
+				dailyBar:SetTitle(string.format("Daily goal %d/%d%s", wins, goal, done and "  done" or ""))
+				dailyBar:SetDesc("Wins today" .. streakTxt)
+				dailyBar:Set(pct)
+			else
+				dailyBar:SetTitle("Daily goal off")
+				dailyBar:SetDesc("Set a daily win goal in Queue." .. streakTxt)
+				dailyBar:Set(0)
+			end
 		end
-		refreshHomeKeys()
+		refreshDaily()
 
 		-- ===== TOGGLES =====
 		local TabToggles = Window:Tab({ Title = "Toggles", Desc = "Turn features on or off", Icon = "toggle-left" })
@@ -3927,6 +4177,9 @@ local function makeUI()
 		local TabQueue = Window:Tab({ Title = "Queue", Desc = "Mode, rank and profile", Icon = "list" })
 		TabQueue:Section({ Title = "Queue" })
 		addToggle(TabQueue, "autoQueue", "Auto Queue", "Joins the queue again after every match.", "repeat")
+		addSlider(TabQueue, "autoQueueMax", "Auto Queue Limit", "Stop Auto Queue after this many matches. 0 = no limit.", 0, 10, 1, function()
+			state.queueLimitHit = nil
+		end)
 		local modeDrop = addDropdown(TabQueue, "queueMode", "Mode", "Game mode used by Auto Queue.", MODES, function(v)
 			refreshYou()
 			if homeMode then
@@ -3984,6 +4237,9 @@ local function makeUI()
 			Title = "Rank Goal",
 			Desc = "Rank Goal tracks your climb from the rank you had when you set it. Rank presets set reaction, precision, aggro and stick in one click.",
 		})
+		addSlider(TabQueue, "dailyGoal", "Daily Goal", "Wins per day goal. 0 = off.", 0, 15, 1, function()
+			refreshDaily()
+		end)
 		TabQueue:Section({ Title = "Ladder" })
 		local ladderPara = TabQueue:Paragraph({ Title = "Ladder", Desc = "" })
 		local ladderShort = { "UNR", "HD II", "HD III", "APEX I", "APEX II", "APEX III", "LEGEND" }
@@ -4011,6 +4267,14 @@ local function makeUI()
 		TabTune:Section({ Title = "Stick" })
 		addSlider(TabTune, "stickPower", "Stick Power", "How far the stick goes. 100% is full power.", 0.4, 1, 0.01)
 		addSlider(TabTune, "stickSpeed", "Stick Speed", "How fast the bot moves the stick.", 0.2, 1, 0.01)
+		TabTune:Section({ Title = "Audio" })
+		addSlider(TabTune, "soundVolume", "Sound Volume", "Volume of the panel sounds. 0 = silent.", 0, 1, 0.05)
+		TabTune:Section({ Title = "Window" })
+		addSlider(TabTune, "uiScale", "UI Scale", "Size of the panel.", 0.8, 1.2, 0.05, function(v)
+			pcall(function()
+				Window:SetUIScale(tonumber(v) or 1)
+			end)
+		end)
 		TabTune:Section({ Title = "Keys" })
 		local keyActions = { "keyAutoPlay", "keyHide", "keyMini", "keyWarmup" }
 		local keyLabels = { keyAutoPlay = "Auto Play", keyHide = "Hide Panel", keyMini = "Mini HUD", keyWarmup = "Warmup" }
@@ -4025,7 +4289,6 @@ local function makeUI()
 					end)
 				end
 			end
-			refreshHomeKeys()
 		end
 		local function bindKey(action, kname)
 			local old = CONFIG[action]
@@ -4050,8 +4313,6 @@ local function makeUI()
 			})
 		end
 		refreshKeys()
-		TabTune:Section({ Title = "Drill" })
-		addDropdown(TabTune, "drill", "Drill", "Drill used by Training.", DRILLS)
 		TabTune:Section({ Title = "Model" })
 		TabTune:Button({
 			Title = "Export Model",
@@ -4124,6 +4385,12 @@ local function makeUI()
 			notify("SHOT  " .. tostring(v), true)
 		end)
 		local shotPara = TabTrain:Paragraph({ Title = "FLIP SHOT", Desc = "PICK A SHOT AND PRESS PLAY" })
+		local shotBar = TabTrain:ProgressBar({
+			Title = "Hit rate 0%",
+			Desc = "HITS 0 / 0  ·  BEST x0  ·  STREAK x0",
+			Value = { Min = 0, Max = 100, Default = 0 },
+			DisplayMode = "Percent",
+		})
 		local catalogPara = TabTrain:Paragraph({ Title = "Shot list", Desc = "" })
 		refreshShotCatalog = function()
 			local parts = {}
@@ -4135,15 +4402,26 @@ local function makeUI()
 			catalogPara:SetDesc(table.concat(parts, "  ·  "))
 		end
 		refreshShotCatalog()
+		addDropdown(TabTrain, "drill", "Drill", "Drill used by Training.", DRILLS)
 
 		-- ===== STATS =====
 		local TabStats = Window:Tab({ Title = "Stats", Desc = "Wins, rank and coach", Icon = "bar-chart-3" })
 		TabStats:Section({ Title = "This Game" })
-		local winPara = TabStats:Paragraph({ Title = "Win rate 0%", Desc = "W 0  ·  L 0  ·  Streak 0  ·  Best 0  ·  Goals 0  ·  Saves 0  ·  Avg 0" })
+		local winBar = TabStats:ProgressBar({
+			Title = "Win rate 0%",
+			Desc = "W 0  ·  L 0  ·  Streak 0  ·  Best 0  ·  Goals 0  ·  Saves 0  ·  Avg 0",
+			Value = { Min = 0, Max = 100, Default = 0 },
+			DisplayMode = "Percent",
+		})
 		local rankPara = TabStats:Paragraph({ Title = "Rank  -", Desc = "" })
 		local histPara = TabStats:Paragraph({ Title = "Match history", Desc = "No matches yet" })
 		TabStats:Section({ Title = "Rank Goal" })
-		local goalPara = TabStats:Paragraph({ Title = "Rank goal NONE", Desc = "SET A GOAL IN QUEUE" })
+		local goalBar = TabStats:ProgressBar({
+			Title = "Rank goal NONE",
+			Desc = "SET A GOAL IN QUEUE",
+			Value = { Min = 0, Max = 100, Default = 0 },
+			DisplayMode = "Percent",
+		})
 		TabStats:Section({ Title = "Coach" })
 		local coachPara = TabStats:Paragraph({ Title = "Coach", Desc = "COACH  waiting for a match" })
 		local rivalPara = TabStats:Paragraph({ Title = "Rival", Desc = "-" })
@@ -4157,6 +4435,8 @@ local function makeUI()
 		TabStats:Section({ Title = "Last Match" })
 		local heatPara = TabStats:Paragraph({ Title = "Heatmap", Desc = "-" })
 		local clipPara = TabStats:Paragraph({ Title = "Last clip", Desc = "-" })
+		TabStats:Section({ Title = "Milestones" })
+		local milestonePara = TabStats:Paragraph({ Title = "Milestones", Desc = milestoneText(Stats.data.total) })
 		TabStats:Section({ Title = "Actions" })
 		TabStats:Button({
 			Title = "Copy Last Clip",
@@ -4182,6 +4462,16 @@ local function makeUI()
 					local info = Stats.summary()
 					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMAPS  " .. tostring(info.maps or "")
 					copyText(txt, "STATS COPIED")
+				end)
+			end,
+		})
+		TabStats:Button({
+			Title = "Copy Last Match",
+			Desc = "Copy the last match line as text.",
+			Icon = "copy",
+			Callback = function()
+				pcall(function()
+					copyText(Stats.lastMatchText(), "MATCH COPIED")
 				end)
 			end,
 		})
@@ -4486,8 +4776,17 @@ local function makeUI()
 				pcall(function()
 					local h = tonumber(hits) or 0
 					local a = tonumber(attempts) or 0
+					local b = tonumber(best) or 0
+					local sk = tonumber(streak) or 0
 					shotPara:SetTitle(tostring(name or "") .. (on and "" or "  (off)"))
-					shotPara:SetDesc(string.format("TIMING  %s\nKEYS  %s\n%s\n%s\nHITS %d / %d  ·  BEST x%d  ·  STREAK x%d", tostring(timing or "-"), tostring(keys or "-"), tostring(hint or ""), tostring(feedback or ""), h, a, tonumber(best) or 0, tonumber(streak) or 0))
+					shotPara:SetDesc(string.format("TIMING  %s\nKEYS  %s\n%s\n%s", tostring(timing or "-"), tostring(keys or "-"), tostring(hint or ""), tostring(feedback or "")))
+					local pct = a > 0 and math.floor(h / a * 100 + 0.5) or 0
+					if pct > 100 then
+						pct = 100
+					end
+					shotBar:SetTitle("Hit rate " .. tostring(pct) .. "%")
+					shotBar:SetDesc(string.format("HITS %d / %d  ·  BEST x%d  ·  STREAK x%d", h, a, b, sk))
+					shotBar:Set(pct)
 				end)
 			end,
 			syncShot = function()
@@ -4516,10 +4815,10 @@ local function makeUI()
 			setRankGoal = function(goal, curLabel, curMmr, pct, text)
 				pcall(function()
 					local g = tostring(goal or "None")
-					goalPara:SetTitle("Rank goal " .. string.upper(g))
+					goalBar:SetTitle("Rank goal " .. string.upper(g))
 					local f = math.clamp(tonumber(pct) or 0, 0, 1)
-					local n = math.floor(f * 10 + 0.5)
-					goalPara:SetDesc(tostring(text or "") .. "\n[" .. string.rep("#", n) .. string.rep(".", 10 - n) .. "]")
+					goalBar:SetDesc(tostring(text or ""))
+					goalBar:Set(math.floor(f * 100 + 0.5))
 				end)
 			end,
 			playShot = playShot,
@@ -4579,8 +4878,9 @@ local function makeUI()
 					end
 					local v = info.vals
 					local pct = tonumber(string.match(tostring(v[3] or ""), "(%d+)")) or 0
-					winPara:SetTitle("Win rate " .. tostring(pct) .. "%")
-					winPara:SetDesc(string.format("W %s  ·  L %s  ·  Streak %s  ·  Best %s  ·  Goals %s  ·  Saves %s  ·  Avg %s", tostring(v[1] or "0"), tostring(v[2] or "0"), tostring(v[4] or "0"), tostring(v[8] or "0"), tostring(v[5] or "0"), tostring(v[6] or "0"), tostring(v[7] or "0")))
+					winBar:SetTitle("Win rate " .. tostring(pct) .. "%")
+					winBar:SetDesc(string.format("W %s  ·  L %s  ·  Streak %s  ·  Best %s  ·  Goals %s  ·  Saves %s  ·  Avg %s", tostring(v[1] or "0"), tostring(v[2] or "0"), tostring(v[4] or "0"), tostring(v[8] or "0"), tostring(v[5] or "0"), tostring(v[6] or "0"), tostring(v[7] or "0")))
+					winBar:Set(pct)
 					local rankTxt = "Rank  " .. string.upper(tostring(info.rank or "-"))
 					local rk = Stats.data.ranks
 					if type(rk) == "table" and #rk >= 2 and tostring(rk[#rk].r) == tostring(info.rank) then
@@ -4593,6 +4893,8 @@ local function makeUI()
 					clipPara:SetDesc(clip and ("LAST  " .. clip) or "-")
 					renderMatches(info.matches)
 					refreshYou()
+					milestonePara:SetDesc(milestoneText(Stats.data.total))
+					refreshDaily()
 					local seenL, statesL = 0, 0
 					if Learn and Learn.count then
 						seenL, statesL = Learn.count()
@@ -4652,6 +4954,7 @@ local function makeUI()
 				UI.setShotList(list)
 			end
 			refreshYou()
+			refreshDaily()
 			UI.setWarmup(nil, (state.warmup and state.warmup.summary) or "")
 			UI.setRankGoal(CONFIG.rankGoal or "None", "-", nil, 0, "SET A GOAL IN QUEUE")
 			renderMatches(Stats.data.matches)

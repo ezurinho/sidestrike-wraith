@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.37.0
+# Sidestrike Wraith v4.38.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.37.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.38.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -190,26 +190,32 @@ keeps running without a panel.
   line), Quick Actions (Copy Loader, GitHub, Mini HUD, Unload), Server card
   (players, ping, FPS, boost used, running for), You card (executor, device,
   version, matches, mode), Game Mode dropdown, Form card (last 6 results)
-  and Hotkeys card.
+  and the Daily card: a progress bar for today's wins vs your daily goal
+  with the day streak.
 - **Toggles**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning,
   Humanizer, Ground Only, Defense Only, Sounds, Training, Shot Auto Next,
   with icons and one-line descriptions, a Safe defaults note and a Current
   Setup card (profile, rank preset, AI Brain, Humanizer).
-- **Queue**: Auto Queue, Mode, Team Size, Type, Legit Level, Rank Preset,
-  Profile, Rank Goal, a Rank Goal note and the Ladder card with the current
-  rank in brackets.
-- **Tune**: Stick Power and Stick Speed sliders, 4 keybinds (Auto Play, Hide
-  Panel, Mini HUD, Warmup; click, then press a key), Drill dropdown, Export
-  Model and Import Model buttons, the Player card and a How keys work card.
+- **Queue**: Auto Queue, Auto Queue Limit (stop after N matches, 0 = no
+  limit), Mode, Team Size, Type, Legit Level, Rank Preset, Profile, Rank
+  Goal, Daily Goal (wins per day, 0 = off), a Rank Goal note and the Ladder
+  card with the current rank in brackets.
+- **Tune**: Stick Power and Stick Speed sliders, Audio (Sound Volume), Window
+  (UI Scale, 0.8 to 1.2), 4 keybinds (Auto Play, Hide Panel, Mini HUD,
+  Warmup; click, then press a key), Export Model and Import Model buttons,
+  the Player card and a How keys work card.
 - **Train**: Warmup card with Start / Stop Warmup button (countdown and last
   warmup summary), Shot Trainer toggle, Shot dropdown, the shot card (name,
-  timing, keys, hint, live feedback, hits / attempts, best streak) and the
-  Shot list card with saved hits / attempts.
-- **Stats**: Win rate card, Rank card, Match history card (last 6: W/L/D,
-  score, goals / saves / stalls, MMR change), Rank goal card, Coach card,
-  Rival card, Reaction time card, Learning card, Maps card, Rank history
-  card, Stall Chain Trainer card, Heatmap card, Last clip card and Actions
-  (Copy Last Clip, Copy Stats, Reset Stats).
+  timing, keys, hint, live feedback), the Hit rate progress bar (hits /
+  attempts, best, streak), the Shot list card with saved hits / attempts and
+  the Drill dropdown.
+- **Stats**: Win rate progress bar (W / L / streak / best / goals / saves /
+  avg), Rank card, Match history card (last 6: W/L/D, score, goals / saves /
+  stalls, MMR change), Rank goal progress bar, Coach card, Rival card,
+  Reaction time card, Learning card, Maps card, Rank history card, Stall
+  Chain Trainer card, Heatmap card, Last clip card, Milestones card (100
+  Wins, Veteran, Goal Machine, Win Streak, Wall) and Actions (Copy Last
+  Clip, Copy Stats, Copy Last Match, Reset Stats).
 - **About**: version and update check, Loader card, Last session card
   (stalls, best chain, goals, saves, shots, minutes, shots used, sessions
   saved), Actions (Copy Loader, Copy Repo Link, Unload), Backup (Export All,
@@ -218,11 +224,29 @@ keeps running without a panel.
 Keys: Auto Play (default `LeftShift`), Hide Panel (default `RightShift`),
 Mini HUD (default `F2`), Warmup (default `F3`) and `End` to unload the
 script. Drag the top bar to move the window. The window scales on small
-screens.
+screens, and the UI Scale slider in Tune changes it by hand. The top bar
+shows a small version tag. Reset Stats and Reset Player ask first in a
+WindUI dialog (Cancel / Reset).
+
+New in 4.38.0:
+- **Daily goal and day streak**: set a wins-per-day goal in Queue. Home
+  shows a progress bar for today's wins, the streak of days with at least
+  one match, and a DAILY GOAL toast when you reach it. Days are saved (last
+  14) in the player stats file.
+- **Milestones**: 100 Wins, Veteran (100 matches), Goal Machine (250 goals),
+  Win Streak (10), Wall (100 saves). Stats shows progress and a MILESTONE
+  toast fires when one is reached.
+- **Auto Queue Limit**: stop Auto Queue after N matches in a row (0 = no
+  limit). Turning Auto Queue on starts a new count.
+- **Copy Last Match**: one line with result, score, goals, saves, stalls,
+  MMR change and mode.
+- **Panel polish**: progress bars for win rate, rank goal, hit rate and
+  daily goal; version tag in the top bar; UI Scale and Sound Volume
+  sliders; reset confirmation dialog; Drill moved to Train.
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.37)
+## Status (v4.38)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -254,7 +278,10 @@ Goal tracker (MMR fallback, goal reached toast, games since set), Shot Auto
 Next, COPY DIAG, per-player stats files, real FPS (average + recent minimum)
 and real ping, Session Summary, stats per mode and per map, rank history,
 match history (last 20, MMR before/after), mini HUD, key editor, export /
-import all and per-player reset, WindUI panel with fallback.
+import all and per-player reset, WindUI panel with fallback, daily goal
+with day streak, milestones with toasts, Auto Queue match limit, Copy Last
+Match, progress bars, version tag, UI scale and sound volume sliders and
+the reset dialog.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -330,8 +357,8 @@ Or press the orange **Unload** button in Home or About, or press `End`.
 
 ```bash
 python tests/check.py   # runs all the checks below: parse, compile, version, loader hash, func_test, ui_mount, sim smoke
-python tools/func_test.py   # pure logic in luau.exe (rank presets, learning, humanizer, jump time, clip text, match history, loader hash and good/bad body)
-python tools/ui_mount.py   # builds the panel in a mock Roblox sandbox (no game)
+python tools/func_test.py   # pure logic in luau.exe (rank presets, learning, humanizer, jump time, clip text, match history, daily goal, day streak, milestones, last match text, loader hash and good/bad body)
+python tools/ui_mount.py   # builds the panel in a mock Roblox sandbox (no game; WindUI mock with ProgressBar, Dialog, Tag, SetUIScale)
 python tools/match_sim.py --smoke   # one quick 1v1 match for safe and AI Brain
 python tools/sim.py     # offline shot conversion table
 python tools/play_sim.py
