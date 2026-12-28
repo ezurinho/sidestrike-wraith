@@ -725,3 +725,32 @@ Controls.lua, ClientWorld.lua).
   Matches), map maker labels (Map Maker, Community Maps, Back To Editor,
   Leave Map) and team size labels (Just You, In Threes). They are menu
   text only and the bot does not act on them.
+
+## Madium run and load crash (v4.67.0)
+
+Evidence checked on the PC: Madium is a full executor (getgenv, writefile,
+readfile, require, hookfunction, getconnections, queue_on_teleport, etc. in
+`Madium/Tools/lsp/executorDocs.json`). Esteban opened `sidestrike soccer.luau`
+at 08:17:21Z; `Workspace/SidestrikeWraith/assets` was created at 08:17:24Z
+(WindUI CreateWindow ran) and `sidestrike-wraith-stats-3508967215.json` was
+written at 08:17:55Z with default config and total 0. At 08:17Z main was
+4.53.0 (4.54.0 landed 08:56Z, 4.55.0 at 09:12Z, 4.56.0 at 09:21Z).
+
+Offline harness (`tools/offline_harness.lua` + `tools/run_harness.py`) runs
+the real script in a mock Roblox sandbox with a fake 1v1 match:
+- 4.53.0 loads and plays (moved 180/180 ticks, max stick 0.84).
+- 4.66.0 failed at load: `attempt to index function with 'fire'` at
+  `pushCmd.fire = ...` (added in 4.56.0) and then `attempt to index
+  function with 'clock'` at `step.clock = ...` (added in 4.55.0). Luau does
+  not allow fields on functions, so 4.55.0 to 4.66.0 crashed at load in any
+  executor. Both are fixed in 4.67.0 (callable table pushCmd,
+  state.stepClock).
+- After the fix 4.67.0 loads, plays (moved 180/180, max stick 0.84), and
+  re-hooks Controls.sample when it is replaced.
+- Module paths match the dumps: ReplicatedStorage.SS2D.World and
+  PlayerScripts.ClientState / NetBridge / Controls. NetBridge stores
+  `sample = function() return Controls.sample() end`, so replacing
+  Controls.sample works.
+- Still unknown: why 4.53.0 did not play in Madium at 08:17Z. The new
+  diagnostics (step error warn, Game state card, diag(), init notice,
+  empty modules warn) will show the exact reason on the next run.

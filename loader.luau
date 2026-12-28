@@ -5,8 +5,8 @@
 -- one fixed tag and checked with SHA-256 before it runs. If the hash does
 -- not match, nothing runs. Each release updates TAG and SHA256 here.
 
-local TAG = "v4.66.0"
-local SHA256 = "237d584cc28fc22f3adb914f6066a9663bd9853b8fce54ba5f30e48f3881e6d7"
+local TAG = "v4.67.0"
+local SHA256 = "5a8112454ed163fedf1e035a4f18ad8a5c1123502991537e976225f998a8aab6"
 
 local SOURCES = {
 	"https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/" .. TAG .. "/sidestrike.luau",

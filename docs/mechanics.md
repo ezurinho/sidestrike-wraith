@@ -945,3 +945,29 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   "Reset Car And Ball").
 - Coach render: the Stats render Coach card adds a second line `event pts
   190  ·  dodges 4  ·  power 2  flip 5`, same as the panel Coach line.
+
+## Load crash fix and runtime diagnostics (v4.67)
+
+- Load crash: `pushCmd` was a `local function` with fields (`pushCmd.fire`,
+  `pushCmd.neutral`, `pushCmd.mirror`) and `step` was a `local function`
+  with `step.clock`. Luau does not allow fields on functions, so the script
+  errored at load since 4.55.0. `pushCmd` is now a callable table
+  (`setmetatable({}, { __call = ... })`) and the step clock is
+  `state.stepClock`.
+- Step error capture: the Heartbeat callback does `local ok, err =
+  pcall(step)`; on error it calls `pushCmd.neutral()`, stores
+  `state.lastError = tostring(err)` and warns `step error: ...` once per
+  new message.
+- Game state: every second step builds `game ok  ·  session <phase>  ·
+  state <phase>  ·  world ok/none  ·  car ok/none  ·  ball x y` plus the
+  last error and sends it to the Home `Game state` card
+  (`UI.setGameState`). `diagText()` adds state phase, overlay, paused,
+  car, ball, last error, game line and hook status.
+- Hook check: every 2 s step checks `Controls.sample ~= state.hook` and
+  re-hooks it, warning once (`Controls.sample was replaced, re-hooked`).
+- Init notice: if the init pcall fails, the bot warns `game not ready: ...`
+  and shows a small ScreenGui notice with the error for 12 s.
+- Empty modules: if ClientState.session, ClientState.state,
+  ClientState.profile, ClientState.queue and NetBridge.client are all nil
+  after 12 s, the bot warns once.
+- `getgenv().SidestrikeWraith.diag()` returns `diagText()`.

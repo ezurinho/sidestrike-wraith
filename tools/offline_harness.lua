@@ -1,0 +1,395 @@
+-- Offline harness for sidestrike.luau: mocks Roblox + game modules, runs the
+-- real script, then drives Heartbeat ticks in a fake 1v1 match.
+-- Built by build_harness.py (embeds SRC at the top).
+
+local env = {}
+env._G = env
+env.getgenv = function() return env end
+env.getrenv = function() return env end
+env.identifyexecutor = function() return "Madium" end
+env.warn = function(...)
+	local parts = {}
+	for i = 1, select("#", ...) do parts[i] = tostring(select(i, ...)) end
+	print("[WARN] " .. table.concat(parts, " "))
+end
+env.print = print
+env.typeof = typeof or type
+env.task = {
+	spawn = function(f, ...) end,
+	defer = function(f, ...) end,
+	delay = function(t, f, ...) end,
+	wait = function(t) return t or 0 end,
+}
+env.wait = function(t) return t or 0 end
+env.spawn = env.task.spawn
+env.delay = env.task.delay
+
+local files = {}
+env.writefile = function(p, c) files[p] = tostring(c) end
+env.readfile = function(p) return files[p] end
+env.isfile = function(p) return files[p] ~= nil end
+env.isfolder = function(p) return true end
+env.makefolder = function(p) end
+env.setclipboard = function(t) end
+env.getclipboard = nil
+env.queue_on_teleport = function(s) end
+env.setfpscap = function(n) end
+env.getconnections = function() return {} end
+env.getgc = function() return {} end
+env.getreg = function() return {} end
+env.getrawmetatable = getmetatable
+env.setreadonly = function() end
+env.isreadonly = function() return false end
+env.hookfunction = function(a, b) return a end
+env.newcclosure = function(f) return f end
+env.checkcaller = function() return true end
+env.getthreadidentity = function() return 8 end
+env.setthreadidentity = function() end
+env.getidentity = function() return 8 end
+env.setidentity = function() end
+env.firetouchinterest = function() end
+env.firesignal = function() end
+env.fireclickdetector = function() end
+env.fireproximityprompt = function() end
+env.getnilinstances = function() return {} end
+env.getinstances = function() return {} end
+env.getloadedmodules = function() return {} end
+env.getrunningscripts = function() return {} end
+env.getscripts = function() return {} end
+env.getsenv = function() return {} end
+env.getupvalue = function() return nil end
+env.setupvalue = function() end
+env.getupvalues = function() return {} end
+env.getconstants = function() return {} end
+env.getinfo = function() return {} end
+env.getfunctionhash = function() return "" end
+env.getscriptbytecode = function() return "" end
+env.getscriptfunction = function() return nil end
+env.getscriptclosure = function() return nil end
+env.getcallingscript = function() return nil end
+env.getscripthash = function() return "" end
+env.getcallstack = function() return {} end
+env.getallthreads = function() return {} end
+env.getactors = function() return {} end
+env.getactorthreads = function() return {} end
+env.getactorstates = function() return {} end
+env.getcurrentactor = function() return nil end
+env.getcallingthread = function() return nil end
+env.getcallbackfunction = function() return nil end
+env.getcallbackvalue = function() return nil end
+env.getcallbackmember = function() return nil end
+env.getcallbackthread = function() return nil end
+env.getconnectionfunction = function() return nil end
+env.getconnectionthread = function() return nil end
+env.getfflag = function() return nil end
+env.setfflag = function() end
+env.sethiddenproperty = function() end
+env.gethiddenproperty = function() return nil end
+env.setsimulationradius = function() end
+env.getsimulationradius = function() return 100 end
+env.getcustomasset = function() return "" end
+env.cloneref = function(x) return x end
+env.gethui = function() return nil end
+env.request = function() return { StatusCode = 200, Body = "{}" } end
+env.http_request = env.request
+env.is_sirhurt_closure = function() return false end
+env.getnamecallmethod = function() return "" end
+env.setnamecallmethod = function() end
+env.hookmetamethod = function() return function() end end
+
+-- fake clock
+local fakeNow = 1000
+env.os = {
+	clock = function() return fakeNow end,
+	time = os.time,
+	date = os.date,
+	difftime = os.difftime,
+}
+env.math = setmetatable({}, { __index = math })
+env.math.random = math.random
+env.math.round = math.round or function(x) return math.floor(x + 0.5) end
+env.math.clamp = math.clamp or function(x, a, b) return math.max(a, math.min(b, x)) end
+for _, n in ipairs({ "string", "table", "bit32", "utf8", "coroutine", "select", "error", "assert", "setmetatable", "getmetatable", "rawget", "rawset", "rawequal", "rawlen", "type", "pairs", "ipairs", "next", "pcall", "xpcall", "tostring", "tonumber", "unpack", "newproxy" }) do
+	if _G[n] ~= nil then env[n] = _G[n] end
+end
+env.loadstring = loadstring
+
+-- generic Instance mock
+local function makeInstance(class)
+	local inst = { ClassName = class, Name = class, _children = {} }
+	local methods = {}
+	local function signal()
+		return {
+			Connect = function(self, f) return { Disconnect = function() end } end,
+			Once = function(self, f) return { Disconnect = function() end } end,
+			Wait = function() return nil end,
+		}
+	end
+	local mt = {}
+	mt.__index = function(self, k)
+		if k == "Destroy" then return function() end end
+		if k == "FindFirstChild" or k == "WaitForChild" then return function(self2, n, t) return nil end end
+		if k == "GetChildren" or k == "GetDescendants" then return function() return {} end end
+		if k == "IsA" then return function() return false end end
+		if k == "GetAttribute" then return function() return nil end end
+		if k == "SetAttribute" then return function() end end
+		if k == "Clone" then return function() return makeInstance(class) end end
+		if k == "Play" or k == "Stop" or k == "Cancel" or k == "Set" or k == "Select" or k == "Refresh" or k == "SetTitle" or k == "SetDesc" or k == "Tag" or k == "SetUIScale" or k == "Close" or k == "Open" then
+			return function() end
+		end
+		if k == "MouseButton1Click" or k == "Activated" or k == "InputBegan" or k == "InputEnded" or k == "Changed" or k == "FocusLost" or k == "TouchTap" then
+			return signal()
+		end
+		return rawget(self, k)
+	end
+	mt.__newindex = function(self, k, v) rawset(self, k, v) end
+	setmetatable(inst, mt)
+	return inst
+end
+env.Instance = { new = function(class) return makeInstance(class) end }
+env.Color3 = {
+	fromRGB = function(r, g, b) return { r = r, g = g, b = b } end,
+	fromHex = function(h) return { r = 0, g = 0, b = 0 } end,
+	new = function(r, g, b) return { r = r, g = g, b = b } end,
+}
+env.UDim2 = { new = function(...) return { ... } end, fromOffset = function(x, y) return { x = x, y = y } end }
+env.Vector2 = { new = function(x, y) return { x = x, y = y } end }
+env.Vector3 = { new = function(x, y, z) return { x = x, y = y, z = z } end }
+env.TweenInfo = { new = function(...) return { ... } end }
+env.Enum = setmetatable({}, {
+	__index = function(t, k)
+		local sub = setmetatable({}, { __index = function(_, k2) return k .. "." .. k2 end })
+		rawset(t, k, sub)
+		return sub
+	end,
+})
+
+-- game modules mock
+local arena = {
+	goals = {
+		{ minX = -3328, maxX = -2560, minZ = 768, maxZ = 1792 },
+		{ minX = 2560, maxX = 3328, minZ = 768, maxZ = 1792 },
+	},
+	goalLine = 2560,
+	studs = { W = 25.6, H = 26.88, GB = 7.68, GT = 17.92, GD = 7.68, BR = 0.5 },
+	extent = { minX = -3328, maxX = 3328, top = 2688 },
+}
+local mut = { ball = "ball", vehicle = "standard", ballScale = 1, vehicleScale = 1, gravityScale = 1, boostStrengthScale = 1, maxBoostScale = 1, seek = false, goaltend = false, carCollision = true, starterHelp = false }
+
+local function makeBall(x, y, vx, vy)
+	local b = { x = x or 0, y = y or 1.5, vx = vx or 0, vy = vy or 0 }
+	function b:setTransform(nx, ny, nz) self.x = nx; self.y = ny; self.vx = 0; self.vy = 0 end
+	function b:setLinearVelocity(nvx, nvy) self.vx = nvx; self.vy = nvy end
+	function b:setAngularVelocity() end
+	return b
+end
+local function makeCar(x, y)
+	return { body = { x = x or 0, y = y or 1.5, vx = 0, vy = 0, active = true }, grounded = true, partial = false, jumps = 0, dodges = 0, boost = 33, us = 0, fs = 0 }
+end
+
+local World = {}
+function World.new(m)
+	return { mut = m or mut, ball = makeBall(0, 1.5, 0, 0), cars = { makeCar(0, 1.5), makeCar(0, 1.5) }, arena = arena, t = 0, ballSoftCapAt = 0 }
+end
+function World.setCarActive(w, i, on) end
+function World.setSeek(w, st, sp, sc) end
+function World.seekState(w) return 0, 0, 0 end
+function World.substep(w, dt, _)
+	local b = w.ball
+	b.vy = b.vy - 9.81 * 0.9 * dt
+	b.x = b.x + b.vx * dt
+	b.y = b.y + b.vy * dt
+	if b.y < 0.5 then
+		b.y = 0.5
+		b.vy = math.abs(b.vy) * 0.6
+	end
+	if b.x > 25.6 then
+		b.x = 25.6
+		b.vx = -math.abs(b.vx) * 0.6
+	elseif b.x < -25.6 then
+		b.x = -25.6
+		b.vx = math.abs(b.vx) * 0.6
+	end
+	w.t = (w.t or 0) + dt
+end
+
+local world = World.new(mut)
+world.cars[1] = makeCar(0, 1.5)
+world.cars[2] = makeCar(10, 1.5)
+world.ball = makeBall(2, 1.5, -3, 2)
+
+local ClientState = {
+	session = { kind = "public", phase = "match", mode = "soccar", sid = "sid1", teamSize = 1, ranked = false, spectating = false, replay = false, testDrive = false, tutorial = false, map = "standard" },
+	state = { phase = "Play", s1 = 0, s2 = 0, ot = false, clockEnd = 1000 + 120, clock = 120, mode = "soccar", practice = false },
+	roster = { [1] = { team = 1, name = "TESTER", title = { text = "Rookie" }, streak = 0 }, [2] = { team = 2, name = "RIVAL", title = { text = "Rookie" }, streak = 0 } },
+	mySlot = 1,
+	profile = { ranked = {}, stats = {}, shop = { prices = {} }, owned = {}, equipped = {}, level = 5, xp = 10, xpNext = 100, coins = 50, title = "", persistent = true },
+	settings = { camMode = "auto", camZoom = 1, camSmooth = "normal", attackSide = "left", mouseAim = false, rollToggle = false, stickRoll = true, jumpBoostButton = false, reducedShake = false, lowEffects = false, goalFx = "all", goalFlashes = true, goalVol = 1, pinVol = 1, volume = 1, music = true, matchMusic = true, freeplayMusic = false, musicVol = 1, quickChat = true, actionPopups = true, trades = true, showHelp = true, gfx = "high", touch = false },
+	queue = nil,
+	results = nil,
+	paused = false,
+	overlay = false,
+	drill = nil,
+	course = nil,
+	showcase = nil,
+	localSim = false,
+	localUnlimited = false,
+	freeplayGoals = true,
+	interp = 0.085,
+	jitterWindow = {},
+	remotes = { input = { FireServer = function() end } },
+	arenaId = "standard",
+	customMap = nil,
+	netLive = false,
+	netRtt = 0,
+	viewFlip = 1,
+	ballShape = "ball",
+	carScale = 1,
+	partySize = 1,
+	isPartyLeader = false,
+	act = function() end,
+	on = function() end,
+	emit = function() end,
+	myCar = function() return ClientState.roster[ClientState.mySlot] end,
+	loadoutOf = function() return {} end,
+	arenaStuds = function() return arena.studs end,
+	wantedFlip = function() return 1 end,
+}
+local NetBridge = { client = { world = world, slot = 1 } }
+local Controls = { sample = function() return 0, 0, false, false, false, false, false, false end }
+
+local WorldModule = { Name = "World" }
+local CSModule = { Name = "ClientState" }
+local NBModule = { Name = "NetBridge" }
+local ControlsModule = { Name = "Controls" }
+
+local PlayerScripts = {
+	WaitForChild = function(self, n)
+		if n == "ClientState" then return CSModule end
+		if n == "NetBridge" then return NBModule end
+		if n == "Controls" then return ControlsModule end
+		return nil
+	end,
+}
+local SS2D = {
+	WaitForChild = function(self, n)
+		if n == "World" then return WorldModule end
+		return nil
+	end,
+}
+local PlayerGui = makeInstance("PlayerGui")
+local LocalPlayer = {
+	UserId = 3508967215,
+	Name = "TESTER",
+	DisplayName = "TESTER",
+	WaitForChild = function(self, n)
+		if n == "PlayerScripts" then return PlayerScripts end
+		if n == "PlayerGui" then return PlayerGui end
+		return makeInstance("Folder")
+	end,
+}
+local ReplicatedStorage = {
+	WaitForChild = function(self, n)
+		if n == "SS2D" then return SS2D end
+		if n == "LocData" then return nil end
+		return nil
+	end,
+}
+local heartbeat = {}
+local render = {}
+local RunService = {
+	Heartbeat = { Connect = function(self, f) table.insert(heartbeat, f); return { Disconnect = function() end } end },
+	RenderStepped = { Connect = function(self, f) table.insert(render, f); return { Disconnect = function() end } end },
+}
+local Players = { LocalPlayer = LocalPlayer }
+local UserInputService = { TouchEnabled = false, InputBegan = { Connect = function() return { Disconnect = function() end } end }, InputEnded = { Connect = function() return { Disconnect = function() end } end } }
+local TweenService = { Create = function() return { Play = function() end, Cancel = function() end, Destroy = function() end } end }
+local HttpService = {
+	JSONEncode = function(self, t) return "{}" end,
+	JSONDecode = function(self, s) return {} end,
+}
+local SoundService = {}
+local StatsService = { Network = { ServerStatsItem = { ["Data Ping"] = { GetValue = function() return 42 end } } } }
+local services = {
+	Players = Players,
+	ReplicatedStorage = ReplicatedStorage,
+	RunService = RunService,
+	TweenService = TweenService,
+	UserInputService = UserInputService,
+	HttpService = HttpService,
+	SoundService = SoundService,
+	Stats = StatsService,
+}
+env.game = {
+	GetService = function(self, n) return services[n] or makeInstance(n) end,
+	HttpGet = function(self, url)
+		local u = tostring(url)
+		if u:find("WindUI", 1, true) then return nil end
+		if u:find("version.txt", 1, true) then return "4.67.0" end
+		if u:find("policy.json", 1, true) then return "" end
+		if u:find("sidestrike.luau", 1, true) then return "" end
+		return ""
+	end,
+	JobId = "job1",
+}
+env.workspace = { GetServerTimeNow = function() return fakeNow end }
+env.require = function(m)
+	if m == WorldModule then return World end
+	if m == CSModule then return ClientState end
+	if m == NBModule then return NetBridge end
+	if m == ControlsModule then return Controls end
+	return nil
+end
+
+-- run the script
+local chunk, cerr = loadstring(SRC, "sidestrike-wraith")
+if not chunk then
+	print("COMPILE ERROR: " .. tostring(cerr))
+	return
+end
+setfenv(chunk, env)
+local ok, err = pcall(chunk)
+print("RUN ok=" .. tostring(ok) .. " err=" .. tostring(err))
+if not ok then return end
+local api = env.SidestrikeWraith
+print("API " .. tostring(api ~= nil) .. " version " .. tostring(api and api.version))
+print("heartbeat conns " .. tostring(#heartbeat) .. " render conns " .. tostring(#render))
+
+-- simulate 3 seconds of match: ball rolls toward our goal, car sits at 0
+local moved, boosted, jumped = 0, 0, 0
+local maxSx, maxSy = 0, 0
+for i = 1, 180 do
+	fakeNow = fakeNow + 1 / 60
+	-- ball drifts toward our goal (-x)
+	world.ball.x = world.ball.x - 0.02
+	if world.ball.x < -20 then world.ball.x = 5 end
+	for _, f in ipairs(render) do pcall(f, 1 / 60) end
+	for _, f in ipairs(heartbeat) do pcall(f) end
+	local sx, sy, jp, jh, b, r, rr, sf = Controls.sample()
+	if math.abs(sx) > 0.01 or math.abs(sy) > 0.01 then moved = moved + 1 end
+	if b then boosted = boosted + 1 end
+	if jp then jumped = jumped + 1 end
+	if math.abs(sx) > maxSx then maxSx = math.abs(sx) end
+	if math.abs(sy) > maxSy then maxSy = math.abs(sy) end
+end
+print(string.format("SIM moved=%d boosted=%d jumped=%d maxSx=%.2f maxSy=%.2f", moved, boosted, jumped, maxSx, maxSy))
+if api and api.diag then
+	print("DIAG:\n" .. tostring(api.diag()))
+end
+
+-- hook replaced test: game overwrites Controls.sample, step should re-hook
+local origHook = Controls.sample
+Controls.sample = function() return 0, 0, false, false, false, false, false, false end
+for i = 1, 200 do
+	fakeNow = fakeNow + 1 / 60
+	for _, f in ipairs(heartbeat) do pcall(f) end
+end
+print("REHOOK " .. tostring(Controls.sample ~= nil and Controls.sample ~= origHook))
+if api and api.diag then
+	local d = tostring(api.diag())
+	for line in string.gmatch(d, "[^\n]+") do
+		if line:find("hook", 1, true) or line:find("last error", 1, true) or line:find("game ", 1, true) then
+			print("DIAG2 " .. line)
+		end
+	end
+end

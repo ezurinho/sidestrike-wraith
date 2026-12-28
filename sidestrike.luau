@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.66.0
+	Sidestrike Wraith v4.67.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.66.0"
+local VERSION = "4.67.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -139,6 +139,39 @@ end)
 
 if not okInit then
 	warn("[sidestrike-wraith] game not ready: " .. tostring(errInit))
+	pcall(function()
+		local pg = Players and Players.LocalPlayer and Players.LocalPlayer:FindFirstChild("PlayerGui")
+		if pg then
+			local gui = Instance.new("ScreenGui")
+			gui.Name = "SidestrikeWraithNotice"
+			gui.ResetOnSpawn = false
+			gui.DisplayOrder = 999
+			local box = Instance.new("Frame")
+			box.AnchorPoint = Vector2.new(1, 0)
+			box.Position = UDim2.new(1, -18, 0, 18)
+			box.Size = UDim2.new(0, 360, 0, 64)
+			box.BackgroundColor3 = Color3.fromRGB(17, 21, 26)
+			box.BorderSizePixel = 0
+			box.Parent = gui
+			local lbl = Instance.new("TextLabel")
+			lbl.Position = UDim2.new(0, 12, 0, 8)
+			lbl.Size = UDim2.new(1, -24, 1, -16)
+			lbl.BackgroundTransparency = 1
+			lbl.TextWrapped = true
+			lbl.TextXAlignment = Enum.TextXAlignment.Left
+			lbl.Font = Enum.Font.Gotham
+			lbl.TextSize = 12
+			lbl.TextColor3 = Color3.fromRGB(242, 245, 248)
+			lbl.Text = "Sidestrike Wraith v" .. VERSION .. "\ngame not ready: " .. tostring(errInit)
+			lbl.Parent = box
+			gui.Parent = pg
+			task.delay(12, function()
+				pcall(function()
+					gui:Destroy()
+				end)
+			end)
+		end
+	end)
 	return
 end
 
@@ -4164,7 +4197,16 @@ local function diagText()
 		end
 		local c = NetBridge.client
 		add("client world " .. tostring(c ~= nil and c.world ~= nil) .. "  slot " .. tostring(c and c.slot))
+		local stn = ClientState.state
+		add("state phase " .. tostring(stn and stn.phase) .. "  overlay " .. tostring(ClientState.overlay) .. "  paused " .. tostring(ClientState.paused))
+		local slotD = c and (c.slot or ClientState.mySlot) or ClientState.mySlot
+		local carD = c and c.world and slotD and c.world.cars[slotD] or nil
+		local ballD = c and c.world and c.world.ball or nil
+		add("car " .. tostring(carD ~= nil) .. "  ball " .. tostring(ballD ~= nil) .. (ballD and string.format("  ball at %.1f %.1f", tonumber(ballD.x) or 0, tonumber(ballD.y) or 0) or ""))
 	end)
+	add("last error " .. tostring(state.lastError or "none"))
+	add("game " .. tostring(state.gameTxt or "-"))
+	add("hook ok " .. tostring(Controls.sample == state.hook) .. "  fixes " .. tostring(state.hookFixes or 0))
 	local ri = rankInfo()
 	add("rank label=" .. tostring(ri.label) .. " raw=" .. tostring(ri.raw) .. " mmr=" .. tostring(ri.mmr) .. " games=" .. tostring(ri.games) .. " placed=" .. tostring(ri.placed))
 	add("rank goal " .. tostring(CONFIG.rankGoal or "None") .. "  jobs " .. tostring(Stats.data.sessions or 0))
@@ -5001,7 +5043,7 @@ end
 
 -- ======================= input bridge =======================
 
-local function pushCmd(sx, sy, jp, jh, boost, roll, rroll, sflip)
+local pushCmd = setmetatable({}, { __call = function(_, sx, sy, jp, jh, boost, roll, rroll, sflip)
 	local cmd = state.cmd
 	cmd.sx = clamp(sx, -1, 1)
 	cmd.sy = clamp(sy, -1, 1)
@@ -5017,7 +5059,7 @@ local function pushCmd(sx, sy, jp, jh, boost, roll, rroll, sflip)
 		cmd.sflip = true
 		pushCmd.fire("sflip", nil)
 	end
-end
+end })
 
 pushCmd.fire = function(name, arg)
 	pcall(function()
@@ -5260,11 +5302,11 @@ local function step()
 		state.lpCount = 0
 	end
 	state.lowPower = (state.lpCount or 0) >= 4
-	local stepEvery = state.lowPower and (1 / 20) or step.clock.every
-	if now - step.clock.at < stepEvery then
+	local stepEvery = state.lowPower and (1 / 20) or state.stepClock.every
+	if now - state.stepClock.at < stepEvery then
 		return
 	end
-	step.clock.at = now
+	state.stepClock.at = now
 
 	warmupTick(now)
 
@@ -5613,6 +5655,56 @@ local function step()
 				end
 			end
 		end)
+	end
+
+	if now - (state.lastHookAt or 0) > 2.0 then
+		state.lastHookAt = now
+		if Controls.sample ~= state.hook then
+			local okH = pcall(function()
+				Controls.sample = state.hook
+			end)
+			if okH then
+				state.hookFixes = (state.hookFixes or 0) + 1
+				if state.hookFixes == 1 then
+					warn("[sidestrike-wraith] Controls.sample was replaced, re-hooked")
+				end
+			end
+		end
+	end
+
+	if now - (state.lastGameAt or 0) > 1.0 then
+		state.lastGameAt = now
+		local gtxt = "game ok"
+		pcall(function()
+			local sess = ClientState.session
+			local stn = ClientState.state
+			local c = NetBridge.client
+			local slot = c and (c.slot or ClientState.mySlot) or ClientState.mySlot
+			local car = c and c.world and slot and c.world.cars[slot] or nil
+			local ball = c and c.world and c.world.ball or nil
+			local parts = { "game ok" }
+			parts[#parts + 1] = "session " .. (sess and tostring(sess.phase) or "none")
+			parts[#parts + 1] = "state " .. (stn and tostring(stn.phase) or "none")
+			parts[#parts + 1] = "world " .. ((c and c.world) and "ok" or "none")
+			parts[#parts + 1] = "car " .. (car and "ok" or "none")
+			if ball then
+				parts[#parts + 1] = string.format("ball %.1f %.1f", tonumber(ball.x) or 0, tonumber(ball.y) or 0)
+			end
+			if state.lastError then
+				parts[#parts + 1] = "last error " .. tostring(state.lastError)
+			end
+			if not state.emptyWarned and now - (state.startedAt or now) > 12 and sess == nil and stn == nil and ClientState.profile == nil and ClientState.queue == nil and c == nil then
+				state.emptyWarned = true
+				warn("[sidestrike-wraith] game modules look empty: ClientState and NetBridge have no data")
+			end
+			gtxt = table.concat(parts, "  ·  ")
+		end)
+		if gtxt ~= state.gameTxt then
+			state.gameTxt = gtxt
+			if UI and UI.setGameState then
+				UI.setGameState(gtxt)
+			end
+		end
 	end
 
 	if Stats.dirty and now - (state.lastSaveAt or 0) > 5 then
@@ -6490,7 +6582,7 @@ local function step()
 	end
 end
 
-step.clock = { at = 0, every = 1 / 30 }
+state.stepClock = { at = 0, every = 1 / 30 }
 
 -- ======================= UI =======================
 
@@ -6654,6 +6746,7 @@ local function makeUI()
 				fallback = true,
 				setAction = noop,
 				setStatus = noop,
+				setGameState = noop,
 				setPing = noop,
 				setClock = noop,
 				setMutators = noop,
@@ -7095,6 +7188,7 @@ local function makeUI()
 		local TabHome = Window:Tab({ Title = "Home", Desc = "Live status", Icon = "house" })
 		TabHome:Section({ Title = "Live" })
 		local homeLive = TabHome:Paragraph({ Title = curStatus, Desc = curAction })
+		local homeGame = TabHome:Paragraph({ Title = "Game state", Desc = "game ok" })
 		refreshLive = function()
 			homeLive:SetTitle(curStatus)
 			local parts = {}
@@ -7897,6 +7991,11 @@ local function makeUI()
 					refreshLive()
 				end)
 			end,
+			setGameState = function(txt)
+				pcall(function()
+					homeGame:SetDesc(tostring(txt or ""))
+				end)
+			end,
 			setPing = function(ms, fps, fpsMin, jitter)
 				pcall(function()
 					local warnMs = nil
@@ -8218,7 +8317,7 @@ end
 
 local conns = { origSample = Controls.sample }
 
-Controls.sample = function()
+state.hook = function()
 	local cmd = state.cmd
 	local jp = cmd.jump
 	local sf = cmd.sflip
@@ -8226,6 +8325,7 @@ Controls.sample = function()
 	cmd.sflip = false
 	return cmd.sx, cmd.sy, jp, cmd.jh, cmd.boost, cmd.roll, cmd.rroll, sf
 end
+Controls.sample = state.hook
 
 -- ======================= lifecycle =======================
 
@@ -8317,6 +8417,9 @@ genv.SidestrikeWraith = {
 	action = function()
 		return state.action
 	end,
+	diag = function()
+		return diagText()
+	end,
 }
 
 pcall(makeUI)
@@ -8393,9 +8496,15 @@ conns.conn = RunService.Heartbeat:Connect(function()
 	if not state.running then
 		return
 	end
-	local ok = pcall(step)
+	local ok, err = pcall(step)
 	if not ok then
 		pushCmd.neutral()
+		local msg = tostring(err)
+		if state.lastError ~= msg then
+			state.lastError = msg
+			state.lastErrorAt = os.clock()
+			warn("[sidestrike-wraith] step error: " .. msg)
+		end
 	end
 end)
 

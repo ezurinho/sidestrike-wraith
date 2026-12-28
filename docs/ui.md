@@ -569,3 +569,13 @@ text into the notice, so the bot keeps running.
 - Panel Coach line already shows event pts, dodges and power/flip counts;
   the render now matches it.
 - Freeplay toast text updated to include the reset hint.
+
+## Load crash fix and runtime diagnostics (4.67.0)
+
+- Home panel: new `Game state` card under the Live card. It shows
+  `game ok  ·  session match  ·  state Play  ·  world ok  ·  car ok  ·
+  ball -0.5 1.5` and `last error ...` when a step error happened.
+- Home render: matching `Game state` card under Live; page height 736 ->
+  786.
+- About: diag text now includes state phase, overlay, paused, car, ball,
+  last error, game line and hook status.

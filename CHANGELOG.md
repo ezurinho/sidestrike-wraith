@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.67.0
+- Load crash fixed: pushCmd and step were functions with fields
+  (pushCmd.fire, step.clock). Luau does not allow fields on functions, so
+  4.55.0 to 4.66.0 failed at load. pushCmd is now a callable table and the
+  step clock lives in state.stepClock.
+- Step error capture: the Heartbeat loop saves the exact error in
+  state.lastError and warns "step error: ..." once.
+- Game state line: new Home card "Game state" with game ok, session,
+  state, world, car, ball and last error. getgenv().SidestrikeWraith.diag()
+  returns the diag text.
+- Hook check: every 2 s the bot re-hooks Controls.sample if the game
+  replaced it (warns once).
+- Init notice: if the game modules are not ready, the bot warns and shows
+  a small notice with the exact error for 12 s.
+- Empty modules warning: if ClientState and NetBridge have no data after
+  12 s, the bot warns once.
+- Offline harness: tools/offline_harness.lua + tools/run_harness.py run the
+  real script in a mock Roblox sandbox with a fake 1v1 match.
+- Tests: check.py adds 4.67.0 needles. Loader pinned to v4.67.0.
+
 ## 4.66.0
 - No rewards toast: when a match ends with no reward and it was not ended
   early or finished by a bot, the bot toasts "NO REWARDS  no toolbox this

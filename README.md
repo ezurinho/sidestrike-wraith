@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.66.0
+# Sidestrike Wraith v4.67.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.66.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.67.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,29 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.67.0:
+- **Load crash fixed**: `pushCmd` and `step` were functions with fields
+  (`pushCmd.fire`, `step.clock`). Luau does not allow fields on functions,
+  so 4.55.0 to 4.66.0 failed at load. `pushCmd` is now a callable table and
+  the step clock lives in `state.stepClock`.
+- **Step error capture**: the Heartbeat loop now saves the exact error in
+  `state.lastError` and warns `step error: ...` once, instead of failing
+  silent inside `pcall`.
+- **Game state line**: the Home panel has a new `Game state` card that
+  shows `game ok  ·  session match  ·  state Play  ·  world ok  ·  car ok
+  ·  ball x y` and the last error. `getgenv().SidestrikeWraith.diag()`
+  returns the same text for the console.
+- **Hook check**: every 2 s the bot checks that `Controls.sample` is still
+  its hook and re-hooks it if the game replaced it (warns once).
+- **Init notice**: if the game modules are not ready, the bot warns and
+  shows a small notice with the exact error for 12 s.
+- **Empty modules warning**: if ClientState and NetBridge have no data
+  after 12 s, the bot warns once.
+- **Offline harness**: `tools/offline_harness.lua` + `tools/run_harness.py`
+  run the real script in a mock Roblox sandbox with a fake 1v1 match and
+  check that the bot moves, jumps and re-hooks.
+- Tests: check.py adds 4.67.0 needles. Loader pinned to v4.67.0.
 
 New in 4.66.0:
 - **No rewards toast**: when a match ends with no reward and it was not
@@ -867,7 +890,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.66)
+## Status (v4.67)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

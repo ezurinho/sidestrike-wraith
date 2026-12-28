@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.66) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.67) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -400,6 +400,11 @@ def page_home(d, x, y, w):
     d.ellipse([(x + w - 61) * S, (y + 17) * S, (x + w - 53) * S, (y + 25) * S], fill=BLUE)
     txt(d, x + w - 48, y + 21, "LIVE", "semi", 9, TEXT, anchor="lm")
     y += 46
+    y = section(d, x, y, w, "Game state")
+    card(d, x, y, w, 32)
+    txt(d, x + 12, y + 3, "Game state", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 16, "game ok  ·  session match  ·  state Play  ·  world ok  ·  car ok  ·  ball -0.5 1.5", "body", 8.8, MUTED)
+    y += 34
     y = section(d, x, y, w, "Quick Actions")
     bw = (w - 8) // 2
     grid_button(d, x, y, bw, "Copy Loader", "copy")
@@ -660,7 +665,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 736, "toggles": 560, "queue": 620, "tune": 714, "train": 560, "stats": 640, "about": 670 }
+PAGE_H = { "home": 786, "toggles": 560, "queue": 620, "tune": 714, "train": 560, "stats": 640, "about": 670 }
 
 
 def main():
