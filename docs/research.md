@@ -303,6 +303,39 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Live phases, forfeit vote, mutator flags and map (v4.49.0)
+
+Sources read: ClientWorld.lua (state.phase, replay, skipped, replayLead),
+ClientHUD.lua (Countdown phaseEnd, Goal scorer, End full time, 30 Seconds
+Remaining callout, forfeit event toast), ClientState.lua (state, on,
+forfeit event), CarBallConfig.lua (COUNTDOWN 3, GOAL_TIME 3.4, GOAL_REPLAY,
+START_BOOST 33), World.lua (goaltend noBoostAndJump, carCollision, seek),
+Tuning.lua (Mutators, BallVariants), QueueStrip.lua (queue.follower),
+NetBridge.lua (applyMods arenaId, customMap), ResultsScreen.lua (res.ranked).
+
+Values:
+- Phases: ClientWorld/ClientHUD use state.phase = Countdown (phaseEnd -
+  server time, COUNTDOWN 3), Play, Goal (scorer = team 1/2, replay,
+  replayLead, skipped) and End (Full Time). ClientHUD shows "30 Seconds
+  Remaining!" when the clock is between 27 and 30.5 s in Play.
+- Forfeit: ClientState emits "forfeit" with { votes, needed, voted,
+  expiresIn }; ClientHUD toasts "A Teammate Voted To Forfeit (votes/needed)"
+  when not voted.
+- Mutators: Tuning.Mutators adds carCollision (false), ball ("standard" /
+  "cube" / "puck" / "hoops" / "heatseeker"), seek (false) and goaltend
+  ("none" / "noBoostAndJump"). World.lua blocks boost, jump and side flip
+  inside the own goal when goaltend == "noBoostAndJump".
+- Queue: QueueStrip hides Cancel when queue.follower is true (the party
+  leader started the search).
+- Map: NetBridge applyMods sets ClientState.arenaId = mut.arena or
+  "standard" and ClientState.customMap for custom maps.
+- Boost: CarBallConfig.START_BOOST = 33 fuel at kickoff; the 4 remaining
+  me.boost > 30 checks now use boostReserve(w.mut, 10).
+
+Ideas kept out: auto-skipping the goal replay (the bot sends nothing
+outside Play); mirroring server notices or admin announcements (the game
+already shows its own toasts).
+
 ## Ping jitter, rank result notes, profile stats and Shot Trainer acts (v4.48.0)
 
 Sources read: ClientState.lua (jitterWindow, stepInterp, on, emit, mySlot),

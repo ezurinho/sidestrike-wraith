@@ -1,5 +1,37 @@
 # Changelog
 
+## 4.49.0
+- Live match phases: new pure function phaseStatus reads ClientState.state
+  (phase, phaseEnd, scorer, replay, skipped, s1, s2) and returns
+  KICKOFF N · score during Countdown, GOAL score · YOUR TEAM / OTHER TEAM
+  when a goal is scored, REPLAY score during the goal replay and FULL TIME
+  score at the end. decide() uses it for the Live card status when the bot
+  is not playing (Countdown, Goal, End) and sets the action to GET READY,
+  GOAL, REPLAY or FULL TIME. Two new toasts fire once per match: 30
+  SECONDS  push for the goal and 10 SECONDS  last push (only in Play, not
+  in overtime, when clockEnd is set). readEnv falls back to state.mode
+  when session.mode is missing.
+- Mutators card and boost reserve: mutatorsText adds Car bumps
+  (carCollision), Ball cube / Ball puck (ball shape), Seek (seek) and Goal
+  lock (goaltend == "noBoostAndJump"). The four remaining hardcoded
+  me.boost > 30 checks (keeper jump, keeper boost, plan boost, fallback
+  boost) now use boostReserve(w.mut, 10), so the mutator tank scale
+  applies everywhere.
+- Forfeit vote toast: the bot listens to ClientState.on("forfeit")
+  ({ votes, needed, voted, expiresIn }) and step() toasts
+  FORFEIT VOTE  votes/needed  ·  open the menu to vote once per new vote
+  when you have not voted yet (pure function forfeitText). The listener is
+  disconnected in stop().
+- Queue follower note: queueStatusText appends "leader queued" when
+  queue.follower is true (the party leader started the search).
+- You card map and ranked fallback: new pure function mapLabel reads
+  ClientState.arenaId / customMap and the You card on HOME shows
+  Map STANDARD / HOOPS / VOLLEY / CUSTOM. Stats.record uses session.ranked
+  when res.ranked is nil (res.ranked == false stays casual).
+- Tests: func_test adds phaseStatus, forfeitText, mapLabel, the new
+  mutator flags, the follower queue line and the ranked fallback
+  (1125 checks). check.py adds 4.49.0 needles. Loader pinned to v4.49.0.
+
 ## 4.48.0
 - Ping jitter: new pure function pingJitter reads ClientState.jitterWindow
   (the last 2 s of snapshot age, server time minus snapshot time; the game

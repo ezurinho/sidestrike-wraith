@@ -68,6 +68,7 @@ env.TweenService = { Create = function(_, inst, info, props) return { Play = fun
 env.task = { spawn = function(f) local ok, e = pcall(f); if not ok then error("spawn: " .. tostring(e), 0) end end, delay = function(t, f) end, wait = function() end }
 env.workspace = { CurrentCamera = { ViewportSize = { X = 1920, Y = 1080 } } }
 env.LocalPlayer = { DisplayName = "tester", Name = "tester", WaitForChild = function(self, n) return mkInstance(n) end }
+env.ClientState = { arenaId = "hoops", roster = {} }
 env.UserInputService = setmetatable({ TouchEnabled = false }, { __index = function(self, k)
 	if k == "InputChanged" or k == "InputBegan" or k == "InputEnded" then return mkEvent() end
 	return nil
@@ -260,6 +261,11 @@ env.profileStatsText = function(p)
 	if saves > 0 then parts[#parts + 1] = tostring(saves) .. " saves" end
 	if shots > 0 then parts[#parts + 1] = tostring(shots) .. " shots" end
 	return table.concat(parts, "  ·  ")
+end
+env.mapLabel = function(arenaId, customMap)
+	if type(customMap) == "table" then return "custom" end
+	if type(arenaId) ~= "string" or arenaId == "" then return "" end
+	return string.lower(arenaId)
 end
 env.modesText = function(modes)
 	if type(modes) ~= "table" then return "No mode data yet" end
@@ -716,6 +722,18 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not tostring(homeServerPara.opts.Desc):find("Jitter 18 ms", 1, true) then
 		error("Server jitter missing: " .. tostring(homeServerPara.opts.Desc))
+	end
+	local homeYouPara
+	for _, e in ipairs(homeTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "TESTER" then
+			homeYouPara = e
+		end
+	end
+	if not homeYouPara then
+		error("You paragraph missing")
+	end
+	if not tostring(homeYouPara.opts.Desc):find("Map HOOPS", 1, true) then
+		error("You map missing: " .. tostring(homeYouPara.opts.Desc))
 	end
 	local mutPara
 	for _, e in ipairs(homeTab.elements) do

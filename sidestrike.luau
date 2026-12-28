@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.48.0
+	Sidestrike Wraith v4.49.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.48.0"
+local VERSION = "4.49.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1278,6 +1278,66 @@ local function liveScoreText(myScore, opScore, clockTxt, ot)
 	return txt
 end
 
+-- Live match phase text from ClientState.state (ClientWorld/ClientHUD):
+-- Countdown (phaseEnd - server time), Goal (scorer team or replay), End
+-- (full time). Returns "" during Play or when there is no state.
+local function phaseStatus(st, myTeam, now)
+	if type(st) ~= "table" then
+		return ""
+	end
+	local phase = tostring(st.phase or "")
+	local s1 = tonumber(st.s1) or 0
+	local s2 = tonumber(st.s2) or 0
+	local my = (myTeam == 2) and s2 or s1
+	local op = (myTeam == 2) and s1 or s2
+	local score = string.format("%d - %d", my, op)
+	if phase == "Countdown" then
+		local left = 0
+		if type(st.phaseEnd) == "number" and type(now) == "number" then
+			left = math.max(0, math.ceil(st.phaseEnd - now))
+		end
+		return string.format("KICKOFF  %d  ·  %s", left, score)
+	elseif phase == "Goal" then
+		if st.replay and not st.skipped then
+			return "REPLAY  " .. score
+		end
+		local scorer = tonumber(st.scorer)
+		local who = ""
+		if scorer == 1 or scorer == 2 then
+			who = (scorer == myTeam) and "  ·  YOUR TEAM" or "  ·  OTHER TEAM"
+		end
+		return "GOAL  " .. score .. who
+	elseif phase == "End" then
+		return "FULL TIME  " .. score
+	end
+	return ""
+end
+
+-- Forfeit vote text from the ClientState "forfeit" event: votes / needed
+-- while the vote is open and you have not voted yet (ClientHUD toast).
+local function forfeitText(p)
+	if type(p) ~= "table" or p.voted then
+		return ""
+	end
+	local votes = tonumber(p.votes) or 0
+	local needed = tonumber(p.needed) or 0
+	if votes <= 0 or needed <= 0 then
+		return ""
+	end
+	return string.format("FORFEIT VOTE  %d/%d  ·  open the menu to vote", votes, needed)
+end
+
+-- Current map name from ClientState.arenaId / customMap (NetBridge applyMods).
+local function mapLabel(arenaId, customMap)
+	if type(customMap) == "table" then
+		return "custom"
+	end
+	if type(arenaId) ~= "string" or arenaId == "" then
+		return ""
+	end
+	return string.lower(arenaId)
+end
+
 -- Active mutators (Tuning.Mutators): only the values that differ from the
 -- default are shown. Empty when the match uses the standard rules.
 local function mutatorsText(mut)
@@ -1305,6 +1365,20 @@ local function mutatorsText(mut)
 	addMut("Ball speed", "ballSpeedCapScale", 1)
 	addMut("Ground grip", "groundControlScaler", 1)
 	addMut("Air grip", "airControlScaler", 1)
+	if mut.carCollision == true then
+		parts[#parts + 1] = "Car bumps"
+	end
+	if mut.ball == "cube" then
+		parts[#parts + 1] = "Ball cube"
+	elseif mut.ball == "puck" then
+		parts[#parts + 1] = "Ball puck"
+	end
+	if mut.seek == true then
+		parts[#parts + 1] = "Seek"
+	end
+	if mut.goaltend == "noBoostAndJump" then
+		parts[#parts + 1] = "Goal lock"
+	end
 	if #parts == 0 then
 		return ""
 	end
@@ -1598,6 +1672,9 @@ local function queueStatusText(queue, elapsed, pop, mode, size, typ)
 			else
 				head = head .. "  ·  starting match"
 			end
+		end
+		if queue.follower then
+			head = head .. "  ·  leader queued"
 		end
 	else
 		head = string.format("Not in queue  ·  %s %dV%d", string.upper(effMode), effSize, effSize)
@@ -2007,7 +2084,11 @@ function Stats.record(res, session)
 	local lose = res.winner ~= nil and res.winner ~= 0 and res.winner ~= res.myTeam
 	local mode = tostring(res.mode or session.mode or "soccar")
 	local size = tonumber(res.teamSize or session.teamSize) or 2
-	local typ = res.ranked and "ranked" or "casual"
+	local rankedNow = res.ranked
+	if rankedNow == nil and session then
+		rankedNow = session.ranked
+	end
+	local typ = rankedNow and "ranked" or "casual"
 	local key = mode .. ":" .. tostring(size) .. ":" .. typ
 	if type(Stats.data.modes) ~= "table" then
 		Stats.data.modes = {}
@@ -2538,6 +2619,17 @@ if type(ClientState.on) == "function" then
 	end)
 end
 
+-- Forfeit vote event (ClientState "forfeit"): { votes, needed, voted,
+-- expiresIn }. step() shows one toast per new vote.
+local forfeitOff = nil
+if type(ClientState.on) == "function" then
+	pcall(function()
+		forfeitOff = ClientState.on("forfeit", function(p)
+			state.forfeit = p
+		end)
+	end)
+end
+
 local bot = {
 	sid = nil,
 	path = nil,
@@ -2920,7 +3012,7 @@ local function readEnv(now)
 		slot = slot,
 		team = team,
 		teamSize = session.teamSize or 1,
-		mode = session.mode or "soccar",
+		mode = session.mode or (st and st.mode) or "soccar",
 		session = session,
 		now = now,
 		scoreTxt = liveScoreText(myScore, opScore, clockTxt, ot),
@@ -3314,16 +3406,33 @@ end
 local function decide(now)
 	local env, session = readEnv(now)
 	if not env then
+		local actTxt = state.partyWait and "WAITING FOR LEADER" or "IDLE"
 		if session == nil then
 			state.status = (ClientState.queue ~= nil) and "QUEUE" or (state.partyWait and "PARTY" or "LOBBY")
 		elseif session.phase == "results" then
 			state.status = "RESULTS"
 		elseif session.phase == "match" then
-			state.status = "MATCH"
+			local phTxt = ""
+			pcall(function()
+				local st = ClientState.state
+				local slot = ClientState.mySlot
+				local info = slot and ClientState.roster and ClientState.roster[slot]
+				local team = (info and info.team) or 1
+				phTxt = phaseStatus(st, team, workspace:GetServerTimeNow())
+				local ph = type(st) == "table" and tostring(st.phase or "") or ""
+				if ph == "Countdown" then
+					actTxt = "GET READY"
+				elseif ph == "Goal" then
+					actTxt = (st.replay and not st.skipped) and "REPLAY" or "GOAL"
+				elseif ph == "End" then
+					actTxt = "FULL TIME"
+				end
+			end)
+			state.status = phTxt ~= "" and phTxt or "MATCH"
 		else
 			state.status = "IDLE"
 		end
-		return 0, 0, false, false, false, false, false, (state.partyWait and "WAITING FOR LEADER" or "IDLE")
+		return 0, 0, false, false, false, false, false, actTxt
 	end
 
 	state.status = "MATCH  " .. tostring(env.scoreTxt or "")
@@ -3759,7 +3868,7 @@ local function decide(now)
 		local high = cyCross > 4.2
 		local jp, jh = false, false
 		local jt = high and jumpTimeForHeight(cyCross, w.mut and w.mut.gravityScale) or nil
-		if jt and bot.jumpT < 0 and crossT and crossT <= jt + 0.05 and dk < 14 and me.boost > 30 and jumpGate(now) then
+		if jt and bot.jumpT < 0 and crossT and crossT <= jt + 0.05 and dk < 14 and me.boost > boostReserve(w.mut, 10) and jumpGate(now) then
 			jp = true
 			jh = true
 			bot.jumpT = now
@@ -3771,7 +3880,7 @@ local function decide(now)
 		if dk > 0.8 then
 			sxk, syk = dxk / dk, dyk / dk
 		end
-		local boost = (high or dk > 4) and me.boost > 30
+		local boost = (high or dk > 4) and me.boost > boostReserve(w.mut, 10)
 		return sxk, syk, jp, jh, boost, false, false, "KEEPER"
 	end
 	if letGo then
@@ -3937,7 +4046,7 @@ local function decide(now)
 		if d > 1e-3 then
 			sx, sy = dx / d, dy / d
 		end
-		boost = defending and d > 3.5 and me.boost > 30
+		boost = defending and d > 3.5 and me.boost > boostReserve(w.mut, 10)
 		local bp = len(p.x - cx, p.y - cy)
 		local gdx, gdy = tx - bx, ty - by
 		local gl = len(gdx, gdy)
@@ -4063,7 +4172,7 @@ local function decide(now)
 				sx, sy = dx / d, dy / d
 			end
 		end
-		boost = defending and me.boost > 30
+		boost = defending and me.boost > boostReserve(w.mut, 10)
 		if defending then
 			action = "KEEPER"
 		elseif teamSize > 1 and mateCloser then
@@ -5058,6 +5167,10 @@ local function step()
 		state.lastMySaves = nil
 		state.wasNearBall = false
 		state.otSeen = nil
+		state.thirtySeen = nil
+		state.tenSeen = nil
+		state.forfeit = nil
+		state.forfeitSeen = nil
 	end
 	pcall(function()
 		local st = ClientState.state
@@ -5066,6 +5179,28 @@ local function step()
 			state.otSeen = otNow
 			if otNow and UI and UI.notify then
 				UI.notify("OVERTIME  next goal wins", true)
+			end
+		end
+		if sessionNow and sessionNow.phase == "match" and st and st.phase == "Play" and not st.ot and type(st.clockEnd) == "number" and st.clockEnd > 0 then
+			local left = st.clockEnd - workspace:GetServerTimeNow()
+			if left <= 30 and left > 0 and not state.thirtySeen then
+				state.thirtySeen = true
+				if UI and UI.notify then
+					UI.notify("30 SECONDS  push for the goal", true)
+				end
+			end
+			if left <= 10 and left > 0 and not state.tenSeen then
+				state.tenSeen = true
+				if UI and UI.notify then
+					UI.notify("10 SECONDS  last push", true)
+				end
+			end
+		end
+		if state.forfeit ~= state.forfeitSeen then
+			state.forfeitSeen = state.forfeit
+			local ftxt = forfeitText(state.forfeit)
+			if ftxt ~= "" and UI and UI.notify then
+				UI.notify(ftxt, false)
 			end
 		end
 	end)
@@ -6031,7 +6166,14 @@ local function makeUI()
 		refreshYou = function()
 			local games = (Stats.data.total and Stats.data.total.m) or 0
 			local effMode = queueModeFor(CONFIG.queueMode, CONFIG.queueType)
-			homeYou:SetDesc(string.format("%s  ·  %s  ·  v%s  ·  Matches %d  ·  Mode %s", youExec, youDev, VERSION, tonumber(games) or 0, string.upper(tostring(effMode))))
+			local mapTxt = ""
+			pcall(function()
+				local ml = mapLabel(ClientState.arenaId, ClientState.customMap)
+				if ml ~= "" then
+					mapTxt = "  ·  Map " .. string.upper(ml)
+				end
+			end)
+			homeYou:SetDesc(string.format("%s  ·  %s  ·  v%s  ·  Matches %d  ·  Mode %s%s", youExec, youDev, VERSION, tonumber(games) or 0, string.upper(tostring(effMode)), mapTxt))
 		end
 		refreshYou()
 		TabHome:Section({ Title = "Game Profile" })
@@ -7046,6 +7188,10 @@ stop = function()
 	if fxOff then
 		pcall(fxOff)
 		fxOff = nil
+	end
+	if forfeitOff then
+		pcall(forfeitOff)
+		forfeitOff = nil
 	end
 	pcall(function()
 		Controls.sample = origSample

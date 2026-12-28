@@ -195,6 +195,13 @@ def main():
     "out.wins = tonumber(stats.wins) or 0", "out.goals = tonumber(stats.goals) or 0",
     "out.assists = tonumber(stats.assists) or 0", "out.saves = tonumber(stats.saves) or 0",
     "out.shots = tonumber(stats.shots) or 0", '" wins"', '" goals"', '" assists"', '" saves"', '" shots"',
+    "phaseStatus", "forfeitText", "mapLabel", "KICKOFF  %d  ·  %s", "REPLAY  ", "FULL TIME  ",
+    "YOUR TEAM", "OTHER TEAM", "GET READY", "FULL TIME",
+    "FORFEIT VOTE  %d/%d  ·  open the menu to vote", 'ClientState.on("forfeit"', "forfeitOff",
+    "state.forfeitSeen", "30 SECONDS  push for the goal", "10 SECONDS  last push",
+    "state.thirtySeen", "state.tenSeen", "Car bumps", "Ball cube", "Ball puck", "Goal lock",
+    "leader queued", "queue.follower", "boostReserve(w.mut, 10)", "rankedNow", "session.ranked",
+    "mapLabel(ClientState.arenaId, ClientState.customMap)", "Map ",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

@@ -574,6 +574,20 @@ ok(type(Stats.milestoneHits) == "table" and Stats.milestoneHits[1] == "100 Wins"
 Stats.reset()
 ok(Stats.data.days == nil and Stats.dailyGoalHit == nil and Stats.milestoneHits == nil, "reset clears daily and milestones")
 
+-- ranked fallback from the session when the result has no ranked flag
+Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
+Stats.lastResult = nil
+local rNoRank = fakeRes(1, 1, 2, 1, 1, 0)
+rNoRank.ranked = nil
+Stats.record(rNoRank, { mode = "soccar", teamSize = 2, ranked = true })
+ok(type(Stats.data.modes["soccar:2:ranked"]) == "table" and Stats.data.modes["soccar:2:ranked"].m == 1, "record ranked fallback from session")
+Stats.lastResult = nil
+local rCasual = fakeRes(1, 1, 2, 1, 1, 0)
+rCasual.ranked = false
+Stats.record(rCasual, { mode = "soccar", teamSize = 2, ranked = true })
+ok(type(Stats.data.modes["soccar:2:casual"]) == "table" and Stats.data.modes["soccar:2:casual"].m == 1, "record ranked false stays casual")
+Stats.reset()
+
 -- mode badge and hat trick on record
 Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
 Stats.lastResult = nil
@@ -713,6 +727,10 @@ local qs8 = queueStatusText({ waited = 0, state = "search", mode = "snowday", si
 ok(qs8 == "SOCCAR 3V3  ·  0:00  ·  starting match", "queue status retired mode")
 local qs9 = queueStatusText({ waited = 0, state = "search", mode = "soccar", size = 2 }, 0, { c2_soccar = 8 }, "soccar", 2, "casual")
 ok(qs9:find("8 playing", 1, true) ~= nil and qs9:find("\n", 1, true) ~= nil, "queue status with pop")
+local qs10 = queueStatusText({ waited = 10, state = "search", mode = "soccar", size = 2, here = 1, botFillAfter = 20, follower = true }, 0, nil, "soccar", 2, "casual")
+ok(qs10 == "SOCCAR 2V2  ·  0:10  ·  starts in 10s  ·  leader queued", "queue status follower")
+local qs11 = queueStatusText({ waited = 10, state = "search", mode = "soccar", size = 2, here = 1, botFillAfter = 20, follower = false }, 0, nil, "soccar", 2, "casual")
+ok(qs11 == "SOCCAR 2V2  ·  0:10  ·  starts in 10s", "queue status not follower")
 
 -- drops totals on record
 Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
@@ -989,6 +1007,32 @@ ok(mutatorsText({ ballScale = 1.5, ballGravityScale = 0.5 }) == "Ball 1.5  ·  B
 ok(mutatorsText({ maxBoostScale = 2, boostStrengthScale = 1.5, boostRegenScale = 0.5 }) == "Boost 2  ·  Boost power 1.5  ·  Boost regen 0.5", "mutators text boost")
 ok(mutatorsText({ ballBounceScale = 1.5, ballSpeedCapScale = 1.25, groundControlScaler = 0.75, airControlScaler = 1.5 }) == "Ball bounce 1.5  ·  Ball speed 1.25  ·  Ground grip 0.75  ·  Air grip 1.5", "mutators text ball and grip")
 ok(mutatorsText({ gravityScale = 0.75, vehicleScale = 0.8 }) == "Gravity 0.75  ·  Car 0.8", "mutators text order")
+ok(mutatorsText({ carCollision = true }) == "Car bumps", "mutators text car bumps")
+ok(mutatorsText({ ball = "cube" }) == "Ball cube" and mutatorsText({ ball = "puck" }) == "Ball puck", "mutators text ball shape")
+ok(mutatorsText({ ball = "standard" }) == "" and mutatorsText({ ball = "hoops" }) == "", "mutators text ball default")
+ok(mutatorsText({ seek = true }) == "Seek", "mutators text seek")
+ok(mutatorsText({ goaltend = "noBoostAndJump" }) == "Goal lock" and mutatorsText({ goaltend = "none" }) == "", "mutators text goal lock")
+ok(mutatorsText({ carCollision = true, ball = "cube", seek = true, goaltend = "noBoostAndJump" }) == "Car bumps  ·  Ball cube  ·  Seek  ·  Goal lock", "mutators text all flags")
+-- live phase status: countdown, goal, replay, full time
+ok(phaseStatus(nil, 1, 0) == "", "phase status nil")
+ok(phaseStatus({ phase = "Play", s1 = 2, s2 = 1 }, 1, 0) == "", "phase status play")
+ok(phaseStatus({ phase = "Countdown", phaseEnd = 103.2, s1 = 0, s2 = 0 }, 1, 100) == "KICKOFF  4  ·  0 - 0", "phase status countdown")
+ok(phaseStatus({ phase = "Countdown", phaseEnd = 100.2, s1 = 1, s2 = 2 }, 2, 100) == "KICKOFF  1  ·  2 - 1", "phase status countdown team 2")
+ok(phaseStatus({ phase = "Countdown", s1 = 0, s2 = 0 }, 1, nil) == "KICKOFF  0  ·  0 - 0", "phase status countdown no time")
+ok(phaseStatus({ phase = "Goal", scorer = 1, s1 = 2, s2 = 1 }, 1, 0) == "GOAL  2 - 1  ·  YOUR TEAM", "phase status goal ours")
+ok(phaseStatus({ phase = "Goal", scorer = 2, s1 = 2, s2 = 1 }, 1, 0) == "GOAL  2 - 1  ·  OTHER TEAM", "phase status goal theirs")
+ok(phaseStatus({ phase = "Goal", scorer = 1, s1 = 2, s2 = 1, replay = true }, 1, 0) == "REPLAY  2 - 1", "phase status replay")
+ok(phaseStatus({ phase = "Goal", scorer = 1, s1 = 2, s2 = 1, replay = true, skipped = true }, 1, 0) == "GOAL  2 - 1  ·  YOUR TEAM", "phase status replay skipped")
+ok(phaseStatus({ phase = "End", s1 = 3, s2 = 1 }, 1, 0) == "FULL TIME  3 - 1", "phase status full time")
+-- forfeit vote text
+ok(forfeitText(nil) == "" and forfeitText({}) == "", "forfeit text empty")
+ok(forfeitText({ votes = 1, needed = 2 }) == "FORFEIT VOTE  1/2  ·  open the menu to vote", "forfeit text vote")
+ok(forfeitText({ votes = 1, needed = 2, voted = true }) == "", "forfeit text voted")
+ok(forfeitText({ votes = 0, needed = 2 }) == "" and forfeitText({ votes = 2, needed = 0 }) == "", "forfeit text bad counts")
+-- map label from ClientState.arenaId / customMap
+ok(mapLabel(nil, nil) == "" and mapLabel("", nil) == "", "map label empty")
+ok(mapLabel("standard", nil) == "standard" and mapLabel("HOOPS", nil) == "hoops", "map label arena")
+ok(mapLabel("standard", { pieces = {} }) == "custom", "map label custom")
 -- volleyball net: ball-only wall at x = 0 up to 8.225 m, ball radius 1.5 m
 ok(math.abs(volleyClearY() - 9.975) < 1e-6, "volley clear height")
 ok(volleyCrosses(nil, 1) == false and volleyCrosses({}, 1) == false, "volley crosses empty")

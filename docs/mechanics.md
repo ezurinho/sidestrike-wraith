@@ -652,3 +652,24 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   (flip hit, speed > 12). The bot records them for my slot and the Shot
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
+
+## Live phases, forfeit vote, mutator flags and map (v4.49)
+
+- Phases (ClientWorld/ClientHUD): state.phase is Countdown (phaseEnd -
+  server time, 3 s), Play, Goal (scorer team 1/2, replay, skipped) or End
+  (Full Time). phaseStatus returns KICKOFF N · score, GOAL score · YOUR
+  TEAM / OTHER TEAM, REPLAY score or FULL TIME score; decide() uses it
+  when the bot is not playing and sets GET READY / GOAL / REPLAY / FULL
+  TIME as the action. The 30 s and 10 s toasts fire once per match in
+  Play (not in overtime).
+- Forfeit: ClientState "forfeit" event { votes, needed, voted, expiresIn }
+  -> forfeitText -> toast FORFEIT VOTE  votes/needed  ·  open the menu to
+  vote when not voted.
+- Mutators: carCollision -> Car bumps, ball cube/puck -> Ball cube / Ball
+  puck, seek -> Seek, goaltend noBoostAndJump -> Goal lock. World.lua
+  blocks boost, jump and side flip inside the own goal with that mutator.
+- Queue: queue.follower -> "leader queued" in the Queue status line.
+- Map: ClientState.arenaId / customMap -> mapLabel -> You card Map line.
+- Boost: the keeper jump, keeper boost, plan boost and fallback boost
+  checks use boostReserve(w.mut, 10) (30 * maxBoostScale, clamped
+  0.25..4.0) instead of the fixed 30.

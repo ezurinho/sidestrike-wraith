@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.48.0
+# Sidestrike Wraith v4.49.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.48.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.49.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -248,6 +248,33 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.49.0:
+- **Live match phases**: the Live card now shows what happens between
+  plays: `KICKOFF  3  ·  0 - 0` during the countdown (phaseEnd - server
+  time), `GOAL  2 - 1  ·  YOUR TEAM` (or OTHER TEAM) when a goal is
+  scored, `REPLAY  2 - 1` during the goal replay and `FULL TIME  2 - 1`
+  at the end. The action shows GET READY, GOAL, REPLAY or FULL TIME.
+  Two toasts warn before the end: `30 SECONDS  push for the goal` and
+  `10 SECONDS  last push` (once per match, not in overtime).
+- **Mutators card and boost reserve**: the Mutators card now shows the
+  flag rules too: Car bumps (carCollision), Ball cube / Ball puck (ball
+  shape), Seek (heatseeker ball) and Goal lock (no boost or jump inside
+  your goal). The boost reserve now scales with the mutator tank in
+  every boost check (keeper jump, keeper boost, plan boost and the
+  fallback), not only in the main governor.
+- **Forfeit vote toast**: when a teammate starts a forfeit vote the bot
+  toasts `FORFEIT VOTE  1/2  ·  open the menu to vote` (once per vote,
+  from the game's forfeit event).
+- **Queue follower note**: when the party leader queued and you are a
+  follower, the Queue status line ends with `leader queued`.
+- **You card map**: the You card on HOME now shows the current map
+  (`Map STANDARD`, `Map HOOPS`, `Map VOLLEY` or `Map CUSTOM` from
+  ClientState.arenaId / customMap). Stats.record also falls back to
+  session.ranked when the result has no ranked flag.
+- Tests: func_test adds phaseStatus, forfeitText, mapLabel, the new
+  mutator flags, the follower queue line and the ranked fallback
+  (1125 checks). check.py adds 4.49.0 needles. Loader pinned to v4.49.0.
 
 New in 4.48.0:
 - **Ping jitter**: the Server card now shows Jitter (ms) from the game's
@@ -499,7 +526,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.48)
+## Status (v4.49)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -540,7 +567,11 @@ and let it go, height-based aerial jump timing, arena-sized plan bounds,
 mutator reach scaling, party leader wait, ping jitter compensation with
 the Server card jitter line, rank result loss notes and MMR total, the
 full game profile record (wins, goals, assists, saves, shots), mutator
-boost reserve scaling, Shot Trainer game act confirmation, progress
+boost reserve scaling, Shot Trainer game act confirmation, live match
+phase status (KICKOFF / GOAL / REPLAY / FULL TIME) with 30 and 10 second
+toasts, mutator flag rules (Car bumps, Ball cube / puck, Seek, Goal
+lock), the forfeit vote toast, the queue follower note and the You card
+map line, progress
 tracking (level, XP bar, Bolts, Season Pass tier, challenges), match
 reward toasts and totals, progress milestones (Level 10/25/50, Pass Tier
 20/40) and Copy Progress, mode-aware aim (hoops rim, volleyball floor),
@@ -650,7 +681,7 @@ Or press the orange **Unload** button in Home or About, or press `End`.
 `FLY`, `DASH`, `KEEPER`, `STALL`, `PURPLE CATCH`, `RESET`, `LADDER STALL`,
 `360 STALL`, `GOLD SHOT`, `WHITE SHOT`, `PURPLE SHOT`, `PANCAKE KICKOFF`,
 `FAKE KICKOFF`, `GOLD KICKOFF`, `FAST FALL`, `PURPLE BOUNCE`, `PAUSE`,
-`LET IT GO`, `NET POP`, `SPIKE`.
+`LET IT GO`, `NET POP`, `SPIKE`, `GET READY`, `GOAL`, `REPLAY`, `FULL TIME`.
 
 ## Tests (local, no game)
 

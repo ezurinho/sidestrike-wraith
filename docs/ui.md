@@ -340,6 +340,21 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Live phases, forfeit vote, mutator flags and map (4.49.0)
+
+- Home Live card: between plays the title shows `KICKOFF  3  ·  0 - 0`,
+  `GOAL  2 - 1  ·  YOUR TEAM` (or OTHER TEAM), `REPLAY  2 - 1` or
+  `FULL TIME  2 - 1`, and the action shows GET READY, GOAL, REPLAY or
+  FULL TIME.
+- Home You card: `Potassium  ·  PC  ·  v4.49.0  ·  Matches 12  ·  Mode
+  SOCCAR  ·  Map STANDARD` (the current arena from ClientState.arenaId).
+- Home Mutators card: adds Car bumps, Ball cube / Ball puck, Seek and
+  Goal lock when those mutators are on.
+- Toasts: `30 SECONDS  push for the goal` and `10 SECONDS  last push`
+  once per match, and `FORFEIT VOTE  1/2  ·  open the menu to vote` when
+  a teammate starts a forfeit vote.
+- Queue status: `leader queued` when the party leader started the search.
+
 ## Ping jitter, rank notes, profile stats and Shot Trainer acts (4.48.0)
 
 - Home Server card: `Players 8  ·  Ping 42 ms  ·  Jitter 18 ms  ·  FPS 60
