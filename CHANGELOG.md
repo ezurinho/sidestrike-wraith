@@ -1,5 +1,45 @@
 # Changelog
 
+## 4.52.0
+- Hit stats from the game: the fx listener now handles the game's own
+  "hit" event (ActionPredict.lua onTouch: x, y, approach speed, ball
+  speed, slot, angle, only for hits over 8 m/s and for the local slot).
+  It stores state.fxHit and adds the match hit count, top hit and top
+  ball speed. New pure function hitText(hits, topHit) returns
+  "  |  hits 5  top 38 m/s" (empty before the first hit) and the Coach
+  line adds it after touches. The Shot Trainer counts a hit when the
+  game fires "hit" after the shot starts, so fast touches count even
+  when the car is not close to the ball.
+- Flip reset confirmation: the fx listener stores state.fxResetAt from
+  the game's "flipreset" event (CARNET_LocalPlay.lua on the car
+  ballreset event, Vehicle.applyBallReset). New pure function
+  stallReset(counterReset, fxAt, lastFxAt, lastResetAt, now) counts a
+  stall reset when the jump / dodge counters come back or when the game
+  confirms the reset, once in a 0.25 s window, so the stall chain and
+  the STALL CHAIN shot trainer are more reliable.
+- Flip shot confirmation: the fx listener also logs "critical" (dodge
+  shot) and "dodgehit" (jump shot) for the local slot
+  (ActionPredict.onActionShot). FX_SHOT_ACTS adds "critical" to FLIP
+  SHOT, GOLD SHOT, WHITE SHOT, DRIBBLE FLICK and PURPLE SHOT, and adds
+  STALL TO GOLD and STALL TO PURPLE.
+- Rival card title and streak: new pure function titleCase(s) (same
+  rule as ClientHUD.lua titleCase) and rivalText(name, rec, info) adds
+  the rival's roster title and streak (ClientHUD.lua roster: title.text,
+  streak) before the goals, for example "RIVAL  shadow  ·  Rookie  ·
+  streak 3  ·  3 goals (1 high)  ·  2W 1L". step() reads them from the
+  rival roster entry and passes them to UI.setRival.
+- Tutorial guard: sessionState returns TUTORIAL for session.tutorial
+  (ClientState.isTutorial) and readEnv skips auto play in the tutorial
+  session.
+- Goal toast YOU: goalSpeedText takes a 4th argument mySlot. When the
+  local player touched the ball last and the local team scored
+  (CARNET_LocalPlay goal fx scorerSlot), the toast says
+  "GOAL  95 km/h  ·  YOU" instead of YOUR TEAM.
+- Tests: func_test adds hitText, stallReset, titleCase, the rival title
+  and streak, the tutorial session state, the YOU goal toast and the
+  critical shot acts (1246 checks). check.py adds 4.52.0 needles.
+  Loader pinned to v4.52.0.
+
 ## 4.51.0
 - Results screen next action: new pure function nextQueueAction(res, session)
   follows ResultsScreen.lua setButtons. Private matches: rematch when

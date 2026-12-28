@@ -303,6 +303,31 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Hit, reset, shot and roster events (v4.52.0)
+
+Sources: the game dumps in potassium/src (ActionPredict.lua onTouch and
+onActionShot, World.lua balltouch event, CARNET_LocalPlay.lua _events and
+_flow, Vehicle.lua applyBallReset, ClientHUD.lua roster title and streak,
+ClientState.lua isTutorial).
+
+- ActionPredict onTouch: a balltouch for the local slot with approach
+  speed over 8 m/s (0.12 s cooldown) emits fx "hit" with x, y, approach
+  speed, ball speed, slot and angle. World.lua balltouch: slot, contact
+  x, y, relative approach speed in m/s, ball speed after contact.
+- ActionPredict onActionShot: "dodgeshot" emits fx "critical" (and act
+  "fliphit" the first time), "jumpshot" emits fx "dodgehit".
+- CARNET_LocalPlay _events: the local car "ballreset" event with the
+  resetContactGap (8 ticks) passed emits fx "flipreset" (slot, ball x,
+  ball y). Vehicle.applyBallReset sets jumps and dodges back to maxJumps
+  and emits "ballreset" when 2 or more wheels touch the ball.
+- CARNET_LocalPlay _flow: fx "goal" scorerSlot is the local slot when
+  the local player touched last and the local team scored, else 0.
+- ClientHUD roster: title.text (title-cased with the same gsub rule) and
+  streak (number) are shown on the Scored By card.
+- ClientState.isTutorial: session.tutorial == true.
+- Ideas kept out: the "save" fx event (the emitter is server-side, not in
+  the dumps); the "bounce" fx event (no use for the bot yet).
+
 ## Results, replay, ping, queue and boost rules (v4.51.0)
 
 Sources: the game dumps in potassium/src (ResultsScreen.lua setButtons,

@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.51.0
+	Sidestrike Wraith v4.52.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.51.0"
+local VERSION = "4.52.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1390,7 +1390,7 @@ local function matchTag(kind, practice)
 end
 
 -- Session state shown when auto play is off: replay, spectating, test drive,
--- freeplay or practice (ClientState.session fields, ClientHUD.lua).
+-- tutorial, freeplay or practice (ClientState.session fields, ClientHUD.lua).
 local function sessionState(session, practice)
 	if type(session) ~= "table" then
 		return ""
@@ -1403,6 +1403,9 @@ local function sessionState(session, practice)
 	end
 	if session.testDrive then
 		return "TEST DRIVE"
+	end
+	if session.tutorial then
+		return "TUTORIAL"
 	end
 	if session.kind == "freeplay" then
 		return "FREEPLAY"
@@ -1452,7 +1455,9 @@ end
 -- Goal speed toast from the game "goal" fx event: ("goal", team, x, y,
 -- scorerSlot, speed in m/s). ClientHUD shows km/h only when speed > 0 and
 -- the mode is not hoops or volleyball (ClientHUD.lua GoalSpeed.kmh).
-local function goalSpeedText(ev, myTeam, mode)
+-- CARNET_LocalPlay sets scorerSlot to the local slot when the local player
+-- touched the ball last and the local team scored, so the toast says YOU.
+local function goalSpeedText(ev, myTeam, mode, mySlot)
 	if type(ev) ~= "table" then
 		return ""
 	end
@@ -1466,7 +1471,11 @@ local function goalSpeedText(ev, myTeam, mode)
 	end
 	local txt = string.format("GOAL  %d km/h", math.floor(speed * 3.6 + 0.5))
 	if ev.team == 1 or ev.team == 2 then
-		txt = txt .. ((ev.team == myTeam) and "  ·  YOUR TEAM" or "  ·  OTHER TEAM")
+		if ev.team == myTeam and mySlot ~= nil and ev.slot ~= nil and ev.slot == mySlot then
+			txt = txt .. "  ·  YOU"
+		else
+			txt = txt .. ((ev.team == myTeam) and "  ·  YOUR TEAM" or "  ·  OTHER TEAM")
+		end
 	end
 	return txt
 end
@@ -1749,16 +1758,19 @@ end
 
 -- Game act names that confirm a shot in the Shot Trainer (ActionPredict.lua):
 -- aerial needs 0.35 s in the air, ball speed over 30 and ball y over 10 studs;
--- fliphit and powershot come from a flip hit.
+-- fliphit and powershot come from a flip hit; critical is a dodge shot
+-- (ActionPredict.onActionShot).
 local FX_SHOT_ACTS = {
 	["AERIAL"] = { "aerial" },
 	["CEILING SHOT"] = { "aerial" },
 	["BACKBOARD"] = { "aerial" },
-	["PURPLE SHOT"] = { "aerial", "fliphit", "powershot" },
-	["FLIP SHOT"] = { "fliphit", "powershot" },
-	["GOLD SHOT"] = { "fliphit", "powershot" },
-	["WHITE SHOT"] = { "fliphit", "powershot" },
-	["DRIBBLE FLICK"] = { "fliphit", "powershot" },
+	["PURPLE SHOT"] = { "aerial", "fliphit", "powershot", "critical" },
+	["FLIP SHOT"] = { "fliphit", "powershot", "critical" },
+	["GOLD SHOT"] = { "fliphit", "powershot", "critical" },
+	["WHITE SHOT"] = { "fliphit", "powershot", "critical" },
+	["DRIBBLE FLICK"] = { "fliphit", "powershot", "critical" },
+	["STALL TO GOLD"] = { "fliphit", "powershot", "critical" },
+	["STALL TO PURPLE"] = { "aerial", "fliphit", "powershot", "critical" },
 }
 
 local function fxActNames(shotName)
@@ -1787,6 +1799,30 @@ local function fxActHit(log, shotName, since)
 		end
 	end
 	return false
+end
+
+-- Coach hit line from the game "hit" fx event (ActionPredict.lua onTouch:
+-- "hit", x, y, approach speed, ball speed, slot, angle). Empty until the
+-- first hit over 8 m/s.
+local function hitText(hits, topHit)
+	local n = tonumber(hits) or 0
+	if n <= 0 then
+		return ""
+	end
+	return string.format("  |  hits %d  top %d m/s", n, math.floor((tonumber(topHit) or 0) + 0.5))
+end
+
+-- Stall reset from the car jump/dodge counters or the game's own flip reset
+-- event (CARNET_LocalPlay emits fx "flipreset" on the car ballreset event,
+-- Vehicle.applyBallReset). Both can fire on the same reset, so a 0.25 s
+-- window counts it once. Returns gotReset and the new last fx reset time.
+local function stallReset(counterReset, fxAt, lastFxAt, lastResetAt, now)
+	local t = tonumber(now) or 0
+	local fx = tonumber(fxAt) or 0
+	local lastFx = tonumber(lastFxAt) or 0
+	local fresh = fx > lastFx
+	local got = (counterReset == true or fresh) and (t - (tonumber(lastResetAt) or -99) > 0.25)
+	return got, (fresh and fx or lastFx)
 end
 
 -- Players in the selected queue from ClientState.population:
@@ -1953,10 +1989,33 @@ local function queueStatusLine(queue, elapsed, pop, mode, size, typ, waits)
 	return txt .. "  ·  " .. wtxt
 end
 
--- Rival card text: name, goals conceded, high balls and the W/L record.
-local function rivalText(name, rec)
+-- Title case for roster titles, same rule as ClientHUD.lua titleCase.
+local function titleCase(s)
+	return string.gsub(string.lower(tostring(s or "")), "(%a)([%w']*)", function(a, b)
+		return string.upper(a) .. b
+	end)
+end
+
+-- Rival card text: name, roster title and streak, goals conceded, high
+-- balls and the W/L record (ClientHUD.lua roster: title.text, streak).
+local function rivalText(name, rec, info)
 	local r = type(rec) == "table" and rec or {}
-	local txt = string.format("RIVAL  %s  %d goals (%d high)", tostring(name or "rival"), tonumber(r.g) or 0, tonumber(r.high) or 0)
+	local inf = type(info) == "table" and info or {}
+	local txt = "RIVAL  " .. tostring(name or "rival")
+	local title = tostring(inf.title or "")
+	if title ~= "" then
+		txt = txt .. "  ·  " .. title
+	end
+	local streak = tonumber(inf.streak) or 0
+	if streak > 0 then
+		txt = txt .. "  ·  streak " .. tostring(streak)
+	end
+	if title ~= "" or streak > 0 then
+		txt = txt .. "  ·  "
+	else
+		txt = txt .. "  "
+	end
+	txt = txt .. string.format("%d goals (%d high)", tonumber(r.g) or 0, tonumber(r.high) or 0)
 	local w = tonumber(r.w) or 0
 	local l = tonumber(r.l) or 0
 	if w > 0 or l > 0 then
@@ -2796,16 +2855,33 @@ local fxOff = nil
 if type(ClientState.on) == "function" then
 	pcall(function()
 		fxOff = ClientState.on("fx", function(ev, a, b, c, d, e)
-			if ev == "act" and ClientState.mySlot ~= nil and a == ClientState.mySlot and (b == "aerial" or b == "fliphit" or b == "powershot") then
+			local mySlot = ClientState.mySlot
+			if mySlot ~= nil and ((ev == "act" and a == mySlot and (b == "aerial" or b == "fliphit" or b == "powershot")) or ((ev == "critical" or ev == "dodgehit") and e == mySlot)) then
 				local log = state.fxLog
 				if type(log) ~= "table" then
 					log = {}
 					state.fxLog = log
 				end
-				log[#log + 1] = { n = b, t = os.clock() }
+				log[#log + 1] = { n = (ev == "act") and b or ev, t = os.clock() }
 				while #log > 8 do
 					table.remove(log, 1)
 				end
+			elseif ev == "hit" and mySlot ~= nil and e == mySlot then
+				local sp = tonumber(c) or 0
+				local bs = tonumber(d) or 0
+				state.fxHit = { speed = sp, ball = bs, t = os.clock() }
+				local m = state.match
+				if m then
+					m.hits = (m.hits or 0) + 1
+					if sp > (m.topHit or 0) then
+						m.topHit = sp
+					end
+					if bs > (m.topBall or 0) then
+						m.topBall = bs
+					end
+				end
+			elseif ev == "flipreset" and mySlot ~= nil and a == mySlot then
+				state.fxResetAt = os.clock()
 			elseif ev == "goal" then
 				local sess = ClientState.session
 				if not (type(sess) == "table" and sess.kind == "freeplay") then
@@ -3189,6 +3265,7 @@ local function readEnv(now)
 		and not session.replay
 		and not session.spectating
 		and not session.testDrive
+		and not session.tutorial
 		and st ~= nil
 		and st.phase == "Play"
 		and not st.practice
@@ -3820,9 +3897,12 @@ local function decide(now)
 		local dBall = len(bx - cx, by - cy)
 		local action = "AIR"
 
-		-- reset gained (dodge back after a flip, or jump back after a reset
-		-- jump): count the stall and give the trainer feedback
-		local gotReset = (bot.lastDodges == 0 and me.dodges > 0) or (bot.lastJumps == 0 and (me.jumps or 0) > 0)
+		-- reset gained (dodge back after a flip, jump back after a reset
+		-- jump, or the game's own flip reset event): count the stall and
+		-- give the trainer feedback
+		local counterReset = (bot.lastDodges == 0 and me.dodges > 0) or (bot.lastJumps == 0 and (me.jumps or 0) > 0)
+		local gotReset, newFxReset = stallReset(counterReset, state.fxResetAt, bot.lastFxResetAt, bot.lastResetAt, now)
+		bot.lastFxResetAt = newFxReset
 		if gotReset then
 			bot.stalls = (bot.stalls or 0) + 1
 			bot.lastResetAt = now
@@ -4855,7 +4935,7 @@ local function step()
 					if (actsNow.powershot or 0) + (actsNow.fliphit or 0) > 0 then
 						actTxt = string.format("  |  power %d  flip %d", actsNow.powershot or 0, actsNow.fliphit or 0)
 					end
-					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s%s  |  shots %d  |  touches %d  |  out of pos %.0fs  |  boost %d\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, m.outOfPos or 0, math.floor(m.boost or 0), tip)
+					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), tip)
 					UI.setCoach(txt)
 					print("[sidestrike-wraith] " .. txt)
 				end
@@ -4980,10 +5060,8 @@ local function step()
 				if UI.setRival then
 					local rid = state.rivalId
 					local rec = rid and type(Stats.data.opp) == "table" and Stats.data.opp[tostring(rid)] or nil
-					if rec then
-						UI.setRival(rivalText(state.rivalName, rec))
-					elseif rid then
-						UI.setRival("RIVAL  " .. tostring(state.rivalName or "rival"))
+					if rid then
+						UI.setRival(rivalText(state.rivalName, rec, { title = state.rivalTitle, streak = state.rivalStreak }))
 					else
 						UI.setRival("")
 					end
@@ -5245,7 +5323,7 @@ local function step()
 						touched = len(meB.x - bb.x, meB.y - bb.y) < 3.2
 					end
 				end)
-				hitNow = touched or goalNow == true or fxActHit(state.fxLog, shotNow, state.shot.startedAt or 0)
+				hitNow = touched or goalNow == true or fxActHit(state.fxLog, shotNow, state.shot.startedAt or 0) or (state.fxHit ~= nil and (state.fxHit.t or 0) >= (state.shot.startedAt or 0))
 			end
 			if hitNow then
 				state.shot.active = false
@@ -5424,7 +5502,7 @@ local function step()
 			local infoNow = slotNow and ClientState.roster and ClientState.roster[slotNow]
 			local myTeamNow = (infoNow and infoNow.team) or 1
 			local modeNow = tostring((sessionNow and sessionNow.mode) or (st and st.mode) or CONFIG.queueMode or "soccar")
-			local gtxt = goalSpeedText(state.goalFx, myTeamNow, modeNow)
+			local gtxt = goalSpeedText(state.goalFx, myTeamNow, modeNow, slotNow)
 			if gtxt ~= "" and UI and UI.notify then
 				UI.notify(gtxt, true)
 			end
@@ -5463,7 +5541,7 @@ local function step()
 			local teamNow = 1
 			local info = roster[ClientState.mySlot or 0]
 			teamNow = (info and info.team) or 1
-			local bestD, bestId, bestName = 1e9, nil, nil
+			local bestD, bestId, bestName, bestTitle, bestStreak = 1e9, nil, nil, "", 0
 			for i, car in ipairs(w.cars) do
 				local inf = roster[i]
 				if car.body.active and inf and inf.team ~= teamNow then
@@ -5472,6 +5550,10 @@ local function step()
 						bestD = d
 						bestId = inf.userId or i
 						bestName = inf.name or inf.displayName or inf.username
+						local ttl = inf.title
+						local ttxt = type(ttl) == "table" and ttl.text or ttl
+						bestTitle = type(ttxt) == "string" and titleCase(ttxt) or ""
+						bestStreak = tonumber(inf.streak) or 0
 						if not bestName and inf.userId then
 							local pl = Players:GetPlayerByUserId(inf.userId)
 							if pl then
@@ -5483,6 +5565,8 @@ local function step()
 			end
 			state.rivalId = bestId
 			state.rivalName = bestName
+			state.rivalTitle = bestTitle
+			state.rivalStreak = bestStreak
 			local stn = ClientState.state
 			local op = stn and ((teamNow == 1 and stn.s2 or stn.s1) or 0) or 0
 			if state.lastOpScore and op > state.lastOpScore then

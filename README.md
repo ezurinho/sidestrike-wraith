@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.51.0
+# Sidestrike Wraith v4.52.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.51.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.52.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,40 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.52.0:
+- **Hit stats from the game**: the bot now listens to the game's own `hit`
+  fx event (ActionPredict.lua onTouch: x, y, approach speed, ball speed,
+  slot, angle, only for hits over 8 m/s). The Coach line adds
+  `hits 5  top 38 m/s` with the hit count and the top approach speed of
+  the match, and the Shot Trainer counts a hit when the game fires `hit`
+  after the shot starts, so fast touches count even when the car is not
+  close to the ball.
+- **Flip reset confirmation**: the bot also listens to the game's
+  `flipreset` fx event (CARNET_LocalPlay.lua on the car ballreset event,
+  Vehicle.applyBallReset). A stall reset now counts when the jump / dodge
+  counters come back or when the game confirms the reset, counted once
+  in a 0.25 s window, so the stall chain and the STALL CHAIN shot trainer
+  are more reliable.
+- **Flip shot confirmation**: the Shot Trainer also accepts the game's
+  `critical` (dodge shot) and `dodgehit` (jump shot) fx events
+  (ActionPredict.onActionShot). FLIP SHOT, GOLD SHOT, WHITE SHOT,
+  DRIBBLE FLICK, PURPLE SHOT, STALL TO GOLD and STALL TO PURPLE now
+  confirm with them.
+- **Rival card title and streak**: the Rival card shows the rival's
+  roster title and streak next to the name (ClientHUD.lua roster:
+  title.text, streak), for example `RIVAL  shadow  ·  Rookie  ·
+  streak 3  ·  3 goals (1 high)  ·  2W 1L`.
+- **Tutorial guard**: the bot does not auto play in the tutorial session
+  (ClientState.session.tutorial, ClientState.isTutorial) and the Live
+  card shows TUTORIAL while auto play is off there.
+- **Goal toast YOU**: when the local player touched the ball last and the
+  local team scored (CARNET_LocalPlay goal fx scorerSlot), the goal toast
+  says `GOAL  95 km/h  ·  YOU` instead of YOUR TEAM.
+- Tests: func_test adds hitText, stallReset, titleCase, the rival title
+  and streak, the tutorial session state, the YOU goal toast and the
+  critical shot acts (1246 checks). check.py adds 4.52.0 needles.
+  Loader pinned to v4.52.0.
 
 New in 4.51.0:
 - **Results screen next action**: Auto Queue now does the same as the game's
@@ -599,7 +633,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.51)
+## Status (v4.52)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -651,6 +685,9 @@ the You card live mode and the Live card clock dedupe, the results screen
 next action (rematch, wait for host or leader, back to bracket), the replay
 and pause status, the ping too high warning, the minigames queue label,
 Starter help and the boost power jump timing with the boost speed cap,
+hit stats from the game hit event, flip reset confirmation, flip shot
+confirmation, the rival title and streak, the tutorial guard and the YOU
+goal toast,
 progress tracking (level, XP bar, Bolts, Season Pass tier, challenges), match
 reward toasts and totals, progress milestones (Level 10/25/50, Pass Tier
 20/40) and Copy Progress, mode-aware aim (hoops rim, volleyball floor),

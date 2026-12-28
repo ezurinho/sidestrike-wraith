@@ -653,6 +653,32 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Hit stats, reset confirmation, rival title and tutorial guard (v4.52)
+
+- Hit fx (ActionPredict.lua onTouch): fx "hit" (x, y, approach speed,
+  ball speed, slot, angle) fires for the local slot when the approach
+  speed is over 8 m/s (0.12 s cooldown). The fx listener stores
+  state.fxHit and adds match hits, topHit and topBall; hitText(hits,
+  topHit) returns "  |  hits %d  top %d m/s" (empty before the first
+  hit) and the Coach line adds it after touches. The Shot Trainer counts
+  a hit when state.fxHit.t >= shot startedAt.
+- Flip reset fx (CARNET_LocalPlay.lua, Vehicle.applyBallReset): fx
+  "flipreset" (slot, ball x, ball y) fires on the local car ballreset
+  event. stallReset(counterReset, fxAt, lastFxAt, lastResetAt, now)
+  counts a reset when the jump / dodge counters come back or the fx
+  event is new, once in a 0.25 s window; decide() uses it for the stall
+  chain and state.shotResetAt.
+- Shot acts (ActionPredict.onActionShot): fx "critical" (dodge shot) and
+  "dodgehit" (jump shot) are logged for the local slot; FX_SHOT_ACTS adds
+  "critical" to the flip shots and adds STALL TO GOLD / STALL TO PURPLE.
+- Rival card (ClientHUD.lua roster): titleCase(s) title-cases title.text;
+  rivalText(name, rec, info) adds "  ·  Title  ·  streak N" before the
+  goals when present.
+- Tutorial guard (ClientState.isTutorial): sessionState returns TUTORIAL
+  for session.tutorial and readEnv requires not session.tutorial.
+- Goal toast (CARNET_LocalPlay goal fx): goalSpeedText(ev, myTeam, mode,
+  mySlot) returns "  ·  YOU" when ev.team == myTeam and ev.slot == mySlot.
+
 ## Results next action, replay and pause status, ping warning and mutator timing (v4.51)
 
 - Results (ResultsScreen.lua setButtons): kind private -> rematch when

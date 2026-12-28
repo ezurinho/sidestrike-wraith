@@ -208,7 +208,7 @@ def main():
     "WATCHING", "SPECTATING", "TEST DRIVE", "FREEPLAY", "sessionState(session, type(st) == \"table\" and st.practice == true)",
     "matchTag", "matchTag(session.kind)", "PRIVATE", "TOURNAMENT", "PRACTICE",
     "goalSpeedText", 'ev == "goal"', "state.goalFx", "state.goalFxSeen", "GOAL  %d km/h",
-    "goalSpeedText(state.goalFx, myTeamNow, modeNow)", "sessionNow and sessionNow.mode",
+    "goalSpeedText(state.goalFx, myTeamNow, modeNow, slotNow)", "sessionNow and sessionNow.mode",
     "Balance ", "totalCoins", "math.floor(wins / m * 100 + 0.5)",
     "math.max(1, math.ceil(st.phaseEnd - now))",
     "not string.find(curStatus, curClock, 1, true)", "liveMode", "sanitizeMode(liveMode)",
@@ -224,6 +224,16 @@ def main():
     "local bf = 21.5 * (tonumber(boostScale) or 1)", "lead < 0.72 and vh < 9.0",
     "jumpTimeForHeight(cyCross, w.mut and w.mut.gravityScale, w.mut and w.mut.boostStrengthScale)",
     "aerialJumpLead(p, cx, cy, w.mut and w.mut.gravityScale, reach, carSpeed(w.mut), w.mut and w.mut.boostStrengthScale)",
+    "hitText", "hitText(m.hits, m.topHit)", "state.fxHit", 'ev == "hit"', "m.topHit", "m.topBall",
+    "stallReset", "stallReset(counterReset, state.fxResetAt, bot.lastFxResetAt, bot.lastResetAt, now)",
+    "bot.lastFxResetAt", 'ev == "flipreset"', "state.fxResetAt",
+    "titleCase", "rivalText(state.rivalName, rec, { title = state.rivalTitle, streak = state.rivalStreak })",
+    "state.rivalTitle", "state.rivalStreak", "inf.title", "inf.streak",
+    "TUTORIAL", "session.tutorial", "not session.tutorial",
+    'txt = txt .. "  ·  YOU"', "goalSpeedText(ev, myTeam, mode, mySlot)",
+    'ev == "critical" or ev == "dodgehit"', '["FLIP SHOT"] = { "fliphit", "powershot", "critical" }',
+    '["STALL TO GOLD"] = { "fliphit", "powershot", "critical" }',
+    '["STALL TO PURPLE"] = { "aerial", "fliphit", "powershot", "critical" }',
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

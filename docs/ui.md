@@ -340,6 +340,19 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Hit stats, reset confirmation, rival title and tutorial guard (4.52.0)
+
+- Stats Coach card: the COACH line adds `hits 5  top 38 m/s` after the
+  touches when the game sent at least one hit over 8 m/s (ActionPredict
+  hit fx event).
+- Stats Rival card: `RIVAL  shadow  ·  Rookie  ·  streak 3  ·  3 goals
+  (1 high)  ·  2W 1L` (roster title and streak, title-cased like the
+  game HUD).
+- Home Live card: shows TUTORIAL while auto play is off in the tutorial
+  session.
+- Toasts: `GOAL  95 km/h  ·  YOU` when you touched the ball last and your
+  team scored.
+
 ## Results next action, replay and pause status, ping warning and minigames (4.51.0)
 
 - Home Live card: while in results with Auto Queue on, the action shows
