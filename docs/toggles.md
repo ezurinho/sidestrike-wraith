@@ -100,6 +100,7 @@ action, the two actions swap keys. `End` always unloads the script.
 | Forfeit vote | FORFEIT VOTE 1/2 · open the menu to vote when a teammate starts a forfeit vote (once per vote, not after you voted). |
 | Goal speed | GOAL 95 km/h · YOUR TEAM (or OTHER TEAM, or YOU when you touched the ball last) from the game goal event, once per goal. Hidden in hoops and volleyball, same as the game HUD. |
 | Own goal toast | `GOAL  95 km/h  ·  OWN GOAL` when the scorer slot is not in the roster (scorerSlot 0 or nil). |
+| Goal word toast | Hoops shows `BASKET!` and Volleyball shows `POINT!` with the team, YOU, OWN GOAL or scorer name; Soccar keeps `GOAL  95 km/h`. |
 | Join gift toast | `JOIN GIFT  <item>` once per join gift (profile.joinGift via LocData.item), or `JOIN GIFT  ready` when the name is not loaded. |
 | Lost streak toast | `STREAK LOST  N wins  ·  restore P` once per lost streak value (profile.stats.lostStreak >= 2, price profile.shop.prices.streak_restore). |
 | Starter hint toast | `TUTORIAL  not done yet` when profile.tutorialDone is not true, or `TOOLBOX  first one waiting` when the tutorial is done and a toolbox is waiting (profile.openedToolbox, drawTier, crates). |

@@ -653,6 +653,17 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Mode word goal toast and event points (v4.60)
+
+- Mode words (Modes.lua): soccar "GOAL!", hoops "BASKET!", heatseeker
+  "GOAL!", volleyball "POINT!", mutators "GOAL!". ClientHUD.lua shows the
+  mode word in the goal phase; goalSpeedText uses it for hoops and
+  volleyball.
+- Event points (CarBallConfig.Points, ActionPredict.lua): shot 20, aerial
+  20, fliphit 30, powershot 40, save 50, assist 50, goal 100, reset 0.
+  The fx listener adds aerial/fliphit/powershot/save/goal for your slot
+  to state.match.points.
+
 ## Premium pass hint, profile fallback and touch flag (v4.59)
 
 - Premium pass (HomeScreen.lua): profile.premium, profile.running and

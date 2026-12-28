@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.59.0
+	Sidestrike Wraith v4.60.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.59.0"
+local VERSION = "4.60.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1552,9 +1552,11 @@ local function nextQueueAction(res, session)
 	return "playPublic", { size = rsize, mode = rmode }, ""
 end
 
--- Goal speed toast from the game "goal" fx event: ("goal", team, x, y,
+-- Goal toast from the game "goal" fx event: ("goal", team, x, y,
 -- scorerSlot, speed in m/s). ClientHUD shows km/h only when speed > 0 and
--- the mode is not hoops or volleyball (ClientHUD.lua GoalSpeed.kmh).
+-- the mode is not hoops or volleyball (ClientHUD.lua GoalSpeed.kmh); for
+-- hoops and volleyball it shows the mode word instead (Modes.lua word:
+-- BASKET! / POINT!, ClientHUD.lua goal phase).
 -- CARNET_LocalPlay sets scorerSlot to the local slot when the local player
 -- touched the ball last and the local team scored, so the toast says YOU.
 -- ClientHUD.lua shows Own Goal when the scorer slot is not in the roster
@@ -1564,14 +1566,16 @@ local function goalSpeedText(ev, myTeam, mode, mySlot, own, scorer)
 		return ""
 	end
 	local m = tostring(mode or "")
+	local txt
 	if m == "hoops" or m == "volleyball" then
-		return ""
+		txt = (m == "hoops") and "BASKET!" or "POINT!"
+	else
+		local speed = tonumber(ev.speed) or 0
+		if speed <= 0 then
+			return ""
+		end
+		txt = string.format("GOAL  %d km/h", math.floor(speed * 3.6 + 0.5))
 	end
-	local speed = tonumber(ev.speed) or 0
-	if speed <= 0 then
-		return ""
-	end
-	local txt = string.format("GOAL  %d km/h", math.floor(speed * 3.6 + 0.5))
 	local isYou = false
 	if own then
 		txt = txt .. "  ·  OWN GOAL"
@@ -3276,6 +3280,13 @@ if type(ClientState.on) == "function" then
 				while #log > 8 do
 					table.remove(log, 1)
 				end
+				local m = state.match
+				if m then
+					local pts = (b == "aerial" and 20) or (b == "fliphit" and 30) or (b == "powershot" and 40) or 0
+					if pts > 0 then
+						m.points = (m.points or 0) + pts
+					end
+				end
 			elseif ev == "hit" and mySlot ~= nil and e == mySlot then
 				local sp = tonumber(c) or 0
 				local bs = tonumber(d) or 0
@@ -3294,10 +3305,22 @@ if type(ClientState.on) == "function" then
 				state.fxResetAt = os.clock()
 			elseif ev == "save" and mySlot ~= nil and a ~= nil then
 				state.saveFx = { slot = a, t = os.clock() }
+				if a == mySlot then
+					local m = state.match
+					if m then
+						m.points = (m.points or 0) + 50
+					end
+				end
 			elseif ev == "goal" then
 				local sess = ClientState.session
 				if not (type(sess) == "table" and sess.kind == "freeplay") then
 					state.goalFx = { team = a, slot = d, speed = e, t = os.clock() }
+					if mySlot ~= nil and d == mySlot then
+						local m = state.match
+						if m then
+							m.points = (m.points or 0) + 100
+						end
+					end
 				end
 			end
 		end)
@@ -5366,7 +5389,8 @@ local function step()
 					if (actsNow.powershot or 0) + (actsNow.fliphit or 0) > 0 then
 						actTxt = string.format("  |  power %d  flip %d", actsNow.powershot or 0, actsNow.fliphit or 0)
 					end
-					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), tip)
+					local ptsTxt = (m.points or 0) > 0 and string.format("  |  event pts %d", m.points) or ""
+					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, tip)
 					UI.setCoach(txt)
 					print("[sidestrike-wraith] " .. txt)
 				end

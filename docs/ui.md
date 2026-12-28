@@ -340,6 +340,14 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Mode word goal toast and event points (4.60.0)
+
+- Goal toast: Hoops shows `BASKET!  ·  YOUR TEAM` and Volleyball shows
+  `POINT!  ·  YOUR TEAM` (with YOU / OWN GOAL / scorer name when they
+  apply); Soccar keeps `GOAL  95 km/h`.
+- STATS COACH line: adds `event pts 190` (aerial 20, fliphit 30,
+  powershot 40, save 50, goal 100).
+
 ## Premium pass hint, profile fallback and touch flag (4.59.0)
 
 - Toasts: `PREMIUM PASS  tier 12 rewards waiting` once per session when

@@ -303,6 +303,19 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Mode word goal toast and event points (v4.60.0)
+
+Sources: the game dumps in potassium/src (Modes.lua word, ClientHUD.lua
+goal phase, CarBallConfig.lua Points, ActionPredict.lua award).
+
+- Modes.lua: soccar word "GOAL!", hoops "BASKET!", heatseeker "GOAL!",
+  volleyball "POINT!", mutators "GOAL!".
+- ClientHUD.lua goal phase: shows LocData.mode(id, "word") with the team
+  name; GoalSpeed.kmh is hidden for hoops and volleyball.
+- CarBallConfig.lua Points: shot 20, aerial 20, fliphit 30, powershot 40,
+  save 50, assist 50, goal 100, reset 0. ActionPredict.lua awards them
+  through the "act" fx (slot, kind, points).
+
 ## Premium pass hint, profile fallback and touch flag (v4.59.0)
 
 Sources: the game dumps in potassium/src (HomeScreen.lua premium pass

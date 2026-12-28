@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.60.0
+- Mode word goal toast: goalSpeedText returns "BASKET!" for hoops and
+  "POINT!" for volleyball (Modes.lua word, ClientHUD.lua goal phase)
+  instead of "" and keeps the team / YOU / OWN GOAL / scorer suffix.
+  Soccar still shows "GOAL  <km/h>".
+- Event points in COACH: the fx listener adds the game's event points for
+  your plays (aerial 20, fliphit 30, powershot 40, save 50, goal 100;
+  CarBallConfig.Points and ActionPredict.lua) to state.match.points, and
+  the COACH line adds "  |  event pts N" when above 0.
+- Tests: func_test adds the mode word goal toast (1350 checks). check.py
+  adds 4.60.0 needles. Loader pinned to v4.60.0.
+
 ## 4.59.0
 - Premium pass hint: new pure function premiumPassText(premium, running,
   tier) returns "PREMIUM PASS  tier N rewards waiting" when the pass is
