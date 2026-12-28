@@ -770,6 +770,20 @@ local rr6 = rankResultLines({ name = "Apex III", change = 5 })
 ok(#rr6 == 1 and rr6[1].text == "MMR  +5" and rr6[1].good == true, "rank result name fallback")
 local rr7 = rankResultLines({ label = "Apex II", justPlaced = true, tierUp = true, change = -3 })
 ok(#rr7 == 2 and rr7[1].text == "PLACED  APEX II" and rr7[2].text == "MMR  -3" and rr7[2].good == false, "rank result placed beats tier up")
+local rr8 = rankResultLines({ label = "Apex II", placed = true, change = 18.4, mmr = 1458.6 })
+ok(#rr8 == 1 and rr8[1].text == "MMR  1459  +18" and rr8[1].good == true, "rank result mmr total")
+local rr9 = rankResultLines({ label = "Apex II", placed = true, change = -12, mmr = 1440, reduced = true })
+ok(#rr9 == 2 and rr9[1].text == "MMR  1440  -12" and rr9[2].text == "LOSS REDUCED  teammate left" and rr9[2].good == true, "rank result loss reduced")
+local rr10 = rankResultLines({ label = "Apex II", placed = true, change = 20, boosted = true })
+ok(#rr10 == 2 and rr10[2].text == "UNDERDOG BONUS" and rr10[2].good == true, "rank result underdog bonus")
+local rr11 = rankResultLines({ label = "Apex II", placed = true, change = -8, shielded = "top" })
+ok(#rr11 == 2 and rr11[2].text == "LOSS REDUCED  top scorer", "rank result shield top")
+local rr12 = rankResultLines({ label = "Apex II", placed = true, change = -8, shielded = "both" })
+ok(#rr12 == 2 and rr12[2].text == "LOSS REDUCED  top scorer, lower rated team", "rank result shield both")
+local rr13 = rankResultLines({ label = "Apex II", placed = true, change = -8, shielded = "mates" })
+ok(#rr13 == 2 and rr13[2].text == "LOSS REDUCED  lower rated team", "rank result shield mates")
+local rr14 = rankResultLines({ label = "Apex II", placed = true, change = 0, reduced = true, boosted = true })
+ok(#rr14 == 2 and rr14[1].text == "LOSS REDUCED  teammate left" and rr14[2].text == "UNDERDOG BONUS", "rank result two notes")
 
 -- MVP rule: top points, active, at least one point
 local pl = { [1] = { points = 520, active = true }, [2] = { points = 300 }, [3] = { points = 120 } }
@@ -909,6 +923,9 @@ ok(profileStatsText({ winStreak = 3, lostStreak = 0, matches = 48 }) == "Win str
 ok(profileStatsText({ winStreak = 0, lostStreak = 2, matches = 48 }) == "Lost streak 2  ·  48 matches", "profile stats lost streak")
 ok(profileStatsText({ matches = 12 }) == "12 matches", "profile stats matches only")
 ok(profileStatsText({ winStreak = 1 }) == "Win streak 1", "profile stats streak only")
+ok(profileStatsText({ winStreak = 3, matches = 48, wins = 30, goals = 120, assists = 40, saves = 25, shots = 210 }) == "Win streak 3  ·  48 matches  ·  30 wins  ·  120 goals  ·  40 assists  ·  25 saves  ·  210 shots", "profile stats full record")
+ok(profileStatsText({ wins = 7, goals = 12 }) == "7 wins  ·  12 goals", "profile stats wins goals only")
+ok(profileStatsText({ shots = 5 }) == "5 shots", "profile stats shots only")
 
 -- action stats from the results screen (acts table, fallback to basic counts)
 local af0 = actsFromResult(nil)
@@ -1012,6 +1029,49 @@ ok(mutReach({}) == 1, "mut reach default")
 ok(mutReach({ ballScale = 1.5, vehicleScale = 1 }) == 1.25, "mut reach big ball")
 ok(mutReach({ ballScale = 0.5, vehicleScale = 0.5 }) == 0.6, "mut reach small clamp")
 ok(mutReach({ ballScale = 3, vehicleScale = 3 }) == 2, "mut reach big clamp")
+-- network jitter and lead: ClientState.jitterWindow spread, ping + jitter lead
+local jw = {}
+for i = 1, 11 do
+	jw[i] = { at = i * 0.05, v = 0.050 }
+end
+ok(pingJitter(jw) == nil, "jitter needs 12 samples")
+jw[12] = { at = 0.6, v = 0.068 }
+ok(pingJitter(jw) == 18, "jitter spread ms")
+ok(pingJitter(nil) == nil and pingJitter({}) == nil, "jitter nil")
+local jw2 = {}
+for i = 1, 12 do
+	jw2[i] = { at = i * 0.05, v = 0.05 + (i % 2) * 0.004 }
+end
+ok(pingJitter(jw2) == 4, "jitter small spread")
+ok(pingJitter({ { v = "x" }, { v = "y" } }) == nil, "jitter bad values")
+ok(math.abs(netLead(0, 0) - 0.05) < 1e-9, "net lead base")
+ok(math.abs(netLead(100, 0) - 0.10) < 1e-9, "net lead ping 100")
+ok(math.abs(netLead(400, 0) - 0.20) < 1e-9, "net lead ping clamp")
+ok(math.abs(netLead(100, 80) - 0.14) < 1e-9, "net lead ping and jitter")
+ok(math.abs(netLead(100, 400) - 0.18) < 1e-9, "net lead jitter clamp")
+ok(math.abs(netLead(nil, nil) - 0.05) < 1e-9, "net lead nil")
+-- boost reserve scales with the mutator tank size (Vehicle.lua maxBoostScale)
+ok(boostReserve(nil, 10) == 30 and boostReserve({}, 10) == 30, "boost reserve default")
+ok(boostReserve({ maxBoostScale = 1 }, 3) == 10, "boost reserve near ball")
+ok(boostReserve({ maxBoostScale = 0.5 }, 10) == 15, "boost reserve small tank")
+ok(boostReserve({ maxBoostScale = 2 }, 10) == 60, "boost reserve big tank")
+ok(boostReserve({ maxBoostScale = 0.5 }, 3) == 5, "boost reserve small tank near")
+ok(boostReserve({ maxBoostScale = -1 }, 10) == 30, "boost reserve infinite tank")
+ok(boostReserve({ maxBoostScale = 9 }, 10) == 120, "boost reserve clamp high")
+ok(boostReserve({ maxBoostScale = 0.01 }, 10) == 7.5, "boost reserve clamp low")
+-- shot trainer game acts (ActionPredict.lua fx events)
+ok(#fxActNames("AERIAL") == 1 and fxActNames("AERIAL")[1] == "aerial", "fx act names aerial")
+ok(#fxActNames("FLIP SHOT") == 2 and fxActNames("FLIP SHOT")[1] == "fliphit", "fx act names flip")
+ok(#fxActNames("DASH") == 0 and #fxActNames(nil) == 0, "fx act names none")
+local fl = { { n = "aerial", t = 10 }, { n = "fliphit", t = 12 } }
+ok(fxActHit(fl, "AERIAL", 9) == true, "fx act hit aerial")
+ok(fxActHit(fl, "AERIAL", 11) == false, "fx act hit aerial too early")
+ok(fxActHit(fl, "FLIP SHOT", 11) == true, "fx act hit flip")
+ok(fxActHit(fl, "GOLD SHOT", 12) == true, "fx act hit gold at start")
+ok(fxActHit(fl, "DASH", 0) == false, "fx act hit dash none")
+ok(fxActHit(nil, "AERIAL", 0) == false, "fx act hit nil log")
+ok(fxActHit({ { n = "powershot", t = 5 } }, "WHITE SHOT", 4) == true, "fx act hit powershot")
+ok(fxActHit({ { n = "aerial", t = 5 } }, "PURPLE SHOT", 4) == true, "fx act hit purple aerial")
 -- aerial jump lead by ball height (never less than the old 0.72 s)
 local aj1 = aerialJumpLead({ x = 0, y = 4.2 }, 0, 0.9, 1, 1)
 ok(aj1 == 0.72, "aerial lead low keeps 0.72")
@@ -1036,6 +1096,10 @@ local pfp = progressFromProfile({ level = 5, stats = { winStreak = 4, lostStreak
 ok(pfp.winStreak == 4 and pfp.lostStreak == 1 and pfp.matches == 30, "progress from profile stats")
 local pfp2 = progressFromProfile({ level = 5 })
 ok(pfp2.winStreak == 0 and pfp2.lostStreak == 0 and pfp2.matches == 0, "progress from profile no stats")
+local pfp3 = progressFromProfile({ level = 5, stats = { matches = 50, wins = 31, goals = 140, assists = 55, saves = 30, shots = 260 } })
+ok(pfp3.wins == 31 and pfp3.goals == 140 and pfp3.assists == 55 and pfp3.saves == 30 and pfp3.shots == 260, "progress from profile full stats")
+local pfp4 = progressFromProfile({ stats = { wins = "x", goals = 12 } })
+ok(pfp4.wins == 0 and pfp4.goals == 12 and pfp4.shots == 0, "progress from profile bad stats")
 
 -- claim ready text
 ok(claimReadyText(nil) == "", "claim ready nil")

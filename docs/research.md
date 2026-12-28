@@ -303,6 +303,48 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Ping jitter, rank result notes, profile stats and Shot Trainer acts (v4.48.0)
+
+Sources read: ClientState.lua (jitterWindow, stepInterp, on, emit, mySlot),
+CarBallConfig.lua (Net.interp 0.055, Net.maxInterp 0.16), ActionPredict.lua
+(fx events, onTouch, onActionShot, slotOf), ResultsScreen.lua (showRank,
+rankLine), ClientMenu.lua (profile stat keys), Vehicle.lua (addBoost,
+tickBoost, maxBoostFuel * mut.maxBoostScale), Tuning.lua (Settings
+maxBoostFuel 100, boostRegenRate 45, Mutators maxBoostScale 1).
+
+Values:
+- Jitter: ClientState.stepInterp keeps the last 2 s of `{ at = os.clock(),
+  v = workspace:GetServerTimeNow() - snapshotTime }` in jitterWindow. With
+  12 or more samples it sets interp = clamp(max(v) - min(v) + 0.035,
+  0.055, 0.16). pingJitter returns (max - min) * 1000 ms with the same 12
+  sample gate. netLead = 0.05 + clamp(ping / 2000, 0, 0.15) +
+  clamp(jitter / 2000, 0, 0.08): 42 ms ping and 18 ms jitter gives 0.080 s
+  (was 0.071 s), 150 ms ping and 80 ms jitter gives 0.165 s.
+- Rank notes: ResultsScreen showRank sets RankNote to Placed! / Rank Up! /
+  Rank Down / Placement Match first, then reduced ("Teammate Left · Loss
+  Reduced"), boosted ("Underdog Bonus") and shielded ("top" = Top Scorer ·
+  Loss Reduced, "both" = Top Scorer, Lower Rated Team · Loss Reduced,
+  other = Lower Rated Team · Loss Reduced). res.rank.mmr is the current
+  rating (RankEmblem.setRating).
+- Profile stats: ClientMenu.lua stat keys are matches, wins, goals,
+  assists, saves, shots; HomeScreen adds winStreak and lostStreak.
+- Boost tank: Vehicle.lua addBoost and tickBoost cap fuel at
+  maxBoostFuel * mut.maxBoostScale (100 * scale) and treat a negative
+  scale as infinite. boostReserve scales the 30 / 10 reserve by the same
+  scale, clamped 0.25..4.0 so a tiny or huge mutator tank keeps a fair
+  share.
+- Shot acts: ActionPredict.lua emits "fx" with ("act", slot, name, points)
+  for aerial (airT >= 0.35 s, ball speed > 30, ball y > 10 studs, not
+  grounded), fliphit and powershot (flip hit with speed > 12, not
+  grounded). The Shot Trainer accepts the matching act for the shot and
+  keeps the 3.2 m touch check as a fallback.
+
+Ideas kept out: using ClientState.interp directly for the lead (the bot
+reads the predicted client world, not the interpolated view, so the
+snapshot spread is the right signal); changing the aerial jump lead with
+ping (the height lead already has a 0.06 s margin and the sim does not
+model ping).
+
 ## Forum and wiki ideas (v4.25)
 
 Sources read: Sidestrike Soccer wiki guides "1v1: Solo Match Tips", "Kickoff

@@ -249,10 +249,16 @@ env.progressText = function(p) return "Level 10 10/10 done  ·  Level 25 12/25  
 env.profileStatsText = function(p)
 	local p = type(p) == "table" and p or {}
 	local w, l, m = tonumber(p.winStreak) or 0, tonumber(p.lostStreak) or 0, tonumber(p.matches) or 0
-	if w <= 0 and l <= 0 and m <= 0 then return "No game profile data yet" end
+	local wins, goals, assists, saves, shots = tonumber(p.wins) or 0, tonumber(p.goals) or 0, tonumber(p.assists) or 0, tonumber(p.saves) or 0, tonumber(p.shots) or 0
+	if w <= 0 and l <= 0 and m <= 0 and wins <= 0 and goals <= 0 and assists <= 0 and saves <= 0 and shots <= 0 then return "No game profile data yet" end
 	local parts = {}
 	if w > 0 then parts[#parts + 1] = "Win streak " .. tostring(w) elseif l > 0 then parts[#parts + 1] = "Lost streak " .. tostring(l) end
 	if m > 0 then parts[#parts + 1] = tostring(m) .. " matches" end
+	if wins > 0 then parts[#parts + 1] = tostring(wins) .. " wins" end
+	if goals > 0 then parts[#parts + 1] = tostring(goals) .. " goals" end
+	if assists > 0 then parts[#parts + 1] = tostring(assists) .. " assists" end
+	if saves > 0 then parts[#parts + 1] = tostring(saves) .. " saves" end
+	if shots > 0 then parts[#parts + 1] = tostring(shots) .. " shots" end
 	return table.concat(parts, "  ·  ")
 end
 env.modesText = function(modes)
@@ -386,7 +392,7 @@ env.SHOT_DEF = { ["FLIP SHOT"] = env.SHOTS[1], ["DASH"] = env.SHOTS[2] }
 env.shotPeek = function(name) return { a = 0, h = 0, best = 0 } end
 env.shotRec = function(name) return { a = 0, h = 0, best = 0 } end
 env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0, stall = { chain = 0, best = 0, lastMs = 0, feedback = "HOLD JUMP ~0.2 s, THEN LT" }, shot = { name = "", on = false, active = false, hit = false, streak = 0, feedback = "PICK A SHOT AND PRESS PLAY" }, session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, startedAt = 0 }, warmup = { active = false, summary = "" } }
-env.Stats = { data = { total = { m = 3 }, days = {}, progress = { level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, winStreak = 3, lostStreak = 0, matches = 48 }, modes = { ["soccar:2:casual"] = { w = 5, l = 3, m = 8 } }, acts = { shot = 12, powershot = 2, fliphit = 5, aerial = 3, assist = 1 }, sessionList = { { w = 3, l = 1, mins = 14, xp = 240, at = 1 } }, waits = { ["soccar:2:casual"] = { n = 3, t = 126 } }, rewards = { xp = 1240, coins = 380, passXp = 620, matches = 12 }, lastReward = { xp = 120, coins = 45, passXp = 60 }, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, lastMatchText = function() return "W 3-1  G2 S1 ST3  +18 MMR  soccar" end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
+env.Stats = { data = { total = { m = 3 }, days = {}, progress = { level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, winStreak = 3, lostStreak = 0, matches = 48, wins = 30, goals = 120, assists = 40, saves = 25, shots = 210 }, modes = { ["soccar:2:casual"] = { w = 5, l = 3, m = 8 } }, acts = { shot = 12, powershot = 2, fliphit = 5, aerial = 3, assist = 1 }, sessionList = { { w = 3, l = 1, mins = 14, xp = 240, at = 1 } }, waits = { ["soccar:2:casual"] = { n = 3, t = 126 } }, rewards = { xp = 1240, coins = 380, passXp = 620, matches = 12 }, lastReward = { xp = 120, coins = 45, passXp = 60 }, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, lastMatchText = function() return "W 3-1  G2 S1 ST3  +18 MMR  soccar" end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
 env.Learn = { count = function() return 4, 20 end }
 env.applyRankPreset = function() end
 env.applyProfile = function() end
@@ -557,7 +563,7 @@ end
 local ok2, err2 = pcall(function()
 	env.UI.setStatus("MATCH")
 	env.UI.setAction("ATTACK")
-	env.UI.setPing(40, 60)
+	env.UI.setPing(40, 60, 58, 18)
 	env.UI.setClock("2 - 1  1:12")
 	env.UI.setReact(120, 100, { 100, 120 })
 	env.UI.setHeat({ 1, 2, 3, 4, 5, 6 })
@@ -584,11 +590,12 @@ local ok2, err2 = pcall(function()
 	env.UI.setCoach("COACH x")
 	env.UI.updateStats({ vals = { "1", "2", "50%", "3", "4", "5", "1.0", "6" }, hist = { 1, 2, 3, 4, 5, 6, 7, 8 }, all = "ALL", rank = "Apex II", matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 }, { w = 0, d = 0, my = 1, op = 2, g = 0, s = 2, st = 1, mmr0 = 1218, mmr1 = 1204, t = 2 } } })
 env.UI.setStatus("LOBBY")
-env.UI.setPing(nil, nil, nil)
+env.UI.setPing(nil, nil, nil, nil)
+env.UI.setPing(42, 60, 58, 18)
 env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
 	env.UI.notify("HI", true)
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
-	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, premium = true, crates = 3, xpBoostUntil = os.time() + 3600, winStreak = 4, lostStreak = 0, matches = 49 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12, crates = 2, blueprints = 1, challenges = 4 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
+	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, premium = true, crates = 3, xpBoostUntil = os.time() + 3600, winStreak = 4, lostStreak = 0, matches = 49, wins = 31, goals = 121, assists = 41, saves = 26, shots = 211 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12, crates = 2, blueprints = 1, challenges = 4 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
 	env.UI.setUpdate("9.9.9")
 	local statsTab = env.WINDUI_MOCK.window.tabs[6]
 	local resetBtn
@@ -694,6 +701,21 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not tostring(homeProfilePara.opts.Desc):find("Win streak 4", 1, true) or not tostring(homeProfilePara.opts.Desc):find("49 matches", 1, true) then
 		error("Game profile did not update: " .. tostring(homeProfilePara.opts.Desc))
+	end
+	if not tostring(homeProfilePara.opts.Desc):find("121 goals", 1, true) or not tostring(homeProfilePara.opts.Desc):find("211 shots", 1, true) then
+		error("Game profile stats missing: " .. tostring(homeProfilePara.opts.Desc))
+	end
+	local homeServerPara
+	for _, e in ipairs(homeTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Server" then
+			homeServerPara = e
+		end
+	end
+	if not homeServerPara then
+		error("Server paragraph missing")
+	end
+	if not tostring(homeServerPara.opts.Desc):find("Jitter 18 ms", 1, true) then
+		error("Server jitter missing: " .. tostring(homeServerPara.opts.Desc))
 	end
 	local mutPara
 	for _, e in ipairs(homeTab.elements) do

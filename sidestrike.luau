@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.40.0
+	Sidestrike Wraith v4.48.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.47.0"
+local VERSION = "4.48.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -607,7 +607,7 @@ end
 
 -- Progress from the game profile: level, xp, bolts, season pass tier.
 local function progressFromProfile(prof)
-	local out = { level = 0, xp = 0, xpThis = 0, xpNext = 0, coins = 0, passTier = 0, passId = "", premium = false, xpBoostUntil = 0, boostUntil = 0, crates = 0, winStreak = 0, lostStreak = 0, matches = 0 }
+	local out = { level = 0, xp = 0, xpThis = 0, xpNext = 0, coins = 0, passTier = 0, passId = "", premium = false, xpBoostUntil = 0, boostUntil = 0, crates = 0, winStreak = 0, lostStreak = 0, matches = 0, wins = 0, goals = 0, assists = 0, saves = 0, shots = 0 }
 	if type(prof) ~= "table" then
 		return out
 	end
@@ -630,6 +630,11 @@ local function progressFromProfile(prof)
 		out.winStreak = tonumber(stats.winStreak) or 0
 		out.lostStreak = tonumber(stats.lostStreak) or 0
 		out.matches = tonumber(stats.matches) or 0
+		out.wins = tonumber(stats.wins) or 0
+		out.goals = tonumber(stats.goals) or 0
+		out.assists = tonumber(stats.assists) or 0
+		out.saves = tonumber(stats.saves) or 0
+		out.shots = tonumber(stats.shots) or 0
 	end
 	local season = prof.season
 	if type(season) == "table" then
@@ -907,13 +912,19 @@ local function cratesText(progress)
 	return ""
 end
 
--- Game profile record: win streak, lost streak and matches (profile.stats).
+-- Game profile record: win streak, lost streak, matches, wins, goals,
+-- assists, saves and shots (profile.stats, ClientMenu.lua stat keys).
 local function profileStatsText(progress)
 	local p = type(progress) == "table" and progress or {}
 	local w = tonumber(p.winStreak) or 0
 	local l = tonumber(p.lostStreak) or 0
 	local m = tonumber(p.matches) or 0
-	if w <= 0 and l <= 0 and m <= 0 then
+	local wins = tonumber(p.wins) or 0
+	local goals = tonumber(p.goals) or 0
+	local assists = tonumber(p.assists) or 0
+	local saves = tonumber(p.saves) or 0
+	local shots = tonumber(p.shots) or 0
+	if w <= 0 and l <= 0 and m <= 0 and wins <= 0 and goals <= 0 and assists <= 0 and saves <= 0 and shots <= 0 then
 		return "No game profile data yet"
 	end
 	local parts = {}
@@ -924,6 +935,21 @@ local function profileStatsText(progress)
 	end
 	if m > 0 then
 		parts[#parts + 1] = tostring(m) .. " matches"
+	end
+	if wins > 0 then
+		parts[#parts + 1] = tostring(wins) .. " wins"
+	end
+	if goals > 0 then
+		parts[#parts + 1] = tostring(goals) .. " goals"
+	end
+	if assists > 0 then
+		parts[#parts + 1] = tostring(assists) .. " assists"
+	end
+	if saves > 0 then
+		parts[#parts + 1] = tostring(saves) .. " saves"
+	end
+	if shots > 0 then
+		parts[#parts + 1] = tostring(shots) .. " shots"
 	end
 	return table.concat(parts, "  ·  ")
 end
@@ -1411,6 +1437,102 @@ local function mutReach(mut)
 	return clamp((bs + vs) / 2, 0.6, 2.0)
 end
 
+-- Network jitter from ClientState.jitterWindow: the game keeps the last 2 s
+-- of snapshot age (server time minus snapshot time) and widens its interp
+-- buffer by max - min + 0.035 s (ClientState.stepInterp, 0.055..0.16 s).
+-- Returns the spread in ms, or nil with fewer than 12 samples.
+local function pingJitter(win)
+	if type(win) ~= "table" or #win < 12 then
+		return nil
+	end
+	local lo, hi = math.huge, -math.huge
+	for i = 1, #win do
+		local it = win[i]
+		local v = type(it) == "table" and tonumber(it.v) or nil
+		if v then
+			if v < lo then
+				lo = v
+			end
+			if v > hi then
+				hi = v
+			end
+		end
+	end
+	if lo == math.huge then
+		return nil
+	end
+	local ms = (hi - lo) * 1000
+	if ms < 0 then
+		ms = 0
+	end
+	return math.floor(ms + 0.5)
+end
+
+-- Ball lead in seconds for the aim point: 0.05 s base, half the ping
+-- (clamped to 0.15 s) and half the jitter (clamped to 0.08 s).
+local function netLead(ping, jitter)
+	local p = tonumber(ping) or 0
+	local j = tonumber(jitter) or 0
+	return 0.05 + clamp(p / 2000, 0, 0.15) + clamp(j / 2000, 0, 0.08)
+end
+
+-- Boost reserve scaled by the mutator tank size: Vehicle.lua sets the max
+-- fuel to maxBoostFuel * mut.maxBoostScale (100 * scale, or infinite when
+-- below 0). Keeps the 30 fuel reserve (10 near the ball) on a normal tank.
+local function boostReserve(mut, d)
+	local scale = 1
+	if type(mut) == "table" then
+		local s = tonumber(mut.maxBoostScale)
+		if s and s > 0 then
+			scale = clamp(s, 0.25, 4.0)
+		end
+	end
+	local near = (tonumber(d) or 99) < 6
+	return (near and 10 or 30) * scale
+end
+
+-- Game act names that confirm a shot in the Shot Trainer (ActionPredict.lua):
+-- aerial needs 0.35 s in the air, ball speed over 30 and ball y over 10 studs;
+-- fliphit and powershot come from a flip hit.
+local FX_SHOT_ACTS = {
+	["AERIAL"] = { "aerial" },
+	["CEILING SHOT"] = { "aerial" },
+	["BACKBOARD"] = { "aerial" },
+	["PURPLE SHOT"] = { "aerial", "fliphit", "powershot" },
+	["FLIP SHOT"] = { "fliphit", "powershot" },
+	["GOLD SHOT"] = { "fliphit", "powershot" },
+	["WHITE SHOT"] = { "fliphit", "powershot" },
+	["DRIBBLE FLICK"] = { "fliphit", "powershot" },
+}
+
+local function fxActNames(shotName)
+	local list = FX_SHOT_ACTS[tostring(shotName or "")]
+	return list or {}
+end
+
+-- True when the game awarded one of the shot's acts at or after since.
+local function fxActHit(log, shotName, since)
+	if type(log) ~= "table" then
+		return false
+	end
+	local names = fxActNames(shotName)
+	if #names == 0 then
+		return false
+	end
+	local t0 = tonumber(since) or 0
+	for i = #log, 1, -1 do
+		local it = log[i]
+		if type(it) == "table" and (tonumber(it.t) or 0) >= t0 then
+			for j = 1, #names do
+				if it.n == names[j] then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
 -- Players in the selected queue from ClientState.population:
 -- c<size>_<mode> for casual, r<size> playing and sr<size> searching for ranked.
 local function queuePopulationText(pop, mode, size, typ)
@@ -1603,7 +1725,9 @@ local function modesText(modes)
 end
 
 -- Rank result lines from res.rank (ResultsScreen showRank): placement, tier
--- up or down, placement match and the MMR change.
+-- up or down, placement match, the MMR change (with the new total when the
+-- game sends it) and the loss notes (teammate left, underdog bonus, top
+-- scorer or lower rated team shield).
 local function rankResultLines(rank)
 	local out = {}
 	if type(rank) ~= "table" then
@@ -1624,7 +1748,27 @@ local function rankResultLines(rank)
 	if change and change ~= 0 then
 		local n = math.floor(change + 0.5)
 		if n ~= 0 then
-			out[#out + 1] = { text = string.format("MMR  %s%d", n >= 0 and "+" or "", n), good = n >= 0 }
+			local mmr = tonumber(rank.mmr)
+			if mmr and mmr > 0 then
+				out[#out + 1] = { text = string.format("MMR  %d  %s%d", math.floor(mmr + 0.5), n >= 0 and "+" or "", n), good = n >= 0 }
+			else
+				out[#out + 1] = { text = string.format("MMR  %s%d", n >= 0 and "+" or "", n), good = n >= 0 }
+			end
+		end
+	end
+	if rank.reduced then
+		out[#out + 1] = { text = "LOSS REDUCED  teammate left", good = true }
+	end
+	if rank.boosted then
+		out[#out + 1] = { text = "UNDERDOG BONUS", good = true }
+	end
+	if rank.shielded then
+		if rank.shielded == "top" then
+			out[#out + 1] = { text = "LOSS REDUCED  top scorer", good = true }
+		elseif rank.shielded == "both" then
+			out[#out + 1] = { text = "LOSS REDUCED  top scorer, lower rated team", good = true }
+		else
+			out[#out + 1] = { text = "LOSS REDUCED  lower rated team", good = true }
 		end
 	end
 	return out
@@ -2326,6 +2470,8 @@ state = {
 	lastQueueCheck = 0,
 	queueHoldUntil = 0,
 	resultsHoldUntil = 0,
+	lastJitter = nil,
+	fxLog = {},
 	hesitateUntil = 0,
 	lastHesitateRoll = 0,
 	status = "LOBBY",
@@ -2369,6 +2515,28 @@ state = {
 		summary = "",
 	},
 }
+
+-- Live game act events (ActionPredict.lua): the game emits "fx" with
+-- ("act", slot, name, points) for aerial, fliphit and powershot. The Shot
+-- Trainer uses these acts to confirm a hit with the game's own rules.
+local fxOff = nil
+if type(ClientState.on) == "function" then
+	pcall(function()
+		fxOff = ClientState.on("fx", function(ev, a, b)
+			if ev == "act" and ClientState.mySlot ~= nil and a == ClientState.mySlot and (b == "aerial" or b == "fliphit" or b == "powershot") then
+				local log = state.fxLog
+				if type(log) ~= "table" then
+					log = {}
+					state.fxLog = log
+				end
+				log[#log + 1] = { n = b, t = os.clock() }
+				while #log > 8 do
+					table.remove(log, 1)
+				end
+			end
+		end)
+	end)
+end
 
 local bot = {
 	sid = nil,
@@ -3460,7 +3628,7 @@ local function decide(now)
 			return bot.dashX, bot.dashY, true, false, true, false, false, "DASH"
 		end
 
-		local lead = 0.05 + clamp((state.lastPing or 0) / 2000, 0, 0.15)
+		local lead = netLead(state.lastPing, state.lastJitter)
 		local dx, dy = bx + bvx * lead - cx, by + bvy * lead - cy
 		local d = len(dx, dy)
 		local d0 = len(bx - cx, by - cy)
@@ -3495,7 +3663,7 @@ local function decide(now)
 		else
 			sx, sy = steerBehind(cx, cy, bx, by, ux, uy)
 		end
-		local reserve = (d < 6) and 10 or 30
+		local reserve = boostReserve(w.mut, d)
 		local boost = me.boost > reserve and d > 1.5 and (nAlign > 0.5 or d > 5) and ((now - bot.jumpT) > 0.12 or d > 2.5)
 		local jh = (now - bot.jumpT) < 0.22
 		local jp = false
@@ -4656,7 +4824,14 @@ local function step()
 					if ms then
 						state.lastPing = ms
 					end
-					UI.setPing(state.lastPing, state.fps, state.fpsMin)
+					local jit = nil
+					pcall(function()
+						jit = pingJitter(ClientState.jitterWindow)
+					end)
+					if jit then
+						state.lastJitter = jit
+					end
+					UI.setPing(state.lastPing, state.fps, state.fpsMin, state.lastJitter)
 				end
 				if info.rank and info.rank ~= "-" then
 					if state.prevRank and info.rank ~= state.prevRank then
@@ -4748,7 +4923,7 @@ local function step()
 						touched = len(meB.x - bb.x, meB.y - bb.y) < 3.2
 					end
 				end)
-				hitNow = touched or goalNow == true
+				hitNow = touched or goalNow == true or fxActHit(state.fxLog, shotNow, state.shot.startedAt or 0)
 			end
 			if hitNow then
 				state.shot.active = false
@@ -5180,7 +5355,7 @@ local function step()
 			UI.setAction(action)
 		end
 		if UI and UI.setPing then
-			UI.setPing(state.lastPing, state.fps, state.fpsMin)
+			UI.setPing(state.lastPing, state.fps, state.fpsMin, state.lastJitter)
 		end
 	end
 	if state.lastStatus ~= state.status then
@@ -6534,11 +6709,11 @@ local function makeUI()
 					refreshLive()
 				end)
 			end,
-			setPing = function(ms, fps, fpsMin)
+			setPing = function(ms, fps, fpsMin, jitter)
 				pcall(function()
 					if ms then
 						miniPing.Text = tostring(ms) .. " MS"
-						miniPing.TextColor3 = (ms > 120 and ORANGE) or MUTED
+						miniPing.TextColor3 = ((ms > 120 or (jitter and jitter > 60)) and ORANGE) or MUTED
 					else
 						miniPing.Text = "- MS"
 						miniPing.TextColor3 = MUTED
@@ -6553,7 +6728,7 @@ local function makeUI()
 						n = n + 1
 					end
 					local secs = math.max(0, math.floor(os.clock() - (state.startedAt or os.clock())))
-					homeServer:SetDesc(string.format("Players %d  ·  Ping %s  ·  FPS %s%s  ·  Boost used %s  ·  Running %dm %02ds", n, ms and (tostring(ms) .. " ms") or "-", tostring(fps or 0), fpsMin and (" / " .. tostring(fpsMin)) or "", boostUsedTxt, secs // 60, secs % 60))
+					homeServer:SetDesc(string.format("Players %d  ·  Ping %s  ·  Jitter %s  ·  FPS %s%s  ·  Boost used %s  ·  Running %dm %02ds", n, ms and (tostring(ms) .. " ms") or "-", jitter and (tostring(jitter) .. " ms") or "-", tostring(fps or 0), fpsMin and (" / " .. tostring(fpsMin)) or "", boostUsedTxt, secs // 60, secs % 60))
 				end)
 			end,
 			setClock = function(txt)
@@ -6867,6 +7042,10 @@ stop = function()
 			fpsConn:Disconnect()
 		end)
 		fpsConn = nil
+	end
+	if fxOff then
+		pcall(fxOff)
+		fxOff = nil
 	end
 	pcall(function()
 		Controls.sample = origSample

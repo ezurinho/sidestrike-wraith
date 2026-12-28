@@ -1,5 +1,41 @@
 # Changelog
 
+## 4.48.0
+- Ping jitter: new pure function pingJitter reads ClientState.jitterWindow
+  (the last 2 s of snapshot age, server time minus snapshot time; the game
+  widens its interp buffer by max - min + 0.035 s, 0.055..0.16 s) and
+  returns the spread in ms (needs 12 samples, like ClientState.stepInterp).
+  New pure function netLead = 0.05 + clamp(ping / 2000, 0, 0.15) +
+  clamp(jitter / 2000, 0, 0.08) replaces the old ping-only aim lead. The
+  Server card shows Jitter N ms and the mini HUD ping turns orange when
+  ping is over 120 ms or jitter is over 60 ms.
+- Rank result notes: rankResultLines now shows the new MMR total with the
+  change when res.rank.mmr is sent (MMR  1459  +18) and the loss notes
+  from ResultsScreen showRank: reduced (LOSS REDUCED  teammate left),
+  boosted (UNDERDOG BONUS) and shielded (top scorer, top scorer and lower
+  rated team, lower rated team).
+- Game profile stats: progressFromProfile reads wins, goals, assists,
+  saves and shots from profile.stats (ClientMenu.lua stat keys) and
+  profileStatsText shows them after the win streak and matches. The Game
+  profile card on HOME and Copy Stats use the full record.
+- Mutator boost reserve: new pure function boostReserve scales the 30
+  fuel reserve (10 near the ball) by mut.maxBoostScale clamped 0.25..4.0
+  (Vehicle.lua sets the max fuel to maxBoostFuel * maxBoostScale, 100 *
+  scale, or infinite below 0). The boost governor uses it instead of the
+  fixed 30 / 10.
+- Shot Trainer game acts: the bot hooks ClientState.on("fx") and records
+  the game's own act events for my slot (ActionPredict.lua: aerial needs
+  0.35 s in the air, ball speed over 30 and ball y over 10 studs; fliphit
+  and powershot come from a flip hit). New pure functions fxActNames and
+  fxActHit confirm a Shot Trainer hit for AERIAL, CEILING SHOT and
+  BACKBOARD (aerial), FLIP SHOT, GOLD SHOT, WHITE SHOT and DRIBBLE FLICK
+  (fliphit or powershot) and PURPLE SHOT (any of the three). The touch
+  check stays as a fallback. The listener is disconnected in stop().
+- Tests: func_test adds pingJitter, netLead, boostReserve, fxActNames,
+  fxActHit, the rank result notes and MMR total, and the full game
+  profile record (1098 checks). check.py adds 4.48.0 needles. Loader
+  pinned to v4.48.0.
+
 ## 4.47.0
 - Volleyball net: ArenaProfile.lua ModeData.volleyball has a ball-only
   forcefield at x = 0 from 0.525 m to 8.225 m (corners -110..660 UU

@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.47) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.48) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -411,7 +411,7 @@ def page_home(d, x, y, w):
     y = section(d, x, y, w, "Server")
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "Server", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 16, "Players 8  ·  Ping 42 ms  ·  FPS 60 / 58  ·  Boost used 18  ·  Running 12m 04s", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 16, "Players 8  ·  Ping 42 ms  ·  Jitter 18 ms  ·  FPS 60 / 58  ·  Boost used 18  ·  Running 12m 04s", "body", 8.8, MUTED)
     y += 34
     y = section(d, x, y, w, "You")
     card(d, x, y, w, 32)
@@ -421,7 +421,7 @@ def page_home(d, x, y, w):
     y = section(d, x, y, w, "Game Profile")
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "Game profile", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 16, "Win streak 3  ·  48 matches", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 16, "Win streak 3  ·  48 matches  ·  30 wins  ·  120 goals  ·  40 assists  ·  25 saves  ·  210 shots", "body", 8.8, MUTED)
     y += 34
     y = section(d, x, y, w, "Mutators")
     card(d, x, y, w, 32)

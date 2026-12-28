@@ -185,6 +185,16 @@ def main():
     "math.max(0.6, p.y - dy * 2.35)", "pathSteps", "keeperOn = false", "volleyLetGo",
     "VOLLEY_NET_TOP", "VOLLEY_BALL_R", "state.partyToast", "PARTY  waiting for leader",
     "partyWaitLine", "WAITING FOR LEADER", "state.partySize", "partyWaitLine(true, state.partySize)",
+    "pingJitter", "netLead", "boostReserve", "fxActNames", "fxActHit", "FX_SHOT_ACTS",
+    "state.lastJitter", "state.fxLog", "ClientState.jitterWindow", 'ClientState.on("fx"', "fxOff",
+    "Jitter %s", "netLead(state.lastPing, state.lastJitter)", "boostReserve(w.mut, d)",
+    "fxActHit(state.fxLog, shotNow, state.shot.startedAt or 0)",
+    "UI.setPing(state.lastPing, state.fps, state.fpsMin, state.lastJitter)",
+    "LOSS REDUCED  teammate left", "UNDERDOG BONUS", "LOSS REDUCED  top scorer",
+    "LOSS REDUCED  lower rated team", "MMR  %d  %s%d",
+    "out.wins = tonumber(stats.wins) or 0", "out.goals = tonumber(stats.goals) or 0",
+    "out.assists = tonumber(stats.assists) or 0", "out.saves = tonumber(stats.saves) or 0",
+    "out.shots = tonumber(stats.shots) or 0", '" wins"', '" goals"', '" assists"', '" saves"', '" shots"',
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

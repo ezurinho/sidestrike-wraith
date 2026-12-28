@@ -628,3 +628,27 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   2.0) scales the contact distances (ground hit 3.3, flip 3.3, flip shot
   2.8, dribble flick 2.8..3.6, purple bounce 1.6 / 1.4..4.5, wall pinch
   3.4, aerial sideways reach).
+
+## Ping jitter, rank notes, profile stats and Shot Trainer acts (v4.48)
+
+- Jitter: ClientState.jitterWindow holds the last 2 s of snapshot age
+  (server time minus snapshot time). ClientState.stepInterp widens the
+  interp buffer by max - min + 0.035 s (0.055..0.16 s) once there are 12
+  samples. pingJitter returns the spread in ms with the same gate.
+  netLead = 0.05 + clamp(ping / 2000, 0, 0.15) + clamp(jitter / 2000, 0,
+  0.08) is the new aim lead (42 ms ping + 18 ms jitter = 0.080 s).
+- Rank results: res.rank carries reduced (teammate left), boosted
+  (underdog bonus), shielded (top / both / mates) and mmr (the new
+  rating). rankResultLines adds the MMR total with the change and one
+  toast per loss note.
+- Game profile: profile.stats has matches, wins, goals, assists, saves,
+  shots, winStreak and lostStreak. progressFromProfile copies all of them
+  and profileStatsText shows them in the Game profile card and Copy Stats.
+- Boost tank: Vehicle.lua caps fuel at maxBoostFuel * mut.maxBoostScale
+  (100 * scale; below 0 = infinite). boostReserve scales the 30 fuel
+  reserve (10 near the ball) by the same scale, clamped 0.25..4.0.
+- Shot acts: ActionPredict.lua emits "fx" act events for aerial (airT >=
+  0.35 s, ball speed > 30, ball y > 10 studs), fliphit and powershot
+  (flip hit, speed > 12). The bot records them for my slot and the Shot
+  Trainer counts a hit when the matching act arrives after the shot
+  started; the 3.2 m touch check stays as a fallback.

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.47.0
+# Sidestrike Wraith v4.48.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.47.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.48.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -249,6 +249,39 @@ screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
 
+New in 4.48.0:
+- **Ping jitter**: the Server card now shows Jitter (ms) from the game's
+  own snapshot window (ClientState.jitterWindow, the same spread the game
+  uses to widen its interp buffer, 0.055 to 0.16 s). The aim lead adds
+  half the jitter (up to 0.08 s) on top of half the ping, so the ball
+  prediction stays on time on a shaky connection. The mini HUD ping turns
+  orange when ping is over 120 ms or jitter is over 60 ms.
+- **Rank result notes**: after a ranked match the toasts now show the new
+  MMR total with the change (`MMR  1459  +18`) and the loss notes from
+  the results screen: `LOSS REDUCED  teammate left`, `UNDERDOG BONUS`,
+  `LOSS REDUCED  top scorer`, `LOSS REDUCED  top scorer, lower rated
+  team` and `LOSS REDUCED  lower rated team`.
+- **Game profile stats**: the Game profile card and Copy Stats now show
+  wins, goals, assists, saves and shots from profile.stats next to the
+  win streak and matches (`Win streak 3  ·  48 matches  ·  30 wins  ·
+  120 goals  ·  40 assists  ·  25 saves  ·  210 shots`).
+- **Mutator boost reserve**: the boost reserve scales with the mutator
+  tank size (Vehicle.lua maxBoostScale: 100 * scale fuel, or infinite
+  below 0). A 50% tank keeps 15 fuel (5 near the ball), a 200% tank
+  keeps 60 (20 near the ball), so the bot does not starve or waste boost
+  in mutator matches.
+- **Shot Trainer game acts**: the bot listens to the game's own fx act
+  events (ActionPredict.lua: aerial needs 0.35 s in the air, ball speed
+  over 30 and ball y over 10 studs; fliphit and powershot come from a
+  flip hit). AERIAL, CEILING SHOT and BACKBOARD count a hit when the game
+  awards aerial; FLIP SHOT, GOLD SHOT, WHITE SHOT and DRIBBLE FLICK when
+  it awards fliphit or powershot; PURPLE SHOT accepts any of the three.
+  The touch check still works as a fallback.
+- Tests: func_test adds pingJitter, netLead, boostReserve, fxActNames,
+  fxActHit, the rank result notes and MMR total, and the full game
+  profile record (1098 checks). check.py adds 4.48.0 needles. Loader
+  pinned to v4.48.0.
+
 New in 4.47.0:
 - **Volleyball net**: the net is a ball-only wall at x = 0 up to 8.225 m
   and the ball radius is 1.5 m, so the ball must cross above 9.725 m.
@@ -466,7 +499,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.47)
+## Status (v4.48)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -504,12 +537,16 @@ Match, progress bars, version tag, UI scale and sound volume sliders and
 the reset dialog, real badge milestones with mode badges and Hat Trick,
 Rotate Modes, Copy Week Report and the accent theme, volleyball net lobs
 and let it go, height-based aerial jump timing, arena-sized plan bounds,
-mutator reach scaling, party leader wait, progress tracking
-(level, XP bar, Bolts, Season Pass tier, challenges), match reward toasts
-and totals, progress milestones (Level 10/25/50, Pass Tier 20/40) and Copy
-Progress, mode-aware aim (hoops rim, volleyball floor), the signed goal
-line fix for both sides, the Game profile card (win streak / lost streak /
-matches), queue wait averages, Copy Session, Recent sessions, the
+mutator reach scaling, party leader wait, ping jitter compensation with
+the Server card jitter line, rank result loss notes and MMR total, the
+full game profile record (wins, goals, assists, saves, shots), mutator
+boost reserve scaling, Shot Trainer game act confirmation, progress
+tracking (level, XP bar, Bolts, Season Pass tier, challenges), match
+reward toasts and totals, progress milestones (Level 10/25/50, Pass Tier
+20/40) and Copy Progress, mode-aware aim (hoops rim, volleyball floor),
+the signed goal line fix for both sides, the Game profile card (win
+streak / lost streak / matches / wins / goals / assists / saves / shots),
+queue wait averages, Copy Session, Recent sessions, the
 claim-ready toast, the Mode records card, the Defense Only stance fix,
 action stats from the results screen, overtime and duration in match
 history, the tournament series note, AFK / rejoin toasts, the car
@@ -575,7 +612,15 @@ Still to polish:
     rules in mutators), the OT in the Live card and the OVERTIME toast,
     the Premium tag on the Progress card and the private / challenge /
     party match notes.
-17. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
+17. Check the Server card on HOME: it shows Ping and Jitter in ms. On a
+    shaky connection the mini HUD ping turns orange when ping is over
+    120 ms or jitter is over 60 ms. After a ranked match check the rank
+    toasts (MMR total with the change, LOSS REDUCED, UNDERDOG BONUS) and
+    the Game profile card (wins, goals, assists, saves, shots). In a
+    mutators match with a small or big boost tank the bot keeps the same
+    share of the tank as a reserve. In TRAIN, the Shot Trainer counts a
+    hit when the game awards aerial, fliphit or powershot for the shot.
+18. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
     the executor console, press UNLOAD (or the End key) and send them.
 
 ## Stop it

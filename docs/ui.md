@@ -340,6 +340,22 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Ping jitter, rank notes, profile stats and Shot Trainer acts (4.48.0)
+
+- Home Server card: `Players 8  ·  Ping 42 ms  ·  Jitter 18 ms  ·  FPS 60
+  / 58  ·  Boost used 18  ·  Running 12m 04s`. Jitter is the spread of
+  the game's snapshot window (ClientState.jitterWindow, 12 samples).
+- Mini HUD: the ping text turns orange when ping is over 120 ms or jitter
+  is over 60 ms.
+- Home Game profile card: `Win streak 3  ·  48 matches  ·  30 wins  ·
+  120 goals  ·  40 assists  ·  25 saves  ·  210 shots` (profile.stats).
+- STATS toasts: rank results add the new MMR total with the change
+  (`MMR  1459  +18`) and the loss notes (`LOSS REDUCED  teammate left`,
+  `UNDERDOG BONUS`, `LOSS REDUCED  top scorer`, `LOSS REDUCED  top
+  scorer, lower rated team`, `LOSS REDUCED  lower rated team`).
+- Train Shot Trainer: a hit is confirmed by the touch check, a goal, or
+  the game's own act event for the shot (aerial, fliphit or powershot).
+
 ## Fallback
 
 If WindUI cannot be loaded, `fallbackUI` builds a 320 x 74 notice in the top

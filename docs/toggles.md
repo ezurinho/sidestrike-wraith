@@ -55,7 +55,7 @@ action, the two actions swap keys. `End` always unloads the script.
 | Control | Default | What it does |
 |---|---|---|
 | WARMUP | - | 2:30 automatic warmup: free play (45 s), catalog shots (60 s, 4 shots x 15 s), stall chain (45 s). Shows a countdown and a summary at the end. Pauses in the lobby and in results. |
-| Shot Trainer | OFF | Trains one shot at a time. Turns off Training, the keeper and auto queue, and forces mechanics level 3. |
+| Shot Trainer | OFF | Trains one shot at a time. Turns off Training, the keeper and auto queue, and forces mechanics level 3. A hit counts on the 3.2 m touch check, a goal, or the game's own act event for the shot (aerial, fliphit or powershot). |
 | Shot | FLIP SHOT | The shot to train (16 shots in the catalog). |
 | Shot card | - | Name, timing, keys, hint, live feedback (READY, GO, HIT!, GOAL!, MISS), hits / attempts, best streak and a hit bar. |
 | Catalog | - | 16 shot buttons with saved hits / attempts. Click one to pick it and turn the trainer on. |
@@ -65,7 +65,8 @@ action, the two actions swap keys. `End` always unloads the script.
 | Control | What it does |
 |---|---|
 | Live card | Status, action, clock, score with OT in overtime, profile / AI Brain / keeper line. While in the queue it shows the queue line. In volleyball the action shows NET POP, SPIKE or LET IT GO. Status PARTY means Auto Queue waits for the party leader. |
-| Game profile | Win streak or lost streak and matches from the game profile (profile.stats). |
+| Server card | Players, ping, jitter (ms), FPS (average / recent minimum), boost used and running time. Jitter is the spread of the game's snapshot window (ClientState.jitterWindow). The mini HUD ping turns orange when ping is over 120 ms or jitter is over 60 ms. |
+| Game profile | Win streak or lost streak, matches, wins, goals, assists, saves and shots from the game profile (profile.stats). |
 | Mutators | Active mutators when they differ from the default (Gravity 0.5 · Car 1.2 · Jumps 2), or Standard rules. |
 | Progress card | Level, XP bar, XP Boost, Bolts, Pass Tier (with Premium when the season pass is premium), challenges, session XP and Toolboxes. |
 | Form card | Last 6 results with score, MMR change and MVP. |
@@ -89,7 +90,7 @@ action, the two actions swap keys. `End` always unloads the script.
 | Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |
 | Match history | Last 6 matches: W/L/D (blue win, orange loss, gray draw), score, overtime and duration (OT 4:32), goals / saves / stalls, MVP and the MMR change (blue +, orange -). The last 20 are saved. |
 | Mode records | Wins and losses per mode across sizes and types (SOCCAR 5W 3L · HOOPS 1W 0L). |
-| Match notes | Toasts after a match: toolbox, blueprint, new items, challenges, tournament series (TOURNAMENT series 2-1 · best of 3), private / challenge / tournament / party match, match server (MATCH SERVER  next match), teammate left, forfeit, ended early, bot finished and custom match. |
+| Match notes | Toasts after a match: toolbox, blueprint, new items, challenges, tournament series (TOURNAMENT series 2-1 · best of 3), private / challenge / tournament / party match, match server (MATCH SERVER  next match), teammate left, forfeit, ended early, bot finished and custom match. Rank results add the new MMR total with the change (MMR  1459  +18) and the loss notes (LOSS REDUCED  teammate left, UNDERDOG BONUS, LOSS REDUCED  top scorer / lower rated team). |
 | Overtime toast | OVERTIME next goal wins, once when the match goes to overtime. |
 | Action stats | Totals from the results screen: shots, power shots, flip hits, aerials and assists (Shots 12 · Power shots 2 · Flip hits 5 · Aerials 3 · Assists 1). |
 | Reset | Clear this player's stats, brain, rival model, history, matches, highlights, arenas, rank history, shots, stall, action stats, last session, last warmup and rank goal (click twice). |
