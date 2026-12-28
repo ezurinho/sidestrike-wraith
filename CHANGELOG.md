@@ -1,5 +1,34 @@
 # Changelog
 
+## 4.46.0
+- Heatseeker: predictBall copies the live seek state (World.seekState /
+  World.setSeek: seekTeam, seekSpeed, seekCd) into the prediction world,
+  so the predicted path curves toward the goal like the real ball. New
+  pure functions seekPlan, pathHitsGoal and seekStepAside. When the ball
+  is flying at the other goal (seekTeam is your team) and the predicted
+  path enters that goal, the bot steps out of the ball line (LET IT GO)
+  instead of blocking it; in the air it holds. When the ball flies at
+  your goal the bot touches it to flip the seek back.
+- Overtime: new pure function liveScoreText adds OT to the score line
+  when ClientState.state.ot is set (Home Live card and clock line). A
+  toast says "OVERTIME  next goal wins" once per match.
+- Match notes: matchNotes reads res.kind, res.challenge and
+  res.partyFollower (ResultsScreen setButtons) and adds PRIVATE MATCH,
+  CHALLENGE MATCH, TOURNAMENT MATCH (when there is no series) and
+  PARTY MATCH  leader picks next.
+- Mutators: jumpTimeForHeight takes a gravity scale (9.81 *
+  mut.gravityScale) and the keeper passes the live world gravity; new
+  pure function mutatorsText lists the active mutators (Gravity 0.5,
+  Car 1.2, Jumps 2, ...) or returns empty for standard rules. Home has a
+  Mutators card updated from the live world.
+- Season Pass Premium: progressReport and the Home Progress card show
+  "Pass Tier 8 Premium" when profile.season.premium is true.
+- Tests: func_test adds seekPlan, pathHitsGoal, seekStepAside,
+  liveScoreText, mutatorsText, gravity-scaled jump time, match kind notes
+  and the Premium tag (1015 checks). ui_mount checks the Mutators card
+  and the Premium tag. check.py adds 4.46.0 needles. Loader pinned to
+  v4.46.0.
+
 ## 4.45.0
 - Defense Only stance fix: new pure function defenseHome. The home spot
   was the center of the goal box (inside the goal pocket, behind the goal

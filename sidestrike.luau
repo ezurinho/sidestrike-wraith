@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.45.0"
+local VERSION = "4.46.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -858,7 +858,11 @@ local function progressReport(progress, challenges, rewards, lastReward)
 	local cur = math.max(0, xp - xpThis)
 	local need = math.max(0, xpNext - xpThis)
 	local lines = {}
-	lines[#lines + 1] = string.format("Level %d  ·  XP %d / %d  ·  Bolts %d  ·  Pass Tier %d", tonumber(p.level) or 0, cur, need, tonumber(p.coins) or 0, tonumber(p.passTier) or 0)
+	local passTxt = string.format("Pass Tier %d", tonumber(p.passTier) or 0)
+	if p.premium == true then
+		passTxt = passTxt .. " Premium"
+	end
+	lines[#lines + 1] = string.format("Level %d  ·  XP %d / %d  ·  Bolts %d  ·  %s", tonumber(p.level) or 0, cur, need, tonumber(p.coins) or 0, passTxt)
 	lines[#lines + 1] = "Challenges: " .. challengeText(challenges)
 	lines[#lines + 1] = earningsText(rewards, lastReward)
 	lines[#lines + 1] = "Milestones: " .. progressText(p)
@@ -1050,6 +1054,19 @@ local function matchNotes(res)
 		local won = res.myTeam ~= nil and res.winner ~= nil and res.winner ~= 0 and res.winner == res.myTeam
 		out[#out + 1] = { text = string.format("TOURNAMENT  series %d-%d  ·  best of %d", wa, wb, tonumber(tr.bestOf) or 0), good = won }
 	end
+	local kind = tostring(res.kind or "")
+	if kind == "private" then
+		if res.challenge then
+			out[#out + 1] = { text = "CHALLENGE MATCH", good = true }
+		else
+			out[#out + 1] = { text = "PRIVATE MATCH", good = true }
+		end
+	elseif kind == "tournament" and not (type(res.tourney) == "table" and (tonumber(res.tourney.bestOf) or 0) > 1) then
+		out[#out + 1] = { text = "TOURNAMENT MATCH", good = true }
+	end
+	if res.partyFollower then
+		out[#out + 1] = { text = "PARTY MATCH  leader picks next", good = true }
+	end
 	if res.teammateLeft then
 		out[#out + 1] = { text = "TEAMMATE LEFT", good = false }
 	end
@@ -1152,6 +1169,111 @@ local function matchTimeText(m)
 	local dur = tonumber(m.dur) or 0
 	if dur > 0 then
 		parts[#parts + 1] = clockText(dur)
+	end
+	return table.concat(parts, "  ·  ")
+end
+
+-- Heatseeker (World.lua seekStep): the ball flies at the goal of the team
+-- that did NOT touch it last. seekTeam is the team that touched it last.
+-- Returns "leave" when the ball is flying at their goal (do not block it),
+-- "attack" when it is flying at our goal (we must touch it) and "" when
+-- there is no seek.
+local function seekPlan(seekTeam, team)
+	if seekTeam ~= 1 and seekTeam ~= 2 then
+		return ""
+	end
+	if seekTeam == team then
+		return "leave"
+	end
+	return "attack"
+end
+
+-- True when the predicted ball path crosses the goal line inside the goal.
+local function pathHitsGoal(path, goal)
+	if type(path) ~= "table" or type(goal) ~= "table" then
+		return false
+	end
+	local line = tonumber(goal.line)
+	if not line then
+		return false
+	end
+	local y1 = tonumber(goal.y1) or 0
+	local y2 = tonumber(goal.y2) or 0
+	for i = 1, #path do
+		local p = path[i]
+		if type(p) == "table" and p.y >= y1 and p.y <= y2 then
+			if goal.sign == 1 and p.x >= line then
+				return true
+			elseif goal.sign == -1 and p.x <= line then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Heatseeker: when the ball is flying at the other goal, step out of its
+-- line instead of blocking it. Returns a stick direction (0, 0 when the
+-- car is not in the way).
+local function seekStepAside(bx, by, gx, gy, cx, cy)
+	local ux, uy = gx - bx, gy - by
+	local ul = len(ux, uy)
+	if ul < 1e-3 then
+		return 0, 0
+	end
+	ux, uy = ux / ul, uy / ul
+	local vx, vy = cx - bx, cy - by
+	local along = vx * ux + vy * uy
+	local side = vx * uy - vy * ux
+	if along < -1.0 or math.abs(side) > 3.0 then
+		return 0, 0
+	end
+	local dir = side >= 0 and 1 or -1
+	return -uy * dir, ux * dir
+end
+
+-- Live score line for the Home card: score, clock and OT when the match is
+-- in overtime (ClientHUD state.ot).
+local function liveScoreText(myScore, opScore, clockTxt, ot)
+	local txt = tostring(math.floor(tonumber(myScore) or 0)) .. " - " .. tostring(math.floor(tonumber(opScore) or 0))
+	if type(clockTxt) == "string" and clockTxt ~= "" then
+		txt = txt .. clockTxt
+	end
+	if ot then
+		txt = txt .. "  OT"
+	end
+	return txt
+end
+
+-- Active mutators (Tuning.Mutators): only the values that differ from the
+-- default are shown. Empty when the match uses the standard rules.
+local function mutatorsText(mut)
+	if type(mut) ~= "table" then
+		return ""
+	end
+	local parts = {}
+	local function addMut(label, key, def)
+		local v = tonumber(mut[key])
+		if v and math.abs(v - def) > 1e-6 then
+			local t = string.format("%.2f", v)
+			t = string.gsub(t, "%.?0+$", "")
+			parts[#parts + 1] = label .. " " .. t
+		end
+	end
+	addMut("Gravity", "gravityScale", 1)
+	addMut("Car", "vehicleScale", 1)
+	addMut("Ball", "ballScale", 1)
+	addMut("Ball gravity", "ballGravityScale", 1)
+	addMut("Jumps", "maxJumps", 1)
+	addMut("Boost", "maxBoostScale", 1)
+	addMut("Boost power", "boostStrengthScale", 1)
+	addMut("Boost regen", "boostRegenScale", 1)
+	addMut("Ball bounce", "ballBounceScale", 1)
+	addMut("Ball speed", "ballSpeedCapScale", 1)
+	addMut("Ground grip", "groundControlScaler", 1)
+	addMut("Air grip", "airControlScaler", 1)
+	if #parts == 0 then
+		return ""
 	end
 	return table.concat(parts, "  ·  ")
 end
@@ -2139,6 +2261,22 @@ local pwMut = nil
 
 -- ======================= ball prediction =======================
 
+-- Heatseeker seek state from the live world (World.lua seekState): the team
+-- that touched the ball last, the seek speed and the cooldown.
+local function readSeek(w)
+	if not (w and w.mut and w.mut.seek) then
+		return 0, 0, 0
+	end
+	if not (World and World.seekState) then
+		return 0, 0, 0
+	end
+	local ok, st, sp, sc = pcall(World.seekState, w)
+	if not ok then
+		return 0, 0, 0
+	end
+	return tonumber(st) or 0, tonumber(sp) or 0, tonumber(sc) or 0
+end
+
 local function ensurePredictWorld(w)
 	if pw == nil or pwMut ~= w.mut then
 		pwMut = w.mut
@@ -2157,6 +2295,10 @@ local function predictBall(w, bx, by, bvx, bvy, steps)
 	p.ball:setAngularVelocity(0)
 	p.t = 0
 	p.ballSoftCapAt = -1e9
+	if w and w.mut and w.mut.seek and World and World.setSeek then
+		local st, sp, sc = readSeek(w)
+		pcall(World.setSeek, p, st, sp, sc)
+	end
 	local dt = 1 / 120
 	local path = {}
 	for i = 1, steps do
@@ -2347,14 +2489,14 @@ end
 
 -- time for a held jump + boost to raise the car center from the ground to y.
 -- Values from Tuning.lua: jumpImpulseScale 4, jumpForceScale 24,
--- jumpForceTime 0.25, boostForceScale 21.5, car gravity 9.81
+-- jumpForceTime 0.25, boostForceScale 21.5, car gravity 9.81 * mut.gravityScale
 -- (Tuning.World.gravity; the car body gravityScale is 1, the ball is 0.9).
-local function jumpTimeForHeight(y)
+local function jumpTimeForHeight(y, gscale)
 	local carY = 0.9
 	if y <= carY then
 		return 0
 	end
-	local g = 9.81
+	local g = 9.81 * (tonumber(gscale) or 1)
 	local t1 = 0.233
 	local a1 = 24 + 21.5 - g
 	local y1 = carY + 4 * t1 + 0.5 * a1 * t1 * t1
@@ -2405,6 +2547,7 @@ local function readEnv(now)
 	local team = (info and info.team) or 1
 	local myScore = (st and (team == 1 and st.s1 or st.s2)) or 0
 	local opScore = (st and (team == 1 and st.s2 or st.s1)) or 0
+	local ot = (st and st.ot) and true or false
 	local clockTxt = ""
 	if st then
 		local remaining = nil
@@ -2426,7 +2569,7 @@ local function readEnv(now)
 		mode = session.mode or "soccar",
 		session = session,
 		now = now,
-		scoreTxt = tostring(math.floor(tonumber(myScore) or 0)) .. " - " .. tostring(math.floor(tonumber(opScore) or 0)) .. clockTxt,
+		scoreTxt = liveScoreText(myScore, opScore, clockTxt, ot),
 	}, session
 end
 
@@ -2917,6 +3060,11 @@ local function decide(now)
 	if attackDrill then
 		defending = false
 	end
+	local seekTeam = 0
+	if w.mut and w.mut.seek then
+		seekTeam = readSeek(w)
+	end
+	local letGo = seekPlan(seekTeam, team) == "leave" and (not defending) and pathHitsGoal(bot.path, oppGoal)
 	local opps = {}
 	local oppNearBall = false
 	local roster0 = ClientState.roster or {}
@@ -3018,6 +3166,10 @@ local function decide(now)
 		end
 		bot.lastDodges = me.dodges
 		bot.lastJumps = me.jumps or 0
+
+		if letGo then
+			return 0, 0, false, false, false, false, false, "LET IT GO"
+		end
 
 		-- stall / flip reset chain. A stall is: jump (hold ~0.2 s), half roll
 		-- (side flip, the default Roll button) so the wheels face the ball, and
@@ -3241,7 +3393,7 @@ local function decide(now)
 		local dk = len(dxk, dyk)
 		local high = cyCross > 4.2
 		local jp, jh = false, false
-		local jt = high and jumpTimeForHeight(cyCross) or nil
+		local jt = high and jumpTimeForHeight(cyCross, w.mut and w.mut.gravityScale) or nil
 		if jt and bot.jumpT < 0 and crossT and crossT <= jt + 0.05 and dk < 14 and me.boost > 30 and jumpGate(now) then
 			jp = true
 			jh = true
@@ -3256,6 +3408,12 @@ local function decide(now)
 		end
 		local boost = (high or dk > 4) and me.boost > 30
 		return sxk, syk, jp, jh, boost, false, false, "KEEPER"
+	end
+	if letGo then
+		local gx = oppGoal and ((oppGoal.x1 + oppGoal.x2) / 2) or (sign * 25.6)
+		local gy = oppGoal and ((oppGoal.y1 + oppGoal.y2) / 2) or 12.8
+		local sxg, syg = seekStepAside(bx, by, gx, gy, cx, cy)
+		return sxg, syg, false, false, false, false, false, "LET IT GO"
 	end
 	-- purple bounce: ball right above the car, jump with no stick to pop it up
 	if brainOn and mech >= 1 and math.abs(bx - cx) < 1.6 and by > cy + 1.4 and by < cy + 4.5 and bot.jumpT < 0 and jumpGate(now) then
@@ -4049,7 +4207,7 @@ local function step()
 				elseif claimTxt == "" then
 					state.claimReadySeen = nil
 				end				local rw = type(Stats.data.rewards) == "table" and Stats.data.rewards or {}
-				local sig = string.format("%d:%d:%d:%d:%s:%d:%d:%d:%d:%s:%d:%d:%d", pr.level, pr.xp, pr.coins, pr.passTier, challengeText(prof.challenges), tonumber(state.sessionXp) or 0, tonumber(rw.matches) or 0, tonumber(rw.xp) or 0, tonumber(pr.crates) or 0, boostText(pr, os.time()), tonumber(pr.winStreak) or 0, tonumber(pr.lostStreak) or 0, tonumber(pr.matches) or 0)
+				local sig = string.format("%d:%d:%d:%d:%s:%s:%d:%d:%d:%d:%s:%d:%d:%d", pr.level, pr.xp, pr.coins, pr.passTier, tostring(pr.premium == true), challengeText(prof.challenges), tonumber(state.sessionXp) or 0, tonumber(rw.matches) or 0, tonumber(rw.xp) or 0, tonumber(pr.crates) or 0, boostText(pr, os.time()), tonumber(pr.winStreak) or 0, tonumber(pr.lostStreak) or 0, tonumber(pr.matches) or 0)
 				if sig ~= state.progressSig then
 					state.progressSig = sig
 					if UI and UI.updateProgress then
@@ -4257,7 +4415,7 @@ local function step()
 							local op = (team == 1 and st.s2 or st.s1) or 0
 							local rem = (type(st.clockEnd) == "number" and st.clockEnd > 0) and (st.clockEnd - workspace:GetServerTimeNow()) or (tonumber(st.clock) or 0)
 							local secs = math.max(0, math.floor(rem))
-							UI.setClock(string.format("%d - %d   %d:%02d", math.floor(my), math.floor(op), secs // 60, secs % 60))
+							UI.setClock(liveScoreText(my, op, string.format("   %d:%02d", secs // 60, secs % 60), st.ot))
 						end
 					end)
 				end
@@ -4500,7 +4658,18 @@ local function step()
 		state.lastMyScore = nil
 		state.lastMySaves = nil
 		state.wasNearBall = false
+		state.otSeen = nil
 	end
+	pcall(function()
+		local st = ClientState.state
+		local otNow = (st and st.ot and sessionNow and sessionNow.phase == "match") and true or false
+		if otNow ~= state.otSeen then
+			state.otSeen = otNow
+			if otNow and UI and UI.notify then
+				UI.notify("OVERTIME  next goal wins", true)
+			end
+		end
+	end)
 	if not state.match then
 		state.match = { boost = 0, aerials = 0, aerialHits = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, at = now }
 	end
@@ -4513,6 +4682,13 @@ local function step()
 		local c = NetBridge.client
 		local w = c and c.world
 		if w then
+			local mtxt = mutatorsText(w.mut)
+			if mtxt ~= state.mutTxt then
+				state.mutTxt = mtxt
+				if UI and UI.setMutators then
+					UI.setMutators(mtxt)
+				end
+			end
 			local bb = w.ball
 			state.lastBallHigh = bb.y > 5.0
 			local roster = ClientState.roster or {}
@@ -4605,6 +4781,11 @@ local function step()
 						state.match.outOfPos = (state.match.outOfPos or 0) + 1 / 30
 					end
 				end
+			end
+		elseif state.mutTxt and state.mutTxt ~= "" then
+			state.mutTxt = ""
+			if UI and UI.setMutators then
+				UI.setMutators("")
 			end
 		end
 	end)
@@ -4938,6 +5119,7 @@ local function makeUI()
 				setStatus = noop,
 				setPing = noop,
 				setClock = noop,
+				setMutators = noop,
 				setRival = noop,
 				setCoach = noop,
 				setUpdate = noop,
@@ -5447,6 +5629,8 @@ local function makeUI()
 		refreshYou()
 		TabHome:Section({ Title = "Game Profile" })
 		local homeProfile = TabHome:Paragraph({ Title = "Game profile", Desc = profileStatsText(Stats.data.progress) })
+		TabHome:Section({ Title = "Mutators" })
+		local mutPara = TabHome:Paragraph({ Title = "Mutators", Desc = "Standard rules" })
 		TabHome:Section({ Title = "Mode" })
 		homeMode = addDropdown(TabHome, "queueMode", "Game Mode", "Game mode used by Auto Queue. Ranked always uses Soccar.", MODES, function(v)
 			syncQueueMode(v)
@@ -6019,7 +6203,11 @@ local function makeUI()
 				title = title .. "  ·  " .. boost
 			end
 			progBar:SetTitle(title)
-			local desc = string.format("Bolts %d  ·  Pass Tier %d  ·  %s", tonumber(p.coins) or 0, tonumber(p.passTier) or 0, challengeText(challenges))
+			local passTxt = string.format("Pass Tier %d", tonumber(p.passTier) or 0)
+			if p.premium == true then
+				passTxt = passTxt .. " Premium"
+			end
+			local desc = string.format("Bolts %d  ·  %s  ·  %s", tonumber(p.coins) or 0, passTxt, challengeText(challenges))
 			if st and (tonumber(st.sessionXp) or 0) > 0 then
 				desc = desc .. string.format("  ·  Session +%d XP", tonumber(st.sessionXp) or 0)
 			end
@@ -6140,6 +6328,12 @@ local function makeUI()
 				pcall(function()
 					curClock = tostring(txt or "")
 					refreshLive()
+				end)
+			end,
+			setMutators = function(txt)
+				pcall(function()
+					local t = tostring(txt or "")
+					mutPara:SetDesc(t ~= "" and t or "Standard rules")
 				end)
 			end,
 			setRival = function(txt)

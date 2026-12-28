@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.45) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.46) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -423,6 +423,11 @@ def page_home(d, x, y, w):
     txt(d, x + 12, y + 3, "Game profile", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "Win streak 3  ·  48 matches", "body", 8.8, MUTED)
     y += 34
+    y = section(d, x, y, w, "Mutators")
+    card(d, x, y, w, 32)
+    txt(d, x + 12, y + 3, "Mutators", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 16, "Standard rules", "body", 8.8, MUTED)
+    y += 34
     y = section(d, x, y, w, "Mode")
     y = dropdown_card(d, x, y, w, "Game Mode", "Game mode used by Auto Queue. Ranked always uses Soccar.", "soccar")
     y += 1
@@ -434,7 +439,7 @@ def page_home(d, x, y, w):
     y = section(d, x, y, w, "Daily")
     y = progress_card(d, x, y, w, "Daily goal 3/5", "W 3  ·  L 1  ·  Goals 5  ·  Streak 4d", 0.6, "60%")
     y = section(d, x, y, w, "Progress")
-    y = progress_card(d, x, y, w, "Level 12  ·  XP 340 / 500  ·  XP Boost 1h 20m", "Bolts 1,250  ·  Pass Tier 8  ·  Daily 2/3  ·  Weekly 4/7  ·  Session +120 XP  ·  Toolboxes 3", 0.68, "68%")
+    y = progress_card(d, x, y, w, "Level 12  ·  XP 340 / 500  ·  XP Boost 1h 20m", "Bolts 1,250  ·  Pass Tier 8 Premium  ·  Daily 2/3  ·  Weekly 4/7  ·  Session +120 XP  ·  Toolboxes 3", 0.68, "68%")
 
 
 def page_toggles(d, x, y, w):
@@ -634,7 +639,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 600, "toggles": 560, "queue": 580, "tune": 570, "train": 560, "stats": 640, "about": 670 }
+PAGE_H = { "home": 634, "toggles": 560, "queue": 580, "tune": 570, "train": 560, "stats": 640, "about": 670 }
 
 
 def main():

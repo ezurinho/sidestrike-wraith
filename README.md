@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.45.0
+# Sidestrike Wraith v4.46.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.45.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.46.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -192,15 +192,16 @@ buttons and notifications. WindUI is loaded with `pcall` from GitHub, with a
 jsDelivr mirror. If both fail, a small notice frame appears and the bot
 keeps running without a panel.
 
-- **Home**: Live card (status, action, clock, profile / AI Brain / keeper
-  line), Quick Actions (Copy Loader, GitHub, Mini HUD, Unload), Server card
-  (players, ping, FPS, boost used, running for), You card (executor, device,
-  version, matches, mode), Game profile card (win streak, lost streak and
-  matches from the game profile), Game Mode dropdown, Form card (last 6 results)
-  the Daily card (progress bar for today's wins vs your daily goal with
-  today's wins, losses, goals and the day streak) and the Progress card
-  (level, XP bar, Bolts, Season Pass tier, daily and weekly challenges,
-  session XP).
+- **Home**: Live card (status, action, clock, score with OT in overtime,
+  profile / AI Brain / keeper line), Quick Actions (Copy Loader, GitHub,
+  Mini HUD, Unload), Server card (players, ping, FPS, boost used, running
+  for), You card (executor, device, version, matches, mode), Game profile
+  card (win streak, lost streak and matches from the game profile),
+  Mutators card (active mutators or Standard rules), Game Mode dropdown,
+  Form card (last 6 results) the Daily card (progress bar for today's wins
+  vs your daily goal with today's wins, losses, goals and the day streak)
+  and the Progress card (level, XP bar, Bolts, Season Pass tier with
+  Premium, daily and weekly challenges, session XP).
 - **Toggles**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning,
   Humanizer, Ground Only, Defense Only, Sounds, Training, Shot Auto Next,
   with icons and one-line descriptions, a Safe defaults note and a Current
@@ -247,6 +248,29 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.46.0:
+- **Heatseeker**: the ball prediction now copies the live seek state
+  (seekTeam, seekSpeed, seekCd) into the prediction world, so the path
+  curves toward the goal like the real ball. When the ball is flying at
+  the other goal, the bot steps out of its line (LET IT GO) instead of
+  blocking it; when it is flying at your goal, the bot touches it to send
+  it back.
+- **Overtime**: the Home Live card and the clock line show OT when the
+  match is in overtime, and a toast says `OVERTIME  next goal wins` once.
+- **Match notes**: private, challenge, tournament and party matches show
+  a note after the match (PRIVATE MATCH, CHALLENGE MATCH, TOURNAMENT
+  MATCH, PARTY MATCH  leader picks next).
+- **Mutators**: the keeper jump timing uses the live gravity scale
+  (mutators can change gravity), and the Home Mutators card lists the
+  active mutators (Gravity 0.5 · Car 1.2 · Jumps 2) or Standard rules.
+- **Season Pass Premium**: the Progress card and Copy Progress show
+  `Pass Tier 8 Premium` when the season pass is premium.
+- Tests: func_test adds seekPlan, pathHitsGoal, seekStepAside,
+  liveScoreText, mutatorsText, gravity-scaled jump time, match kind notes
+  and the Premium tag (1015 checks). ui_mount checks the Mutators card
+  and the Premium tag. check.py adds 4.46.0 needles. Loader pinned to
+  v4.46.0.
 
 New in 4.45.0:
 - **Defense Only fix**: the car waited at the center of the goal box
@@ -406,7 +430,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.45)
+## Status (v4.46)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -450,8 +474,11 @@ line fix for both sides, the Game profile card (win streak / lost streak /
 matches), queue wait averages, Copy Session, Recent sessions, the
 claim-ready toast, the Mode records card, the Defense Only stance fix,
 action stats from the results screen, overtime and duration in match
-history, the tournament series note, AFK / rejoin toasts and the car
-gravity fix in the keeper jump timing.
+history, the tournament series note, AFK / rejoin toasts, the car
+gravity fix in the keeper jump timing, heatseeker seek prediction and
+let-it-go play, the overtime status and toast, private / challenge /
+tournament / party match notes, the mutators card with gravity-scaled
+keeper jumps and the Season Pass Premium tag.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -503,7 +530,14 @@ Still to polish:
     Last Match, and the TOURNAMENT series toast in a bracket match. Turn on
     Defense Only and check the car waits in front of the goal line, not
     inside the goal.
-16. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
+16. Play one heatseeker match: when the ball is flying at the other goal
+    the action should show LET IT GO and the car should step out of the
+    line; when it flies at your goal the bot should touch it. Check the
+    Mutators card on HOME (Standard rules in normal modes, the active
+    rules in mutators), the OT in the Live card and the OVERTIME toast,
+    the Premium tag on the Progress card and the private / challenge /
+    party match notes.
+17. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
     the executor console, press UNLOAD (or the End key) and send them.
 
 ## Stop it

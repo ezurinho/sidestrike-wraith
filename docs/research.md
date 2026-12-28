@@ -47,6 +47,38 @@ Season Pass: Tier 20 and Tier 40 badges; Bolts (shop currency) and XP (pass
 progress) are separate (sideswipesoccer.wiki/guides/season-pass/). The
 Roblox page showed the game updated 12/27/2026.
 
+## Heatseeker, overtime, mutators and match kinds (v4.46.0)
+
+- World.lua `seekStep` / `seekCarTouch` / `seekLevelHit`: in heatseeker
+  (`mut.seek = true`, Modes.lua heatseeker blurb "Hit the ball and it
+  flies itself at the other goal, faster every time it changes sides")
+  the ball steers toward `arena.goals[seekTeam == 1 and 2 or 1]` at
+  `seekSpeed` (Tuning.Heatseeker.targetSpeed 1700, +6% per second up to
+  hardVelocityCap 2800). `seekTeam` is the team of the last car that
+  touched the ball; a steep wall, roof or ground hit flips it to the
+  nearest goal's team. World.lua exposes `seekState(w)` (seekTeam,
+  seekSpeed, seekCd) and `setSeek(w, team, speed, cd)`; CARNET_Client
+  syncs them from the server snapshot. The bot copies them into the
+  prediction world so the predicted path curves like the real ball.
+- ClientHUD.lua: `state.ot` shows the Overtime / Next Goal Wins message
+  and the clock shows 0:00; `state.clockEnd`, `state.clock`, `state.s1`,
+  `state.s2` and `state.phase` drive the scoreboard. The bot adds OT to
+  the live score line and shows one toast when overtime starts.
+- ResultsScreen.lua `setButtons`: `res.kind == "private"` (with
+  `res.challenge` for a challenge match), `res.kind == "tournament"`,
+  `res.partyFollower` (party leader picks the next match) and
+  `res.matchServer` (next match button). The bot adds notes for private,
+  challenge, tournament and party matches.
+- Tuning.lua `Mutators`: gravityScale, vehicleScale, maxJumps,
+  maxBoostScale, boostStrengthScale, boostRegenScale, ballScale,
+  ballGravityScale, ballBounceScale, ballSpeedCapScale,
+  groundControlScaler and airControlScaler; World.new uses
+  `Tuning.World.gravity * mut.gravityScale`, so the car gravity changes
+  with mutators. `jumpTimeForHeight` now takes the gravity scale and the
+  keeper passes `w.mut.gravityScale`.
+- HomeScreen.lua: `profile.season.premium` marks the paid Season Pass
+  track; the bot shows `Premium` next to the pass tier.
+
 ## Action stats, overtime, tournament and stance (v4.45.0)
 
 - ResultsScreen.lua `fillBreakdown`: `res.players[slot].acts` is an

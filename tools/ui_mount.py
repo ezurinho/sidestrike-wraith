@@ -588,7 +588,7 @@ env.UI.setPing(nil, nil, nil)
 env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
 	env.UI.notify("HI", true)
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
-	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, crates = 3, xpBoostUntil = os.time() + 3600, winStreak = 4, lostStreak = 0, matches = 49 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12, crates = 2, blueprints = 1, challenges = 4 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
+	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, premium = true, crates = 3, xpBoostUntil = os.time() + 3600, winStreak = 4, lostStreak = 0, matches = 49 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12, crates = 2, blueprints = 1, challenges = 4 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
 	env.UI.setUpdate("9.9.9")
 	local statsTab = env.WINDUI_MOCK.window.tabs[6]
 	local resetBtn
@@ -668,6 +668,9 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not tostring(homeProgBar.opts.Desc):find("Toolboxes 3", 1, true) then
 		error("Progress desc missing Toolboxes: " .. tostring(homeProgBar.opts.Desc))
 	end
+	if not tostring(homeProgBar.opts.Desc):find("Pass Tier 8 Premium", 1, true) then
+		error("Progress desc missing Premium: " .. tostring(homeProgBar.opts.Desc))
+	end
 	local earnPara
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[7].elements) do
 		if e.__type == "Paragraph" and e.opts.Title == "Earnings" then
@@ -691,6 +694,23 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not tostring(homeProfilePara.opts.Desc):find("Win streak 4", 1, true) or not tostring(homeProfilePara.opts.Desc):find("49 matches", 1, true) then
 		error("Game profile did not update: " .. tostring(homeProfilePara.opts.Desc))
+	end
+	local mutPara
+	for _, e in ipairs(homeTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Mutators" then
+			mutPara = e
+		end
+	end
+	if not mutPara or mutPara.opts.Desc ~= "Standard rules" then
+		error("Mutators paragraph: " .. tostring(mutPara and mutPara.opts.Desc))
+	end
+	env.UI.setMutators("Gravity 0.5  ·  Car 1.2")
+	if mutPara.opts.Desc ~= "Gravity 0.5  ·  Car 1.2" then
+		error("Mutators setter: " .. tostring(mutPara.opts.Desc))
+	end
+	env.UI.setMutators("")
+	if mutPara.opts.Desc ~= "Standard rules" then
+		error("Mutators reset: " .. tostring(mutPara.opts.Desc))
 	end
 	local modesPara
 	for _, e in ipairs(statsTab.elements) do

@@ -168,6 +168,14 @@ def main():
     "actsFromResult(res)", "actsAdd(Stats.data.acts", "actsText(Stats.data.acts)",
     "TOURNAMENT  series %d-%d", "local g = 9.81", "ot = res.overtime and 1 or nil",
     "state.afkSeen", "state.rejoinSeen", "actsPara", "matchTimeText(e)", "info.acts",
+    "seekPlan", "pathHitsGoal", "seekStepAside", "liveScoreText", "mutatorsText", "readSeek",
+    "World.seekState", "World.setSeek", "LET IT GO", "OVERTIME  next goal wins",
+    "CHALLENGE MATCH", "PRIVATE MATCH", "TOURNAMENT MATCH", "PARTY MATCH  leader picks next",
+    "Pass Tier %d", " Premium", "Standard rules", "setMutators", "mutatorsText(w.mut)",
+    "seekPlan(seekTeam, team)", "pathHitsGoal(bot.path, oppGoal)",
+    "seekStepAside(bx, by, gx, gy, cx, cy)", "liveScoreText(myScore, opScore, clockTxt, ot)",
+    "jumpTimeForHeight(cyCross, w.mut and w.mut.gravityScale)", "state.otSeen", "state.mutTxt",
+    "mutPara", "liveScoreText(my, op,", "World.setSeek, p, st, sp, sc",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

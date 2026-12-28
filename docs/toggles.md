@@ -60,6 +60,17 @@ action, the two actions swap keys. `End` always unloads the script.
 | Shot card | - | Name, timing, keys, hint, live feedback (READY, GO, HIT!, GOAL!, MISS), hits / attempts, best streak and a hit bar. |
 | Catalog | - | 16 shot buttons with saved hits / attempts. Click one to pick it and turn the trainer on. |
 
+## HOME tab
+
+| Control | What it does |
+|---|---|
+| Live card | Status, action, clock, score with OT in overtime, profile / AI Brain / keeper line. While in the queue it shows the queue line. |
+| Game profile | Win streak or lost streak and matches from the game profile (profile.stats). |
+| Mutators | Active mutators when they differ from the default (Gravity 0.5 · Car 1.2 · Jumps 2), or Standard rules. |
+| Progress card | Level, XP bar, XP Boost, Bolts, Pass Tier (with Premium when the season pass is premium), challenges, session XP and Toolboxes. |
+| Form card | Last 6 results with score, MMR change and MVP. |
+| Daily card | Today's wins vs the daily goal, losses, goals and the day streak. |
+
 ## STATS tab
 
 | Control | What it does |
@@ -78,6 +89,8 @@ action, the two actions swap keys. `End` always unloads the script.
 | Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |
 | Match history | Last 6 matches: W/L/D (blue win, orange loss, gray draw), score, overtime and duration (OT 4:32), goals / saves / stalls, MVP and the MMR change (blue +, orange -). The last 20 are saved. |
 | Mode records | Wins and losses per mode across sizes and types (SOCCAR 5W 3L · HOOPS 1W 0L). |
+| Match notes | Toasts after a match: toolbox, blueprint, new items, challenges, tournament series (TOURNAMENT series 2-1 · best of 3), private / challenge / tournament / party match, teammate left, forfeit, ended early, bot finished and custom match. |
+| Overtime toast | OVERTIME next goal wins, once when the match goes to overtime. |
 | Action stats | Totals from the results screen: shots, power shots, flip hits, aerials and assists (Shots 12 · Power shots 2 · Flip hits 5 · Aerials 3 · Assists 1). |
 | Reset | Clear this player's stats, brain, rival model, history, matches, highlights, arenas, rank history, shots, stall, action stats, last session, last warmup and rank goal (click twice). |
 | Copy Last Clip | Copy the last three goals / saves / results with their times. |

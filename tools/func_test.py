@@ -63,6 +63,10 @@ ok(t5 and t10 and t20, "jump time reachable")
 ok(t5 > 0 and t10 > t5 and t20 > t10, "jump time grows")
 ok(jumpTimeForHeight(200) > t20, "jump time keeps growing with boost")
 ok(math.abs(t10 - 0.710) < 0.003, "jump time uses car gravity 9.81")
+ok(jumpTimeForHeight(10, nil) == t10, "jump time nil gravity default")
+ok(math.abs(jumpTimeForHeight(10, 0.5) - 0.6505) < 0.003, "jump time low gravity")
+ok(math.abs(jumpTimeForHeight(10, 2) - 0.9316) < 0.003, "jump time high gravity")
+ok(jumpTimeForHeight(10, 0.5) < t10 and jumpTimeForHeight(10, 2) > t10, "jump time scales with gravity")
 
 -- rank presets: every key is copied and the name is saved
 for name, p in pairs(RANK_PRESETS) do
@@ -524,6 +528,10 @@ ok(prp:find("Level 12  ·  XP 340 / 500  ·  Bolts 1250  ·  Pass Tier 8", 1, tr
 ok(prp:find("Challenges: Daily 2/3", 1, true) ~= nil, "progress report challenges")
 ok(prp:find("Total: 1240 XP", 1, true) ~= nil, "progress report earnings")
 ok(prp:find("Milestones: Level 10 10/10 done", 1, true) ~= nil, "progress report milestones")
+local prp2 = progressReport({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, premium = true }, ch, nil, nil)
+ok(prp2:find("Pass Tier 8 Premium", 1, true) ~= nil, "progress report premium")
+local prp3 = progressReport({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, premium = false }, ch, nil, nil)
+ok(prp3:find("Pass Tier 8 Premium", 1, true) == nil and prp3:find("Pass Tier 8", 1, true) ~= nil, "progress report no premium")
 
 -- last match text
 Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
@@ -655,6 +663,18 @@ local mn7 = matchNotes({ tourney = { bestOf = 5, winsA = 2, winsB = 0 }, winner 
 ok(#mn7 == 1 and mn7[1].text == "TOURNAMENT  series 3-0  ·  best of 5", "match notes tournament best of 5")
 ok(#matchNotes({ tourney = { bestOf = 1, winsA = 0, winsB = 0 }, winner = 1, myTeam = 1 }) == 0, "match notes tournament best of 1")
 ok(#matchNotes({ tourney = { winsA = 0, winsB = 0 }, winner = 1, myTeam = 1 }) == 0, "match notes tournament no bestOf")
+local mn8 = matchNotes({ kind = "private" })
+ok(#mn8 == 1 and mn8[1].text == "PRIVATE MATCH" and mn8[1].good == true, "match notes private")
+local mn9 = matchNotes({ kind = "private", challenge = true })
+ok(#mn9 == 1 and mn9[1].text == "CHALLENGE MATCH" and mn9[1].good == true, "match notes challenge")
+local mn10 = matchNotes({ kind = "tournament" })
+ok(#mn10 == 1 and mn10[1].text == "TOURNAMENT MATCH" and mn10[1].good == true, "match notes tournament kind")
+local mn11 = matchNotes({ kind = "tournament", tourney = { bestOf = 3, winsA = 1, winsB = 0 }, winner = 1, myTeam = 1 })
+ok(#mn11 == 1 and mn11[1].text == "TOURNAMENT  series 2-0  ·  best of 3", "match notes tournament series only")
+local mn12 = matchNotes({ partyFollower = true })
+ok(#mn12 == 1 and mn12[1].text == "PARTY MATCH  leader picks next" and mn12[1].good == true, "match notes party follower")
+local mn13 = matchNotes({ kind = "public" })
+ok(#mn13 == 0, "match notes public none")
 
 -- queue clock, population and live queue status
 ok(clockText(0) == "0:00" and clockText(65) == "1:05" and clockText(3599) == "59:59", "clock text")
@@ -912,6 +932,46 @@ ok(actsText({ goal = 3, save = 2 }) == "No action stats yet", "acts text ignores
 ok(actsText({ shot = 12 }) == "Shots 12", "acts text shots only")
 ok(actsText({ shot = 12, powershot = 2, fliphit = 5, aerial = 3, assist = 1 }) == "Shots 12  ·  Power shots 2  ·  Flip hits 5  ·  Aerials 3  ·  Assists 1", "acts text full")
 ok(actsText({ powershot = 1, fliphit = 2 }) == "Power shots 1  ·  Flip hits 2", "acts text power flip")
+
+-- heatseeker seek plan: leave when the ball flies at their goal, attack when it flies at ours
+ok(seekPlan(0, 1) == "" and seekPlan(nil, 1) == "" and seekPlan(3, 1) == "", "seek plan none")
+ok(seekPlan(1, 1) == "leave" and seekPlan(2, 2) == "leave", "seek plan leave")
+ok(seekPlan(2, 1) == "attack" and seekPlan(1, 2) == "attack", "seek plan attack")
+-- path hits goal: crosses the goal line inside the goal box
+ok(pathHitsGoal(nil, gb2) == false and pathHitsGoal({}, gb2) == false, "path hits goal empty")
+ok(pathHitsGoal({ { x = 10, y = 12 }, { x = 26, y = 12 } }, gb2) == true, "path hits goal team 2")
+ok(pathHitsGoal({ { x = -10, y = 12 }, { x = -26, y = 12 } }, gb1) == true, "path hits goal team 1")
+ok(pathHitsGoal({ { x = 10, y = 12 }, { x = 26, y = 12 } }, gb1) == false, "path hits goal wrong side")
+ok(pathHitsGoal({ { x = 10, y = 20 }, { x = 26, y = 20 } }, gb2) == false, "path hits goal high")
+ok(pathHitsGoal({ { x = 10, y = 12 }, { x = 20, y = 12 } }, gb2) == false, "path hits goal short")
+ok(pathHitsGoal({ { x = 10, y = 12 } }, nil) == false, "path hits goal nil")
+-- step aside: move out of the ball line, hold when behind or far from it
+local sxa, sya = seekStepAside(0, 2, 29.44, 12.8, 5, 2)
+ok(sxa < 0 and sya > 0, "seek step aside up")
+local sxb, syb = seekStepAside(0, 2, 29.44, 12.8, 5, 8)
+ok(sxb == 0 and syb == 0, "seek step aside far from line")
+local sxc, syc = seekStepAside(0, 2, 29.44, 12.8, -5, 2)
+ok(sxc == 0 and syc == 0, "seek step aside behind ball")
+local sxd, syd = seekStepAside(0, 2, 29.44, 12.8, 0, 2)
+ok(sxd ~= 0 or syd ~= 0, "seek step aside on the line")
+local sxe, sye = seekStepAside(0, 2, 0, 2, 5, 2)
+ok(sxe == 0 and sye == 0, "seek step aside zero goal")
+-- live score line with overtime
+ok(liveScoreText(2, 1, "  1:12", false) == "2 - 1  1:12", "live score clock")
+ok(liveScoreText(2, 1, "  1:12", true) == "2 - 1  1:12  OT", "live score overtime")
+ok(liveScoreText(2, 1, "", false) == "2 - 1", "live score no clock")
+ok(liveScoreText(nil, nil, nil, false) == "0 - 0", "live score nil")
+ok(liveScoreText(3.7, 2.2, "  0:05", true) == "3 - 2  0:05  OT", "live score floors")
+-- mutators text: only values that differ from the default
+ok(mutatorsText(nil) == "" and mutatorsText({}) == "", "mutators text empty")
+local mutDef = { gravityScale = 1, vehicleScale = 1, ballScale = 1, ballGravityScale = 1, maxJumps = 1, maxBoostScale = 1, boostStrengthScale = 1, boostRegenScale = 1, ballBounceScale = 1, ballSpeedCapScale = 1, groundControlScaler = 1, airControlScaler = 1 }
+ok(mutatorsText(mutDef) == "", "mutators text default")
+ok(mutatorsText({ gravityScale = 0.5 }) == "Gravity 0.5", "mutators text gravity")
+ok(mutatorsText({ vehicleScale = 1.2, maxJumps = 2 }) == "Car 1.2  ·  Jumps 2", "mutators text car jumps")
+ok(mutatorsText({ ballScale = 1.5, ballGravityScale = 0.5 }) == "Ball 1.5  ·  Ball gravity 0.5", "mutators text ball")
+ok(mutatorsText({ maxBoostScale = 2, boostStrengthScale = 1.5, boostRegenScale = 0.5 }) == "Boost 2  ·  Boost power 1.5  ·  Boost regen 0.5", "mutators text boost")
+ok(mutatorsText({ ballBounceScale = 1.5, ballSpeedCapScale = 1.25, groundControlScaler = 0.75, airControlScaler = 1.5 }) == "Ball bounce 1.5  ·  Ball speed 1.25  ·  Ground grip 0.75  ·  Air grip 1.5", "mutators text ball and grip")
+ok(mutatorsText({ gravityScale = 0.75, vehicleScale = 0.8 }) == "Gravity 0.75  ·  Car 0.8", "mutators text order")
 local pfp = progressFromProfile({ level = 5, stats = { winStreak = 4, lostStreak = 1, matches = 30 } })
 ok(pfp.winStreak == 4 and pfp.lostStreak == 1 and pfp.matches == 30, "progress from profile stats")
 local pfp2 = progressFromProfile({ level = 5 })

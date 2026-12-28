@@ -128,6 +128,31 @@ as content, icon `check` (good) or `circle-alert` (bad) and a 2.2 s
 duration. The short ping sound still plays when Sounds is on, at the volume
 set by the Sound Volume slider (0 = silent).
 
+## Heatseeker, overtime, mutators and premium (4.46.0)
+
+- Heatseeker prediction: `predictBall` copies the live seek state
+  (`World.seekState` / `World.setSeek`) into the prediction world, so the
+  predicted path curves toward the goal like the real ball. `seekPlan`
+  returns `leave` when the ball is flying at the other goal, `attack`
+  when it is flying at your goal and empty when there is no seek.
+  `pathHitsGoal` checks the predicted path against the goal box and
+  `seekStepAside` gives the stick direction to step out of the ball line.
+  When the ball is on a scoring path to the other goal, the bot shows
+  `LET IT GO` and steps aside (or holds in the air).
+- Overtime: `liveScoreText(my, op, clock, ot)` adds `OT` to the score
+  line when `ClientState.state.ot` is set (Home Live card and clock
+  line). A toast shows `OVERTIME  next goal wins` once per match.
+- Match notes: `matchNotes` adds `PRIVATE MATCH`, `CHALLENGE MATCH`,
+  `TOURNAMENT MATCH` (when the result has no series) and `PARTY MATCH
+  leader picks next` from `res.kind`, `res.challenge` and
+  `res.partyFollower`.
+- Mutators: `jumpTimeForHeight(y, gscale)` uses `9.81 * gscale` and the
+  keeper passes `w.mut.gravityScale`. `mutatorsText(mut)` lists the
+  values that differ from the default: `Gravity 0.5  ·  Car 1.2  ·
+  Jumps 2`. The Home Mutators card shows that line or `Standard rules`.
+- Season Pass Premium: the Home Progress card and Copy Progress show
+  `Pass Tier 8 Premium` when `profile.season.premium` is true.
+
 ## Action stats, overtime and tournament (4.45.0)
 
 - Stats Action stats card: `actsText(Stats.data.acts)` shows the totals
