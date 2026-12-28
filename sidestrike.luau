@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.56.0
+	Sidestrike Wraith v4.57.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.56.0"
+local VERSION = "4.57.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1714,6 +1714,21 @@ local function starterHintText(tutorialDone, openedToolbox, drawTier, crates)
 	return ""
 end
 
+-- Double bolts offer from the results screen (ResultsScreen.lua
+-- refreshDouble): profile.stats.doubleBolts > 0 shows the Double button
+-- with the price profile.shop.prices.double_bolts.
+local function doubleBoltsText(count, price)
+	local n = tonumber(count) or 0
+	if n <= 0 then
+		return ""
+	end
+	local p = tonumber(price) or 0
+	if p > 0 then
+		return string.format("DOUBLE BOLTS  ready  ·  %d", math.floor(p + 0.5))
+	end
+	return "DOUBLE BOLTS  ready"
+end
+
 -- Active mutators (Tuning.Mutators): only the values that differ from the
 -- default are shown. Empty when the match uses the standard rules.
 local function mutatorsText(mut)
@@ -1795,7 +1810,8 @@ local function gameSettingsText(s)
 		return math.floor(clamp(n, 0, 1) * 100 + 0.5)
 	end
 	local l5 = string.format("Audio %d%%  ·  Music %d%%  ·  Goal %d%%  ·  Pin %d%%  ·  Match music %s", audioPct(s.volume, 1), audioPct(s.musicVol, 1), audioPct(s.goalVol, 1), audioPct(s.pinVol, 1), onOff(s.matchMusic, true))
-	return table.concat({ l1, l2, l3, l4, l5 }, "\n")
+	local l6 = string.format("Goal flashes %s  ·  Freeplay music %s  ·  Lock stick %s  ·  Air roll button %s", onOff(s.goalFlashes, true), onOff(s.freeplayMusic, false), onOff(s.lockJoystick, false), onOff(s.rollButtonAir, false))
+	return table.concat({ l1, l2, l3, l4, l5, l6 }, "\n")
 end
 
 -- Volleyball net (ArenaProfile.lua ModeData.volleyball): a ball-only
@@ -3685,10 +3701,6 @@ end
 
 -- ======================= brain / input =======================
 
-local function dbOu(now)
-	return now > bot.stallUntil
-end
-
 -- stall chain trainer feedback: ideal timing is jump ~0.2 s + side flip (LT)
 local function stallFeedback(dt, offCenter, falling)
 	if falling then
@@ -4093,6 +4105,15 @@ local function decide(now)
 				local replaying = ClientState.replaying == true
 				phTxt = phaseStatus(st, team, workspace:GetServerTimeNow(), replaying)
 				local ph = type(st) == "table" and tostring(st.phase or "") or ""
+				if ph ~= state.phaseSeen then
+					local prevPh = state.phaseSeen
+					state.phaseSeen = ph
+					if ph == "Play" and prevPh == "Countdown" and UI and UI.notify then
+						UI.notify("GO!", true)
+					elseif ph == "End" and prevPh ~= nil and prevPh ~= "End" and UI and UI.notify then
+						UI.notify("FULL TIME", true)
+					end
+				end
 				if ClientState.paused then
 					phTxt = "PAUSED"
 					actTxt = "MENU OPEN"
@@ -4359,7 +4380,7 @@ local function decide(now)
 		end
 		local shotReady = (not stallDrill) and (bot.stalls or 0) >= 1 and dBall < 3.2 * reach and goalAlign > 0.5
 		local stallEntry = me.dodges == 0 or (me.dodges > 0 and (bot.stalls or 0) >= 1) or stallDrill
-		if stallShot and ((brainOn and mech >= 2) or stallDrill) and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < stallMax and not (urgentStall and (bot.stalls or 0) >= 1) and not shotReady and stallEntry then
+		if stallShot and ((brainOn and mech >= 2) or stallDrill) and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and now > bot.stallUntil and (bot.stalls or 0) < stallMax and not (urgentStall and (bot.stalls or 0) >= 1) and not shotReady and stallEntry then
 			local canChain = me.dodges > 0 and (bot.stalls or 0) >= 1 and (bot.stalls or 0) < stallMax
 			local catchTxt = (bvy < -0.5) and "PURPLE CATCH" or nil
 			local chainTxt = (bot.stalls or 0) >= 2 and "360 STALL" or ((bot.stalls or 0) >= 1 and "LADDER STALL" or "STALL")
@@ -5260,6 +5281,11 @@ local function step()
 						end
 					end
 				end
+				local profNow = ClientState.profile
+				local dbtxt = doubleBoltsText(profNow and profNow.stats and profNow.stats.doubleBolts, profNow and profNow.shop and profNow.shop.prices and profNow.shop.prices.double_bolts)
+				if dbtxt ~= "" and UI and UI.notify then
+					UI.notify(dbtxt, true)
+				end
 				-- coach: match report with detail and a tip
 				local m = state.match
 				if m and UI and UI.setCoach then
@@ -5885,6 +5911,7 @@ local function step()
 		state.crateFxSeen = nil
 		state.lostStreakSeen = nil
 		state.starterHintSeen = nil
+		state.phaseSeen = nil
 	end
 	pcall(function()
 		local st = ClientState.state

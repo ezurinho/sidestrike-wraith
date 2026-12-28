@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.57.0
+- Game settings sixth line: gameSettingsText adds goalFlashes,
+  freeplayMusic, lockJoystick and rollButtonAir (ClientState.lua
+  defaults: on, off, off, off):
+  "Goal flashes on  ·  Freeplay music off  ·  Lock stick off  ·  Air roll
+  button off".
+- Double bolts note: new pure function doubleBoltsText(count, price)
+  returns "DOUBLE BOLTS  ready  ·  P" or "DOUBLE BOLTS  ready" when
+  profile.stats.doubleBolts > 0 (ResultsScreen.lua refreshDouble). The
+  results block shows it once per match.
+- GO! and FULL TIME toasts: step() tracks the match phase
+  (state.phaseSeen) and shows "GO!" when Countdown turns into Play and
+  "FULL TIME" when the phase reaches End (ClientHUD.lua).
+- Top-level locals trimmed: the one-line dbOu helper is inlined.
+- Tests: func_test adds doubleBoltsText and the sixth settings line (1333
+  checks). check.py adds 4.57.0 needles. Loader pinned to v4.57.0.
+
 ## 4.56.0
 - Lost streak toast: new pure function lostStreakText(lost, price) returns
   "" when lost < 2, "STREAK LOST  N wins  ·  restore P" with the restore

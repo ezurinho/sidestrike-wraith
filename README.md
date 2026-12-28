@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.56.0
+# Sidestrike Wraith v4.57.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.56.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.57.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,22 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.57.0:
+- **More Game settings**: the Game settings card adds a sixth line:
+  `Goal flashes on  ·  Freeplay music off  ·  Lock stick off  ·  Air roll
+  button off` (goalFlashes, freeplayMusic, lockJoystick, rollButtonAir).
+- **Double bolts note**: when the results screen offers Double Bolts
+  (profile.stats.doubleBolts > 0, ResultsScreen.lua refreshDouble), the
+  bot shows `DOUBLE BOLTS  ready  ·  120` once per match with the price
+  from profile.shop.prices.double_bolts.
+- **GO! and FULL TIME toasts**: the bot shows `GO!` when the match phase
+  goes from Countdown to Play and `FULL TIME` when it reaches End, like
+  ClientHUD.lua.
+- **Smaller top-level code**: the one-line dbOu helper is inlined to stay
+  under the Luau register limit.
+- Tests: func_test adds doubleBoltsText and the sixth settings line (1333
+  checks). check.py adds 4.57.0 needles. Loader pinned to v4.57.0.
 
 New in 4.56.0:
 - **Lost streak toast**: when the game profile has a lost win streak
@@ -730,7 +746,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.56)
+## Status (v4.57)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

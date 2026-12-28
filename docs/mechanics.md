@@ -653,6 +653,18 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Settings extras, double bolts and phase toasts (v4.57)
+
+- Settings extras (ClientState.lua defaults): goalFlashes true,
+  freeplayMusic false, lockJoystick false, rollButtonAir false.
+  gameSettingsText shows them on the sixth line.
+- Double bolts (ResultsScreen.lua refreshDouble): profile.stats.doubleBolts
+  > 0 shows the Double button; the price is
+  profile.shop.prices.double_bolts. doubleBoltsText(count, price) builds
+  the note.
+- Phase toasts (ClientHUD.lua): "Go!" when state.phase goes from Countdown
+  to Play; "Full Time" when state.phase reaches End.
+
 ## Lost streak, inventory, scorer name and starter hint (v4.56)
 
 - Lost streak (HomeScreen.lua offerStreakRestore): profile.stats.lostStreak

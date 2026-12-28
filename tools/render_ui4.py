@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.56) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.57) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -507,7 +507,7 @@ def page_tune(d, x, y, w):
     y = section(d, x, y, w, "Theme")
     y = dropdown_card(d, x, y, w, "Accent", "Color of the panel and the mini HUD.", "Blue")
     y = section(d, x, y, w, "Game Settings")
-    y = paragraph_card(d, x, y, w, "Game settings", ["Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left", "Aim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off", "Effects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on", "Quick chat on  ·  Popups on  ·  Trades on  ·  Help on", "Audio 100%  ·  Music 100%  ·  Goal 100%  ·  Pin 100%  ·  Match music on"], 5, h=86)
+    y = paragraph_card(d, x, y, w, "Game settings", ["Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left", "Aim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off", "Effects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on", "Quick chat on  ·  Popups on  ·  Trades on  ·  Help on", "Audio 100%  ·  Music 100%  ·  Goal 100%  ·  Pin 100%  ·  Match music on", "Goal flashes on  ·  Freeplay music off  ·  Lock stick off  ·  Air roll button off"], 6, h=98)
     y = section(d, x, y, w, "Keys")
     y = keybind_card(d, x, y, w, "Auto Play", "Turns Auto Play on or off.", "LSHIFT")
     y = keybind_card(d, x, y, w, "Hide Panel", "Cycles panel, mini HUD and hidden.", "RSHIFT")
@@ -657,7 +657,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 700, "toggles": 560, "queue": 620, "tune": 702, "train": 560, "stats": 640, "about": 670 }
+PAGE_H = { "home": 700, "toggles": 560, "queue": 620, "tune": 714, "train": 560, "stats": 640, "about": 670 }
 
 
 def main():

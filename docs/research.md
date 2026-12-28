@@ -303,6 +303,20 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Settings extras, double bolts and phase toasts (v4.57.0)
+
+Sources: the game dumps in potassium/src (ClientState.lua settings
+defaults, ResultsScreen.lua refreshDouble, ClientHUD.lua Go! and Full
+Time messages).
+
+- ClientState.lua settings: goalFlashes = true, freeplayMusic = false,
+  lockJoystick = false, rollButtonAir = false.
+- ResultsScreen.lua refreshDouble: profile.stats.doubleBolts > 0 and
+  profile.shop.prices.double_bolts ~= nil shows the Double button with
+  the price; the act is doubleBolts.
+- ClientHUD.lua updateState: phase Play after Countdown shows "Go!";
+  phase End shows "Full Time".
+
 ## Lost streak, inventory, scorer name and starter hint (v4.56.0)
 
 Sources: the game dumps in potassium/src (HomeScreen.lua offerStreakRestore

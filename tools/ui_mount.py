@@ -411,7 +411,7 @@ env.ladderIndex = function() return 0 end
 env.rankedRanksText = function(r) return "1V1 APEX I  ·  2V2 HYPERDRIVE III  ·  3V3 -  ·  MUTATORS -" end
 env.gameSettingsText = function(s)
 	if type(s) ~= "table" then return "No game settings yet" end
-	return "Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left\nAim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off\nEffects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on\nQuick chat on  ·  Popups on  ·  Trades on  ·  Help on\nAudio 100%  ·  Music 100%  ·  Goal 100%  ·  Pin 100%  ·  Match music on"
+	return "Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left\nAim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off\nEffects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on\nQuick chat on  ·  Popups on  ·  Trades on  ·  Help on\nAudio 100%  ·  Music 100%  ·  Goal 100%  ·  Pin 100%  ·  Match music on\nGoal flashes on  ·  Freeplay music off  ·  Lock stick off  ·  Air roll button off"
 end
 env.freeplayText = function(localSim, unlimited, goalsOn)
 	if localSim ~= true then return "Not in freeplay" end
@@ -477,6 +477,13 @@ env.starterHintText = function(tutorialDone, openedToolbox, drawTier, crates)
 		if has then return "TOOLBOX  first one waiting" end
 	end
 	return ""
+end
+env.doubleBoltsText = function(count, price)
+	local n = tonumber(count) or 0
+	if n <= 0 then return "" end
+	local p = tonumber(price) or 0
+	if p > 0 then return string.format("DOUBLE BOLTS  ready  ·  %d", math.floor(p + 0.5)) end
+	return "DOUBLE BOLTS  ready"
 end
 env.STATS_FILE = "sidestrike-wraith-stats-1.json"
 env.diagText = function() return "diag" end

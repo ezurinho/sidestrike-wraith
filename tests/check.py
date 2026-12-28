@@ -258,6 +258,8 @@ def main():
     "lostStreakText", "ownedText", "starterHintText", "STREAK LOST  %d wins", "restore %d", " owned", " equipped",
     "TUTORIAL  not done yet", "TOOLBOX  first one waiting", "state.lostStreakSeen", "state.starterHintSeen",
     "prof.stats.lostStreak", "streak_restore", "pushCmd.neutral", "pushCmd.mirror", "pushCmd.fire",
+    "doubleBoltsText", "DOUBLE BOLTS  ready", "Goal flashes %s", "Freeplay music %s", "Lock stick %s", "Air roll button %s",
+    "GO!", "FULL TIME", "state.phaseSeen", "profNow.stats.doubleBolts", "double_bolts",
     "Camera %s  ·  Zoom %.1f  ·  Smooth %s  ·  Side %s", "Aim %s  ·  Roll %s  ·  Stick roll %s  ·  Jump boost %s",
     "Effects %s  ·  Low fx %s  ·  Shake %s  ·  Goal fx %s  ·  Music %s",
     "Quick chat %s  ·  Popups %s  ·  Trades %s  ·  Help %s", 'Title = "Game settings"', "setGameSettings",

@@ -340,6 +340,14 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Settings extras, double bolts and phase toasts (4.57.0)
+
+- TUNE Game settings card: sixth line `Goal flashes on  ·  Freeplay music
+  off  ·  Lock stick off  ·  Air roll button off`.
+- Toasts: `DOUBLE BOLTS  ready  ·  120` once per match when the results
+  screen offers Double Bolts; `GO!` when the countdown ends; `FULL TIME`
+  when the match reaches End.
+
 ## Lost streak, inventory, scorer name and starter hint (4.56.0)
 
 - Toasts: `STREAK LOST  3 wins  ·  restore 120` once per lost streak value
