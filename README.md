@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.67.0
+# Sidestrike Wraith v4.68.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.67.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.68.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,24 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.68.0:
+- **Game state card**: the Home `Game state` card now has a status in the
+  title (`Game state  ·  OK`, `WAIT` or `ERROR`) and a green OK pill in the
+  render. The line shows `session match  ·  state Play  ·  world ok  ·
+  car ok  ·  ball -0.5 1.5` plus `queue`, `party N`, `tourney`, `afk`,
+  `rejoin` and `last error ...` when they apply.
+- **Party invite toast**: the bot listens to the game `partyInvite` event
+  and toasts `PARTY INVITE  <name>` (or `PARTY INVITE  someone invited
+  you` when the name is missing).
+- **Harness end to end**: `tools/run_harness.py` now covers the whole auto
+  play path, not only the load: it checks that the bot drives toward the
+  ball on the other side (60/60), drives back when the ball is on our side
+  (60/60), stops when Auto Play is off (0 moved), stops during the Goal
+  phase (0 moved), calls `playPublic` for Auto Queue in the lobby, re-hooks
+  `Controls.sample` when the game replaces it, and gives `Controls.sample`
+  back on stop.
+- Tests: check.py adds 4.68.0 needles. Loader pinned to v4.68.0.
 
 New in 4.67.0:
 - **Load crash fixed**: `pushCmd` and `step` were functions with fields
@@ -890,11 +908,13 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.67)
+## Status (v4.68)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
-the panel mount in a mock Roblox sandbox, and a 90 s 1v1 / 2v2 / 3v3 match
+the panel mount in a mock Roblox sandbox, the offline harness
+(`tools/run_harness.py`, real script in a mock Roblox sandbox, auto play
+path end to end), and a 90 s 1v1 / 2v2 / 3v3 match
 simulator (`tools/match_sim.py`, game physics from Tuning.lua). It is a model,
 not the game, so live numbers may differ.
 

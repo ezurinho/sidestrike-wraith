@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.67.0"
+local VERSION = "4.68.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3434,6 +3434,15 @@ if type(ClientState.on) == "function" then
 	end)
 end
 
+-- Party invite event (ClientState "partyInvite"). step() shows one toast.
+if type(ClientState.on) == "function" then
+	pcall(function()
+		offs.partyInvite = ClientState.on("partyInvite", function(p)
+			state.partyInviteFx = { p = p, t = os.clock() }
+		end)
+	end)
+end
+
 local bot = {
 	sid = nil,
 	path = nil,
@@ -4205,7 +4214,7 @@ local function diagText()
 		add("car " .. tostring(carD ~= nil) .. "  ball " .. tostring(ballD ~= nil) .. (ballD and string.format("  ball at %.1f %.1f", tonumber(ballD.x) or 0, tonumber(ballD.y) or 0) or ""))
 	end)
 	add("last error " .. tostring(state.lastError or "none"))
-	add("game " .. tostring(state.gameTxt or "-"))
+	add("game " .. tostring(state.gameTitle or "Game state") .. "  " .. tostring(state.gameTxt or "-"))
 	add("hook ok " .. tostring(Controls.sample == state.hook) .. "  fixes " .. tostring(state.hookFixes or 0))
 	local ri = rankInfo()
 	add("rank label=" .. tostring(ri.label) .. " raw=" .. tostring(ri.raw) .. " mmr=" .. tostring(ri.mmr) .. " games=" .. tostring(ri.games) .. " placed=" .. tostring(ri.placed))
@@ -5674,7 +5683,8 @@ local function step()
 
 	if now - (state.lastGameAt or 0) > 1.0 then
 		state.lastGameAt = now
-		local gtxt = "game ok"
+		local gtxt = "session none  ·  state none  ·  world none  ·  car none"
+		local gtitle = "Game state  ·  WAIT"
 		pcall(function()
 			local sess = ClientState.session
 			local stn = ClientState.state
@@ -5682,13 +5692,31 @@ local function step()
 			local slot = c and (c.slot or ClientState.mySlot) or ClientState.mySlot
 			local car = c and c.world and slot and c.world.cars[slot] or nil
 			local ball = c and c.world and c.world.ball or nil
-			local parts = { "game ok" }
+			local parts = {}
 			parts[#parts + 1] = "session " .. (sess and tostring(sess.phase) or "none")
 			parts[#parts + 1] = "state " .. (stn and tostring(stn.phase) or "none")
 			parts[#parts + 1] = "world " .. ((c and c.world) and "ok" or "none")
 			parts[#parts + 1] = "car " .. (car and "ok" or "none")
 			if ball then
 				parts[#parts + 1] = string.format("ball %.1f %.1f", tonumber(ball.x) or 0, tonumber(ball.y) or 0)
+			end
+			if ClientState.queue ~= nil then
+				parts[#parts + 1] = "queue"
+			end
+			if type(ClientState.partySize) == "function" then
+				local okP, psz = pcall(ClientState.partySize)
+				if okP and (tonumber(psz) or 1) > 1 then
+					parts[#parts + 1] = "party " .. tostring(tonumber(psz))
+				end
+			end
+			if ClientState.tourney ~= nil then
+				parts[#parts + 1] = "tourney"
+			end
+			if ClientState.afk then
+				parts[#parts + 1] = "afk"
+			end
+			if ClientState.rejoin then
+				parts[#parts + 1] = "rejoin"
 			end
 			if state.lastError then
 				parts[#parts + 1] = "last error " .. tostring(state.lastError)
@@ -5698,11 +5726,19 @@ local function step()
 				warn("[sidestrike-wraith] game modules look empty: ClientState and NetBridge have no data")
 			end
 			gtxt = table.concat(parts, "  ·  ")
+			if state.lastError then
+				gtitle = "Game state  ·  ERROR"
+			elseif c ~= nil and c.world ~= nil and car ~= nil then
+				gtitle = "Game state  ·  OK"
+			else
+				gtitle = "Game state  ·  WAIT"
+			end
 		end)
-		if gtxt ~= state.gameTxt then
+		if gtxt ~= state.gameTxt or gtitle ~= state.gameTitle then
 			state.gameTxt = gtxt
+			state.gameTitle = gtitle
 			if UI and UI.setGameState then
-				UI.setGameState(gtxt)
+				UI.setGameState(gtxt, gtitle)
 			end
 		end
 	end
@@ -6136,6 +6172,8 @@ local function step()
 		state.announceFxSeen = nil
 		state.crateFx = nil
 		state.crateFxSeen = nil
+		state.partyInviteFx = nil
+		state.partyInviteFxSeen = nil
 		state.lostStreakSeen = nil
 		state.starterHintSeen = nil
 		state.phaseSeen = nil
@@ -6266,6 +6304,21 @@ local function step()
 			local ctxt = cratePickText(cfx and cfx.p)
 			if ctxt ~= "" and UI and UI.notify then
 				UI.notify(ctxt, true)
+			end
+		end
+		if state.partyInviteFx ~= state.partyInviteFxSeen then
+			state.partyInviteFxSeen = state.partyInviteFx
+			local pifx = state.partyInviteFx
+			local pip = pifx and pifx.p
+			local piwho = ""
+			if type(pip) == "table" then
+				piwho = tostring(pip.name or pip.from or pip.sender or pip.host or "")
+			elseif type(pip) == "string" then
+				piwho = pip
+			end
+			local pitxt = piwho ~= "" and ("PARTY INVITE  " .. piwho) or "PARTY INVITE  someone invited you"
+			if UI and UI.notify then
+				UI.notify(pitxt, true)
 			end
 		end
 	end)
@@ -7188,7 +7241,7 @@ local function makeUI()
 		local TabHome = Window:Tab({ Title = "Home", Desc = "Live status", Icon = "house" })
 		TabHome:Section({ Title = "Live" })
 		local homeLive = TabHome:Paragraph({ Title = curStatus, Desc = curAction })
-		local homeGame = TabHome:Paragraph({ Title = "Game state", Desc = "game ok" })
+		local homeGame = TabHome:Paragraph({ Title = "Game state  ·  OK", Desc = "session match  ·  state Play  ·  world ok  ·  car ok  ·  ball -0.5 1.5" })
 		refreshLive = function()
 			homeLive:SetTitle(curStatus)
 			local parts = {}
@@ -7991,8 +8044,11 @@ local function makeUI()
 					refreshLive()
 				end)
 			end,
-			setGameState = function(txt)
+			setGameState = function(txt, title)
 				pcall(function()
+					if title and title ~= "" then
+						homeGame:SetTitle(tostring(title))
+					end
 					homeGame:SetDesc(tostring(txt or ""))
 				end)
 			end,
@@ -8351,7 +8407,7 @@ stop = function()
 		end)
 		conns.fps = nil
 	end
-	for _, k in ipairs({ "fx", "forfeit", "notice", "announce", "cratePick" }) do
+	for _, k in ipairs({ "fx", "forfeit", "notice", "announce", "cratePick", "partyInvite" }) do
 		if offs[k] then
 			pcall(offs[k])
 			offs[k] = nil

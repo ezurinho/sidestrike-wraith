@@ -754,3 +754,28 @@ the real script in a mock Roblox sandbox with a fake 1v1 match:
 - Still unknown: why 4.53.0 did not play in Madium at 08:17Z. The new
   diagnostics (step error warn, Game state card, diag(), init notice,
   empty modules warn) will show the exact reason on the next run.
+
+## Harness end to end auto play (v4.68.0)
+
+The 4.67.0 harness only proved that the script loads and moves the car.
+4.68.0 extends it to the whole auto play path in the mock sandbox:
+
+- Attack: ball parked at x = +8 (opponent side), car at 0. The bot drives
+  toward the ball on 60/60 ticks (sx > 0).
+- Defend: ball parked at x = -8 (our side). The bot drives back on 60/60
+  ticks (sx < 0).
+- Auto Play off: `api.config.autoPlay = false` stops all input (0 moved
+  ticks in 40). Turning it back on moves again (40/40).
+- Goal phase: `ClientState.state.phase = "Goal"` stops all input (0 moved
+  in 40); back to Play moves again (38/40).
+- Auto Queue: with `session = nil`, `queue = nil` and `autoQueue = true`,
+  the bot calls `ClientState.act("playPublic", { size, mode })` once.
+- Hook: the game replacing `Controls.sample` is re-hooked by step; the
+  hook returns jump and side flip once (second call in the same tick has
+  them false).
+- Stop: `api.stop()` gives `Controls.sample` back to the game's own
+  function.
+
+The mock World does not apply the bot input to the car, so aerial jumps
+cannot be checked here; the 90 s match simulator (`tools/match_sim.py`)
+covers aerials and the rest of the brain.

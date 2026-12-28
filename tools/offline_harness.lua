@@ -218,6 +218,7 @@ world.cars[1] = makeCar(0, 1.5)
 world.cars[2] = makeCar(10, 1.5)
 world.ball = makeBall(2, 1.5, -3, 2)
 
+local actCalls = {}
 local ClientState = {
 	session = { kind = "public", phase = "match", mode = "soccar", sid = "sid1", teamSize = 1, ranked = false, spectating = false, replay = false, testDrive = false, tutorial = false, map = "standard" },
 	state = { phase = "Play", s1 = 0, s2 = 0, ot = false, clockEnd = 1000 + 120, clock = 120, mode = "soccar", practice = false },
@@ -247,7 +248,7 @@ local ClientState = {
 	carScale = 1,
 	partySize = 1,
 	isPartyLeader = false,
-	act = function() end,
+	act = function(name, arg) table.insert(actCalls, { name = name, arg = arg }) end,
 	on = function() end,
 	emit = function() end,
 	myCar = function() return ClientState.roster[ClientState.mySlot] end,
@@ -342,6 +343,7 @@ env.require = function(m)
 end
 
 -- run the script
+local gameSample = Controls.sample
 local chunk, cerr = loadstring(SRC, "sidestrike-wraith")
 if not chunk then
 	print("COMPILE ERROR: " .. tostring(cerr))
@@ -358,6 +360,7 @@ print("heartbeat conns " .. tostring(#heartbeat) .. " render conns " .. tostring
 -- simulate 3 seconds of match: ball rolls toward our goal, car sits at 0
 local moved, boosted, jumped = 0, 0, 0
 local maxSx, maxSy = 0, 0
+local oneshotBad = 0
 for i = 1, 180 do
 	fakeNow = fakeNow + 1 / 60
 	-- ball drifts toward our goal (-x)
@@ -366,6 +369,8 @@ for i = 1, 180 do
 	for _, f in ipairs(render) do pcall(f, 1 / 60) end
 	for _, f in ipairs(heartbeat) do pcall(f) end
 	local sx, sy, jp, jh, b, r, rr, sf = Controls.sample()
+	local sx2, sy2, jp2, sf2 = Controls.sample()
+	if jp and jp2 then oneshotBad = oneshotBad + 1 end
 	if math.abs(sx) > 0.01 or math.abs(sy) > 0.01 then moved = moved + 1 end
 	if b then boosted = boosted + 1 end
 	if jp then jumped = jumped + 1 end
@@ -373,18 +378,104 @@ for i = 1, 180 do
 	if math.abs(sy) > maxSy then maxSy = math.abs(sy) end
 end
 print(string.format("SIM moved=%d boosted=%d jumped=%d maxSx=%.2f maxSy=%.2f", moved, boosted, jumped, maxSx, maxSy))
+print(string.format("ACTION %s oneshotBad=%d", tostring(api and api.action and api.action()), oneshotBad))
 if api and api.diag then
 	print("DIAG:\n" .. tostring(api.diag()))
 end
 
+local function runTicks(n)
+	local mv = 0
+	for i = 1, n do
+		fakeNow = fakeNow + 1 / 60
+		for _, f in ipairs(render) do pcall(f, 1 / 60) end
+		for _, f in ipairs(heartbeat) do pcall(f) end
+		local sx, sy = Controls.sample()
+		if math.abs(sx) > 0.01 or math.abs(sy) > 0.01 then mv = mv + 1 end
+	end
+	return mv
+end
+
+-- static ball on the opponent side: the bot must drive toward it (+x)
+world.ball.x = 8
+world.ball.y = 1.5
+world.ball.vx = 0
+world.ball.vy = 0
+runTicks(30)
+local posN, posHit = 0, 0
+for i = 1, 60 do
+	fakeNow = fakeNow + 1 / 60
+	for _, f in ipairs(render) do pcall(f, 1 / 60) end
+	for _, f in ipairs(heartbeat) do pcall(f) end
+	local sx = Controls.sample()
+	if math.abs(sx) > 0.05 then
+		posN = posN + 1
+		if sx > 0 then posHit = posHit + 1 end
+	end
+end
+print(string.format("ATTACKDIR %d/%d", posHit, posN))
+
+-- static ball on our side: the bot must drive back toward it (-x)
+world.ball.x = -8
+world.ball.y = 1.5
+world.ball.vx = 0
+world.ball.vy = 0
+runTicks(30)
+local negN, negHit = 0, 0
+for i = 1, 60 do
+	fakeNow = fakeNow + 1 / 60
+	for _, f in ipairs(render) do pcall(f, 1 / 60) end
+	for _, f in ipairs(heartbeat) do pcall(f) end
+	local sx = Controls.sample()
+	if math.abs(sx) > 0.05 then
+		negN = negN + 1
+		if sx < 0 then negHit = negHit + 1 end
+	end
+end
+print(string.format("DEFENDDIR %d/%d", negHit, negN))
+
+-- autoPlay off: the bot must stop sending input
+if api and api.config then
+	api.config.autoPlay = false
+	runTicks(20)
+	local offMoved = runTicks(40)
+	print("OFF moved=" .. tostring(offMoved))
+	api.config.autoPlay = true
+	local onMoved = runTicks(40)
+	print("ON moved=" .. tostring(onMoved))
+
+	-- phase Goal: the bot must stop during the goal replay
+	ClientState.state.phase = "Goal"
+	runTicks(20)
+	local goalMoved = runTicks(40)
+	print("GOAL moved=" .. tostring(goalMoved))
+	ClientState.state.phase = "Play"
+	local backMoved = runTicks(40)
+	print("BACK moved=" .. tostring(backMoved))
+
+	-- autoQueue in the lobby: the bot must call playPublic
+	local keepSession = ClientState.session
+	ClientState.session = nil
+	ClientState.queue = nil
+	actCalls = {}
+	api.config.autoQueue = true
+	runTicks(150)
+	api.config.autoQueue = false
+	local qAct = ""
+	for _, c in ipairs(actCalls) do
+		if c.name == "playPublic" then qAct = "playPublic" end
+	end
+	print("QUEUE act=" .. (qAct ~= "" and qAct or "none") .. " calls=" .. tostring(#actCalls))
+	ClientState.session = keepSession
+end
+
 -- hook replaced test: game overwrites Controls.sample, step should re-hook
-local origHook = Controls.sample
-Controls.sample = function() return 0, 0, false, false, false, false, false, false end
+local neutral = function() return 0, 0, false, false, false, false, false, false end
+Controls.sample = neutral
 for i = 1, 200 do
 	fakeNow = fakeNow + 1 / 60
 	for _, f in ipairs(heartbeat) do pcall(f) end
 end
-print("REHOOK " .. tostring(Controls.sample ~= nil and Controls.sample ~= origHook))
+print("REHOOK " .. tostring(Controls.sample ~= nil and Controls.sample ~= neutral))
 if api and api.diag then
 	local d = tostring(api.diag())
 	for line in string.gmatch(d, "[^\n]+") do
@@ -392,4 +483,10 @@ if api and api.diag then
 			print("DIAG2 " .. line)
 		end
 	end
+end
+
+-- stop: Controls.sample must go back to the game's own function
+if api and api.stop then
+	pcall(api.stop)
+	print("STOP restored=" .. tostring(Controls.sample == gameSample))
 end

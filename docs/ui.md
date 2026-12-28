@@ -579,3 +579,14 @@ text into the notice, so the bot keeps running.
   786.
 - About: diag text now includes state phase, overlay, paused, car, ball,
   last error, game line and hook status.
+
+## Game state card polish and party invite toast (4.68.0)
+
+- Home `Game state` card: title now carries the status (`Game state  ·  OK`,
+  `Game state  ·  WAIT` or `Game state  ·  ERROR`) and the line drops the
+  old `game ok` prefix: `session match  ·  state Play  ·  world ok  ·
+  car ok  ·  ball -0.5 1.5`. Extra states: `queue`, `party N`, `tourney`,
+  `afk`, `rejoin`, `last error ...`.
+- Home render: the card shows the new title and a green OK pill on the
+  right; page height stays 786.
+- New toast: `PARTY INVITE  <name>` when the game sends a party invite.

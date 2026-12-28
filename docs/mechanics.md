@@ -971,3 +971,24 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   ClientState.profile, ClientState.queue and NetBridge.client are all nil
   after 12 s, the bot warns once.
 - `getgenv().SidestrikeWraith.diag()` returns `diagText()`.
+
+## Game state card and party invite (v4.68)
+
+- Game state: every second step builds `session <phase>  ·  state <phase>
+  ·  world ok/none  ·  car ok/none  ·  ball x y` and adds `queue`,
+  `party N` (ClientState.partySize > 1), `tourney` (ClientState.tourney),
+  `afk` (ClientState.afk), `rejoin` (ClientState.rejoin) and `last error
+  ...` when they apply. The card title is `Game state  ·  OK` when the
+  client world and car are there, `WAIT` when they are not, and `ERROR`
+  when a step error was saved. `UI.setGameState(txt, title)` sets both.
+- Party invite: `ClientState.on("partyInvite", ...)` stores the payload in
+  `state.partyInviteFx`; step toasts `PARTY INVITE  <name>` (name, from,
+  sender or host in a table, or a plain string) or `PARTY INVITE  someone
+  invited you`. The listener is removed on stop and the toast resets on a
+  new match.
+- Harness: `tools/offline_harness.lua` drives a fake 1v1 match and checks
+  the auto play path end to end: attack direction (ball at +8, 60/60 ticks
+  toward it), defend direction (ball at -8, 60/60 ticks back), Auto Play
+  off (0 moved), Goal phase (0 moved), Auto Queue in the lobby
+  (`ClientState.act("playPublic", ...)`), re-hook of Controls.sample and
+  Controls.sample restored on stop.

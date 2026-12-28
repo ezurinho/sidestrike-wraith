@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.68.0
+- Game state card: title now shows the status (Game state · OK / WAIT /
+  ERROR) and the render has a green OK pill. The line adds queue, party N,
+  tourney, afk and rejoin when they apply.
+- Party invite toast: listens to the game partyInvite event and toasts
+  "PARTY INVITE  <name>" (or "PARTY INVITE  someone invited you").
+- Harness end to end: tools/run_harness.py now checks the auto play path,
+  not only the load: drive toward the ball (attack 60/60), drive back
+  (defend 60/60), stop when Auto Play is off, stop in the Goal phase,
+  playPublic for Auto Queue in the lobby, re-hook Controls.sample, and
+  Controls.sample restored on stop.
+- Tests: check.py adds 4.68.0 needles. Loader pinned to v4.68.0.
+
 ## 4.67.0
 - Load crash fixed: pushCmd and step were functions with fields
   (pushCmd.fire, step.clock). Luau does not allow fields on functions, so

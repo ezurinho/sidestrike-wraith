@@ -56,14 +56,50 @@ def main():
     print(text)
     m = re.search(r"moved=(\d+)", text)
     moved = int(m.group(1)) if m else 0
+    mt = re.search(r"ACTION (\S+) oneshotBad=(\d+)", text)
+    action = mt.group(1) if mt else ""
+    oneshot_bad = int(mt.group(2)) if mt else 1
+
+    def ratio(label):
+        mm = re.search(label + r" (\d+)/(\d+)", text)
+        if not mm:
+            return 0, 0
+        return int(mm.group(1)), int(mm.group(2))
+
+    atk_hit, atk_n = ratio("ATTACKDIR")
+    def_hit, def_n = ratio("DEFENDDIR")
+    dir_ok = atk_n > 0 and atk_hit * 2 >= atk_n and def_n > 0 and def_hit * 2 >= def_n
+
+    def num(label):
+        mm = re.search(label + r" moved=(\d+)", text)
+        return int(mm.group(1)) if mm else -1
+
+    off_moved = num("OFF")
+    on_moved = num("ON")
+    goal_moved = num("GOAL")
+    back_moved = num("BACK")
+    queue_ok = "QUEUE act=playPublic" in text
+    stop_ok = "STOP restored=true" in text
     ok = (
         "RUN ok=true" in text
         and moved > 0
         and "last error none" in text
         and "hook ok true" in text
         and "re-hooked" in text
+        and dir_ok
+        and oneshot_bad == 0
+        and off_moved == 0
+        and on_moved > 0
+        and goal_moved == 0
+        and back_moved > 0
+        and queue_ok
+        and stop_ok
     )
-    print("HARNESS OK moved=%d" % moved if ok else "HARNESS FAILED moved=%d" % moved)
+    summary = (
+        "moved=%d attack=%d/%d defend=%d/%d action=%s off=%d on=%d goal=%d back=%d queue=%s stop=%s"
+        % (moved, atk_hit, atk_n, def_hit, def_n, action, off_moved, on_moved, goal_moved, back_moved, queue_ok, stop_ok)
+    )
+    print(("HARNESS OK " if ok else "HARNESS FAILED ") + summary)
     return 0 if ok else 1
 
 
