@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.58.0
+- Season end line: new pure function seasonEndText(endsAt, now, running)
+  returns "Season ended" when running is false or endsAt is in the past,
+  "Season ends in <dur>" otherwise and "" without endsAt (HomeScreen.lua
+  Seasons.leftText). profileProgress reads profile.season.endsAt and
+  profile.season.running; progressReport and the Home Game profile card
+  add the line.
+- VIP perk in the You card: youExtraText takes a third vip flag and adds
+  "VIP +25% XP" when profile.perks.shopplus is true (HomeScreen.lua VIP
+  offer). refreshYou passes it.
+- Camera zoom clamp: gameSettingsText clamps camZoom to 0.8..1.4
+  (ClientState.CAM_ZOOM_MIN / CAM_ZOOM_MAX).
+- Top-level locals trimmed: KEYS and DRILLS moved inside makeUI, unused
+  SIZES removed.
+- Tests: func_test adds seasonEndText, the VIP line and the zoom clamp
+  (1343 checks). check.py adds 4.58.0 needles. Loader pinned to v4.58.0.
+
 ## 4.57.0
 - Game settings sixth line: gameSettingsText adds goalFlashes,
   freeplayMusic, lockJoystick and rollButtonAir (ClientState.lua

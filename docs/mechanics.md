@@ -653,6 +653,17 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Season end, VIP perk and zoom clamp (v4.58)
+
+- Season (HomeScreen.lua Seasons.leftText): profile.season.endsAt is the
+  season end time and profile.season.running false means ended.
+  seasonEndText(endsAt, now, running) builds "Season ends in <dur>" or
+  "Season ended".
+- VIP perk (HomeScreen.lua): profile.perks.shopplus == true is the VIP
+  offer with +25% XP and extra daily items.
+- Camera zoom (ClientState.lua): CAM_ZOOM_MIN 0.8, CAM_ZOOM_MAX 1.4;
+  gameSettingsText clamps camZoom to that range.
+
 ## Settings extras, double bolts and phase toasts (v4.57)
 
 - Settings extras (ClientState.lua defaults): goalFlashes true,

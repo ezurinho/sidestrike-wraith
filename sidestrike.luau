@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.57.0
+	Sidestrike Wraith v4.58.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.57.0"
+local VERSION = "4.58.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -61,9 +61,6 @@ local CONFIG = {
 -- mutators. Snowday is retired (Christmas only). Mutators is casual only
 -- (RANKED_MUTATORS is false in the game).
 local MODES = { "soccar", "hoops", "heatseeker", "volleyball", "mutators" }
-local SIZES = { 1, 2, 3 }
-local KEYS = { "LeftShift", "RightShift", "T", "F", "G", "H", "M", "K", "F2", "F3" }
-local DRILLS = { "free", "aerial", "keeper", "stall", "attack", "defense" }
 -- Rank names confirmed by Esteban from the Ranked 2v2 ladder:
 -- Rush Legend 1700+, Apex III 1560-1699, Apex II 1440-1559, Apex I 1320-1439,
 -- Hyperdrive III 1220-1319, Hyperdrive II 1120-1219. Lower tiers pending.
@@ -663,6 +660,8 @@ local function progressFromProfile(prof)
 		out.passTier = tonumber(season.tier) or 0
 		out.passId = tostring(season.id or "")
 		out.premium = season.premium == true
+		out.seasonEndsAt = tonumber(season.endsAt) or 0
+		out.seasonRunning = season.running
 	end
 	return out
 end
@@ -903,6 +902,37 @@ local function progressMilestoneReached(before, after)
 	return out
 end
 
+-- Short duration text: 2d 3h, 1h 20m, 12m, 45s.
+local function durText(secs)
+	local s = math.max(0, math.floor((tonumber(secs) or 0) + 0.5))
+	if s >= 86400 then
+		return string.format("%dd %dh", s // 86400, (s % 86400) // 3600)
+	elseif s >= 3600 then
+		return string.format("%dh %dm", s // 3600, (s % 3600) // 60)
+	elseif s >= 60 then
+		return string.format("%dm", s // 60)
+	end
+	return string.format("%ds", s)
+end
+
+-- Season end text from profile.season.endsAt and profile.season.running
+-- (HomeScreen.lua: Seasons.leftText(season.endsAt, now) shows "Ends In
+-- {time}" or "Season Ended").
+local function seasonEndText(endsAt, now, running)
+	if running == false then
+		return "Season ended"
+	end
+	local e = tonumber(endsAt) or 0
+	if e <= 0 then
+		return ""
+	end
+	local n = tonumber(now) or os.time()
+	if e <= n then
+		return "Season ended"
+	end
+	return "Season ends in " .. durText(e - n)
+end
+
 -- One text block with progress, challenges and earnings (COPY PROGRESS).
 local function progressReport(progress, challenges, rewards, lastReward)
 	local p = type(progress) == "table" and progress or {}
@@ -916,25 +946,18 @@ local function progressReport(progress, challenges, rewards, lastReward)
 	if p.premium == true then
 		passTxt = passTxt .. " Premium"
 	end
-	lines[#lines + 1] = string.format("Level %d  ·  XP %d / %d  ·  Bolts %d  ·  %s", tonumber(p.level) or 0, cur, need, tonumber(p.coins) or 0, passTxt)
+	local line1 = string.format("Level %d  ·  XP %d / %d  ·  Bolts %d  ·  %s", tonumber(p.level) or 0, cur, need, tonumber(p.coins) or 0, passTxt)
+	local sEnd = seasonEndText(p.seasonEndsAt, os.time(), p.seasonRunning)
+	if sEnd ~= "" then
+		line1 = line1 .. "  ·  " .. sEnd
+	end
+	lines[#lines + 1] = line1
 	lines[#lines + 1] = "Challenges: " .. challengeText(challenges)
 	lines[#lines + 1] = earningsText(rewards, lastReward)
 	lines[#lines + 1] = "Milestones: " .. progressText(p)
 	return table.concat(lines, "\n")
 end
 
--- Short duration text: 2d 3h, 1h 20m, 12m, 45s.
-local function durText(secs)
-	local s = math.max(0, math.floor((tonumber(secs) or 0) + 0.5))
-	if s >= 86400 then
-		return string.format("%dd %dh", s // 86400, (s % 86400) // 3600)
-	elseif s >= 3600 then
-		return string.format("%dh %dm", s // 3600, (s % 3600) // 60)
-	elseif s >= 60 then
-		return string.format("%dm", s // 60)
-	end
-	return string.format("%ds", s)
-end
 
 -- Active XP boost and boost timers from the profile (xpBoostUntil, boostUntil).
 local function boostText(progress, nowT)
@@ -1614,7 +1637,7 @@ end
 -- Extra You card text from the game profile: the player title
 -- (profile.title via LocData.title, ClientMenu.lua) and the Not Saved
 -- warning when profile.persistent is false.
-local function youExtraText(titleLabel, persistent)
+local function youExtraText(titleLabel, persistent, vip)
 	local parts = {}
 	local t = tostring(titleLabel or "")
 	if t ~= "" then
@@ -1622,6 +1645,9 @@ local function youExtraText(titleLabel, persistent)
 	end
 	if persistent == false then
 		parts[#parts + 1] = "Not saved"
+	end
+	if vip == true then
+		parts[#parts + 1] = "VIP +25% XP"
 	end
 	if #parts == 0 then
 		return ""
@@ -1790,6 +1816,11 @@ local function gameSettingsText(s)
 	local camSmooth = type(s.camSmooth) == "string" and s.camSmooth or "normal"
 	local attackSide = type(s.attackSide) == "string" and s.attackSide or "left"
 	local zoom = tonumber(s.camZoom) or 1
+	if zoom < 0.8 then
+		zoom = 0.8
+	elseif zoom > 1.4 then
+		zoom = 1.4
+	end
 	local gfx = type(s.gfx) == "string" and s.gfx or "high"
 	local goalFx = type(s.goalFx) == "string" and s.goalFx or "all"
 	local function onOff(v, def)
@@ -6323,6 +6354,8 @@ local function makeUI()
 	if not Instance then
 		return nil
 	end
+	local KEYS = { "LeftShift", "RightShift", "T", "F", "G", "H", "M", "K", "F2", "F3" }
+	local DRILLS = { "free", "aerial", "keeper", "stall", "attack", "defense" }
 	local ok, err = pcall(function()
 		-- ===== WINDUI PANEL =====
 		-- The panel runs on WindUI (Footagesus, MIT): sidebar tabs with Lucide
@@ -7014,7 +7047,7 @@ local function makeUI()
 							end
 						end
 					end
-					extra = youExtraText(titleLabel, prof.persistent) .. ownedText(prof.owned, prof.equipped)
+					extra = youExtraText(titleLabel, prof.persistent, prof.perks and prof.perks.shopplus == true) .. ownedText(prof.owned, prof.equipped)
 				end
 			end)
 			homeYou:SetDesc(string.format("%s  ·  %s  ·  v%s  ·  Matches %d  ·  Mode %s%s%s", youExec, youDev, VERSION, tonumber(games) or 0, string.upper(tostring(effMode)), mapTxt, extra))
@@ -7619,6 +7652,10 @@ local function makeUI()
 			local crates = cratesText(p)
 			if crates ~= "" then
 				desc = desc .. "  ·  " .. crates
+			end
+			local sEnd = seasonEndText(p.seasonEndsAt, os.time(), p.seasonRunning)
+			if sEnd ~= "" then
+				desc = desc .. "  ·  " .. sEnd
 			end
 			progBar:SetDesc(desc)
 			progBar:Set(xpProgress(p.xp, p.xpThis, p.xpNext))

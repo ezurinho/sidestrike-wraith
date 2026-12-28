@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.57.0
+# Sidestrike Wraith v4.58.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.57.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.58.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,20 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.58.0:
+- **Season end line**: the Game profile card and COPY PROGRESS add the
+  season timer from profile.season.endsAt and profile.season.running
+  (HomeScreen.lua Ends In / Season Ended): `Season ends in 12d 4h` or
+  `Season ended`.
+- **VIP perk in the You card**: when profile.perks.shopplus is true
+  (HomeScreen.lua VIP offer, +25% XP) the You card adds `VIP +25% XP`.
+- **Camera zoom clamp**: the Game settings card clamps camZoom to the
+  game range 0.8..1.4 (ClientState.CAM_ZOOM_MIN / CAM_ZOOM_MAX).
+- **Smaller top-level code**: KEYS and DRILLS moved inside makeUI and the
+  unused SIZES table removed, to stay under the Luau register limit.
+- Tests: func_test adds seasonEndText, the VIP line and the zoom clamp
+  (1343 checks). check.py adds 4.58.0 needles. Loader pinned to v4.58.0.
 
 New in 4.57.0:
 - **More Game settings**: the Game settings card adds a sixth line:
@@ -746,7 +760,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.57)
+## Status (v4.58)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),

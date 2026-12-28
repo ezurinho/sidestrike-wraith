@@ -340,6 +340,13 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Season end, VIP perk and zoom clamp (4.58.0)
+
+- HOME Game profile card and COPY PROGRESS: add `Season ends in 12d 4h`
+  or `Season ended` from profile.season.endsAt and profile.season.running.
+- HOME You card: adds `VIP +25% XP` when profile.perks.shopplus is true.
+- TUNE Game settings card: camZoom is clamped to 0.8..1.4.
+
 ## Settings extras, double bolts and phase toasts (4.57.0)
 
 - TUNE Game settings card: sixth line `Goal flashes on  ·  Freeplay music

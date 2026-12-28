@@ -260,6 +260,8 @@ def main():
     "prof.stats.lostStreak", "streak_restore", "pushCmd.neutral", "pushCmd.mirror", "pushCmd.fire",
     "doubleBoltsText", "DOUBLE BOLTS  ready", "Goal flashes %s", "Freeplay music %s", "Lock stick %s", "Air roll button %s",
     "GO!", "FULL TIME", "state.phaseSeen", "profNow.stats.doubleBolts", "double_bolts",
+    "seasonEndText", "Season ends in ", "Season ended", "VIP +25% XP", "seasonEndsAt", "seasonRunning",
+    "prof.perks.shopplus", "zoom < 0.8", "zoom > 1.4",
     "Camera %s  ·  Zoom %.1f  ·  Smooth %s  ·  Side %s", "Aim %s  ·  Roll %s  ·  Stick roll %s  ·  Jump boost %s",
     "Effects %s  ·  Low fx %s  ·  Shake %s  ·  Goal fx %s  ·  Music %s",
     "Quick chat %s  ·  Popups %s  ·  Trades %s  ·  Help %s", 'Title = "Game settings"', "setGameSettings",

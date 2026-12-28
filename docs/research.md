@@ -303,6 +303,18 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Season end, VIP perk and zoom clamp (v4.58.0)
+
+Sources: the game dumps in potassium/src (HomeScreen.lua season timer and
+VIP offer, ClientState.lua camera zoom range).
+
+- HomeScreen.lua: Seasons.leftText(season.endsAt, now) shows "Ends In
+  {time}" or "Season Ended"; profile.season.endsAt and profile.season.running.
+- HomeScreen.lua VIP offer: profile.perks.shopplus == true gives "+25% XP"
+  and extra daily items (Catalog.SHOP_PLUS_EXTRA).
+- ClientState.lua: CAM_ZOOM_MIN = 0.8, CAM_ZOOM_MAX = 1.4, CAM_ZOOM_STEP
+  = 0.1.
+
 ## Settings extras, double bolts and phase toasts (v4.57.0)
 
 Sources: the game dumps in potassium/src (ClientState.lua settings

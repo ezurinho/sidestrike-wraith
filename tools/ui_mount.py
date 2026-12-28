@@ -428,11 +428,12 @@ env.cratePickText = function(p)
 	if p.kind == "crate" then return "TOOLBOX  crate" end
 	return "TOOLBOX  item"
 end
-env.youExtraText = function(titleLabel, persistent)
+env.youExtraText = function(titleLabel, persistent, vip)
 	local parts = {}
 	local t = tostring(titleLabel or "")
 	if t ~= "" then parts[#parts + 1] = "Title " .. t end
 	if persistent == false then parts[#parts + 1] = "Not saved" end
+	if vip == true then parts[#parts + 1] = "VIP +25% XP" end
 	if #parts == 0 then return "" end
 	return "  ·  " .. table.concat(parts, "  ·  ")
 end
@@ -484,6 +485,14 @@ env.doubleBoltsText = function(count, price)
 	local p = tonumber(price) or 0
 	if p > 0 then return string.format("DOUBLE BOLTS  ready  ·  %d", math.floor(p + 0.5)) end
 	return "DOUBLE BOLTS  ready"
+end
+env.seasonEndText = function(endsAt, now, running)
+	if running == false then return "Season ended" end
+	local e = tonumber(endsAt) or 0
+	if e <= 0 then return "" end
+	local n = tonumber(now) or os.time()
+	if e <= n then return "Season ended" end
+	return "Season ends in " .. durText(e - n)
 end
 env.STATS_FILE = "sidestrike-wraith-stats-1.json"
 env.diagText = function() return "diag" end
