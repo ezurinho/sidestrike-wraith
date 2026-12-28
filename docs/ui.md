@@ -74,7 +74,7 @@ after the window is created.
 WindUI:CreateWindow({
     Title = "Sidestrike Wraith",
     Icon = "trophy",
-    Author = "v4.38.0  free  no key",
+    Author = "v4.39.0  free  no key",
     Folder = "SidestrikeWraith",
     Theme = "Wraith",
     Size = UDim2.fromOffset(660, 560),
@@ -104,10 +104,10 @@ window's own close button is used.
 |---|---|---|
 | Home | house | Live card (status, action, clock, profile / AI Brain / keeper line), Quick Actions (Copy Loader, GitHub, Mini HUD, Unload), Server card (players, ping, FPS, boost used, running for), You card (executor, device, version, matches, mode), Game Mode dropdown, Form card (last 6 results), Daily progress bar (today's wins vs goal, day streak) |
 | Toggles | toggle-left | 11 toggles with icons and one-line descriptions, Safe defaults note, Current Setup card |
-| Queue | list | Auto Queue toggle, Auto Queue Limit slider, Mode, Team Size, Type, Legit Level, Rank Preset, Profile, Rank Goal dropdowns, Rank Goal note, Daily Goal slider, Ladder card with the current rank in brackets |
-| Tune | sliders-horizontal | Stick Power and Stick Speed sliders, Audio (Sound Volume slider), Window (UI Scale slider), 4 keybinds (Auto Play, Hide Panel, Mini HUD, Warmup), Export Model and Import Model buttons, Player card, How keys work card |
+| Queue | list | Auto Queue toggle, Auto Queue Limit slider, Rotate Modes toggle, Mode, Team Size, Type, Legit Level, Rank Preset, Profile, Rank Goal dropdowns, Rank Goal note, Daily Goal slider, Ladder card with the current rank in brackets |
+| Tune | sliders-horizontal | Stick Power and Stick Speed sliders, Audio (Sound Volume slider), Window (UI Scale slider), Theme (Accent dropdown), 4 keybinds (Auto Play, Hide Panel, Mini HUD, Warmup), Export Model and Import Model buttons, Player card, How keys work card |
 | Train | dumbbell | Warmup card with Start / Stop Warmup button, Shot Trainer toggle, Shot dropdown, shot card (name, timing, keys, hint, feedback), Hit rate progress bar (hits / attempts, best, streak), Shot list card, Drill dropdown |
-| Stats | bar-chart-3 | Win rate progress bar, Rank card, Match history card, Rank goal progress bar, Coach card, Rival card, Reaction time card, Learning card, Maps card, Rank history card, Stall Chain Trainer card, Heatmap card, Last clip card, Milestones card, Actions (Copy Last Clip, Copy Stats, Copy Last Match, Reset Stats) |
+| Stats | bar-chart-3 | Win rate progress bar, Rank card, Match history card, Rank goal progress bar, Coach card, Rival card, Reaction time card, Learning card, Maps card, Rank history card, Stall Chain Trainer card, Heatmap card, Last clip card, Milestones card (badges + mode badges + Hat Trick), Actions (Copy Last Clip, Copy Stats, Copy Last Match, Copy Week Report, Reset Stats) |
 | About | info | Version card, Loader card, Last session card, Actions (Copy Loader, Copy Repo Link, Unload), Backup (Export All, Import All, Reset Player, Copy Diag), Note |
 
 ## Mini HUD
@@ -127,6 +127,15 @@ Play (default `LeftShift`) and `End` to unload.
 as content, icon `check` (good) or `circle-alert` (bad) and a 2.2 s
 duration. The short ping sound still plays when Sounds is on, at the volume
 set by the Sound Volume slider (0 = silent).
+
+## Accent colors (4.39.0)
+
+The Theme dropdown in Tune picks the accent color. `ACCENTS` maps the name
+to a hex value: Blue `#2F8CFF` (default), Orange `#FF6A2B`, Green
+`#22C55E`, Purple `#A855F7`. On change the script calls `WindUI:AddTheme`
+again with the new `Accent`, `Toggle`, `Slider`, `Checkbox` and `Primary`,
+calls `WindUI:SetTheme("Wraith")`, and recolors the mini HUD bar, logo and
+streak. The choice is saved in `CONFIG.accent`.
 
 ## Progress bars (4.38.0)
 

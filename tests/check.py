@@ -131,6 +131,10 @@ def main():
     "autoQueueMax", "dailyGoal", "soundVolume", "uiScale", "ProgressBar", "Window:Dialog", "Window:Tag",
     "SetUIScale", "Copy Last Match", "Auto Queue Limit", "Daily Goal", "Sound Volume", "UI Scale", "Milestones",
     "DAILY GOAL", "MILESTONE", "AUTO QUEUE DONE", "refreshDaily", 'DisplayMode = "Percent"', "Variant = \"Primary\"",
+    "dayKeyBack", "weekReport", "MODE_BADGES", "modeWins", "modeBadgeName", "badgeText", "nextMode", "ACCENTS",
+    "accentColor", "addWraithTheme", "setQueueMode", "Copy Week Report", "Rotate Modes", "Hat Trick", "The Wall",
+    "Playmaker", "Hoops Win", "Heatseeker Win", "Volleyball Win", "10 Wins", "Regular", "100 Goals", "Accent",
+    "22C55E", "A855F7",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)
@@ -161,6 +165,8 @@ def main():
             "autoQueueMax": "0",
             "soundVolume": "0.6",
             "uiScale": "1",
+            "rotateModes": "false",
+            "accent": '"Blue"',
         }
         for key, val in want.items():
             mm = re.search(r"\b%s = ([^,\n]+)" % key, body)

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.38.0
+# Sidestrike Wraith v4.39.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.38.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.39.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -191,19 +191,21 @@ keeps running without a panel.
   (players, ping, FPS, boost used, running for), You card (executor, device,
   version, matches, mode), Game Mode dropdown, Form card (last 6 results)
   and the Daily card: a progress bar for today's wins vs your daily goal
-  with the day streak.
+  with today's wins, losses, goals and the day streak.
 - **Toggles**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning,
   Humanizer, Ground Only, Defense Only, Sounds, Training, Shot Auto Next,
   with icons and one-line descriptions, a Safe defaults note and a Current
   Setup card (profile, rank preset, AI Brain, Humanizer).
 - **Queue**: Auto Queue, Auto Queue Limit (stop after N matches, 0 = no
-  limit), Mode, Team Size, Type, Legit Level, Rank Preset, Profile, Rank
-  Goal, Daily Goal (wins per day, 0 = off), a Rank Goal note and the Ladder
-  card with the current rank in brackets.
+  limit), Rotate Modes (next mode after every match), Mode, Team Size, Type,
+  Legit Level, Rank Preset, Profile, Rank Goal, Daily Goal (wins per day,
+  0 = off), a Rank Goal note and the Ladder card with the current rank in
+  brackets.
 - **Tune**: Stick Power and Stick Speed sliders, Audio (Sound Volume), Window
-  (UI Scale, 0.8 to 1.2), 4 keybinds (Auto Play, Hide Panel, Mini HUD,
-  Warmup; click, then press a key), Export Model and Import Model buttons,
-  the Player card and a How keys work card.
+  (UI Scale, 0.8 to 1.2), Theme (Accent: Blue, Orange, Green, Purple),
+  4 keybinds (Auto Play, Hide Panel, Mini HUD, Warmup; click, then press a
+  key), Export Model and Import Model buttons, the Player card and a How
+  keys work card.
 - **Train**: Warmup card with Start / Stop Warmup button (countdown and last
   warmup summary), Shot Trainer toggle, Shot dropdown, the shot card (name,
   timing, keys, hint, live feedback), the Hit rate progress bar (hits /
@@ -213,9 +215,11 @@ keeps running without a panel.
   avg), Rank card, Match history card (last 6: W/L/D, score, goals / saves /
   stalls, MMR change), Rank goal progress bar, Coach card, Rival card,
   Reaction time card, Learning card, Maps card, Rank history card, Stall
-  Chain Trainer card, Heatmap card, Last clip card, Milestones card (100
-  Wins, Veteran, Goal Machine, Win Streak, Wall) and Actions (Copy Last
-  Clip, Copy Stats, Copy Last Match, Reset Stats).
+  Chain Trainer card, Heatmap card, Last clip card, Milestones card (10
+  Wins, 100 Wins, Regular, Veteran, 100 Goals, Goal Machine, Playmaker, The
+  Wall, Win Streak, plus Hoops Win, Heatseeker Win, Volleyball Win and Hat
+  Trick) and Actions (Copy Last Clip, Copy Stats, Copy Last Match, Copy
+  Week Report, Reset Stats).
 - **About**: version and update check, Loader card, Last session card
   (stalls, best chain, goals, saves, shots, minutes, shots used, sessions
   saved), Actions (Copy Loader, Copy Repo Link, Unload), Backup (Export All,
@@ -227,6 +231,25 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.39.0:
+- **Real badge milestones**: the Milestones card now follows the game's own
+  badges (source: bloxnew.com/sideswipe-soccer/badges/): 10 Wins, 100 Wins,
+  Regular (25 matches), Veteran (100 matches), 100 Goals, Goal Machine (250
+  goals), Playmaker (50 assists), The Wall (50 saves) and Win Streak (10).
+  Mode badges: Hoops Win, Heatseeker Win, Volleyball Win and Hat Trick (3
+  goals in one match). A MILESTONE toast fires once when each one is
+  reached.
+- **Rotate Modes**: toggle in Queue. With Auto Queue on, the game mode moves
+  to the next one after every match (soccar -> hoops -> heatseeker ->
+  volleyball -> snowday -> soccar) and the panel shows MODE <name>.
+- **Copy Week Report**: button in Stats Actions. Copies the last 7 days:
+  totals (wins, losses, goals) and one line per day with matches.
+- **Accent theme**: Theme dropdown in Tune (Blue, Orange, Green, Purple).
+  Changes the WindUI accent (tabs, toggles, sliders, progress bars) and the
+  mini HUD color.
+- **Daily card**: now shows today's wins, losses and goals next to the day
+  streak.
 
 New in 4.38.0:
 - **Daily goal and day streak**: set a wins-per-day goal in Queue. Home
@@ -246,7 +269,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.38)
+## Status (v4.39)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -281,7 +304,8 @@ match history (last 20, MMR before/after), mini HUD, key editor, export /
 import all and per-player reset, WindUI panel with fallback, daily goal
 with day streak, milestones with toasts, Auto Queue match limit, Copy Last
 Match, progress bars, version tag, UI scale and sound volume sliders and
-the reset dialog.
+the reset dialog, real badge milestones with mode badges and Hat Trick,
+Rotate Modes, Copy Week Report and the accent theme.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -357,8 +381,8 @@ Or press the orange **Unload** button in Home or About, or press `End`.
 
 ```bash
 python tests/check.py   # runs all the checks below: parse, compile, version, loader hash, func_test, ui_mount, sim smoke
-python tools/func_test.py   # pure logic in luau.exe (rank presets, learning, humanizer, jump time, clip text, match history, daily goal, day streak, milestones, last match text, loader hash and good/bad body)
-python tools/ui_mount.py   # builds the panel in a mock Roblox sandbox (no game; WindUI mock with ProgressBar, Dialog, Tag, SetUIScale)
+python tools/func_test.py   # pure logic in luau.exe (rank presets, learning, humanizer, jump time, clip text, match history, daily goal, day streak, week report, milestones, mode badges, mode rotation, accents, last match text, loader hash and good/bad body)
+python tools/ui_mount.py   # builds the panel in a mock Roblox sandbox (no game; WindUI mock with ProgressBar, Dialog, Tag, SetUIScale, accent theme change)
 python tools/match_sim.py --smoke   # one quick 1v1 match for safe and AI Brain
 python tools/sim.py     # offline shot conversion table
 python tools/play_sim.py

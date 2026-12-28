@@ -72,7 +72,7 @@ env.UserInputService = setmetatable({ TouchEnabled = false }, { __index = functi
 	if k == "InputChanged" or k == "InputBegan" or k == "InputEnded" then return mkEvent() end
 	return nil
 end })
-env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", keyMini = "F2", keyWarmup = "F3", autoPlay = true, autoKeeper = true, aiBrain = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, soundVolume = 0.6, training = false, shotTrainer = false, shot = "FLIP SHOT", shotAutoNext = false, queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", rankGoal = "None", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free", autoQueue = false, autoQueueMax = 0, dailyGoal = 0, uiScale = 1 }
+env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", keyMini = "F2", keyWarmup = "F3", autoPlay = true, autoKeeper = true, aiBrain = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, soundVolume = 0.6, training = false, shotTrainer = false, shot = "FLIP SHOT", shotAutoNext = false, queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", rankGoal = "None", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free", autoQueue = false, autoQueueMax = 0, dailyGoal = 0, uiScale = 1, rotateModes = false, accent = "Blue" }
 env.todayKey = function() return "2026-12-27" end
 env.dayStreak = function(days, nowT) return 2 end
 env.dailyGoalProgress = function(wins, goal)
@@ -86,6 +86,19 @@ end
 env.milestones = function(total) return {} end
 env.milestoneText = function(total) return "100 Wins 0/100  ·  Veteran 0/100  ·  Goal Machine 0/250  ·  Win Streak 0/10  ·  Wall 0/100" end
 env.milestoneReached = function(before, after) return {} end
+env.badgeText = function(modes, hatTrick) return "Hoops Win 0/1  ·  Heatseeker Win 0/1  ·  Volleyball Win 0/1  ·  Hat Trick 0/1" end
+env.weekReport = function(days, nowT) return "No matches in the last 7 days" end
+env.nextMode = function(cur)
+	local list = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
+	for i = 1, #list do
+		if list[i] == cur then return list[i % #list + 1] end
+	end
+	return list[1]
+end
+env.accentColor = function(name)
+	local map = { Blue = "#2F8CFF", Orange = "#FF6A2B", Green = "#22C55E", Purple = "#A855F7" }
+	return map[tostring(name or "")] or map.Blue
+end
 env.VERSION = "test"
 env.MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
 env.SIZES = { 1, 2, 3 }
@@ -327,6 +340,40 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	dlg.opts.Buttons[2].Callback()
 	if not dlg.closed then
 		error("reset dialog not closed")
+	end
+	local tuneTab = env.WINDUI_MOCK.window.tabs[4]
+	local accentDrop
+	for _, e in ipairs(tuneTab.elements) do
+		if e.__type == "Dropdown" and e.opts.Title == "Accent" then
+			accentDrop = e
+		end
+	end
+	if not accentDrop then
+		error("Accent dropdown missing")
+	end
+	accentDrop.opts.Callback("Orange")
+	local th = env.WINDUI_MOCK.themes.Wraith
+	if not (th and th.Accent and th.Accent.R == 1 and th.Accent.G < 0.5) then
+		error("accent theme not updated")
+	end
+	local queueTab = env.WINDUI_MOCK.window.tabs[3]
+	local rotToggle
+	for _, e in ipairs(queueTab.elements) do
+		if e.__type == "Toggle" and e.opts.Title == "Rotate Modes" then
+			rotToggle = e
+		end
+	end
+	if not rotToggle then
+		error("Rotate Modes toggle missing")
+	end
+	local weekBtn
+	for _, e in ipairs(statsTab.elements) do
+		if e.__type == "Button" and e.opts.Title == "Copy Week Report" then
+			weekBtn = e
+		end
+	end
+	if not weekBtn then
+		error("Copy Week Report button missing")
 	end
 	env.UI.destroy()
 end)

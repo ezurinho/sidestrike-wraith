@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.38.0
+	Sidestrike Wraith v4.39.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.38.0"
+local VERSION = "4.39.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -21,6 +21,7 @@ local CONFIG = {
 	aimPost = false,
 	autoQueue = false,
 	autoQueueMax = 0,
+	rotateModes = false,
 	aiBrain = false,
 	learn = false,
 	humanizer = false,
@@ -53,6 +54,7 @@ local CONFIG = {
 	queueType = "casual",
 	dailyGoal = 0,
 	uiScale = 1,
+	accent = "Blue",
 }
 
 local MODES = { "soccar", "hoops", "heatseeker", "volleyball", "snowday" }
@@ -353,53 +355,81 @@ local function dailyGoalProgress(wins, goal)
 	return pct, w >= g
 end
 
+-- Date key for a day, counted back from nowT (0 = today). Noon anchor avoids DST jumps.
+local function dayKeyBack(nowT, daysBack)
+	local t = tonumber(nowT) or os.time()
+	local off = tonumber(daysBack) or 0
+	local ok, key = pcall(function()
+		local dt = os.date("*t", t)
+		dt.hour = 12
+		dt.min = 0
+		dt.sec = 0
+		return os.date("%Y-%m-%d", os.time(dt) - 86400 * off)
+	end)
+	return (ok and type(key) == "string") and key or ""
+end
+
 -- Day streak: days in a row with at least one match, ending today or yesterday.
 local function dayStreak(days, nowT)
 	if type(days) ~= "table" then
 		return 0
 	end
-	local t = tonumber(nowT) or os.time()
 	local streak = 0
-	local probe = t
-	for _ = 1, 400 do
-		local ok, key = pcall(function()
-			return os.date("%Y-%m-%d", probe)
-		end)
-		if not ok or type(key) ~= "string" then
-			break
-		end
-		local rec = days[key]
+	for off = 0, 399 do
+		local rec = days[dayKeyBack(nowT, off)]
 		local n = 0
 		if type(rec) == "table" then
 			n = (tonumber(rec.w) or 0) + (tonumber(rec.l) or 0)
 		end
 		if n > 0 then
 			streak = streak + 1
-		elseif streak > 0 then
+		elseif streak > 0 or off > 0 then
 			break
 		end
-		local okN, noon = pcall(function()
-			local dt = os.date("*t", probe)
-			dt.hour = 12
-			dt.min = 0
-			dt.sec = 0
-			return os.time(dt)
-		end)
-		if not okN or type(noon) ~= "number" then
-			break
-		end
-		probe = noon - 86400
 	end
 	return streak
 end
 
--- Milestones: long term goals shown in Stats.
+-- Last 7 days report: totals plus one line per day with matches.
+local function weekReport(days, nowT)
+	if type(days) ~= "table" then
+		return "No matches in the last 7 days"
+	end
+	local lines = {}
+	local tw, tl, tg = 0, 0, 0
+	for off = 0, 6 do
+		local key = dayKeyBack(nowT, off)
+		local rec = days[key]
+		if type(rec) == "table" then
+			local w = tonumber(rec.w) or 0
+			local l = tonumber(rec.l) or 0
+			local g = tonumber(rec.g) or 0
+			if w + l > 0 then
+				tw = tw + w
+				tl = tl + l
+				tg = tg + g
+				lines[#lines + 1] = string.format("%s  W %d  L %d  G %d", key, w, l, g)
+			end
+		end
+	end
+	if #lines == 0 then
+		return "No matches in the last 7 days"
+	end
+	table.insert(lines, 1, string.format("Last 7 days: %dW %dL %d goals", tw, tl, tg))
+	return table.concat(lines, "\n")
+end
+
+-- Milestones: real game badges plus a win streak goal, shown in Stats.
 local MILESTONES = {
+	{ key = "w", name = "10 Wins", goal = 10 },
 	{ key = "w", name = "100 Wins", goal = 100 },
+	{ key = "m", name = "Regular", goal = 25 },
 	{ key = "m", name = "Veteran", goal = 100 },
+	{ key = "g", name = "100 Goals", goal = 100 },
 	{ key = "g", name = "Goal Machine", goal = 250 },
+	{ key = "a", name = "Playmaker", goal = 50 },
+	{ key = "s", name = "The Wall", goal = 50 },
 	{ key = "best", name = "Win Streak", goal = 10 },
-	{ key = "s", name = "Wall", goal = 100 },
 }
 
 local function milestones(total)
@@ -440,6 +470,69 @@ local function milestoneReached(before, after)
 		end
 	end
 	return out
+end
+
+-- Mode win badges: Hoops Win, Heatseeker Win, Volleyball Win.
+local MODE_BADGES = {
+	{ mode = "hoops", name = "Hoops Win" },
+	{ mode = "heatseeker", name = "Heatseeker Win" },
+	{ mode = "volleyball", name = "Volleyball Win" },
+}
+
+local function modeWins(modes, mode)
+	if type(modes) ~= "table" then
+		return 0
+	end
+	local prefix = tostring(mode or "") .. ":"
+	local total = 0
+	for k, v in pairs(modes) do
+		if type(k) == "string" and string.sub(k, 1, #prefix) == prefix and type(v) == "table" then
+			total = total + (tonumber(v.w) or 0)
+		end
+	end
+	return total
+end
+
+local function modeBadgeName(mode)
+	for i = 1, #MODE_BADGES do
+		if MODE_BADGES[i].mode == mode then
+			return MODE_BADGES[i].name
+		end
+	end
+	return nil
+end
+
+local function badgeText(modes, hatTrick)
+	local parts = {}
+	for i = 1, #MODE_BADGES do
+		local mb = MODE_BADGES[i]
+		parts[#parts + 1] = mb.name .. (modeWins(modes, mb.mode) > 0 and " done" or " 0/1")
+	end
+	parts[#parts + 1] = "Hat Trick" .. (hatTrick and " done" or " 0/1")
+	return table.concat(parts, "  ·  ")
+end
+
+-- Next game mode in the rotation list.
+local function nextMode(cur)
+	local c = tostring(cur or "")
+	for i = 1, #MODES do
+		if MODES[i] == c then
+			return MODES[i % #MODES + 1]
+		end
+	end
+	return MODES[1]
+end
+
+-- Panel accent colors.
+local ACCENTS = {
+	Blue = "#2F8CFF",
+	Orange = "#FF6A2B",
+	Green = "#22C55E",
+	Purple = "#A855F7",
+}
+
+local function accentColor(name)
+	return ACCENTS[tostring(name or "")] or ACCENTS.Blue
 end
 
 -- Highlights: last 12 big moments (goal, save, win, loss) with time and score.
@@ -551,6 +644,9 @@ function Stats.init()
 					if type(dec.days) == "table" then
 						Stats.data.days = dec.days
 					end
+					if dec.hatTrick then
+						Stats.data.hatTrick = true
+					end
 					if type(dec.highlights) == "table" then
 						Stats.data.highlights = dec.highlights
 					end
@@ -620,6 +716,7 @@ function Stats.record(res, session)
 	if type(Stats.data.modes[key]) ~= "table" then
 		Stats.data.modes[key] = blankStats()
 	end
+	local beforeModeWins = modeWins(Stats.data.modes, mode)
 	if win then
 		Stats.sessionW = (Stats.sessionW or 0) + 1
 	elseif lose then
@@ -671,6 +768,7 @@ function Stats.record(res, session)
 	elseif lose then
 		dd.l = (dd.l or 0) + 1
 	end
+	dd.g = (dd.g or 0) + goals
 	local dayKeys = {}
 	for k in pairs(Stats.data.days) do
 		dayKeys[#dayKeys + 1] = k
@@ -682,7 +780,18 @@ function Stats.record(res, session)
 	if win and (tonumber(CONFIG.dailyGoal) or 0) > 0 and (dl.w or 0) == (tonumber(CONFIG.dailyGoal) or 0) then
 		Stats.dailyGoalHit = true
 	end
-	Stats.milestoneHits = milestoneReached(beforeTotal, Stats.data.total)
+	local hits = milestoneReached(beforeTotal, Stats.data.total)
+	if win and beforeModeWins == 0 and modeWins(Stats.data.modes, mode) >= 1 then
+		local bn = modeBadgeName(mode)
+		if bn then
+			hits[#hits + 1] = bn
+		end
+	end
+	if goals >= 3 and not Stats.data.hatTrick then
+		Stats.data.hatTrick = true
+		hits[#hits + 1] = "Hat Trick"
+	end
+	Stats.milestoneHits = hits
 	if type(Stats.data.history) ~= "table" then
 		Stats.data.history = {}
 	end
@@ -729,6 +838,7 @@ function Stats.reset()
 	Stats.data.matches = {}
 	Stats.data.daily = nil
 	Stats.data.days = nil
+	Stats.data.hatTrick = nil
 	Stats.dailyGoalHit = nil
 	Stats.milestoneHits = nil
 	Stats.data.brain = {}
@@ -2754,6 +2864,13 @@ local function step()
 						end
 					end
 				end
+				if CONFIG.rotateModes and CONFIG.autoQueue and UI and UI.setQueueMode then
+					local nm = nextMode(CONFIG.queueMode)
+					UI.setQueueMode(nm)
+					if UI.notify then
+						UI.notify("MODE  " .. string.upper(tostring(nm)), true)
+					end
+				end
 				-- coach: match report with detail and a tip
 				local m = state.match
 				if m and UI and UI.setCoach then
@@ -3685,38 +3802,41 @@ local function makeUI()
 			return
 		end
 
-		-- theme: charcoal plates, blue accent, orange danger
-		local BLUE = Color3.fromHex("#2F8CFF")
+		-- theme: charcoal plates, accent color, orange danger
+		local ACCENT = Color3.fromHex(accentColor(CONFIG.accent))
 		local ORANGE = Color3.fromHex("#FF6A2B")
 		local BG = Color3.fromHex("#0B0D10")
 		local PANEL = Color3.fromHex("#12161B")
 		local LINE = Color3.fromHex("#2A323C")
 		local TEXT = Color3.fromHex("#F2F5F8")
 		local MUTED = Color3.fromHex("#8B96A3")
-		pcall(function()
-			WindUI:AddTheme({
-				Name = "Wraith",
-				Accent = BLUE,
-				Dialog = PANEL,
-				Outline = LINE,
-				Text = TEXT,
-				Placeholder = MUTED,
-				Background = BG,
-				Button = Color3.fromHex("#1A2027"),
-				Icon = MUTED,
-				Toggle = BLUE,
-				Slider = BLUE,
-				Checkbox = BLUE,
-				PanelBackground = Color3.fromHex("#FFFFFF"),
-				PanelBackgroundTransparency = 0.95,
-				SliderIcon = MUTED,
-				Primary = BLUE,
-				LabelBackground = Color3.fromHex("#000000"),
-				LabelBackgroundTransparency = 0.83,
-				ElementBackground = PANEL,
-				ElementBackgroundTransparency = 0,
-			})
-		end)
+		local function addWraithTheme()
+			pcall(function()
+				WindUI:AddTheme({
+					Name = "Wraith",
+					Accent = ACCENT,
+					Dialog = PANEL,
+					Outline = LINE,
+					Text = TEXT,
+					Placeholder = MUTED,
+					Background = BG,
+					Button = Color3.fromHex("#1A2027"),
+					Icon = MUTED,
+					Toggle = ACCENT,
+					Slider = ACCENT,
+					Checkbox = ACCENT,
+					PanelBackground = Color3.fromHex("#FFFFFF"),
+					PanelBackgroundTransparency = 0.95,
+					SliderIcon = MUTED,
+					Primary = ACCENT,
+					LabelBackground = Color3.fromHex("#000000"),
+					LabelBackgroundTransparency = 0.83,
+					ElementBackground = PANEL,
+					ElementBackgroundTransparency = 0,
+				})
+			end)
+		end
+		addWraithTheme()
 		pcall(function()
 			if WindUI.Window then
 				WindUI.Window:Destroy()
@@ -3779,16 +3899,16 @@ local function makeUI()
 			Visible = false,
 		})
 		mk("UIStroke", miniHud, { Color = LINE, Transparency = 0, Thickness = 1 })
-		mk("Frame", miniHud, {
+		local miniBar = mk("Frame", miniHud, {
 			Position = UDim2.new(0, 0, 0, 0),
 			Size = UDim2.new(0, 2, 1, 0),
-			BackgroundColor3 = BLUE,
+			BackgroundColor3 = ACCENT,
 			BorderSizePixel = 0,
 		})
 		local miniLogo = mk("Frame", miniHud, {
 			Position = UDim2.new(0, 6, 0, 4),
 			Size = UDim2.new(0, 20, 0, 20),
-			BackgroundColor3 = BLUE,
+			BackgroundColor3 = ACCENT,
 			BorderSizePixel = 0,
 		})
 		mk("TextLabel", miniLogo, {
@@ -3814,7 +3934,7 @@ local function makeUI()
 		local miniFps = miniLabel(32, 48, "0 FPS", TEXT)
 		local miniPing = miniLabel(82, 44, "- MS", MUTED)
 		local miniWl = miniLabel(128, 56, "0W 0L", TEXT)
-		local miniStreak = miniLabel(184, 28, "", BLUE, Enum.TextXAlignment.Right)
+		local miniStreak = miniLabel(184, 28, "", ACCENT, Enum.TextXAlignment.Right)
 		local miniClose = mk("TextButton", miniHud, {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -2, 0.5, 0),
@@ -4127,17 +4247,21 @@ local function makeUI()
 		local function refreshDaily()
 			local goal = tonumber(CONFIG.dailyGoal) or 0
 			local dl = type(Stats.data.daily) == "table" and Stats.data.daily or {}
-			local wins = (dl.d == todayKey() and tonumber(dl.w)) or 0
+			local today = dl.d == todayKey()
+			local wins = (today and tonumber(dl.w)) or 0
+			local losses = (today and tonumber(dl.l)) or 0
+			local goalsToday = (today and tonumber(dl.g)) or 0
 			local streak = dayStreak(Stats.data.days, os.time())
 			local streakTxt = streak > 0 and ("  ·  Streak " .. tostring(streak) .. "d") or ""
+			local todayTxt = string.format("W %d  ·  L %d  ·  Goals %d", wins, losses, goalsToday)
 			if goal > 0 then
 				local pct, done = dailyGoalProgress(wins, goal)
 				dailyBar:SetTitle(string.format("Daily goal %d/%d%s", wins, goal, done and "  done" or ""))
-				dailyBar:SetDesc("Wins today" .. streakTxt)
+				dailyBar:SetDesc(todayTxt .. streakTxt)
 				dailyBar:Set(pct)
 			else
 				dailyBar:SetTitle("Daily goal off")
-				dailyBar:SetDesc("Set a daily win goal in Queue." .. streakTxt)
+				dailyBar:SetDesc(todayTxt .. streakTxt)
 				dailyBar:Set(0)
 			end
 		end
@@ -4180,6 +4304,7 @@ local function makeUI()
 		addSlider(TabQueue, "autoQueueMax", "Auto Queue Limit", "Stop Auto Queue after this many matches. 0 = no limit.", 0, 10, 1, function()
 			state.queueLimitHit = nil
 		end)
+		addToggle(TabQueue, "rotateModes", "Rotate Modes", "Changes the game mode after every match.", "shuffle")
 		local modeDrop = addDropdown(TabQueue, "queueMode", "Mode", "Game mode used by Auto Queue.", MODES, function(v)
 			refreshYou()
 			if homeMode then
@@ -4274,6 +4399,20 @@ local function makeUI()
 			pcall(function()
 				Window:SetUIScale(tonumber(v) or 1)
 			end)
+		end)
+		TabTune:Section({ Title = "Theme" })
+		addDropdown(TabTune, "accent", "Accent", "Color of the panel and the mini HUD.", { "Blue", "Orange", "Green", "Purple" }, function(v)
+			ACCENT = Color3.fromHex(accentColor(v))
+			addWraithTheme()
+			pcall(function()
+				WindUI:SetTheme("Wraith")
+			end)
+			pcall(function()
+				miniBar.BackgroundColor3 = ACCENT
+				miniLogo.BackgroundColor3 = ACCENT
+				miniStreak.TextColor3 = ACCENT
+			end)
+			notify("ACCENT  " .. string.upper(tostring(v)), true)
 		end)
 		TabTune:Section({ Title = "Keys" })
 		local keyActions = { "keyAutoPlay", "keyHide", "keyMini", "keyWarmup" }
@@ -4436,7 +4575,7 @@ local function makeUI()
 		local heatPara = TabStats:Paragraph({ Title = "Heatmap", Desc = "-" })
 		local clipPara = TabStats:Paragraph({ Title = "Last clip", Desc = "-" })
 		TabStats:Section({ Title = "Milestones" })
-		local milestonePara = TabStats:Paragraph({ Title = "Milestones", Desc = milestoneText(Stats.data.total) })
+		local milestonePara = TabStats:Paragraph({ Title = "Milestones", Desc = milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) })
 		TabStats:Section({ Title = "Actions" })
 		TabStats:Button({
 			Title = "Copy Last Clip",
@@ -4472,6 +4611,16 @@ local function makeUI()
 			Callback = function()
 				pcall(function()
 					copyText(Stats.lastMatchText(), "MATCH COPIED")
+				end)
+			end,
+		})
+		TabStats:Button({
+			Title = "Copy Week Report",
+			Desc = "Copy the last 7 days as text.",
+			Icon = "calendar",
+			Callback = function()
+				pcall(function()
+					copyText(weekReport(Stats.data.days, os.time()), "WEEK COPIED")
 				end)
 			end,
 		})
@@ -4871,6 +5020,21 @@ local function makeUI()
 			notify = function(text, good, silent)
 				notify(text, good, silent)
 			end,
+			setQueueMode = function(v)
+				pcall(function()
+					CONFIG.queueMode = tostring(v or "soccar")
+					if refreshers.queueMode then
+						refreshers.queueMode()
+					end
+					if homeMode then
+						pcall(function()
+							homeMode:Select(CONFIG.queueMode)
+						end)
+					end
+					refreshYou()
+					saveCfg()
+				end)
+			end,
 			updateStats = function(info)
 				pcall(function()
 					if not (info and type(info.vals) == "table") then
@@ -4893,7 +5057,7 @@ local function makeUI()
 					clipPara:SetDesc(clip and ("LAST  " .. clip) or "-")
 					renderMatches(info.matches)
 					refreshYou()
-					milestonePara:SetDesc(milestoneText(Stats.data.total))
+					milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick))
 					refreshDaily()
 					local seenL, statesL = 0, 0
 					if Learn and Learn.count then

@@ -351,23 +351,74 @@ ok(dayStreak({ [dkey(0)] = { w = 1, l = 0 }, [dkey(1)] = { w = 2, l = 1 }, [dkey
 ok(dayStreak({ [dkey(0)] = { w = 1, l = 0 }, [dkey(2)] = { w = 1, l = 0 } }, nowT) == 1, "streak gap breaks")
 ok(dayStreak({ [dkey(0)] = { w = 0, l = 0 } }, nowT) == 0, "streak empty day")
 
--- milestones
-local ms = milestones({ w = 100, m = 5, g = 250, best = 9, s = 0 })
-ok(#ms == 5, "milestones count")
-ok(ms[1].key == "w" and ms[1].done == true and ms[1].cur == 100, "milestone wins done")
-ok(ms[2].done == false and ms[2].goal == 100, "milestone veteran pending")
-ok(ms[3].done == true, "milestone goals done")
-ok(ms[4].done == false and ms[4].goal == 10, "milestone streak pending")
-ok(ms[5].done == false and ms[5].goal == 100, "milestone saves pending")
+-- milestones: real game badges plus win streak
+local ms = milestones({ w = 100, m = 5, g = 250, a = 50, s = 50, best = 9 })
+ok(#ms == 9, "milestones count")
+ok(ms[1].name == "10 Wins" and ms[1].done == true, "milestone 10 wins done")
+ok(ms[2].name == "100 Wins" and ms[2].done == true and ms[2].cur == 100, "milestone 100 wins done")
+ok(ms[3].name == "Regular" and ms[3].done == false and ms[3].goal == 25, "milestone regular pending")
+ok(ms[4].name == "Veteran" and ms[4].done == false and ms[4].goal == 100, "milestone veteran pending")
+ok(ms[5].name == "100 Goals" and ms[5].done == true, "milestone 100 goals done")
+ok(ms[6].name == "Goal Machine" and ms[6].done == true, "milestone goal machine done")
+ok(ms[7].name == "Playmaker" and ms[7].done == true and ms[7].goal == 50, "milestone playmaker done")
+ok(ms[8].name == "The Wall" and ms[8].done == true and ms[8].goal == 50, "milestone wall done")
+ok(ms[9].name == "Win Streak" and ms[9].done == false and ms[9].goal == 10, "milestone streak pending")
 local mtx = milestoneText({ w = 150, m = 0, g = 0, best = 0, s = 0 })
 ok(mtx:find("100 Wins 100/100 done", 1, true) ~= nil, "milestone text capped done")
 ok(mtx:find("Veteran 0/100", 1, true) ~= nil, "milestone text pending")
 ok(milestoneText(nil):find("Goal Machine 0/250", 1, true) ~= nil, "milestone text nil")
-local mr = milestoneReached({ w = 99, m = 0, g = 249, best = 9, s = 0 }, { w = 100, m = 1, g = 250, best = 10, s = 0 })
-ok(#mr == 3, "milestone reached count")
-ok(mr[1] == "100 Wins" and mr[2] == "Goal Machine" and mr[3] == "Win Streak", "milestone reached names")
+local mr = milestoneReached({ w = 99, m = 24, g = 249, a = 49, s = 49, best = 9 }, { w = 100, m = 25, g = 250, a = 50, s = 50, best = 10 })
+ok(#mr == 6, "milestone reached count")
+ok(mr[1] == "100 Wins" and mr[2] == "Regular" and mr[3] == "Goal Machine" and mr[4] == "Playmaker" and mr[5] == "The Wall" and mr[6] == "Win Streak", "milestone reached names")
 ok(#milestoneReached({ w = 100 }, { w = 101 }) == 0, "milestone reached no repeat")
 ok(#milestoneReached(nil, nil) == 0, "milestone reached nil")
+
+-- mode badges: Hoops Win, Heatseeker Win, Volleyball Win, Hat Trick
+local modesT = { ["hoops:2:casual"] = { w = 1, l = 0 }, ["hoops:1:ranked"] = { w = 2, l = 1 }, ["soccar:2:casual"] = { w = 5, l = 0 } }
+ok(modeWins(modesT, "hoops") == 3, "mode wins hoops")
+ok(modeWins(modesT, "heatseeker") == 0, "mode wins heatseeker")
+ok(modeWins(nil, "hoops") == 0, "mode wins nil")
+ok(modeBadgeName("hoops") == "Hoops Win", "mode badge hoops")
+ok(modeBadgeName("heatseeker") == "Heatseeker Win", "mode badge heatseeker")
+ok(modeBadgeName("volleyball") == "Volleyball Win", "mode badge volleyball")
+ok(modeBadgeName("soccar") == nil, "mode badge soccar")
+local btx = badgeText(modesT, true)
+ok(btx:find("Hoops Win done", 1, true) ~= nil, "badge text hoops done")
+ok(btx:find("Heatseeker Win 0/1", 1, true) ~= nil, "badge text heatseeker pending")
+ok(btx:find("Volleyball Win 0/1", 1, true) ~= nil, "badge text volleyball pending")
+ok(btx:find("Hat Trick done", 1, true) ~= nil, "badge text hat trick done")
+ok(badgeText(nil, nil):find("Hat Trick 0/1", 1, true) ~= nil, "badge text nil")
+
+-- mode rotation and accent colors
+ok(nextMode("soccar") == "hoops", "next mode soccar")
+ok(nextMode("hoops") == "heatseeker", "next mode hoops")
+ok(nextMode("heatseeker") == "volleyball", "next mode heatseeker")
+ok(nextMode("volleyball") == "snowday", "next mode volleyball")
+ok(nextMode("snowday") == "soccar", "next mode wraps")
+ok(nextMode("mutators") == "soccar", "next mode unknown")
+ok(accentColor("Blue") == "#2F8CFF", "accent blue")
+ok(accentColor("Orange") == "#FF6A2B", "accent orange")
+ok(accentColor("Green") == "#22C55E", "accent green")
+ok(accentColor("Purple") == "#A855F7", "accent purple")
+ok(accentColor("Nope") == "#2F8CFF", "accent fallback")
+ok(accentColor(nil) == "#2F8CFF", "accent nil")
+
+-- week report and day keys
+local nowW = os.time()
+local function wkey(off)
+	local dt = os.date("*t", nowW)
+	return os.date("%Y-%m-%d", os.time({ year = dt.year, month = dt.month, day = dt.day - off, hour = 12 }))
+end
+ok(dayKeyBack(nowW, 0) == wkey(0), "day key today")
+ok(dayKeyBack(nowW, 1) == wkey(1), "day key yesterday")
+ok(dayKeyBack(nowW, 6) == wkey(6), "day key six days")
+ok(weekReport(nil, nowW) == "No matches in the last 7 days", "week report nil")
+ok(weekReport({}, nowW) == "No matches in the last 7 days", "week report empty")
+local wr = weekReport({ [wkey(0)] = { w = 2, l = 1, g = 5 }, [wkey(1)] = { w = 1, l = 0, g = 3 }, [wkey(8)] = { w = 9, l = 0, g = 9 } }, nowW)
+ok(wr:find("Last 7 days: 3W 1L 8 goals", 1, true) == 1, "week report totals")
+ok(wr:find(wkey(0) .. "  W 2  L 1  G 5", 1, true) ~= nil, "week report today line")
+ok(wr:find(wkey(1) .. "  W 1  L 0  G 3", 1, true) ~= nil, "week report yesterday line")
+ok(wr:find(wkey(8), 1, true) == nil, "week report skips old days")
 
 -- last match text
 Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
@@ -388,6 +439,7 @@ CONFIG.dailyGoal = 1
 Stats.record(fakeRes(1, 1, 3, 1, 1, 0), { mode = "soccar", teamSize = 2 })
 ok(Stats.dailyGoalHit == true, "daily goal hit on win")
 ok(type(Stats.data.days) == "table" and Stats.data.days[todayKey()].w == 1, "days saved on win")
+ok(Stats.data.days[todayKey()].g == 1, "days goals saved on win")
 ok(type(Stats.milestoneHits) == "table" and #Stats.milestoneHits == 0, "no milestone yet")
 Stats.lastResult = nil
 Stats.dailyGoalHit = nil
@@ -402,6 +454,31 @@ Stats.record(fakeRes(1, 1, 1, 0, 0, 0), { mode = "soccar", teamSize = 2 })
 ok(type(Stats.milestoneHits) == "table" and Stats.milestoneHits[1] == "100 Wins", "milestone hit on record")
 Stats.reset()
 ok(Stats.data.days == nil and Stats.dailyGoalHit == nil and Stats.milestoneHits == nil, "reset clears daily and milestones")
+
+-- mode badge and hat trick on record
+Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
+Stats.lastResult = nil
+Stats.milestoneHits = nil
+local r1 = fakeRes(1, 1, 3, 1, 3, 0)
+r1.mode = "hoops"
+Stats.record(r1, { mode = "hoops", teamSize = 2 })
+ok(type(Stats.milestoneHits) == "table" and Stats.milestoneHits[1] == "Hoops Win", "mode badge hit on first hoops win")
+ok(Stats.milestoneHits[2] == "Hat Trick", "hat trick hit on 3 goals")
+ok(Stats.data.hatTrick == true, "hat trick saved")
+Stats.lastResult = nil
+Stats.milestoneHits = nil
+local r2 = fakeRes(1, 1, 2, 0, 3, 0)
+r2.mode = "hoops"
+Stats.record(r2, { mode = "hoops", teamSize = 2 })
+ok(type(Stats.milestoneHits) == "table" and #Stats.milestoneHits == 0, "no repeat mode badge or hat trick")
+Stats.lastResult = nil
+Stats.milestoneHits = nil
+local r3 = fakeRes(1, 1, 1, 0, 0, 0)
+r3.mode = "volleyball"
+Stats.record(r3, { mode = "volleyball", teamSize = 2 })
+ok(type(Stats.milestoneHits) == "table" and Stats.milestoneHits[1] == "Volleyball Win", "volleyball badge hit")
+Stats.reset()
+ok(Stats.data.hatTrick == nil, "reset clears hat trick")
 
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
@@ -462,7 +539,7 @@ def main():
         print("FAIL: payload contains the long string delimiter")
         return 1
     parts = [
-        "local state = {}\nlocal Stats = { data = {}, dirty = false, save = function() end }\n",
+        "local state = {}\nlocal Stats = { data = {}, dirty = false, save = function() end }\nlocal MODES = { \"soccar\", \"hoops\", \"heatseeker\", \"volleyball\", \"snowday\" }\n",
         cut(script, "local CONFIG = {", "local MODES ="),
         cut(script, "local LADDER = {", "local WARMUP_T_FREE"),
         cut(script, "local RANK_PRESETS = {", "-- One click profiles"),

@@ -1,5 +1,32 @@
 # Changelog
 
+## 4.39.0
+- Real badge milestones: the Milestones card follows the game's own badges
+  (source: https://bloxnew.com/sideswipe-soccer/badges/): 10 Wins, 100 Wins,
+  Regular (25 matches), Veteran (100 matches), 100 Goals, Goal Machine (250
+  goals), Playmaker (50 assists), The Wall (50 saves) and Win Streak (10).
+  Mode badges: Hoops Win, Heatseeker Win, Volleyball Win and Hat Trick (3
+  goals in one match). A MILESTONE toast fires once when each one is
+  reached. Stats.data.hatTrick is saved and cleared by Reset Stats.
+- Rotate Modes: new toggle in Queue (default off). With Auto Queue on, the
+  game mode moves to the next one after every match (soccar -> hoops ->
+  heatseeker -> volleyball -> snowday -> soccar) and the panel shows MODE
+  <name>. The Mode dropdowns stay in sync.
+- Copy Week Report: new button in Stats Actions. Copies the last 7 days:
+  totals (wins, losses, goals) and one line per day with matches. Days now
+  also save goals.
+- Accent theme: new Theme dropdown in Tune (Blue, Orange, Green, Purple).
+  Re-registers the Wraith theme with the new accent and updates the mini
+  HUD bar, logo and streak color. Saved in CONFIG.accent (default Blue).
+- Daily card: now shows today's wins, losses and goals next to the day
+  streak.
+- Tests: func_test adds weekReport, dayKeyBack, modeWins, modeBadgeName,
+  badgeText, nextMode, accentColor, mode badge and Hat Trick record tests
+  (697 checks). ui_mount checks the Accent dropdown theme change, the
+  Rotate Modes toggle and the Copy Week Report button. check.py adds 4.39.0
+  needles and safe defaults (rotateModes false, accent Blue). Loader pinned
+  to v4.39.0.
+
 ## 4.38.0
 - Daily goal and day streak: new Daily Goal slider in Queue (0 to 15 wins,
   default 0 = off). Home has a Daily progress bar with today's wins vs the

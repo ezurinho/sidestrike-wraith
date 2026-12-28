@@ -10,6 +10,43 @@ Collected notes from the game updates, the wiki and player guides. Simple Englis
 - The "Faster Stalls" setting means the stall meta is faster now: the bot should
   keep the stall in the fewest ticks and only chain when there is time.
 
+## Badges and ranks (v4.39.0)
+
+The game has 33 badges (source: https://bloxnew.com/sideswipe-soccer/badges/,
+December 2026). The ones the bot can count from match results:
+
+| Badge | How to get it | Bot milestone |
+|---|---|---|
+| 10 Wins | Win 10 matches | 10 Wins |
+| 100 Wins | Win 100 matches | 100 Wins |
+| Regular | Play 25 matches | Regular |
+| Veteran | Play 100 matches | Veteran |
+| 100 Goals | Score 100 goals | 100 Goals |
+| Goal Machine | Score 250 goals | Goal Machine |
+| Playmaker | Get 50 assists | Playmaker |
+| The Wall | Make 50 saves | The Wall |
+| Hoops Win | Win a Hoops match | Hoops Win |
+| Heatseeker Win | Win a Heatseeker match | Heatseeker Win |
+| Volleyball Win | Win a Volleyball match | Volleyball Win |
+| Hat Trick | Score 3 goals in one match | Hat Trick |
+
+Badges the bot does not track (need game data it does not read): Rocket Shot
+(goal at 60 km/h), Thunderbolt (80 km/h), Sound Barrier (95 km/h), Level
+10/25/50, Season Pass Tier 20/40, Nitro/Velocity/Overdrive/Hyperdrive Rank,
+Toolbox Opener, Exclusive Pick, Event Finisher, Welcome, Tutorial Graduate,
+First Goal, First Win, First Save, First Flip Reset.
+
+Rank ladder: badge data confirms Nitro -> Velocity -> Overdrive -> Hyperdrive
+(sideswipesoccer.wiki/players/ranks/). In-client splits confirmed by Esteban
+in Ranked 2v2: Hyperdrive II (1120-1219), Hyperdrive III (1220-1319), Apex I
+(1320-1439), Apex II (1440-1559), Apex III (1560-1699), Rush Legend (1700+).
+Lower tiers stay "Unranked" in the bot until Esteban confirms their MMR
+numbers.
+
+Season Pass: Tier 20 and Tier 40 badges; Bolts (shop currency) and XP (pass
+progress) are separate (sideswipesoccer.wiki/guides/season-pass/). The
+Roblox page showed the game updated 12/27/2026.
+
 ## Ranked meta (wiki: sidestrike-soccer.wiki)
 
 - One player challenges the ball, the rest support or cover.
@@ -37,6 +74,10 @@ Collected notes from the game updates, the wiki and player guides. Simple Englis
 - Sidestrike Soccer wiki: https://sidestrike-soccer.wiki (skills, mechanics,
   goalkeeping, ranked)
 - Sidestrike updates (30 Nov 2026, New Year 26 Dec 2026)
+- Badges: https://bloxnew.com/sideswipe-soccer/badges/ (33 badges, Dec 2026)
+- Ranks: https://sideswipesoccer.wiki/players/ranks/
+- Season Pass: https://sideswipesoccer.wiki/guides/season-pass/
+- Roblox page: https://www.roblox.com/games/72198716631731/Sidestrike-Soccer
 - RLSideSwipe Flip Reset wiki: https://rlsideswipe.fandom.com/wiki/Flip_Reset
 - RLSideSwipe guides (Aoeah, gamerjournalist, learnrl) linked in mechanics.md
 
