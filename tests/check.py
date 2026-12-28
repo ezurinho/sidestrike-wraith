@@ -273,7 +273,7 @@ def main():
     "NO REWARDS  no toolbox this match", "reset car and ball in the game menu",
     "state.hook", "step error: ", "game modules look empty", "Game state", "setGameState", "diag = function",
     "last error ", "Game state  ·  OK", "Game state  ·  ERROR", "Game state  ·  WAIT",
-    "partyInvite", "PARTY INVITE", "Controls.sample was replaced, re-hooked", "game not ready: ",
+    "partyInvite", "PARTY INVITE", "BAD RUN  aggro down", "Controls.sample was replaced, re-hooked", "game not ready: ",
     "__call = function(_, sx, sy, jp, jh, boost, roll, rroll, sflip)", "state.stepClock = { at = 0, every = 1 / 30 }",
     "Camera %s  ·  Zoom %.1f  ·  Smooth %s  ·  Side %s", "Aim %s  ·  Roll %s  ·  Stick roll %s  ·  Jump boost %s",
     "Effects %s  ·  Low fx %s  ·  Shake %s  ·  Goal fx %s  ·  Music %s",

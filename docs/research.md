@@ -779,3 +779,29 @@ The 4.67.0 harness only proved that the script loads and moves the car.
 The mock World does not apply the bot input to the car, so aerial jumps
 cannot be checked here; the 90 s match simulator (`tools/match_sim.py`)
 covers aerials and the rest of the brain.
+
+## Next big feature plan (v4.69.0)
+
+Idea: **Aerial Lab** (measured aerial tuning, learns from each match).
+
+- Why: Esteban said the bot does not know how to fly. The brain has an
+  aerial state machine and the COACH line shows `aerials hits/attempts`,
+  but the jump lead is a fixed value and the hit rate is not split by
+  height or distance.
+- What the game gives us (ActionPredict.lua): `aerial`, `fliphit`,
+  `powershot` and `critical` events with points, plus the hit event the
+  bot already reads. The bot already counts `aerials` and `aerialHits`
+  per match.
+- Plan: keep a small table in the stats file with aerial attempts and
+  hits per height band (low < 4 m, mid 4 to 8 m, high > 8 m) and per jump
+  lead bucket (0.20, 0.28, 0.36, 0.44 s). After each match, nudge the
+  jump lead toward the bucket with the best hit rate (bandit style, small
+  step, never below 0.2 s or above 0.5 s). Show a new STATS card `Aerial
+  Lab` with hits / attempts per band, the best band and the current jump
+  lead. Add a reset button.
+- Offline check: match_sim can measure aerial hit rate before and after
+  tuning (like the learning curve in docs/learning.md), and func_test can
+  check the bandit update and the band table.
+- Risk: the sim is a model, so the tuned lead must stay close to the
+  measured physics value (Tuning.lua jump and gravity) and only move in
+  small steps.

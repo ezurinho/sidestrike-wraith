@@ -590,3 +590,12 @@ text into the notice, so the bot keeps running.
 - Home render: the card shows the new title and a green OK pill on the
   right; page height stays 786.
 - New toast: `PARTY INVITE  <name>` when the game sends a party invite.
+
+## Text pass (4.69.0)
+
+- Toast style: every toast is a short label, two spaces, a short note
+  (`OVERTIME  next goal wins`, `NO REWARDS  no toolbox this match`).
+  `BAD RUN: AGGRO DOWN` was the odd one out and is now `BAD RUN  aggro
+  down`.
+- Panel and toast texts checked for typos; README, docs and CHANGELOG
+  checked for version 4.68.0 and the new features.

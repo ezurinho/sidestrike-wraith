@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.68.0"
+local VERSION = "4.69.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -5506,7 +5506,7 @@ local function step()
 					CONFIG.aggro = math.max(0.3, (CONFIG.aggro or 0.5) - 0.15)
 					Stats.dirty = true
 					if UI and UI.notify then
-						UI.notify("BAD RUN: AGGRO DOWN", false)
+						UI.notify("BAD RUN  aggro down", false)
 					end
 				end
 			end

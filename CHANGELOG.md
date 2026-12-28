@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.69.0
+- Docs and text pass: README, docs and CHANGELOG checked for version 4.68.0,
+  the Game state card, the new toasts and the load crash fix, in basic
+  English. Panel and toast texts checked for typos.
+- Toast text: "BAD RUN: AGGRO DOWN" is now "BAD RUN  aggro down", the same
+  style as the other toasts.
+- README tests and files now list the offline harness (tools/run_harness.py,
+  tools/offline_harness.lua), and the match test steps explain how to read
+  the Game state card.
+- Tests: check.py adds 4.69.0 needles. Loader pinned to v4.69.0.
+
 ## 4.68.0
 - Game state card: title now shows the status (Game state · OK / WAIT /
   ERROR) and the render has a green OK pill. The line adds queue, party N,

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.68.0
+# Sidestrike Wraith v4.69.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.68.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.69.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,17 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.69.0:
+- **Docs and text pass**: README, docs and CHANGELOG checked for version
+  4.68.0, the Game state card, the new toasts and the load crash fix, all
+  in basic English. Panel and toast texts checked for typos.
+- **Toast text**: `BAD RUN: AGGRO DOWN` is now `BAD RUN  aggro down`, the
+  same style as the other toasts (label, two spaces, short note).
+- **README tests**: the test list and the file list now include the
+  offline harness (`tools/run_harness.py`, `tools/offline_harness.lua`),
+  and the match test steps explain how to read the Game state card.
+- Tests: check.py adds 4.69.0 needles. Loader pinned to v4.69.0.
 
 New in 4.68.0:
 - **Game state card**: the Home `Game state` card now has a status in the
@@ -908,7 +919,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.68)
+## Status (v4.69)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -981,7 +992,9 @@ history, the tournament series note, AFK / rejoin toasts, the car
 gravity fix in the keeper jump timing, heatseeker seek prediction and
 let-it-go play, the overtime status and toast, private / challenge /
 tournament / party match notes, the mutators card with gravity-scaled
-keeper jumps and the Season Pass Premium tag.
+keeper jumps and the Season Pass Premium tag, the Game state card with
+OK / WAIT / ERROR and queue / party / tourney / afk / rejoin states, the
+party invite toast and the offline harness end to end auto play check.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -1050,6 +1063,10 @@ Still to polish:
     hit when the game awards aerial, fliphit or powershot for the shot.
 18. If something looks wrong: copy the lines with `[sidestrike-wraith]` from
     the executor console, press UNLOAD (or the End key) and send them.
+19. If the bot does not move, open HOME and read the Game state card: it
+    shows the session, the match state, world, car, ball and the last error
+    (title OK, WAIT or ERROR). `getgenv().SidestrikeWraith.diag()` prints
+    the same text in the console.
 
 ## Stop it
 
@@ -1086,6 +1103,7 @@ Or press the orange **Unload** button in Home or About, or press `End`.
 python tests/check.py   # runs all the checks below: parse, compile, version, loader hash, func_test, ui_mount, sim smoke
 python tools/func_test.py   # pure logic in luau.exe (rank presets, learning, humanizer, jump time, clip text, match history, daily goal, day streak, week report, milestones, mode badges, mode rotation, accents, progress, challenges, rewards, last match text, loader hash and good/bad body)
 python tools/ui_mount.py   # builds the panel in a mock Roblox sandbox (no game; WindUI mock with ProgressBar, Dialog, Tag, SetUIScale, accent theme change)
+python tools/run_harness.py   # real script in a mock Roblox sandbox: auto play end to end (attack, defend, off, goal, queue, re-hook, stop)
 python tools/match_sim.py --smoke   # one quick 1v1 match for safe and AI Brain
 python tools/sim.py     # offline shot conversion table
 python tools/play_sim.py
@@ -1118,6 +1136,8 @@ set `LUAU_BIN`).
 - `tools/match_sim.py` - offline 1v1 / 2v2 / 3v3 match simulator (90 s matches, game physics).
 - `tools/render_ui4.py` - renders the WindUI panel (7 tabs + mini HUD) to PNG.
 - `tools/ui_mount.py` - builds the panel in a mock Roblox sandbox with a WindUI mock (needs luau.exe).
+- `tools/offline_harness.lua` - mock Roblox sandbox and fake 1v1 match for the real script.
+- `tools/run_harness.py` - runs the real script in the offline harness and checks the auto play path end to end.
 - `tools/func_test.py` - functional tests of the pure logic and the loader hash check (needs luau.exe).
 - `docs/renders/` - panel preview images.
 - `tests/check.py` - runs parse, compile, version, loader hash, feature, default and functional checks.
