@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.46.0
+# Sidestrike Wraith v4.47.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.46.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.47.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -249,6 +249,42 @@ screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
 
+New in 4.47.0:
+- **Volleyball net**: the net is a ball-only wall at x = 0 up to 8.225 m
+  and the ball radius is 1.5 m, so the ball must cross above 9.725 m.
+  From your own side the bot now aims a lob over the net (volleyLob scans
+  hit angles so the ball clears the wall and lands on their floor) and
+  shows NET POP; on their side it spikes down at their floor (SPIKE).
+  When the ball is already going over the net on its own, the bot lets
+  it go (LET IT GO) instead of touching it. The keeper block is off in
+  volleyball so the lob plan saves the ball.
+- **Aerial jump timing**: the jump now uses the ball height
+  (aerialJumpLead = jumpTimeForHeight + 0.06 s, never less than the old
+  0.72 s) and the sideways limit grows with the lead time. Low aerials
+  keep the 0.72 s timing, high balls (hoops rim, volleyball net, ceiling
+  shots) jump earlier. Hoops and volleyball predict the ball 2 s ahead
+  instead of 1.3 s.
+- **Arena bounds**: the plan search uses the real arena size
+  (arenaBounds from ArenaProfile extent: standard +-24.6 m, hoops
+  -29.3..29.3 m, volleyball -32.4..32.3 m, top 25..26.6 m) instead of
+  the fixed +-24.5 m and 12 m, so high balls and wide positions are
+  planned. Ground approach points clamp to the floor instead of being
+  rejected.
+- **Mutators reach**: contact distances (ground hit, flip, flip shot,
+  dribble flick, purple bounce, wall pinch, aerial sideways reach) scale
+  with the mutator ball and car size (mutReach = (ballScale +
+  vehicleScale) / 2, clamped 0.6 to 2.0).
+- **Party wait and match server**: when you are in a party and not the
+  leader, Auto Queue waits instead of trying to queue (status PARTY and
+  a toast `PARTY  waiting for leader`). The Queue status line starts
+  with `PARTY OF 3  ·  waiting for leader` and the Live card shows
+  WAITING FOR LEADER. Match notes add `MATCH SERVER  next match` when
+  the results screen offers Next Match.
+- Tests: func_test adds volleyClearY, volleyCrosses, volleyLob, modeAim
+  over the net, arenaBounds, mutReach, aerialJumpLead, partyWaitLine and
+  the match server note (1056 checks). check.py adds 4.47.0 needles.
+  Loader pinned to v4.47.0.
+
 New in 4.46.0:
 - **Heatseeker**: the ball prediction now copies the live seek state
   (seekTeam, seekSpeed, seekCd) into the prediction world, so the path
@@ -430,7 +466,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.46)
+## Status (v4.47)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -466,7 +502,9 @@ import all and per-player reset, WindUI panel with fallback, daily goal
 with day streak, milestones with toasts, Auto Queue match limit, Copy Last
 Match, progress bars, version tag, UI scale and sound volume sliders and
 the reset dialog, real badge milestones with mode badges and Hat Trick,
-Rotate Modes, Copy Week Report and the accent theme, progress tracking
+Rotate Modes, Copy Week Report and the accent theme, volleyball net lobs
+and let it go, height-based aerial jump timing, arena-sized plan bounds,
+mutator reach scaling, party leader wait, progress tracking
 (level, XP bar, Bolts, Season Pass tier, challenges), match reward toasts
 and totals, progress milestones (Level 10/25/50, Pass Tier 20/40) and Copy
 Progress, mode-aware aim (hoops rim, volleyball floor), the signed goal
@@ -566,7 +604,8 @@ Or press the orange **Unload** button in Home or About, or press `End`.
 `BOUNCE SHOT`, `BACKBOARD`, `WALL PINCH`, `CEILING PINCH`, `GROUND PINCH`,
 `FLY`, `DASH`, `KEEPER`, `STALL`, `PURPLE CATCH`, `RESET`, `LADDER STALL`,
 `360 STALL`, `GOLD SHOT`, `WHITE SHOT`, `PURPLE SHOT`, `PANCAKE KICKOFF`,
-`FAKE KICKOFF`, `GOLD KICKOFF`, `FAST FALL`, `PURPLE BOUNCE`, `PAUSE`.
+`FAKE KICKOFF`, `GOLD KICKOFF`, `FAST FALL`, `PURPLE BOUNCE`, `PAUSE`,
+`LET IT GO`, `NET POP`, `SPIKE`.
 
 ## Tests (local, no game)
 

@@ -325,6 +325,21 @@ show the numbers that used to be plain text:
 - Stats Rank goal: climb percent from the rank you had when you set the
   goal.
 
+## Volleyball net, aerial jump timing and party wait (4.47.0)
+
+- Home Live card: in volleyball the action shows NET POP (ball on your
+  side, lob over the net), SPIKE (ball on their side, hit down at their
+  floor) or LET IT GO (the ball is already going over the net).
+- Home Live card: status PARTY and action WAITING FOR LEADER when Auto
+  Queue waits for the party leader, with a toast
+  `PARTY  waiting for leader`. The Queue status line starts with
+  `PARTY OF 3  ·  waiting for leader`.
+- Train Shot Trainer: the AERIAL timing line now says
+  `jump by ball height + boost` (the jump uses the ball height, not a
+  fixed 0.72 s).
+- STATS Match notes: `MATCH SERVER  next match` when the results screen
+  offers Next Match on the same server.
+
 ## Fallback
 
 If WindUI cannot be loaded, `fallbackUI` builds a 320 x 74 notice in the top

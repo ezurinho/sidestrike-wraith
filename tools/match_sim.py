@@ -445,7 +445,20 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
         else:
             action = "ATTACK"
         if kind == "aerial":
-            if pt < cfg.get("jump_t", 0.72) and bp < cfg.get("jump_bp", 9.0) and car.jumpT < 0:
+            if cfg.get("jump_lead") == "height":
+                lead = jump_time_for_height(py)
+                if lead is not None:
+                    lead += 0.06
+                hd = abs(px - car.x)
+                vh = py - car.y
+                if lead is not None and lead < 0.72:
+                    lead = 0.72
+                    ok_lead = pt <= lead and length(hd, vh) <= 9.0
+                else:
+                    ok_lead = lead is not None and pt <= lead and hd <= min(12.0, 14.5 * lead + 2.0) and vh <= 25.0
+            else:
+                ok_lead = pt < cfg.get("jump_t", 0.72) and bp < cfg.get("jump_bp", 9.0)
+            if ok_lead and car.jumpT < 0:
                 jp = True
                 car.jumpT = now
                 jh = True
@@ -838,6 +851,7 @@ def summarize(cfg, matches=60):
 CONFIGS = [
     ("safe (ground, keeper)", {"ai_brain": False, "mech": 0, "keeper": True}),
     ("ai brain (aerial)", {"ai_brain": True, "mech": 3, "keeper": True}),
+    ("ai brain, height jump", {"ai_brain": True, "mech": 3, "keeper": True, "jump_lead": "height"}),
     ("ai brain, no keeper", {"ai_brain": True, "mech": 3, "keeper": False}),
     ("safe, no keeper", {"ai_brain": False, "mech": 0, "keeper": False}),
     ("ground only", {"ai_brain": True, "mech": 3, "keeper": True, "ground_only": True}),

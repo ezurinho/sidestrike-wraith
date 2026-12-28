@@ -27,7 +27,7 @@ Auto Play and Auto Keeper are on.
 | Mode | SOCCAR | soccar, hoops, heatseeker, volleyball, mutators. Snowday is retired. Ranked always uses soccar. |
 | Team Size | 2 | 1, 2 or 3 for soccar; 1 or 2 for the other modes. Follows Mode. |
 | Type | CASUAL | casual or ranked. Ranked always uses soccar. |
-| Queue status | - | Live queue card: wait timer, players waiting or searching, start countdown, party size, players in the selected queue and the saved average wait for this queue (`Avg wait 0:45 (3)`). When idle it shows a tip for the selected mode. |
+| Queue status | - | Live queue card: wait timer, players waiting or searching, start countdown, party size, players in the selected queue and the saved average wait for this queue (`Avg wait 0:45 (3)`). When idle it shows a tip for the selected mode. In a party, a member waits for the leader instead of queueing (toast `PARTY  waiting for leader`). |
 | Legit Level | NORMAL | Humanizer strength: low, normal, high. |
 | Rank Preset | SAFE | Sets reaction, fail rate, precision, mechanics level, aggression, stick power and stick speed. |
 | Profile | SAFE | One click play style: Safe, Aggro, Defense, Farm. |
@@ -64,7 +64,7 @@ action, the two actions swap keys. `End` always unloads the script.
 
 | Control | What it does |
 |---|---|
-| Live card | Status, action, clock, score with OT in overtime, profile / AI Brain / keeper line. While in the queue it shows the queue line. |
+| Live card | Status, action, clock, score with OT in overtime, profile / AI Brain / keeper line. While in the queue it shows the queue line. In volleyball the action shows NET POP, SPIKE or LET IT GO. Status PARTY means Auto Queue waits for the party leader. |
 | Game profile | Win streak or lost streak and matches from the game profile (profile.stats). |
 | Mutators | Active mutators when they differ from the default (Gravity 0.5 · Car 1.2 · Jumps 2), or Standard rules. |
 | Progress card | Level, XP bar, XP Boost, Bolts, Pass Tier (with Premium when the season pass is premium), challenges, session XP and Toolboxes. |
@@ -89,7 +89,7 @@ action, the two actions swap keys. `End` always unloads the script.
 | Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |
 | Match history | Last 6 matches: W/L/D (blue win, orange loss, gray draw), score, overtime and duration (OT 4:32), goals / saves / stalls, MVP and the MMR change (blue +, orange -). The last 20 are saved. |
 | Mode records | Wins and losses per mode across sizes and types (SOCCAR 5W 3L · HOOPS 1W 0L). |
-| Match notes | Toasts after a match: toolbox, blueprint, new items, challenges, tournament series (TOURNAMENT series 2-1 · best of 3), private / challenge / tournament / party match, teammate left, forfeit, ended early, bot finished and custom match. |
+| Match notes | Toasts after a match: toolbox, blueprint, new items, challenges, tournament series (TOURNAMENT series 2-1 · best of 3), private / challenge / tournament / party match, match server (MATCH SERVER  next match), teammate left, forfeit, ended early, bot finished and custom match. |
 | Overtime toast | OVERTIME next goal wins, once when the match goes to overtime. |
 | Action stats | Totals from the results screen: shots, power shots, flip hits, aerials and assists (Shots 12 · Power shots 2 · Flip hits 5 · Aerials 3 · Assists 1). |
 | Reset | Clear this player's stats, brain, rival model, history, matches, highlights, arenas, rank history, shots, stall, action stats, last session, last warmup and rank goal (click twice). |

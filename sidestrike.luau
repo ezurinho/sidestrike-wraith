@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.46.0"
+local VERSION = "4.47.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1064,6 +1064,9 @@ local function matchNotes(res)
 	elseif kind == "tournament" and not (type(res.tourney) == "table" and (tonumber(res.tourney.bestOf) or 0) > 1) then
 		out[#out + 1] = { text = "TOURNAMENT MATCH", good = true }
 	end
+	if res.matchServer then
+		out[#out + 1] = { text = "MATCH SERVER  next match", good = true }
+	end
 	if res.partyFollower then
 		out[#out + 1] = { text = "PARTY MATCH  leader picks next", good = true }
 	end
@@ -1123,9 +1126,10 @@ end
 -- Aim point per mode. Hoops: the rim is a ring at x 25.4, y 6.51 (ArenaProfile
 -- rim 2540 UU, 651 UU; hoop box 1950..3400, -7..677 UU), so aim at the rim
 -- center one ball radius above the ring. Volleyball: the goal is the floor on
--- their side (onTouch), so aim low at the middle of that floor. Other modes
--- keep the normal goal aim.
-local function modeAim(mode, goal, wantX, wantY)
+-- their side (score = "touch"), so aim low at the middle of that floor; with
+-- attackSign (clearing from our side) aim high over the net instead. Other
+-- modes keep the normal goal aim.
+local function modeAim(mode, goal, wantX, wantY, attackSign)
 	local m = sanitizeMode(mode)
 	local x = tonumber(wantX) or 0
 	local y = tonumber(wantY) or 0
@@ -1138,6 +1142,9 @@ local function modeAim(mode, goal, wantX, wantY)
 	if m == "hoops" then
 		return (x1 + x2) / 2, y2 - 0.3 + 1.5
 	elseif m == "volleyball" then
+		if attackSign then
+			return (tonumber(attackSign) or 1) * 1.0, 15.5
+		end
 		return (x1 + x2) / 2, clamp(y, 0.9, 1.6)
 	end
 	return x, y
@@ -1278,6 +1285,132 @@ local function mutatorsText(mut)
 	return table.concat(parts, "  ·  ")
 end
 
+-- Volleyball net (ArenaProfile.lua ModeData.volleyball): a ball-only
+-- forcefield at x = 0 from 0.525 m to 8.225 m (corners -110..660 UU lifted
+-- by 1.625 m) and the ball radius is 1.5 m, so the ball center must cross
+-- above 9.725 m. The net spline (StaticLevel) runs from 1.625 m to 4.925 m,
+-- so cars can drive under it. The goal is the floor on the other side
+-- (score = "touch", floor boxes x 5.62..20.97 and -20.79..-6.05 m).
+local VOLLEY_NET_TOP = 8.225
+local VOLLEY_BALL_R = 1.5
+
+local function volleyClearY()
+	return VOLLEY_NET_TOP + VOLLEY_BALL_R + 0.25
+end
+
+-- True when the predicted ball path crosses the net to the other side. The
+-- prediction world uses the same arena, so a low ball that hits the net
+-- wall stays on our side and never crosses.
+local function volleyCrosses(path, sign)
+	if type(path) ~= "table" then
+		return false
+	end
+	for i = 1, #path do
+		local p = path[i]
+		if p.x * sign > 0.5 then
+			return p.y >= volleyClearY() - 0.5
+		end
+	end
+	return false
+end
+
+-- Lob aim for volleyball: scan hit angles from the ball so the ball clears
+-- the net wall and lands inside the opponent's floor box. Returns the aim
+-- point (0.6 s along the hit) and whether it lands in the box.
+local function volleyLob(bx, by, sign, oppGoal, speed)
+	local v = tonumber(speed) or 16
+	local g = 9.81 * 0.9
+	local clearY = volleyClearY()
+	local x1 = oppGoal and tonumber(oppGoal.x1) or (sign * 5.6)
+	local x2 = oppGoal and tonumber(oppGoal.x2) or (sign * 21.0)
+	local lo, hi = math.min(x1, x2), math.max(x1, x2)
+	local floorY = 1.58
+	local best, bestScore = nil, -1e9
+	for deg = 30, 85, 2.5 do
+		local th = math.rad(deg)
+		local vx = sign * v * math.cos(th)
+		local vy = v * math.sin(th)
+		local t0 = -bx / vx
+		if t0 > 0 then
+			local y0 = by + vy * t0 - 0.5 * g * t0 * t0
+			if y0 >= clearY then
+				local disc = vy * vy + 2 * g * (by - floorY)
+				if disc >= 0 then
+					local tl = (vy + math.sqrt(disc)) / g
+					local xl = bx + vx * tl
+					local inBox = xl >= lo - 1.5 and xl <= hi + 1.5
+					local score
+					if inBox then
+						score = 10 - math.abs(xl - (lo + hi) / 2) * 0.2 + (y0 - clearY) * 0.1
+					elseif xl * sign > 0 then
+						score = 1 - math.abs(xl - (lo + hi) / 2) * 0.05
+					else
+						score = -1e9
+					end
+					if score > bestScore then
+						bestScore = score
+						best = { ax = bx + vx * 0.6, ay = by + vy * 0.6, scores = inBox, xl = xl, y0 = y0 }
+					end
+				end
+			end
+		end
+	end
+	if not best then
+		return sign * 1.0, 15.5, false
+	end
+	return best.ax, best.ay, best.scores
+end
+
+-- Arena bounds in bot units (metres). ArenaProfile.variant keeps extent in
+-- UU (standard +-3328, top 2688; hoops -3083..3082, top 2602; volley
+-- -3389..3380, top 2757) and studs.extent in studs (1 stud = 0.315789 m).
+-- Standard has a goal line at 2560 UU, so the plan stays 1 m in front of it.
+local function arenaBounds(arena)
+	local minX, maxX, top = -24.5, 24.5, 12.0
+	if type(arena) == "table" then
+		local ext = type(arena.extent) == "table" and arena.extent or nil
+		local se = (type(arena.studs) == "table" and type(arena.studs.extent) == "table") and arena.studs.extent or nil
+		if ext then
+			minX = (tonumber(ext.minX) or -3328) / 100
+			maxX = (tonumber(ext.maxX) or 3328) / 100
+			top = (tonumber(ext.top) or 2688) / 100
+		elseif se then
+			minX = (tonumber(se.minX) or -105.4) * 0.315789
+			maxX = (tonumber(se.maxX) or 105.4) * 0.315789
+			top = (tonumber(se.top) or 85.1) * 0.315789
+		end
+		local gl = tonumber(arena.goalLine)
+		if gl and gl > 0 then
+			local lim = gl / 100 - 1.0
+			minX = math.max(minX, -lim)
+			maxX = math.min(maxX, lim)
+		else
+			minX = minX + 1.5
+			maxX = maxX - 1.5
+		end
+		top = top - 1.0
+	end
+	if minX > maxX then
+		minX, maxX = -24.5, 24.5
+	end
+	if top < 12.0 then
+		top = 12.0
+	end
+	return { minX = minX, maxX = maxX, top = top }
+end
+
+-- Contact reach scale from mutators: Tuning.Mutators ballScale and
+-- vehicleScale (World.new scales the ball radius by ballScale and the car
+-- box and suspension by vehicleScale via CarPresets.scaled).
+local function mutReach(mut)
+	if type(mut) ~= "table" then
+		return 1.0
+	end
+	local bs = tonumber(mut.ballScale) or 1
+	local vs = tonumber(mut.vehicleScale) or 1
+	return clamp((bs + vs) / 2, 0.6, 2.0)
+end
+
 -- Players in the selected queue from ClientState.population:
 -- c<size>_<mode> for casual, r<size> playing and sr<size> searching for ranked.
 local function queuePopulationText(pop, mode, size, typ)
@@ -1401,6 +1534,19 @@ local function queueWaitText(waits, mode, size, typ)
 		return ""
 	end
 	return string.format("Avg wait %s (%d)", clockText(t / n), n)
+end
+
+-- Queue status prefix when Auto Queue waits for the party leader
+-- (ClientState.partySize and ClientState.isPartyLeader).
+local function partyWaitLine(wait, partySize)
+	if not wait then
+		return ""
+	end
+	local n = tonumber(partySize) or 0
+	if n > 1 then
+		return string.format("PARTY OF %d  ·  waiting for leader  ·  ", n)
+	end
+	return "PARTY  ·  waiting for leader  ·  "
 end
 
 -- Queue status text plus the saved average wait for this queue.
@@ -2368,9 +2514,12 @@ end
 
 -- ======================= plan search (utility) =======================
 
-local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps, airBonus, groundBonus, allowAir, bounceBonus)
+local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps, airBonus, groundBonus, allowAir, bounceBonus, bounds)
 	local best, bestScore = nil, -1e9
 	local stage, stageDef = nil, 1e9
+	local bminX = (bounds and tonumber(bounds.minX)) or -24.5
+	local bmaxX = (bounds and tonumber(bounds.maxX)) or 24.5
+	local btop = (bounds and tonumber(bounds.top)) or 12
 	for i = 3, #path, 3 do
 		local p = path[i]
 		local dx, dy = tx - p.x, ty - p.y
@@ -2389,9 +2538,9 @@ local function searchPlan(path, cx, cy, tx, ty, ownGoal, defending, opps, airBon
 				ux, uy = ux / ul, uy / ul
 				ax, ay = p.x - ux * 3.0, p.y - uy * 3.0
 			else
-				ax, ay = p.x - dx * 2.35, p.y - dy * 2.35
+				ax, ay = p.x - dx * 2.35, math.max(0.6, p.y - dy * 2.35)
 			end
-			if ax > -24.5 and ax < 24.5 and ay > 0.4 and ay < 12 then
+			if ax > bminX and ax < bmaxX and ay > 0.4 and ay < btop then
 				local d = len(ax - cx, ay - cy)
 				local est = aerial and (d / 15.5 + 0.35) or (d / 15.0 + 0.10)
 				if est <= p.t then
@@ -2516,6 +2665,43 @@ local function jumpTimeForHeight(y, gscale)
 	return t1 + (-v1 + math.sqrt(disc)) / a2
 end
 
+-- Jump lead for an aerial hit: time to rise from the ground to the ball
+-- height with a held jump and boost (jumpTimeForHeight), plus a small
+-- margin, and never less than the 0.72 s that low aerials used before.
+-- High balls (hoops rim, volleyball net, ceiling shots) jump earlier.
+-- Returns nil when the ball is too high or too far away. reach scales the
+-- sideways limit with the mutator car and ball size.
+local function aerialJumpLead(p, cx, cy, gscale, reach)
+	if type(p) ~= "table" then
+		return nil
+	end
+	local py = tonumber(p.y) or 0
+	local px = tonumber(p.x) or 0
+	local r = tonumber(reach) or 1
+	local vh = py - (tonumber(cy) or 0.9)
+	if vh > 25.0 then
+		return nil
+	end
+	local lead = 0.18
+	if vh >= 0.6 then
+		local t = jumpTimeForHeight(py, gscale)
+		if not t then
+			return nil
+		end
+		lead = t + 0.06
+	end
+	local hd = math.abs(px - (tonumber(cx) or 0))
+	if lead < 0.72 then
+		lead = 0.72
+		if math.sqrt(hd * hd + vh * vh) > 9.0 * r then
+			return nil
+		end
+	elseif hd > math.min(12.0, 14.5 * lead + 2.0) * r then
+		return nil
+	end
+	return lead
+end
+
 -- ======================= game state reading =======================
 
 local function readEnv(now)
@@ -2600,7 +2786,7 @@ local SHOTS = {
 	{ name = "PURPLE SHOT", actions = { "PURPLE SHOT" }, timing = "wheels to ball, 3.2 m", keys = "A (no stick)", hint = "upside down, jump with no stick" },
 	{ name = "GOLD SHOT", actions = { "GOLD SHOT" }, timing = "flip away at 3.3 m", keys = "A + away", hint = "flip away from the ball" },
 	{ name = "WHITE SHOT", actions = { "WHITE SHOT" }, timing = "upside down flip", keys = "A + toward", hint = "flip into the ball upside down" },
-	{ name = "AERIAL", actions = { "AERIAL" }, timing = "jump at 0.72 s + boost", keys = "A + boost", hint = "jump, boost, flip into the ball" },
+	{ name = "AERIAL", actions = { "AERIAL" }, timing = "jump by ball height + boost", keys = "A + boost", hint = "jump, boost, flip into the ball" },
 	{ name = "CEILING SHOT", actions = { "CEILING SHOT" }, timing = "ball y >= 8 m", keys = "A + boost", hint = "aerial plan high near the ceiling" },
 	{ name = "BACKBOARD", actions = { "BACKBOARD" }, timing = "ball near the wall", keys = "A + boost", hint = "aerial plan at the wall" },
 	{ name = "PINCH SHOT", actions = { "PINCH SHOT", "WALL PINCH" }, timing = "ball near the wall", keys = "drive + flip", hint = "hit the ball against the wall" },
@@ -2961,7 +3147,7 @@ local function decide(now)
 	local env, session = readEnv(now)
 	if not env then
 		if session == nil then
-			state.status = (ClientState.queue ~= nil) and "QUEUE" or "LOBBY"
+			state.status = (ClientState.queue ~= nil) and "QUEUE" or (state.partyWait and "PARTY" or "LOBBY")
 		elseif session.phase == "results" then
 			state.status = "RESULTS"
 		elseif session.phase == "match" then
@@ -2969,11 +3155,12 @@ local function decide(now)
 		else
 			state.status = "IDLE"
 		end
-		return 0, 0, false, false, false, false, false, "IDLE"
+		return 0, 0, false, false, false, false, false, (state.partyWait and "WAITING FOR LEADER" or "IDLE")
 	end
 
 	state.status = "MATCH  " .. tostring(env.scoreTxt or "")
 	local w, slot, team, teamSize, mode = env.w, env.slot, env.team, env.teamSize, env.mode
+	local reach = mutReach(w.mut)
 	local me = w.cars[slot]
 	local ball = w.ball
 	local body = me.body
@@ -2998,8 +3185,9 @@ local function decide(now)
 	end
 
 	bot.pathAge = bot.pathAge + 1
+	local pathSteps = (sanitizeMode(mode) == "hoops" or sanitizeMode(mode) == "volleyball") and 240 or 156
 	if bot.pathAge >= (state.lowPower and 14 or 8) or not bot.path then
-		bot.path = predictBall(w, bx, by, bvx, bvy, 156)
+		bot.path = predictBall(w, bx, by, bvx, bvy, pathSteps)
 		bot.pathAge = 0
 	end
 
@@ -3027,6 +3215,11 @@ local function decide(now)
 	local ownGoal = goalShape(w, team)
 	local oppGoal = goalShape(w, team == 1 and 2 or 1)
 	local tx, ty = bot.targetX, bot.targetY
+	local atkSign = (team == 1) and 1 or -1
+	if sanitizeMode(mode) == "volleyball" and bx * atkSign <= 0 then
+		local vax, vay = volleyLob(bx, by, atkSign, oppGoal, 16)
+		tx, ty = vax, vay
+	end
 	local warm = (state.warmup and state.warmup.active) and state.warmup.phase or nil
 	local brainOn = CONFIG.aiBrain or warm ~= nil
 	local shotTrainer = false
@@ -3048,6 +3241,9 @@ local function decide(now)
 	local defenseDrill = drill == "defense"
 	local attackDrill = drill == "attack"
 	local keeperOn = (CONFIG.autoKeeper and (not trainingOn)) or keeperDrill or defenseDrill
+	if sanitizeMode(mode) == "volleyball" and not (keeperDrill or defenseDrill) then
+		keeperOn = false
+	end
 	local threat = keeperOn and threatTime(bot.path, ownGoal)
 	local defending = threat ~= nil
 	if (keeperDrill or defenseDrill) and ownGoal then
@@ -3065,6 +3261,7 @@ local function decide(now)
 		seekTeam = readSeek(w)
 	end
 	local letGo = seekPlan(seekTeam, team) == "leave" and (not defending) and pathHitsGoal(bot.path, oppGoal)
+	local volleyLetGo = sanitizeMode(mode) == "volleyball" and bx * atkSign <= 0 and volleyCrosses(bot.path, atkSign)
 	local opps = {}
 	local oppNearBall = false
 	local roster0 = ClientState.roster or {}
@@ -3167,7 +3364,7 @@ local function decide(now)
 		bot.lastDodges = me.dodges
 		bot.lastJumps = me.jumps or 0
 
-		if letGo then
+		if letGo or volleyLetGo then
 			return 0, 0, false, false, false, false, false, "LET IT GO"
 		end
 
@@ -3198,7 +3395,7 @@ local function decide(now)
 				goalAlign = (bdx / bl) * (gdx / gl) + (bdy / bl) * (gdy / gl)
 			end
 		end
-		local shotReady = (not stallDrill) and (bot.stalls or 0) >= 1 and dBall < 3.2 and goalAlign > 0.5
+		local shotReady = (not stallDrill) and (bot.stalls or 0) >= 1 and dBall < 3.2 * reach and goalAlign > 0.5
 		local stallEntry = me.dodges == 0 or (me.dodges > 0 and (bot.stalls or 0) >= 1) or stallDrill
 		if stallShot and ((brainOn and mech >= 2) or stallDrill) and not bot.airReset and by > cy + 0.3 and dBall < 5.5 and dbOu(now) and (bot.stalls or 0) < stallMax and not (urgentStall and (bot.stalls or 0) >= 1) and not shotReady and stallEntry then
 			local canChain = me.dodges > 0 and (bot.stalls or 0) >= 1 and (bot.stalls or 0) < stallMax
@@ -3215,7 +3412,7 @@ local function decide(now)
 				local realign = clamp((bx - cx) / 2.5, -1, 1)
 				if me.us == 1 then
 					-- upright below the ball: close in, jump (hold ~0.2 s), half roll
-					local near = dBall < 3.3
+					local near = dBall < 3.3 * reach
 					local jp = false
 					local jh = (now - bot.jumpT) < 0.22
 					if near and hasJump and (now - bot.jumpT) > 0.12 and jumpGate(now) then
@@ -3251,7 +3448,7 @@ local function decide(now)
 						bot.stallActAt = now
 					end
 					return (offX and realign or 0), 0, false, false, false, false, false, catchTxt or chainTxt, sf
-				elseif dBall < 3.6 then
+				elseif dBall < 3.6 * reach then
 					action = "RESET"
 					return (offX and realign or 0), 0, false, false, false, false, false, action
 				end
@@ -3280,7 +3477,7 @@ local function decide(now)
 		local nAlign = nx * ux + ny * uy
 		if defending and ownGoal then
 			-- clear the ball away from our goal: push it from the goal side
-			local ox, oy = modeAim(mode, ownGoal, ownGoal.line, (ownGoal.y1 + ownGoal.y2) / 2)
+			local ox, oy = modeAim(mode, ownGoal, ownGoal.line, (ownGoal.y1 + ownGoal.y2) / 2, -ownGoal.sign)
 			local cdx, cdy = bx - ox, by - oy
 			local cl = len(cdx, cdy)
 			if cl > 1e-3 then
@@ -3291,7 +3488,7 @@ local function decide(now)
 			nAlign = nx * ux + ny * uy
 		end
 		local sx, sy = 0, 0
-		if d0 < 3.3 and nAlign > 0.5 then
+		if d0 < 3.3 * reach and nAlign > 0.5 then
 			if d > 1e-3 then
 				sx, sy = dx / d, dy / d
 			end
@@ -3316,10 +3513,10 @@ local function decide(now)
 			end
 		elseif trainShot == "PURPLE SHOT" or trainShot == "WHITE SHOT" then
 			-- half roll to upside down, then purple shot (neutral jump) or white shot (flip)
-			if me.us == 1 and d0 < 3.2 and now - (bot.sflipAt or -99) > 0.12 then
+			if me.us == 1 and d0 < 3.2 * reach and now - (bot.sflipAt or -99) > 0.12 then
 				sf = true
 				bot.sflipAt = now
-			elseif me.us == -1 and d < 3.2 and canFlip and jumpGate(now, true) then
+			elseif me.us == -1 and d < 3.2 * reach and canFlip and jumpGate(now, true) then
 				jp = true
 				if trainShot == "PURPLE SHOT" then
 					sx, sy = 0, 0
@@ -3329,13 +3526,13 @@ local function decide(now)
 					action = "WHITE SHOT"
 				end
 			end
-		elseif me.us == -1 and d < 3.2 and canFlip and trainShot ~= "STALL TO GOLD" then
+		elseif me.us == -1 and d < 3.2 * reach and canFlip and trainShot ~= "STALL TO GOLD" then
 			if jumpGate(now, true) then
 				jp = true
 				sx, sy = 0, 0
 				action = "PURPLE SHOT"
 			end
-		elseif d < 3.3 and canFlip then
+		elseif d < 3.3 * reach and canFlip then
 			local special = (bot.stalls or 0) >= 1 or by > 22 or by < cy - 0.3 or me.us == -1 or math.abs(bx) > 21 or trainShot == "GOLD SHOT"
 			if (special or nAlign > 0.85) and jumpGate(now, true) then
 				jp = true
@@ -3415,8 +3612,11 @@ local function decide(now)
 		local sxg, syg = seekStepAside(bx, by, gx, gy, cx, cy)
 		return sxg, syg, false, false, false, false, false, "LET IT GO"
 	end
+	if volleyLetGo then
+		return 0, 0, false, false, false, false, false, "LET IT GO"
+	end
 	-- purple bounce: ball right above the car, jump with no stick to pop it up
-	if brainOn and mech >= 1 and math.abs(bx - cx) < 1.6 and by > cy + 1.4 and by < cy + 4.5 and bot.jumpT < 0 and jumpGate(now) then
+	if brainOn and mech >= 1 and math.abs(bx - cx) < 1.6 * reach and by > cy + 1.4 * reach and by < cy + 4.5 * reach and bot.jumpT < 0 and jumpGate(now) then
 		bot.jumpT = now
 		bot.flipped = false
 		bot.airReset = false
@@ -3479,7 +3679,7 @@ local function decide(now)
 		end
 		local bpw = len(bx - cx, by - cy)
 		local pjp = false
-		if bpw < 3.4 and bot.jumpT < 0 and (now - bot.flipShotAt) > 0.9 and jumpGate(now) then
+		if bpw < 3.4 * reach and bot.jumpT < 0 and (now - bot.flipShotAt) > 0.9 and jumpGate(now) then
 			pjp = true
 			bot.jumpT = now
 			bot.flipShotAt = now
@@ -3526,9 +3726,10 @@ local function decide(now)
 			end
 		end
 		local bounceB = (shotTrainer and shotName == "BOUNCE SHOT") and 0.35 or 0
-		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending, opps, airB, grB, allowAir, bounceB)
+		local bounds = arenaBounds(w.arena)
+		plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending, opps, airB, grB, allowAir, bounceB, bounds)
 		if not plan and defending then
-			plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false, opps, airB, grB, allowAir, bounceB)
+			plan, stage = searchPlan(bot.path, cx, cy, tx, ty, ownGoal, false, opps, airB, grB, allowAir, bounceB, bounds)
 		end
 	end
 
@@ -3584,6 +3785,8 @@ local function decide(now)
 		end
 		if defending then
 			action = "KEEPER"
+		elseif sanitizeMode(mode) == "volleyball" then
+			action = (bx * atkSign <= 0) and "NET POP" or "SPIKE"
 		elseif plan.aerial then
 			if p.y >= 8 then
 				action = "CEILING SHOT"
@@ -3616,7 +3819,8 @@ local function decide(now)
 			bot.flipped = false
 			action = "GOLD KICKOFF"
 		elseif plan.aerial then
-			if p.t < 0.72 and bp < 9.0 and bot.jumpT < 0 and jumpGate(now) then
+			local lead = aerialJumpLead(p, cx, cy, w.mut and w.mut.gravityScale, reach)
+			if lead and p.t <= lead and bot.jumpT < 0 and jumpGate(now) then
 				jp = true
 				bot.jumpT = now
 				bot.flipped = false
@@ -3642,7 +3846,7 @@ local function decide(now)
 			bot.dashY = dy / d
 			bot.flipped = true
 			action = "DASH"
-		elseif mech >= 1 and bp < (shotTrainer and shotName == "FLIP SHOT" and 3.2 or 2.8) and bot.jumpT < 0 and (now - bot.flipShotAt) > 1.0 and align > 0.5 and jumpGate(now) and not (shotTrainer and shotName == "DRIBBLE FLICK") then
+		elseif mech >= 1 and bp < ((shotTrainer and shotName == "FLIP SHOT" and 3.2 or 2.8) * reach) and bot.jumpT < 0 and (now - bot.flipShotAt) > 1.0 and align > 0.5 and jumpGate(now) and not (shotTrainer and shotName == "DRIBBLE FLICK") then
 			jp = true
 			bot.jumpT = now
 			bot.flipShotAt = now
@@ -3651,7 +3855,7 @@ local function decide(now)
 			bot.stalls = 0
 			jh = false
 			action = "FLIP SHOT"
-		elseif mech >= 1 and bp >= 2.8 and bp < 3.6 and (oppNearBall or (shotTrainer and shotName == "DRIBBLE FLICK")) and len(cvx, cvy) < 4 and bot.jumpT < 0 and (now - bot.flipShotAt) > 1.0 and align > 0.5 and jumpGate(now) then
+		elseif mech >= 1 and bp >= 2.8 * reach and bp < 3.6 * reach and (oppNearBall or (shotTrainer and shotName == "DRIBBLE FLICK")) and len(cvx, cvy) < 4 and bot.jumpT < 0 and (now - bot.flipShotAt) > 1.0 and align > 0.5 and jumpGate(now) then
 			jp = true
 			bot.jumpT = now
 			bot.flipShotAt = now
@@ -3793,6 +3997,20 @@ local function manageQueue(now)
 	if session == nil then
 		if ClientState.queue ~= nil then
 			state.queueTries = 0
+			state.partyWait = false
+			return
+		end
+		local partyWait = false
+		local psz = 1
+		if type(ClientState.partySize) == "function" and type(ClientState.isPartyLeader) == "function" then
+			local okP, n = pcall(ClientState.partySize)
+			local okL, lead = pcall(ClientState.isPartyLeader)
+			psz = tonumber(n) or 1
+			partyWait = okP and okL and psz > 1 and not lead
+		end
+		state.partyWait = partyWait
+		state.partySize = partyWait and psz or nil
+		if partyWait then
 			return
 		end
 		if now >= state.queueHoldUntil then
@@ -3811,6 +4029,7 @@ local function manageQueue(now)
 		return
 	end
 	state.queueTries = 0
+	state.partyWait = false
 
 	if session.phase == "results" and now >= state.resultsHoldUntil then
 		state.resultsHoldUntil = now + rand(2.5, 5.5)
@@ -3990,6 +4209,8 @@ local function step()
 	if CONFIG.autoQueue and now - state.lastQueueCheck > 0.75 then
 		state.lastQueueCheck = now
 		pcall(manageQueue, now)
+	elseif not CONFIG.autoQueue then
+		state.partyWait = false
 	end
 
 	pcall(function()
@@ -4236,6 +4457,9 @@ local function step()
 				state.queueWaitAt = now
 			end
 			local qtxt = queueStatusLine(q, elapsed, ClientState.population, CONFIG.queueMode, CONFIG.queueSize, CONFIG.queueType, Stats.data.waits)
+			if state.partyWait then
+				qtxt = partyWaitLine(true, state.partySize) .. qtxt
+			end
 			if qtxt ~= state.queueStatusSig then
 				state.queueStatusSig = qtxt
 				if UI and UI.setQueueStatus then
@@ -4639,7 +4863,7 @@ local function step()
 		brainState = "KEEPER"
 	elseif a == "SUPPORT" or a == "SHADOW" or a == "ROTATE" or a == "SETUP" or a == "DEFEND" then
 		brainState = "ROTATE"
-	elseif a == "AERIAL" or a == "FLY" or a == "STALL" or a == "RESET" or a == "LADDER STALL" or a == "360 STALL" or a == "GOLD SHOT" or a == "WHITE SHOT" or a == "PURPLE SHOT" or a == "PURPLE CATCH" or a == "GOLD KICKOFF" or a == "CEILING SHOT" or a == "CEILING PINCH" or a == "GROUND PINCH" or a == "BOUNCE SHOT" or a == "BACKBOARD" or a == "PANCAKE KICKOFF" or a == "DASH" then
+	elseif a == "AERIAL" or a == "FLY" or a == "STALL" or a == "RESET" or a == "LADDER STALL" or a == "360 STALL" or a == "GOLD SHOT" or a == "WHITE SHOT" or a == "PURPLE SHOT" or a == "PURPLE CATCH" or a == "GOLD KICKOFF" or a == "CEILING SHOT" or a == "CEILING PINCH" or a == "GROUND PINCH" or a == "BOUNCE SHOT" or a == "BACKBOARD" or a == "PANCAKE KICKOFF" or a == "DASH" or a == "NET POP" or a == "SPIKE" then
 		brainState = "AERIAL"
 	end
 	state.brainState = brainState
@@ -4670,6 +4894,14 @@ local function step()
 			end
 		end
 	end)
+	if state.partyWait and not state.partyToast then
+		state.partyToast = true
+		if UI and UI.notify then
+			UI.notify("PARTY  waiting for leader", true)
+		end
+	elseif not state.partyWait then
+		state.partyToast = false
+	end
 	if not state.match then
 		state.match = { boost = 0, aerials = 0, aerialHits = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, at = now }
 	end

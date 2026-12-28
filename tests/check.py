@@ -108,7 +108,7 @@ def main():
     "Stats.data.arenas", "rankHist", "FAST FALL", "PURPLE BOUNCE", "reactScale", "errScale", "HUMANIZER ",
     "playNotif", "SoundService", "electronicpingshort", "defenseDrill", "attackDrill", "identifyexecutor",
     "setCollapsed", "heroCfgText", "confirmReset", "keeperDrill", "stallDrill", "bx - sign * 4.0",
-    "rand(-0.05, 0.05)", "av < 0.42", "p.y >= 8", "math.abs(bx) > 21", "bp < 9.0", "bp < 2.4", "shotTrainer",
+    "rand(-0.05, 0.05)", "av < 0.42", "p.y >= 8", "math.abs(bx) > 21", "aerialJumpLead(p, cx, cy, w.mut and w.mut.gravityScale, reach)", "bp < 2.4", "shotTrainer",
     "SHOTS", "shotRec", "shotPeek", "shotIs", "sessionSummary", "setShot", "setShotList", "Shot Trainer",
     "SHOT TRAINER", "try the Shot Trainer", "shots are landing", "PICK A SHOT AND PRESS PLAY", "refreshShotCatalog",
     "lastSessionText", "state.session", "state.shot", "stallShot", "trainShot", "warmupStart", "warmupStop",
@@ -176,6 +176,15 @@ def main():
     "seekStepAside(bx, by, gx, gy, cx, cy)", "liveScoreText(myScore, opScore, clockTxt, ot)",
     "jumpTimeForHeight(cyCross, w.mut and w.mut.gravityScale)", "state.otSeen", "state.mutTxt",
     "mutPara", "liveScoreText(my, op,", "World.setSeek, p, st, sp, sc",
+    "volleyClearY", "volleyCrosses", "volleyLob", "arenaBounds", "mutReach", "aerialJumpLead",
+    "NET POP", "SPIKE", "MATCH SERVER  next match", "PARTY  waiting for leader", "state.partyWait",
+    "ClientState.partySize", "ClientState.isPartyLeader", "volleyLob(bx, by, atkSign, oppGoal, 16)",
+    "volleyCrosses(bot.path, atkSign)", "arenaBounds(w.arena)", "mutReach(w.mut)",
+    "jump by ball height + boost", "modeAim(mode, ownGoal, ownGoal.line, (ownGoal.y1 + ownGoal.y2) / 2, -ownGoal.sign)",
+    "searchPlan(bot.path, cx, cy, tx, ty, ownGoal, defending, opps, airB, grB, allowAir, bounceB, bounds)",
+    "math.max(0.6, p.y - dy * 2.35)", "pathSteps", "keeperOn = false", "volleyLetGo",
+    "VOLLEY_NET_TOP", "VOLLEY_BALL_R", "state.partyToast", "PARTY  waiting for leader",
+    "partyWaitLine", "WAITING FOR LEADER", "state.partySize", "partyWaitLine(true, state.partySize)",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

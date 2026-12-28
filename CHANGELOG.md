@@ -1,5 +1,46 @@
 # Changelog
 
+## 4.47.0
+- Volleyball net: ArenaProfile.lua ModeData.volleyball has a ball-only
+  forcefield at x = 0 from 0.525 m to 8.225 m (corners -110..660 UU
+  lifted by 1.625 m) and the ball radius is 1.5 m, so the ball center
+  must cross above 9.725 m. New pure functions volleyClearY,
+  volleyCrosses and volleyLob. From the own side the bot aims a lob over
+  the net (volleyLob scans hit angles so the ball clears the wall and
+  lands inside the opponent's floor box; fallback 1.0, 15.5) and shows
+  NET POP; on the other side it aims at their floor and shows SPIKE.
+  When the predicted path already crosses the net above the wall, the
+  bot returns LET IT GO. The keeper block is off in volleyball so the
+  lob plan saves the ball; the clear aim uses modeAim with the attack
+  sign.
+- Aerial jump timing: new pure function aerialJumpLead (jumpTimeForHeight
+  + 0.06 s, never less than the old 0.72 s; sideways limit min(12, 14.5
+  * lead + 2) * reach, height limit 25 m; low balls keep bp < 9.0). The
+  aerial jump now uses the ball height instead of the fixed 0.72 s and
+  bp < 9.0. Hoops and volleyball predict the ball 240 steps (2 s)
+  instead of 156 (1.3 s). Shot catalog AERIAL timing text updated to
+  "jump by ball height + boost". match_sim adds a jump_lead = height
+  config: same 8-0-0 and 2.25 aerial tries as the fixed timing.
+- Arena bounds: new pure function arenaBounds reads ArenaProfile extent
+  (UU / 100, or studs.extent * 0.315789): standard +-24.6 m (goal line
+  2560 UU minus 1 m), hoops -29.33..29.32 m, volleyball -32.39..32.30 m,
+  top 25.04 / 26.57 m. searchPlan takes bounds and clamps ground approach
+  points to the floor (0.6) instead of rejecting them.
+- Mutators reach: new pure function mutReach = clamp((ballScale +
+  vehicleScale) / 2, 0.6, 2.0). Ground hit, flip, flip shot, dribble
+  flick, purple bounce, wall pinch and the aerial sideways reach scale
+  with it.
+- Party wait and match server: manageQueue checks ClientState.partySize
+  and ClientState.isPartyLeader; a party member waits for the leader
+  (status PARTY, toast "PARTY  waiting for leader", Queue status line
+  prefix "PARTY OF 3  ·  waiting for leader", Live action WAITING FOR
+  LEADER). matchNotes adds "MATCH SERVER  next match" when
+  res.matchServer is set.
+- Tests: func_test adds volleyClearY, volleyCrosses, volleyLob, modeAim
+  over the net, arenaBounds, mutReach, aerialJumpLead, partyWaitLine and
+  the match server note (1056 checks). check.py adds 4.47.0 needles.
+  Loader pinned to v4.47.0.
+
 ## 4.46.0
 - Heatseeker: predictBall copies the live seek state (World.seekState /
   World.setSeek: seekTeam, seekSpeed, seekCd) into the prediction world,

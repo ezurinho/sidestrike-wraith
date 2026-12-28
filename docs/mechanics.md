@@ -592,3 +592,39 @@ With the brain the rotation clearly pays: fewer goals against in both modes
 - UI: "Night Signal" palette: deep navy glass, lime accent, cyan secondary,
   mint / gold / coral states, lime hero with dark text, GothamBlack titles
   with fallback, line strokes, sidebar indicator bar.
+
+## Volleyball net, aerial jump timing and arena bounds (v4.47)
+
+- Volleyball net (ArenaProfile.lua ModeData.volleyball): a ball-only
+  forcefield box at x = 0 from 0.525 m to 8.225 m (corners -110..660 UU
+  lifted by 1.625 m). Ball radius 150 UU = 1.5 m, so the ball center must
+  cross above 9.725 m. The net spline (StaticLevel) runs 1.625..4.925 m,
+  so cars drive under it. The goal is the floor on the other side
+  (score = "touch", touches within BR): team 2 floor x 5.624..20.969 m,
+  team 1 floor x -20.79..-6.05 m, y -3.4..0.21 m.
+- Bot: volleyClearY = 8.225 + 1.5 + 0.25 = 9.975 m. volleyLob scans hit
+  angles 30..85 deg at 16 m/s and picks the one that crosses x = 0 above
+  clearY and lands inside the opponent's floor box (fallback 1.0, 15.5).
+  volleyCrosses checks the predicted path (the prediction world uses the
+  same arena, so a low ball bounces off the net wall and never crosses).
+  From the own side the bot aims the lob (NET POP); on their side it aims
+  at their floor (SPIKE); if the ball is already going over, LET IT GO.
+  The keeper block is off in volleyball so the lob plan saves the ball.
+- Aerial jump timing: jumpTimeForHeight models the held jump (impulse 4,
+  force 24 for 0.233 s) plus boost (21.5 m/s^2) against gravity
+  9.81 * gravityScale. aerialJumpLead = max(jumpTimeForHeight + 0.06 s,
+  0.72 s): low balls keep the old 0.72 s and bp < 9.0, high balls jump
+  earlier with a sideways limit min(12, 14.5 * lead + 2) * reach and a
+  25 m height limit. Rise times: 4.2 m 0.34 s, 6.5 m 0.50 s, 10 m
+  0.71 s, 15 m 0.97 s, 20 m 1.19 s, 25 m 1.39 s. Hoops and volleyball
+  predict 240 steps (2 s) instead of 156 (1.3 s).
+- Arena bounds: ArenaProfile.variant keeps extent in UU (standard +-3328,
+  top 2688, goalLine 2560; hoops -3082.64..3082.19, top 2603.5; volley
+  -3389.07..3379.93, top 2756.6). arenaBounds converts to metres, keeps
+  1 m in front of the goal line when there is one, and 1.5 m inside the
+  walls otherwise. searchPlan uses the bounds and clamps ground approach
+  points to the floor (0.6) instead of rejecting them.
+- Mutator reach: mutReach = clamp((ballScale + vehicleScale) / 2, 0.6,
+  2.0) scales the contact distances (ground hit 3.3, flip 3.3, flip shot
+  2.8, dribble flick 2.8..3.6, purple bounce 1.6 / 1.4..4.5, wall pinch
+  3.4, aerial sideways reach).

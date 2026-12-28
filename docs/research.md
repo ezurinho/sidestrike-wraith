@@ -264,6 +264,45 @@ experience updated 12/27/2026.
 - RLSideSwipe Flip Reset wiki: https://rlsideswipe.fandom.com/wiki/Flip_Reset
 - RLSideSwipe guides (Aoeah, gamerjournalist, learnrl) linked in mechanics.md
 
+## Volleyball net, arena bounds, aerial jump timing and mutator reach (v4.47.0)
+
+Sources read: ArenaProfile.lua (ModeData.volleyball, ModeData.hoops,
+variant, extent, kick), Modes.lua (score = "touch", ownHalf, kickoff),
+World.lua (World.new, ballR = radius * ballScale, CarPresets.scaled,
+forcefield chains), Tuning.lua (Mutators, Ball, Vehicle jump and boost),
+Vehicle.lua (tickJump, routeJumpDodge, actionShot), ClientState.lua
+(partySize, isPartyLeader), ResultsScreen.lua (setButtons matchServer),
+sideswipesoccer.wiki/guides/minigames (volleyball: timing pops over a
+net-like barrier, patient aerials).
+
+Values:
+- Volleyball net: ball-only forcefield box corners {4,-110,4,660,-4,660,
+  -4,-110} UU lifted by 1.625 m -> x +-0.04 m, y 0.525..8.225 m. Ball
+  radius 150 UU = 1.5 m -> the ball center must cross x = 0 above
+  9.725 m. Net spline (StaticLevel) runs 1.625..4.925 m, so cars drive
+  under it. Floor boxes (score = "touch", touches within BR): team 2
+  x 5.624..20.969 m, team 1 x -20.79..-6.05 m, y -3.4..0.21 m.
+- Arena extent (UU): standard +-3328, top 2688, goalLine 2560; hoops
+  -3082.64..3082.19, top 2603.5; volleyball -3389.07..3379.93, top
+  2756.6. 1 stud = 0.315789 m.
+- Jump: jumpImpulseScale 4, jumpForceScale 24 for 0.233 s, boost
+  21.5 m/s^2, gravity 9.81 * gravityScale, maxBoostSpeed 22 m/s. Rise
+  time to 4.2 m = 0.34 s, 6.5 m = 0.50 s, 10 m = 0.71 s, 15 m = 0.97 s,
+  20 m = 1.19 s, 25 m = 1.39 s. The bot keeps the old 0.72 s lead for
+  low balls (the plan search needs time to reach the approach point) and
+  uses the height lead only above 0.72 s; match_sim jump_lead = height
+  gives the same 8-0-0 and 2.25 aerial tries as the fixed timing.
+- Mutators: ballScale scales the ball radius, vehicleScale scales the
+  car box and suspension (CarPresets.scaled).
+- Party: ClientState.partySize() = #party.members or 1;
+  ClientState.isPartyLeader() = party == nil or party.leader == userId.
+  ResultsScreen setButtons uses res.matchServer -> act("nextMatch").
+
+Ideas kept out: a fixed lob point for every ball position (the landing
+spot moves too much with hit speed, so volleyLob scans angles instead);
+turning the keeper off in every mode (only volleyball uses the lob plan
+for saves).
+
 ## Forum and wiki ideas (v4.25)
 
 Sources read: Sidestrike Soccer wiki guides "1v1: Solo Match Tips", "Kickoff
