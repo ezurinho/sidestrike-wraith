@@ -1,5 +1,41 @@
 # Changelog
 
+## 4.54.0
+- Game settings card: new pure function gameSettingsText(settings) builds
+  four lines from ClientState.settings (camera mode, zoom, smooth, side,
+  aim, roll, stick roll, jump boost, effects, low fx, shake, goal fx,
+  music, quick chat, popups, trades, help). The Tune page has a new Game
+  settings paragraph; step() refreshes it every 0.5 s when it changes.
+- Freeplay card and infinite boost: new pure function freeplayText(localSim,
+  unlimited, goalsOn) returns "Not in freeplay" or "Freeplay  ·  Infinite
+  boost  ·  Goals on" / "Normal boost" / "Goals off" (ClientState.localSim,
+  localUnlimited, freeplayGoals, NetBridge.lua). The Home page has a new
+  Freeplay paragraph. The boost governor skips the tank and the reserve
+  when ClientState.localUnlimited is true.
+- Own goal toast: goalSpeedText(ev, myTeam, mode, mySlot, own) adds
+  "  ·  OWN GOAL" when the scorer slot is not in the roster (scorerSlot 0
+  or nil, same rule as ClientHUD.lua Own Goal). step() passes ownNow.
+- Interp line: new pure function interpText(interp) ("85 ms" or "-") and
+  the Server card adds "Interp %s" from ClientState.interp.
+- Toolbox pick toast: new listener on ClientState "cratePick" ({ ok, kind,
+  id, dupe }) and pure function cratePickText(p): "TOOLBOX  new item",
+  "TOOLBOX  duplicate", "TOOLBOX  crate" or "TOOLBOX  item". step() shows
+  one toast per pick; stop() removes the listener.
+- Private match tag: new pure function botSkillName(skill) (rookie Easy,
+  allstar Hard, supersonic Insane, else Normal) and matchTag(kind, practice,
+  session) adds the party code, bots on/off and the bot level for private
+  matches (session.code, session.botFill, session.botSkill).
+- Shot Trainer: the fx listener also logs "powershot" and "fliphit" for
+  my slot (ClientWorld.lua u385), so those hits confirm a shot too.
+- Top-level locals trimmed (listener handles in offs, step clock in
+  stepClock, hook and connections in conns) to stay under the Luau
+  register limit; func_test runs its tests inside runTests() for the same
+  reason.
+- Tests: func_test adds own goal, cratePickText, gameSettingsText,
+  freeplayText, interpText, botSkillName, private match tag and the
+  powershot / fliphit acts (1300 checks). check.py adds 4.54.0 needles.
+  Loader pinned to v4.54.0.
+
 ## 4.53.0
 - Reward drops in the toast: rewardText now adds the bolt boosts
   (reward.bonusCoins, "BOOST +12"), the toolbox (reward.crate with

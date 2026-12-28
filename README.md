@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.53.0
+# Sidestrike Wraith v4.54.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.53.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.54.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,35 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.54.0:
+- **Game settings card**: the Tune page has a new Game settings card with
+  the game's own settings (ClientState.settings): camera mode, zoom,
+  smooth, side, aim, roll, stick roll, jump boost, effects, low fx, shake,
+  goal fx, music, quick chat, popups, trades and help. It refreshes when
+  the game settings change.
+- **Freeplay card and infinite boost**: the Home page has a new Freeplay
+  card with the freeplay state (ClientState.localSim, localUnlimited,
+  freeplayGoals): `Freeplay  ·  Infinite boost  ·  Goals on` or `Not in
+  freeplay`. In freeplay with infinite boost the bot skips the boost tank
+  and the 30% reserve, so practice aerials use boost freely.
+- **Own goal toast**: the goal toast says `GOAL  95 km/h  ·  OWN GOAL`
+  when the scorer slot is not in the roster (scorerSlot 0 or nil), the
+  same rule ClientHUD.lua uses for its Own Goal caption.
+- **Interp line**: the Server card adds the game's interpolation delay
+  (`Interp 85 ms`, ClientState.interp, 0.055..0.16 s).
+- **Toolbox pick toast**: the bot listens to the game's `cratePick` event
+  (ClientState.lua: { ok, kind, id, dupe }) and shows `TOOLBOX  new item`,
+  `TOOLBOX  duplicate` or `TOOLBOX  crate`.
+- **Private match tag**: the Live card tag adds the party code, bots
+  on/off and the bot level (session.code, session.botFill, session.botSkill,
+  ClientMenu.lua): `PRIVATE  ·  ABC123  ·  bots on  ·  Hard`.
+- **Shot Trainer**: the hit fx `powershot` and `fliphit` (ClientWorld.lua
+  u385) now confirm a shot too, like `critical` and `dodgehit`.
+- Tests: func_test adds own goal, cratePickText, gameSettingsText,
+  freeplayText, interpText, botSkillName, private match tag and the
+  powershot / fliphit acts (1300 checks). check.py adds 4.54.0 needles.
+  Loader pinned to v4.54.0.
 
 New in 4.53.0:
 - **Reward drops in the toast**: the match reward toast now shows the
@@ -659,7 +688,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.53)
+## Status (v4.54)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -714,7 +743,10 @@ Starter help and the boost power jump timing with the boost speed cap,
 hit stats from the game hit event, flip reset confirmation, flip shot
 confirmation, the rival title and streak, the tutorial guard and the YOU
 goal toast, reward drops in the reward toast, the save toast, server
-notices and admin announcements, the ranked ranks line,
+notices and admin announcements, the ranked ranks line, the game
+settings card, the freeplay card with infinite boost, the own goal
+toast, the interp line, the toolbox pick toast and the private match
+tag,
 progress tracking (level, XP bar, Bolts, Season Pass tier, challenges), match
 reward toasts and totals, progress milestones (Level 10/25/50, Pass Tier
 20/40) and Copy Progress, mode-aware aim (hoops rim, volleyball floor),

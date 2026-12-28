@@ -68,7 +68,7 @@ env.TweenService = { Create = function(_, inst, info, props) return { Play = fun
 env.task = { spawn = function(f) local ok, e = pcall(f); if not ok then error("spawn: " .. tostring(e), 0) end end, delay = function(t, f) end, wait = function() end }
 env.workspace = { CurrentCamera = { ViewportSize = { X = 1920, Y = 1080 } } }
 env.LocalPlayer = { DisplayName = "tester", Name = "tester", WaitForChild = function(self, n) return mkInstance(n) end }
-env.ClientState = { arenaId = "hoops", roster = {} }
+env.ClientState = { arenaId = "hoops", roster = {}, interp = 0.085 }
 env.UserInputService = setmetatable({ TouchEnabled = false }, { __index = function(self, k)
 	if k == "InputChanged" or k == "InputBegan" or k == "InputEnded" then return mkEvent() end
 	return nil
@@ -409,6 +409,25 @@ env.LADDER = { "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II
 env.rankInfo = function() return { label = "-", mmr = nil, raw = "-" } end
 env.ladderIndex = function() return 0 end
 env.rankedRanksText = function(r) return "1V1 APEX I  ·  2V2 HYPERDRIVE III  ·  3V3 -  ·  MUTATORS -" end
+env.gameSettingsText = function(s)
+	if type(s) ~= "table" then return "No game settings yet" end
+	return "Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left\nAim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off\nEffects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on\nQuick chat on  ·  Popups on  ·  Trades on  ·  Help on"
+end
+env.freeplayText = function(localSim, unlimited, goalsOn)
+	if localSim ~= true then return "Not in freeplay" end
+	return "Freeplay  ·  " .. ((unlimited == true) and "Infinite boost" or "Normal boost") .. "  ·  " .. ((goalsOn == false) and "Goals off" or "Goals on")
+end
+env.interpText = function(interp)
+	local v = tonumber(interp)
+	if not v or v <= 0 then return "-" end
+	return string.format("%d ms", math.floor(v * 1000 + 0.5))
+end
+env.cratePickText = function(p)
+	if type(p) ~= "table" or p.ok ~= true then return "" end
+	if p.kind == "item" then return (p.dupe == true) and "TOOLBOX  duplicate" or "TOOLBOX  new item" end
+	if p.kind == "crate" then return "TOOLBOX  crate" end
+	return "TOOLBOX  item"
+end
 env.STATS_FILE = "sidestrike-wraith-stats-1.json"
 env.diagText = function() return "diag" end
 env.SHOTS = {
@@ -659,6 +678,23 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not (th and th.Accent and th.Accent.R == 1 and th.Accent.G < 0.5) then
 		error("accent theme not updated")
 	end
+	local gameSetPara
+	for _, e in ipairs(tuneTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Game settings" then
+			gameSetPara = e
+		end
+	end
+	if not gameSetPara or gameSetPara.opts.Desc ~= "No game settings yet" then
+		error("Game settings paragraph: " .. tostring(gameSetPara and gameSetPara.opts.Desc))
+	end
+	env.UI.setGameSettings("Camera auto  ·  Zoom 1.0")
+	if gameSetPara.opts.Desc ~= "Camera auto  ·  Zoom 1.0" then
+		error("Game settings setter: " .. tostring(gameSetPara.opts.Desc))
+	end
+	env.UI.setGameSettings("")
+	if gameSetPara.opts.Desc ~= "No game settings yet" then
+		error("Game settings reset: " .. tostring(gameSetPara.opts.Desc))
+	end
 	local queueTab = env.WINDUI_MOCK.window.tabs[3]
 	local rotToggle
 	for _, e in ipairs(queueTab.elements) do
@@ -772,6 +808,9 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not tostring(homeServerPara.opts.Desc):find("Ping 42 ms  ·  Jitter 18 ms", 1, true) then
 		error("Server ping reset missing: " .. tostring(homeServerPara.opts.Desc))
 	end
+	if not tostring(homeServerPara.opts.Desc):find("Interp 85 ms", 1, true) then
+		error("Server interp missing: " .. tostring(homeServerPara.opts.Desc))
+	end
 	local homeYouPara
 	for _, e in ipairs(homeTab.elements) do
 		if e.__type == "Paragraph" and e.opts.Title == "TESTER" then
@@ -810,6 +849,23 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	env.UI.setMutators("")
 	if mutPara.opts.Desc ~= "Standard rules" then
 		error("Mutators reset: " .. tostring(mutPara.opts.Desc))
+	end
+	local freePara
+	for _, e in ipairs(homeTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Freeplay" then
+			freePara = e
+		end
+	end
+	if not freePara or freePara.opts.Desc ~= "Not in freeplay" then
+		error("Freeplay paragraph: " .. tostring(freePara and freePara.opts.Desc))
+	end
+	env.UI.setFreeplay("Freeplay  ·  Infinite boost  ·  Goals on")
+	if freePara.opts.Desc ~= "Freeplay  ·  Infinite boost  ·  Goals on" then
+		error("Freeplay setter: " .. tostring(freePara.opts.Desc))
+	end
+	env.UI.setFreeplay("")
+	if freePara.opts.Desc ~= "Not in freeplay" then
+		error("Freeplay reset: " .. tostring(freePara.opts.Desc))
 	end
 	local modesPara
 	for _, e in ipairs(statsTab.elements) do

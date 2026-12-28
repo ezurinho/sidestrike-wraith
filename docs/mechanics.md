@@ -653,6 +653,31 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Game settings, freeplay, own goal and toolbox pick (v4.54)
+
+- Game settings (ClientState.lua settings): gameSettingsText(s) shows
+  camera, zoom, smooth, side, aim, roll, stick roll, jump boost, effects,
+  low fx, shake, goal fx, music, quick chat, popups, trades and help.
+  Defaults: auto, 1.0, normal, left, stick, hold, on, off, high, off, on,
+  all, on, on, on, on, on.
+- Freeplay (NetBridge.lua step, ClientState.lua): localSim is true in
+  freeplay, localUnlimited is the game's infinite boost, freeplayGoals is
+  the Goals: On/Off toggle. freeplayText(localSim, unlimited, goalsOn)
+  returns "Not in freeplay" or "Freeplay  ·  Infinite boost  ·  Goals on".
+  The boost governor skips the 30 unit tank and the 30% reserve when
+  localUnlimited is true.
+- Own goal (ClientHUD.lua): the goal toast says OWN GOAL when the scorer
+  slot is not in the roster (scorerSlot 0 or nil).
+- Interp (ClientState.stepInterp): ClientState.interp is the current
+  interpolation delay (0.055..0.16 s); interpText shows it in ms.
+- Toolbox pick (ClientState.lua cratePick): cratePickText(p) returns
+  "TOOLBOX  new item", "TOOLBOX  duplicate", "TOOLBOX  crate" or
+  "TOOLBOX  item".
+- Private match (ClientMenu.lua): matchTag adds session.code, bots on/off
+  and botSkillName(session.botSkill) (Easy / Normal / Hard / Insane).
+- Shot acts (ClientWorld.lua u385): fx "powershot" and "fliphit" (slot at
+  arg 5) are logged for the Shot Trainer like "critical" and "dodgehit".
+
 ## Reward drops, save, notices and ranked ranks (v4.53)
 
 - Reward (ResultsScreen.lua): rewardText adds BOOST +N (bonusCoins),

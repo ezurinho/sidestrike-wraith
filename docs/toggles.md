@@ -45,6 +45,7 @@ Auto Play and Auto Keeper are on.
 | Key Mini | F2 | Key that switches between the panel and the mini HUD. Click SET, then press any key. |
 | Key Warmup | F3 | Key that starts and stops the warmup. Click SET, then press any key. |
 | Drill | FREE | Drill focus for Training: free (normal play), aerial (always try aerials), keeper (always play keeper), stall (always try stall resets, can start from the ground and chains up to 5), attack (never defends), defense (always defends). Works only with Training on. STATS shows the drill score and goals (attack), saves (defense) or the best stall chain and last timing (stall). |
+| Game settings | The game's own settings from ClientState.settings: camera, zoom, smooth, side, aim, roll, stick roll, jump boost, effects, low fx, shake, goal fx, music, quick chat, popups, trades and help. |
 | Export Model | - | Copy the learned model (brain + rival model) to the clipboard. |
 | Import Model | - | Load a model from the clipboard. |
 
@@ -66,9 +67,10 @@ action, the two actions swap keys. `End` always unloads the script.
 | Control | What it does |
 |---|---|
 | Live card | Status, action, clock (only when the title has none), score with OT in overtime, profile / AI Brain / keeper line. Between plays the status shows KICKOFF N · score (countdown, never 0), GOAL score · YOUR TEAM / OTHER TEAM, REPLAY score or FULL TIME score, and the action shows GET READY, GOAL, REPLAY or FULL TIME. Private matches show PRIVATE score, tournaments TOURNAMENT score and practice shows PRACTICE. Replay, spectating, test drive, tutorial, freeplay and practice show REPLAY / SPECTATING / TEST DRIVE / TUTORIAL / FREEPLAY / PRACTICE when auto play is off (WATCHING for replay and spectating). While in the queue it shows the queue line. In volleyball the action shows NET POP, SPIKE or LET IT GO. Status PARTY means Auto Queue waits for the party leader. While in results with Auto Queue on, the action shows REMATCH, NEXT MATCH, QUEUE, WAITING FOR HOST, WAITING FOR LEADER or BACK TO BRACKET (same as the game results button). REPLAY shows only while the replay is playing (GOAL during the goal lead). With the pause menu, help or settings open the status shows PAUSED and the action MENU OPEN. |
-| Server card | Players, ping, jitter (ms), FPS (average / recent minimum), boost used and running time. Jitter is the spread of the game's snapshot window (ClientState.jitterWindow). The mini HUD ping turns orange when ping is over 120 ms or jitter is over 60 ms. When the game says the net RTT is too high to play (ClientState.netLive and netRtt over 0.3 s), the card shows `Ping 320 ms  ·  Too high to play` and the mini HUD ping shows that RTT in orange. |
+| Server card | Players, ping, jitter (ms), interp (ms), FPS (average / recent minimum), boost used and running time. Jitter is the spread of the game's snapshot window (ClientState.jitterWindow). The mini HUD ping turns orange when ping is over 120 ms or jitter is over 60 ms. When the game says the net RTT is too high to play (ClientState.netLive and netRtt over 0.3 s), the card shows `Ping 320 ms  ·  Too high to play` and the mini HUD ping shows that RTT in orange. |
 | You card | Name, executor, device, version, matches, mode (the live match mode while in a match, else the queued mode) and the current map (Map STANDARD / HOOPS / VOLLEY / CUSTOM from ClientState.arenaId). |
 | Game profile | Win streak or lost streak, matches, wins with win rate (30 wins (63%)), goals, assists, saves and shots from the game profile (profile.stats). |
+| Freeplay | Freeplay state: `Not in freeplay` or `Freeplay  ·  Infinite boost  ·  Goals on` (Normal boost / Goals off). In freeplay with infinite boost the bot skips the boost tank and reserve. |
 | Mutators | Active mutators when they differ from the default (Gravity 0.5 · Car 1.2 · Jumps 2), or Standard rules. Flag rules: Car bumps (carCollision), Ball cube / Ball puck (ball shape), Seek (heatseeker ball), Goal lock (no boost or jump inside your goal) and Starter help (mut.starterHelp). |
 | Progress card | Level, XP bar, XP Boost, Bolts, Pass Tier (with Premium when the season pass is premium), challenges, session XP and Toolboxes. |
 | Form card | Last 6 results with score, MMR change and MVP. |
@@ -97,6 +99,8 @@ action, the two actions swap keys. `End` always unloads the script.
 | Clock toasts | 30 SECONDS push for the goal and 10 SECONDS last push, once per match in Play (not in overtime). |
 | Forfeit vote | FORFEIT VOTE 1/2 · open the menu to vote when a teammate starts a forfeit vote (once per vote, not after you voted). |
 | Goal speed | GOAL 95 km/h · YOUR TEAM (or OTHER TEAM, or YOU when you touched the ball last) from the game goal event, once per goal. Hidden in hoops and volleyball, same as the game HUD. |
+| Own goal toast | `GOAL  95 km/h  ·  OWN GOAL` when the scorer slot is not in the roster (scorerSlot 0 or nil). |
+| Toolbox pick toast | `TOOLBOX  new item`, `TOOLBOX  duplicate` or `TOOLBOX  crate` from the game cratePick event. |
 | Save toast | SAVE big block for your own save, SAVE teammate for a teammate and SAVE rival for an opponent, from the game save event. |
 | Server notices | NOTICE <text> from the game server and BADGE <text> for badge notices, from the game notice event. |
 | Admin announcements | ANNOUNCE Admin: <text> from the game announce event. |

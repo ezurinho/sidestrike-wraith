@@ -340,6 +340,22 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Game settings, freeplay, own goal and toolbox pick (4.54.0)
+
+- TUNE page: new Game settings card with four lines from the game's own
+  settings: `Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left`,
+  `Aim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off`,
+  `Effects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on`,
+  `Quick chat on  ·  Popups on  ·  Trades on  ·  Help on`.
+- HOME page: new Freeplay card: `Not in freeplay` or
+  `Freeplay  ·  Infinite boost  ·  Goals on` (Normal boost / Goals off).
+- HOME Server card: adds `Interp 85 ms` (the game's interpolation delay).
+- HOME Live card: private matches add the party code, bots on/off and the
+  bot level: `PRIVATE  ·  ABC123  ·  bots on  ·  Hard`.
+- Toasts: `GOAL  95 km/h  ·  OWN GOAL` when the scorer slot is not in the
+  roster; `TOOLBOX  new item`, `TOOLBOX  duplicate` or `TOOLBOX  crate`
+  from the game cratePick event.
+
 ## Reward drops, save toast, notices and ranked ranks (4.53.0)
 
 - Toasts: the reward toast adds `BOOST +12`, `TOOLBOX +1` (or

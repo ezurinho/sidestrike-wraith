@@ -303,6 +303,37 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Game settings, freeplay, own goal and toolbox pick (v4.54.0)
+
+Sources: the game dumps in potassium/src (ClientState.lua settings and
+interp, NetBridge.lua step, ClientState.lua cratePick, ClientWorld.lua
+u385.powershot and u385.fliphit, ClientHUD.lua Own Goal caption,
+ClientMenu.lua session.code / botFill / botSkill and botLevelName).
+
+- ClientState.settings: camMode (auto / ball / car), camZoom 0.8..1.4,
+  camSmooth (low / normal / high), attackSide (left / right), mouseAim,
+  stickRoll, rollToggle, lockJoystick, jumpBoostButton, rollButtonAir,
+  showHelp, reducedShake, lowEffects, goalFx (all / mine / basic),
+  goalFlashes, volumes, music, matchMusic, freeplayMusic, quickChat,
+  actionPopups, trades, freeplayBoost, freeplayGoals, gfx, binds.
+- NetBridge.lua step: ClientState.localSim = freeplay local sim running,
+  ClientState.localUnlimited = CARNET_LocalPlay boostIsUnlimited()
+  (freeplayBoost or a shot with infinite boost), ClientState.interp from
+  ClientState.stepInterp (clamp(jitter spread + 0.035, 0.055, 0.16)).
+- ClientWorld.lua u385: powershot (x, y, speed, ?, slot, angle) and
+  fliphit (x, y, speed, ?, slot, angle) are hit fx for the slot at arg 5,
+  same shape as critical and dodgehit.
+- ClientHUD.lua goal fx: roster[scorerSlot] nil (scorerSlot 0 or nil)
+  shows the Own Goal caption.
+- ClientState.lua "cratePick": { ok, kind, id, dupe }; kind "item" with
+  dupe true is a duplicate, kind "crate" is another toolbox.
+- ClientMenu.lua private match: session.code (party code), session.botFill
+  (bots on/off), session.botSkill (rookie Easy, allstar Hard, supersonic
+  Insane, else Normal).
+- Ideas kept out: "bump", "bounce", "land", "jump" and "dodge" fx (no
+  clear use yet); the game's keybinds table (shape not in the dumps);
+  profile.perks / joinGift / drawTier (shop and season UI only).
+
 ## Reward drops, save, notices and ranked ranks (v4.53.0)
 
 Sources: the game dumps in potassium/src (ResultsScreen.lua fillBolts

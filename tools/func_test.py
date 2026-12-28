@@ -1131,6 +1131,34 @@ ok(noticeText("", nil) == "" and noticeText(nil, nil) == "", "notice text empty"
 ok(announceText({ text = "Double XP weekend", name = "Admin" }) == "ANNOUNCE  Admin: Double XP weekend", "announce text name")
 ok(announceText({ text = "Double XP weekend" }) == "ANNOUNCE  Double XP weekend", "announce text no name")
 ok(announceText({ text = "" }) == "" and announceText(nil) == "" and announceText("x") == "", "announce text empty")
+ok(goalSpeedText({ team = 2, speed = 26.4, slot = 0 }, 1, "soccar", 3, true) == "GOAL  95 km/h  ·  OWN GOAL", "goal speed own goal")
+ok(goalSpeedText({ team = 1, speed = 26.4, slot = 3 }, 1, "soccar", 3, false) == "GOAL  95 km/h  ·  YOU", "goal speed own false")
+ok(goalSpeedText({ team = 1, speed = 26.4 }, 1, "hoops", 3, true) == "", "goal speed own hoops hidden")
+ok(cratePickText({ ok = true, kind = "item", id = "x" }) == "TOOLBOX  new item", "crate pick new item")
+ok(cratePickText({ ok = true, kind = "item", id = "x", dupe = true }) == "TOOLBOX  duplicate", "crate pick duplicate")
+ok(cratePickText({ ok = true, kind = "crate" }) == "TOOLBOX  crate", "crate pick crate")
+ok(cratePickText({ ok = true, kind = "other" }) == "TOOLBOX  item", "crate pick other")
+ok(cratePickText({ ok = false, kind = "item" }) == "" and cratePickText(nil) == "" and cratePickText("x") == "", "crate pick empty")
+ok(gameSettingsText(nil) == "No game settings yet" and gameSettingsText("x") == "No game settings yet", "game settings empty")
+local gs1 = gameSettingsText({ camMode = "ball", camZoom = 1.2, camSmooth = "high", attackSide = "right", mouseAim = true, rollToggle = true, stickRoll = false, jumpBoostButton = true, gfx = "low", lowEffects = true, reducedShake = true, goalFx = "mine", music = false, quickChat = false, actionPopups = false, trades = false, showHelp = false })
+ok(gs1 == "Camera ball  ·  Zoom 1.2  ·  Smooth high  ·  Side right\nAim mouse  ·  Roll toggle  ·  Stick roll off  ·  Jump boost on\nEffects low  ·  Low fx on  ·  Shake reduced  ·  Goal fx mine  ·  Music off\nQuick chat off  ·  Popups off  ·  Trades off  ·  Help off", "game settings full")
+ok(gameSettingsText({}) == "Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left\nAim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off\nEffects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on\nQuick chat on  ·  Popups on  ·  Trades on  ·  Help on", "game settings defaults")
+ok(freeplayText(nil, nil, nil) == "Not in freeplay" and freeplayText(false, true, true) == "Not in freeplay", "freeplay off")
+ok(freeplayText(true, true, true) == "Freeplay  ·  Infinite boost  ·  Goals on", "freeplay infinite")
+ok(freeplayText(true, false, false) == "Freeplay  ·  Normal boost  ·  Goals off", "freeplay normal")
+ok(freeplayText(true, nil, nil) == "Freeplay  ·  Normal boost  ·  Goals on", "freeplay defaults")
+ok(interpText(0.085) == "85 ms" and interpText(0.16) == "160 ms" and interpText(0.0554) == "55 ms", "interp text")
+ok(interpText(nil) == "-" and interpText(0) == "-" and interpText("x") == "-", "interp text empty")
+ok(botSkillName("rookie") == "Easy" and botSkillName("allstar") == "Hard" and botSkillName("supersonic") == "Insane" and botSkillName("pro") == "Normal" and botSkillName(nil) == "Normal", "bot skill names")
+ok(matchTag("private", false, { code = "ABC123", botFill = true, botSkill = "allstar" }) == "PRIVATE  ·  ABC123  ·  bots on  ·  Hard", "match tag private bots on")
+ok(matchTag("private", false, { code = "ABC123", botFill = false }) == "PRIVATE  ·  ABC123  ·  bots off", "match tag private bots off")
+ok(matchTag("private", false, {}) == "PRIVATE  ·  bots off", "match tag private empty")
+ok(matchTag("private", false, nil) == "PRIVATE", "match tag private nil")
+local flog = { { n = "powershot", t = 5 }, { n = "fliphit", t = 6 } }
+ok(fxActHit(flog, "FLIP SHOT", 4) == true, "fx act hit powershot")
+ok(fxActHit(flog, "PURPLE SHOT", 4) == true, "fx act hit fliphit")
+ok(fxActHit(flog, "FLIP SHOT", 7) == false, "fx act hit before shot")
+ok(fxActHit(flog, "AERIAL", 4) == false, "fx act hit other shot")
 -- results screen next action (ResultsScreen.lua setButtons)
 local nqA, nqArg, nqW = nextQueueAction({ kind = "private", canRematch = true }, { kind = "private" })
 ok(nqA == "rematch" and nqArg == nil and nqW == "", "next queue private rematch")
@@ -1475,7 +1503,7 @@ def main():
         cut(script, "local USER_ID = tostring(", "-- ======================= humanizer ======================="),
         cut(loader, "local function sha256(msg)", "local src, got"),
     ]
-    body = "\n".join(parts) + "\n" + TESTS.replace("__PAYLOAD__", payload).replace("__EXPECTED__", expected)
+    body = "\n".join(parts) + "\nlocal function runTests()\n" + TESTS.replace("__PAYLOAD__", payload).replace("__EXPECTED__", expected) + "\nend\nrunTests()\n"
     code, out = run_luau(luau, body)
     print(out)
     if code != 0 or "FUNC OK" not in out:

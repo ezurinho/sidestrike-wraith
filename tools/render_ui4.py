@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.53) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.54) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -409,16 +409,17 @@ def page_home(d, x, y, w):
     grid_button(d, x + bw + 8, y, bw, "Unload", "power", ORANGE)
     y += 36
     y = section(d, x, y, w, "Server")
-    card(d, x, y, w, 44)
+    card(d, x, y, w, 56)
     txt(d, x + 12, y + 3, "Server", "semi", 11.5, TEXT)
     s1 = "Players 8  ·  Ping 320 ms  ·  "
     s2 = "Too high to play"
-    s3 = "  ·  Jitter 18 ms  ·  FPS 60 / 58"
+    s3 = "  ·  Jitter 18 ms"
     txt(d, x + 12, y + 16, s1, "body", 8.8, MUTED)
     txt(d, x + 12 + tw(d, s1, "body", 8.8), y + 16, s2, "body", 8.8, ORANGE)
     txt(d, x + 12 + tw(d, s1 + s2, "body", 8.8), y + 16, s3, "body", 8.8, MUTED)
-    txt(d, x + 12, y + 28, "Boost used 18  ·  Running 12m 04s", "body", 8.8, MUTED)
-    y += 46
+    txt(d, x + 12, y + 28, "Interp 85 ms  ·  FPS 60 / 58  ·  Boost used 18", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 40, "Running 12m 04s", "body", 8.8, MUTED)
+    y += 58
     y = section(d, x, y, w, "You")
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "TESTER", "semi", 11.5, TEXT)
@@ -433,6 +434,11 @@ def page_home(d, x, y, w):
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "Mutators", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "Standard rules", "body", 8.8, MUTED)
+    y += 34
+    y = section(d, x, y, w, "Freeplay")
+    card(d, x, y, w, 32)
+    txt(d, x + 12, y + 3, "Freeplay", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 16, "Not in freeplay", "body", 8.8, MUTED)
     y += 34
     y = section(d, x, y, w, "Mode")
     y = dropdown_card(d, x, y, w, "Game Mode", "Game mode used by Auto Queue. Ranked always uses Soccar.", "soccar")
@@ -500,6 +506,8 @@ def page_tune(d, x, y, w):
     y = slider_card(d, x, y, w, "UI Scale", "Size of the panel.", 0.50, "1.00")
     y = section(d, x, y, w, "Theme")
     y = dropdown_card(d, x, y, w, "Accent", "Color of the panel and the mini HUD.", "Blue")
+    y = section(d, x, y, w, "Game Settings")
+    y = paragraph_card(d, x, y, w, "Game settings", ["Camera auto  ·  Zoom 1.0  ·  Smooth normal  ·  Side left", "Aim stick  ·  Roll hold  ·  Stick roll on  ·  Jump boost off", "Effects high  ·  Low fx off  ·  Shake on  ·  Goal fx all  ·  Music on", "Quick chat on  ·  Popups on  ·  Trades on  ·  Help on"], 4, h=74)
     y = section(d, x, y, w, "Keys")
     y = keybind_card(d, x, y, w, "Auto Play", "Turns Auto Play on or off.", "LSHIFT")
     y = keybind_card(d, x, y, w, "Hide Panel", "Cycles panel, mini HUD and hidden.", "RSHIFT")
@@ -649,7 +657,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 648, "toggles": 560, "queue": 620, "tune": 570, "train": 560, "stats": 640, "about": 670 }
+PAGE_H = { "home": 700, "toggles": 560, "queue": 620, "tune": 690, "train": 560, "stats": 640, "about": 670 }
 
 
 def main():

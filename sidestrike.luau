@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.53.0
+	Sidestrike Wraith v4.54.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.53.0"
+local VERSION = "4.54.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -1396,15 +1396,44 @@ local function mapLabel(arenaId, customMap)
 	return string.lower(arenaId)
 end
 
+-- Bot level name for private matches (ClientMenu.lua botLevelName):
+-- rookie = Easy, allstar = Hard, supersonic = Insane, else Normal.
+local function botSkillName(skill)
+	local s = tostring(skill or "")
+	if s == "rookie" then
+		return "Easy"
+	elseif s == "allstar" then
+		return "Hard"
+	elseif s == "supersonic" then
+		return "Insane"
+	end
+	return "Normal"
+end
+
 -- Match tag for the live status: private, tournament or practice matches
 -- (ClientState.session.kind and ClientState.state.practice, ClientHUD.lua).
-local function matchTag(kind, practice)
+-- Private matches add the party code, bots on/off and the bot level
+-- (session.code, session.botFill, session.botSkill, ClientMenu.lua).
+local function matchTag(kind, practice, session)
 	if practice then
 		return "PRACTICE"
 	end
 	local k = tostring(kind or "")
 	if k == "private" then
-		return "PRIVATE"
+		local parts = { "PRIVATE" }
+		if type(session) == "table" then
+			local code = tostring(session.code or "")
+			if code ~= "" then
+				parts[#parts + 1] = code
+			end
+			if session.botFill == true then
+				parts[#parts + 1] = "bots on"
+				parts[#parts + 1] = botSkillName(session.botSkill)
+			else
+				parts[#parts + 1] = "bots off"
+			end
+		end
+		return table.concat(parts, "  ·  ")
 	elseif k == "tournament" then
 		return "TOURNAMENT"
 	end
@@ -1436,6 +1465,19 @@ local function sessionState(session, practice)
 		return "PRACTICE"
 	end
 	return ""
+end
+
+-- Freeplay state from ClientState (NetBridge.lua step and ClientState.lua):
+-- localSim is true in freeplay, localUnlimited is the game's infinite boost
+-- (freeplayBoost or a shot with infinite boost), freeplayGoals is the
+-- "Goals: On/Off" pause toggle. Shown in the Home Freeplay card.
+local function freeplayText(localSim, unlimited, goalsOn)
+	if localSim ~= true then
+		return "Not in freeplay"
+	end
+	local boost = (unlimited == true) and "Infinite boost" or "Normal boost"
+	local goals = (goalsOn == false) and "Goals off" or "Goals on"
+	return "Freeplay  ·  " .. boost .. "  ·  " .. goals
 end
 
 -- Next action on the results screen, same as ResultsScreen.lua setButtons:
@@ -1479,7 +1521,9 @@ end
 -- the mode is not hoops or volleyball (ClientHUD.lua GoalSpeed.kmh).
 -- CARNET_LocalPlay sets scorerSlot to the local slot when the local player
 -- touched the ball last and the local team scored, so the toast says YOU.
-local function goalSpeedText(ev, myTeam, mode, mySlot)
+-- ClientHUD.lua shows Own Goal when the scorer slot is not in the roster
+-- (scorerSlot 0 or nil), so the toast says OWN GOAL then.
+local function goalSpeedText(ev, myTeam, mode, mySlot, own)
 	if type(ev) ~= "table" then
 		return ""
 	end
@@ -1492,7 +1536,9 @@ local function goalSpeedText(ev, myTeam, mode, mySlot)
 		return ""
 	end
 	local txt = string.format("GOAL  %d km/h", math.floor(speed * 3.6 + 0.5))
-	if ev.team == 1 or ev.team == 2 then
+	if own then
+		txt = txt .. "  ·  OWN GOAL"
+	elseif ev.team == 1 or ev.team == 2 then
 		if ev.team == myTeam and mySlot ~= nil and ev.slot ~= nil and ev.slot == mySlot then
 			txt = txt .. "  ·  YOU"
 		else
@@ -1543,6 +1589,25 @@ local function announceText(p)
 	return "ANNOUNCE  " .. t
 end
 
+-- Toolbox pick toast (ClientState "cratePick" event, ClientMenu.lua:
+-- { ok, kind, id, dupe }). kind "item" is a new item or a duplicate,
+-- kind "crate" is another toolbox.
+local function cratePickText(p)
+	if type(p) ~= "table" or p.ok ~= true then
+		return ""
+	end
+	if p.kind == "item" then
+		if p.dupe == true then
+			return "TOOLBOX  duplicate"
+		end
+		return "TOOLBOX  new item"
+	end
+	if p.kind == "crate" then
+		return "TOOLBOX  crate"
+	end
+	return "TOOLBOX  item"
+end
+
 -- Active mutators (Tuning.Mutators): only the values that differ from the
 -- default are shown. Empty when the match uses the standard rules.
 local function mutatorsText(mut)
@@ -1591,6 +1656,32 @@ local function mutatorsText(mut)
 		return ""
 	end
 	return table.concat(parts, "  ·  ")
+end
+
+-- Game settings from ClientState.settings (ClientState.lua defaults):
+-- camera, aim, roll, effects, music and social toggles. Shown in the Tune
+-- page Game settings card.
+local function gameSettingsText(s)
+	if type(s) ~= "table" then
+		return "No game settings yet"
+	end
+	local camMode = type(s.camMode) == "string" and s.camMode or "auto"
+	local camSmooth = type(s.camSmooth) == "string" and s.camSmooth or "normal"
+	local attackSide = type(s.attackSide) == "string" and s.attackSide or "left"
+	local zoom = tonumber(s.camZoom) or 1
+	local gfx = type(s.gfx) == "string" and s.gfx or "high"
+	local goalFx = type(s.goalFx) == "string" and s.goalFx or "all"
+	local function onOff(v, def)
+		if v == nil then
+			v = def
+		end
+		return v and "on" or "off"
+	end
+	local l1 = string.format("Camera %s  ·  Zoom %.1f  ·  Smooth %s  ·  Side %s", camMode, zoom, camSmooth, attackSide)
+	local l2 = string.format("Aim %s  ·  Roll %s  ·  Stick roll %s  ·  Jump boost %s", (s.mouseAim == true) and "mouse" or "stick", (s.rollToggle == true) and "toggle" or "hold", onOff(s.stickRoll, true), onOff(s.jumpBoostButton, false))
+	local l3 = string.format("Effects %s  ·  Low fx %s  ·  Shake %s  ·  Goal fx %s  ·  Music %s", gfx, onOff(s.lowEffects, false), (s.reducedShake == true) and "reduced" or "on", goalFx, onOff(s.music, true))
+	local l4 = string.format("Quick chat %s  ·  Popups %s  ·  Trades %s  ·  Help %s", onOff(s.quickChat, true), onOff(s.actionPopups, true), onOff(s.trades, true), onOff(s.showHelp, true))
+	return table.concat({ l1, l2, l3, l4 }, "\n")
 end
 
 -- Volleyball net (ArenaProfile.lua ModeData.volleyball): a ball-only
@@ -1780,6 +1871,16 @@ local function pingText(ms, netLive, netRtt)
 		return tostring(ms) .. " ms"
 	end
 	return "-"
+end
+
+-- Game interpolation delay from ClientState.interp (ClientState.stepInterp:
+-- 0.055..0.16 s, the buffer the game uses to render remote objects).
+local function interpText(interp)
+	local v = tonumber(interp)
+	if not v or v <= 0 then
+		return "-"
+	end
+	return string.format("%d ms", math.floor(v * 1000 + 0.5))
 end
 
 -- Boost reserve scaled by the mutator tank size: Vehicle.lua sets the max
@@ -2962,17 +3063,19 @@ state = {
 }
 
 -- Live game fx events: "act" (ActionPredict.lua: slot, name, points for
--- aerial, fliphit and powershot) confirms a Shot Trainer hit with the game's
--- own rules; "hit" (x, y, approach speed, ball speed, slot, angle) feeds the
--- Coach hit line; "flipreset" (slot, x, y) confirms a stall reset; "save"
--- (slot) feeds the save toast; "goal" (team, x, y, scorerSlot, speed m/s)
--- feeds the goal speed toast in step().
-local fxOff = nil
+-- aerial, fliphit and powershot) and the hit fx "critical", "dodgehit",
+-- "powershot" and "fliphit" (ClientWorld.lua u385: x, y, speed, ?, slot,
+-- angle) confirm a Shot Trainer hit with the game's own rules; "hit" (x, y,
+-- approach speed, ball speed, slot, angle) feeds the Coach hit line;
+-- "flipreset" (slot, x, y) confirms a stall reset; "save" (slot) feeds the
+-- save toast; "goal" (team, x, y, scorerSlot, speed m/s) feeds the goal
+-- speed toast in step().
+local offs = {}
 if type(ClientState.on) == "function" then
 	pcall(function()
-		fxOff = ClientState.on("fx", function(ev, a, b, c, d, e)
+		offs.fx = ClientState.on("fx", function(ev, a, b, c, d, e)
 			local mySlot = ClientState.mySlot
-			if mySlot ~= nil and ((ev == "act" and a == mySlot and (b == "aerial" or b == "fliphit" or b == "powershot")) or ((ev == "critical" or ev == "dodgehit") and e == mySlot)) then
+			if mySlot ~= nil and ((ev == "act" and a == mySlot and (b == "aerial" or b == "fliphit" or b == "powershot")) or ((ev == "critical" or ev == "dodgehit" or ev == "powershot" or ev == "fliphit") and e == mySlot)) then
 				local log = state.fxLog
 				if type(log) ~= "table" then
 					log = {}
@@ -3012,10 +3115,9 @@ end
 
 -- Forfeit vote event (ClientState "forfeit"): { votes, needed, voted,
 -- expiresIn }. step() shows one toast per new vote.
-local forfeitOff = nil
 if type(ClientState.on) == "function" then
 	pcall(function()
-		forfeitOff = ClientState.on("forfeit", function(p)
+		offs.forfeit = ClientState.on("forfeit", function(p)
 			state.forfeit = p
 		end)
 	end)
@@ -3023,19 +3125,27 @@ end
 
 -- Server notices and admin announcements (ClientState "notice": text, kind;
 -- "announce": { text, name, userId }). step() shows one toast per message.
-local noticeOff = nil
 if type(ClientState.on) == "function" then
 	pcall(function()
-		noticeOff = ClientState.on("notice", function(text, kind)
+		offs.notice = ClientState.on("notice", function(text, kind)
 			state.noticeFx = { text = text, kind = kind, t = os.clock() }
 		end)
 	end)
 end
-local announceOff = nil
 if type(ClientState.on) == "function" then
 	pcall(function()
-		announceOff = ClientState.on("announce", function(p)
+		offs.announce = ClientState.on("announce", function(p)
 			state.announceFx = { p = p, t = os.clock() }
+		end)
+	end)
+end
+
+-- Toolbox pick event (ClientState "cratePick": { ok, kind, id, dupe }).
+-- step() shows one toast per pick.
+if type(ClientState.on) == "function" then
+	pcall(function()
+		offs.cratePick = ClientState.on("cratePick", function(p)
+			state.crateFx = { p = p, t = os.clock() }
 		end)
 	end)
 end
@@ -3871,7 +3981,7 @@ local function decide(now)
 		return 0, 0, false, false, false, false, false, actTxt
 	end
 
-	local tag = matchTag(session.kind)
+	local tag = matchTag(session.kind, nil, session)
 	local scoreTxt = tostring(env.scoreTxt or "")
 	if tag ~= "" then
 		state.status = tag .. "  " .. scoreTxt
@@ -4883,8 +4993,7 @@ end
 
 -- ======================= main loop =======================
 
-local lastStepAt = 0
-local STEP_EVERY = 1 / 30
+local stepClock = { at = 0, every = 1 / 30 }
 
 local function step()
 	local now = os.clock()
@@ -4894,11 +5003,11 @@ local function step()
 		state.lpCount = 0
 	end
 	state.lowPower = (state.lpCount or 0) >= 4
-	local stepEvery = state.lowPower and (1 / 20) or STEP_EVERY
-	if now - lastStepAt < stepEvery then
+	local stepEvery = state.lowPower and (1 / 20) or stepClock.every
+	if now - stepClock.at < stepEvery then
 		return
 	end
-	lastStepAt = now
+	stepClock.at = now
 
 	warmupTick(now)
 
@@ -5161,6 +5270,22 @@ local function step()
 				state.queueStatusSig = qtxt
 				if UI and UI.setQueueStatus then
 					UI.setQueueStatus(qtxt)
+				end
+			end
+		end)
+		pcall(function()
+			local gsTxt = gameSettingsText(ClientState.settings)
+			if gsTxt ~= state.settingsTxt then
+				state.settingsTxt = gsTxt
+				if UI and UI.setGameSettings then
+					UI.setGameSettings(gsTxt)
+				end
+			end
+			local fpTxt = freeplayText(ClientState.localSim, ClientState.localUnlimited, ClientState.freeplayGoals)
+			if fpTxt ~= state.freeplayTxt then
+				state.freeplayTxt = fpTxt
+				if UI and UI.setFreeplay then
+					UI.setFreeplay(fpTxt)
 				end
 			end
 		end)
@@ -5593,6 +5718,8 @@ local function step()
 		state.noticeFxSeen = nil
 		state.announceFx = nil
 		state.announceFxSeen = nil
+		state.crateFx = nil
+		state.crateFxSeen = nil
 	end
 	pcall(function()
 		local st = ClientState.state
@@ -5631,7 +5758,10 @@ local function step()
 			local infoNow = slotNow and ClientState.roster and ClientState.roster[slotNow]
 			local myTeamNow = (infoNow and infoNow.team) or 1
 			local modeNow = tostring((sessionNow and sessionNow.mode) or (st and st.mode) or CONFIG.queueMode or "soccar")
-			local gtxt = goalSpeedText(state.goalFx, myTeamNow, modeNow, slotNow)
+			local gslot = state.goalFx and state.goalFx.slot
+			local ginfo = gslot and ClientState.roster and ClientState.roster[gslot]
+			local ownNow = (gslot == nil or gslot == 0 or ginfo == nil)
+			local gtxt = goalSpeedText(state.goalFx, myTeamNow, modeNow, slotNow, ownNow)
 			if gtxt ~= "" and UI and UI.notify then
 				UI.notify(gtxt, true)
 			end
@@ -5663,6 +5793,14 @@ local function step()
 			local atxt = announceText(afx and afx.p)
 			if atxt ~= "" and UI and UI.notify then
 				UI.notify(atxt, true)
+			end
+		end
+		if state.crateFx ~= state.crateFxSeen then
+			state.crateFxSeen = state.crateFx
+			local cfx = state.crateFx
+			local ctxt = cratePickText(cfx and cfx.p)
+			if ctxt ~= "" and UI and UI.notify then
+				UI.notify(ctxt, true)
 			end
 		end
 	end)
@@ -5851,7 +5989,9 @@ local function step()
 	-- boost governor: 30 unit tank that refills on the ground (30 per second),
 	-- 30% reserve, only in the air (aerial / keeper), never when already
 	-- flying fast at the ball and never when the car already moves at
-	-- maxBoostSpeed (22 m/s) along the boost direction (Vehicle.lua tickBoost)
+	-- maxBoostSpeed (22 m/s) along the boost direction (Vehicle.lua tickBoost).
+	-- Freeplay with infinite boost (ClientState.localUnlimited, NetBridge.lua)
+	-- skips the tank and the reserve.
 	local carNow, ballNow = nil, nil
 	pcall(function()
 		local c = NetBridge.client
@@ -5859,10 +5999,14 @@ local function step()
 		carNow = c and c.world and slot and c.world.cars[slot] or nil
 		ballNow = c and c.world and c.world.ball or nil
 	end)
+	local unlimitedBoost = false
+	pcall(function()
+		unlimitedBoost = ClientState.localUnlimited == true
+	end)
 	if carNow and (carNow.grounded or carNow.partial) then
 		state.boostTokens = math.min(30, (state.boostTokens or 30) + 30 * (1 / 30))
 	end
-	if boost then
+	if boost and not unlimitedBoost then
 		local bval = (carNow and carNow.boost) or 0
 		local allow = false
 		if carNow and ballNow and (brainState == "AERIAL" or brainState == "KEEPER") and bval > 30 and (state.boostTokens or 0) >= 1.3 then
@@ -5886,7 +6030,7 @@ local function step()
 			boost = false
 		end
 	end
-	if boost then
+	if boost and not unlimitedBoost then
 		local spent = 40 * (1 / 30)
 		state.boostTokens = (state.boostTokens or 30) - spent
 		state.boostSpent = (state.boostSpent or 0) + spent
@@ -6134,6 +6278,8 @@ local function makeUI()
 				setPing = noop,
 				setClock = noop,
 				setMutators = noop,
+				setFreeplay = noop,
+				setGameSettings = noop,
 				setRival = noop,
 				setCoach = noop,
 				setUpdate = noop,
@@ -6622,20 +6768,20 @@ local function makeUI()
 			end,
 		})
 		TabHome:Section({ Title = "Server" })
-		local homeServer = TabHome:Paragraph({ Title = "Server", Desc = "Players -  ·  Ping -  ·  FPS -  ·  Boost used 0  ·  Running 0m 00s" })
+		local homeServer = TabHome:Paragraph({ Title = "Server", Desc = "Players -  ·  Ping -  ·  Jitter -  ·  Interp -  ·  FPS -  ·  Boost used 0  ·  Running 0m 00s" })
 		TabHome:Section({ Title = "You" })
 		local homeYou = TabHome:Paragraph({ Title = string.upper(pname), Desc = "" })
-		local youExec = "Unknown"
-		pcall(function()
-			if type(identifyexecutor) == "function" then
-				local okE, name = pcall(identifyexecutor)
-				if okE and type(name) == "string" and #name > 0 then
-					youExec = name
-				end
-			end
-		end)
-		local youDev = (UserInputService and UserInputService.TouchEnabled) and "Mobile" or "PC"
 		refreshYou = function()
+			local youExec = "Unknown"
+			pcall(function()
+				if type(identifyexecutor) == "function" then
+					local okE, name = pcall(identifyexecutor)
+					if okE and type(name) == "string" and #name > 0 then
+						youExec = name
+					end
+				end
+			end)
+			local youDev = (UserInputService and UserInputService.TouchEnabled) and "Mobile" or "PC"
 			local games = (Stats.data.total and Stats.data.total.m) or 0
 			local effMode = queueModeFor(CONFIG.queueMode, CONFIG.queueType)
 			local mapTxt = ""
@@ -6665,6 +6811,8 @@ local function makeUI()
 		local homeProfile = TabHome:Paragraph({ Title = "Game profile", Desc = profileStatsText(Stats.data.progress) })
 		TabHome:Section({ Title = "Mutators" })
 		local mutPara = TabHome:Paragraph({ Title = "Mutators", Desc = "Standard rules" })
+		TabHome:Section({ Title = "Freeplay" })
+		local freePara = TabHome:Paragraph({ Title = "Freeplay", Desc = "Not in freeplay" })
 		TabHome:Section({ Title = "Mode" })
 		homeMode = addDropdown(TabHome, "queueMode", "Game Mode", "Game mode used by Auto Queue. Ranked always uses Soccar.", MODES, function(v)
 			syncQueueMode(v)
@@ -6805,15 +6953,15 @@ local function makeUI()
 		TabQueue:Section({ Title = "Ladder" })
 		local ladderPara = TabQueue:Paragraph({ Title = "Ladder", Desc = "" })
 		local rankedPara = TabQueue:Paragraph({ Title = "Ranked ranks", Desc = rankedRanksText(nil) })
-		local ladderShort = { "UNR", "HD II", "HD III", "APEX I", "APEX II", "APEX III", "LEGEND" }
 		refreshLadder = function(curLabel)
 			local ci = 0
 			if ladderIndex then
 				ci = ladderIndex(curLabel or "-")
 			end
 			local parts = {}
+			local shortNames = { "UNR", "HD II", "HD III", "APEX I", "APEX II", "APEX III", "LEGEND" }
 			for i = 1, #LADDER do
-				local nm = ladderShort[i] or string.upper(LADDER[i])
+				local nm = shortNames[i] or string.upper(LADDER[i])
 				if i == ci then
 					parts[i] = "[" .. nm .. "]"
 				else
@@ -6853,13 +7001,19 @@ local function makeUI()
 			end)
 			notify("ACCENT  " .. string.upper(tostring(v)), true)
 		end)
+		TabTune:Section({ Title = "Game Settings" })
+		local gameSetPara = TabTune:Paragraph({ Title = "Game settings", Desc = "No game settings yet" })
 		TabTune:Section({ Title = "Keys" })
-		local keyActions = { "keyAutoPlay", "keyHide", "keyMini", "keyWarmup" }
-		local keyLabels = { keyAutoPlay = "Auto Play", keyHide = "Hide Panel", keyMini = "Mini HUD", keyWarmup = "Warmup" }
-		local keyDescs = { keyAutoPlay = "Turns Auto Play on or off.", keyHide = "Cycles panel, mini HUD and hidden.", keyMini = "Shows or hides the mini HUD.", keyWarmup = "Starts or stops the warmup." }
+		local keyDefs = {
+			{ "keyAutoPlay", "Auto Play", "Turns Auto Play on or off." },
+			{ "keyHide", "Hide Panel", "Cycles panel, mini HUD and hidden." },
+			{ "keyMini", "Mini HUD", "Shows or hides the mini HUD." },
+			{ "keyWarmup", "Warmup", "Starts or stops the warmup." },
+		}
 		local keybinds = {}
 		refreshKeys = function()
-			for _, k in ipairs(keyActions) do
+			for i = 1, #keyDefs do
+				local k = keyDefs[i][1]
 				local kb = keybinds[k]
 				if kb then
 					pcall(function()
@@ -6870,7 +7024,8 @@ local function makeUI()
 		end
 		local function bindKey(action, kname)
 			local old = CONFIG[action]
-			for _, other in ipairs(keyActions) do
+			for i = 1, #keyDefs do
+				local other = keyDefs[i][1]
 				if other ~= action and CONFIG[other] == kname then
 					CONFIG[other] = old
 				end
@@ -6880,10 +7035,11 @@ local function makeUI()
 			saveCfg()
 			notify("KEY " .. keyShort(kname), true)
 		end
-		for _, k in ipairs(keyActions) do
+		for i = 1, #keyDefs do
+			local k = keyDefs[i][1]
 			keybinds[k] = TabTune:Keybind({
-				Title = keyLabels[k],
-				Desc = keyDescs[k],
+				Title = keyDefs[i][2],
+				Desc = keyDefs[i][3],
 				Value = CONFIG[k] or "F",
 				Callback = function(v)
 					bindKey(k, tostring(v))
@@ -7366,7 +7522,11 @@ local function makeUI()
 					end
 					local secs = math.max(0, math.floor(os.clock() - (state.startedAt or os.clock())))
 					local pTxt = pingText(ms, ClientState and ClientState.netLive, ClientState and ClientState.netRtt)
-					homeServer:SetDesc(string.format("Players %d  ·  Ping %s  ·  Jitter %s  ·  FPS %s%s  ·  Boost used %s  ·  Running %dm %02ds", n, pTxt, jitter and (tostring(jitter) .. " ms") or "-", tostring(fps or 0), fpsMin and (" / " .. tostring(fpsMin)) or "", boostUsedTxt, secs // 60, secs % 60))
+					local interpTxt = "-"
+					pcall(function()
+						interpTxt = interpText(ClientState and ClientState.interp)
+					end)
+					homeServer:SetDesc(string.format("Players %d  ·  Ping %s  ·  Jitter %s  ·  Interp %s  ·  FPS %s%s  ·  Boost used %s  ·  Running %dm %02ds", n, pTxt, jitter and (tostring(jitter) .. " ms") or "-", interpTxt, tostring(fps or 0), fpsMin and (" / " .. tostring(fpsMin)) or "", boostUsedTxt, secs // 60, secs % 60))
 				end)
 			end,
 			setClock = function(txt)
@@ -7379,6 +7539,18 @@ local function makeUI()
 				pcall(function()
 					local t = tostring(txt or "")
 					mutPara:SetDesc(t ~= "" and t or "Standard rules")
+				end)
+			end,
+			setFreeplay = function(txt)
+				pcall(function()
+					local t = tostring(txt or "")
+					freePara:SetDesc(t ~= "" and t or "Not in freeplay")
+				end)
+			end,
+			setGameSettings = function(txt)
+				pcall(function()
+					local t = tostring(txt or "")
+					gameSetPara:SetDesc(t ~= "" and t or "No game settings yet")
 				end)
 			end,
 			setRival = function(txt)
@@ -7642,9 +7814,9 @@ end
 
 -- ======================= hook Controls.sample =======================
 
-local origSample = Controls.sample
+local conns = { origSample = Controls.sample }
 
-local function hookedSample()
+Controls.sample = function()
 	local cmd = state.cmd
 	local jp = cmd.jump
 	local sf = cmd.sflip
@@ -7653,12 +7825,8 @@ local function hookedSample()
 	return cmd.sx, cmd.sy, jp, cmd.jh, cmd.boost, cmd.roll, cmd.rroll, sf
 end
 
-Controls.sample = hookedSample
-
 -- ======================= lifecycle =======================
 
-local conn
-local fpsConn
 local stopped = false
 
 stop = function()
@@ -7669,36 +7837,26 @@ stop = function()
 	state.running = false
 	neutral()
 	mirror()
-	if conn then
+	if conns.conn then
 		pcall(function()
-			conn:Disconnect()
+			conns.conn:Disconnect()
 		end)
-		conn = nil
+		conns.conn = nil
 	end
-	if fpsConn then
+	if conns.fps then
 		pcall(function()
-			fpsConn:Disconnect()
+			conns.fps:Disconnect()
 		end)
-		fpsConn = nil
+		conns.fps = nil
 	end
-	if fxOff then
-		pcall(fxOff)
-		fxOff = nil
-	end
-	if forfeitOff then
-		pcall(forfeitOff)
-		forfeitOff = nil
-	end
-	if noticeOff then
-		pcall(noticeOff)
-		noticeOff = nil
-	end
-	if announceOff then
-		pcall(announceOff)
-		announceOff = nil
+	for _, k in ipairs({ "fx", "forfeit", "notice", "announce", "cratePick" }) do
+		if offs[k] then
+			pcall(offs[k])
+			offs[k] = nil
+		end
 	end
 	pcall(function()
-		Controls.sample = origSample
+		Controls.sample = conns.origSample
 	end)
 	if UI and UI.destroy then
 		pcall(UI.destroy)
@@ -7792,7 +7950,7 @@ end)
 -- the last 5 seconds as the recent minimum
 local fpsWin = { n = 0, t0 = 0, maxDt = 0 }
 pcall(function()
-	fpsConn = RunService.RenderStepped:Connect(function(dt)
+	conns.fps = RunService.RenderStepped:Connect(function(dt)
 		if not state.running then
 			return
 		end
@@ -7829,7 +7987,7 @@ pcall(function()
 	end)
 end)
 
-conn = RunService.Heartbeat:Connect(function()
+conns.conn = RunService.Heartbeat:Connect(function()
 	if not state.running then
 		return
 	end
