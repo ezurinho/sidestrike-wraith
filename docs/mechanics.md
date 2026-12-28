@@ -653,6 +653,38 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Results next action, replay and pause status, ping warning and mutator timing (v4.51)
+
+- Results (ResultsScreen.lua setButtons): kind private -> rematch when
+  canRematch, else wait for host; kind tournament -> back to bracket (no
+  queue); partyFollower -> wait for the party leader; matchServer ->
+  nextMatch; ranked -> playRanked ({ mutators = true, sizes = {} } for
+  mutators, else teamSize); else playPublic { size, mode }.
+  nextQueueAction(res, session) returns act, arg, wait text; manageQueue
+  calls ClientState.act(act, arg) and decide() shows the action text.
+- Replay (ClientWorld.lua startReplay/stepReplay): ClientState.replaying
+  is true only while the replay plays; state.replay is true for the whole
+  Goal phase and state.skipped when skipped. phaseStatus(st, myTeam, now,
+  replaying) returns REPLAY score only when st.replay and not st.skipped
+  and replaying, else GOAL score with the scorer team.
+- Pause (ClientHUD.lua): ClientState.paused is true while the pause menu,
+  help or settings is open (the match keeps running). decide() shows
+  PAUSED / MENU OPEN.
+- Ping (ClientHUD.lua, CARNET_Client.lua): MAX_RTT = 0.3 s; the game
+  shows "Ping {ms} ms · Too High To Play" when netLive and netRtt > 0.3.
+  netWarnMs returns the RTT in ms, pingText returns "320 ms  ·  Too high
+  to play".
+- Queue (QueueStrip.lua playlistName): queue.modes with more than one
+  mode and not ranked -> "Minigames {sizes}"; the bot shows MINIGAMES
+  1V1/2V2.
+- Mutators: World.lua starterStep uses mut.starterHelp (1 or 2) ->
+  Starter help. Vehicle.lua tickBoost: boost force 21.5 *
+  boostStrengthScale, no velocity added when the speed along the boost
+  direction (0.8 * stick + 0.2 * car forward, or car forward with no
+  stick) is >= maxBoostSpeed 2200 UU/s (22 m/s). jumpTimeForHeight and
+  aerialJumpLead take boostScale; the 0.72 s floor applies to balls below
+  9 m; boostAlong checks the speed cap in the boost governor.
+
 ## Car speed, session guards, goal speed and win rate (v4.50)
 
 - Car speed: carSpeed(mut) returns 17.25 m/s for mut.vehicle == "medpace"

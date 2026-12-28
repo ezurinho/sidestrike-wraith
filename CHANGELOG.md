@@ -1,5 +1,46 @@
 # Changelog
 
+## 4.51.0
+- Results screen next action: new pure function nextQueueAction(res, session)
+  follows ResultsScreen.lua setButtons. Private matches: rematch when
+  res.canRematch is true, else wait (WAITING FOR HOST). Tournaments: wait
+  (BACK TO BRACKET), no queue. Party follower: wait (WAITING FOR LEADER).
+  Match server: nextMatch. Ranked: playRanked with { mutators = true,
+  sizes = {} } for mutators or the team size. Else playPublic with the
+  mode and size. manageQueue now calls ClientState.act(act, arg) from it
+  (no more leaving a private party or a tournament to queue public), and
+  decide() shows the action on the Live card while in results (REMATCH,
+  NEXT MATCH, QUEUE, WAITING FOR HOST, WAITING FOR LEADER, BACK TO
+  BRACKET) when Auto Queue is on. queueSize and queueMode moved to the
+  stats helpers so the pure function can use them.
+- Replay and pause status: phaseStatus takes a 4th argument replaying
+  (ClientState.replaying, set by ClientWorld startReplay and cleared when
+  the replay ends). During the Goal phase the Live card shows GOAL score
+  with YOUR TEAM / OTHER TEAM during the goal lead and REPLAY score only
+  while the replay is really playing (not skipped); the action shows GOAL
+  or REPLAY. When ClientState.paused is true (pause menu, help or
+  settings open) the status shows PAUSED and the action MENU OPEN.
+- Ping too high warning: new pure functions netWarnMs(netLive, netRtt)
+  and pingText(ms, netLive, netRtt) follow ClientHUD.lua (netLive and
+  MAX_RTT 0.3 < netRtt). The Server card shows Ping 320 ms · Too high to
+  play with the game's own RTT, and the mini HUD ping shows that RTT in
+  orange.
+- Minigames queue label: queueStatusText shows MINIGAMES 1V1/2V2 when
+  queue.modes has more than one mode and the queue is not ranked
+  (QueueStrip.lua playlistName), instead of the single mode name.
+- Starter help and boost power: mutatorsText adds Starter help for
+  mut.starterHelp (1, 2 or true; World.lua starterStep). jumpTimeForHeight
+  and aerialJumpLead take an optional boostScale (mut.boostStrengthScale,
+  Vehicle.lua tickBoost 21.5 * scale); the 0.72 s low-aerial floor now
+  only applies to balls below 9 m so high balls use the scaled lead. The
+  boost governor skips boost when boostAlong (0.8 * stick + 0.2 * car
+  forward, or car forward with no stick) is 22 m/s or more (maxBoostSpeed
+  2200 UU/s), where the game adds no boost speed.
+- Tests: func_test adds nextQueueAction, netWarnMs, pingText, boostAlong,
+  the replaying phase status, the minigames queue label, Starter help and
+  the boost power jump timing (1219 checks). check.py adds 4.51.0
+  needles. Loader pinned to v4.51.0.
+
 ## 4.50.0
 - Car speed per mode: new pure function carSpeed(mut) returns the car top
   speed from the vehicle preset (Tuning.VehicleVariants): 17.25 m/s for

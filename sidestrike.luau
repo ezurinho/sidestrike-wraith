@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.50.0
+	Sidestrike Wraith v4.51.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.50.0"
+local VERSION = "4.51.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -591,6 +591,22 @@ local function queueModeFor(mode, typ)
 		return "soccar"
 	end
 	return sanitizeMode(mode)
+end
+
+-- Mode and size to queue next: the session's own mode and team size, or the
+-- panel choice when there is no session.
+local function queueSize(session)
+	if session and type(session.teamSize) == "number" then
+		return session.teamSize
+	end
+	return CONFIG.queueSize
+end
+
+local function queueMode(session)
+	if session and type(session.mode) == "string" and session.mode ~= "" then
+		return session.mode
+	end
+	return CONFIG.queueMode
 end
 
 local function sizeValues(mode)
@@ -1298,9 +1314,10 @@ end
 
 -- Live match phase text from ClientState.state (ClientWorld/ClientHUD):
 -- Countdown (phaseEnd - server time, never below 1 like ClientHUD), Goal
--- (scorer team or replay), End (full time). Returns "" during Play or when
+-- (scorer team, or REPLAY while ClientState.replaying is true and the
+-- replay is not skipped), End (full time). Returns "" during Play or when
 -- there is no state.
-local function phaseStatus(st, myTeam, now)
+local function phaseStatus(st, myTeam, now, replaying)
 	if type(st) ~= "table" then
 		return ""
 	end
@@ -1317,7 +1334,7 @@ local function phaseStatus(st, myTeam, now)
 		end
 		return string.format("KICKOFF  %d  ·  %s", left, score)
 	elseif phase == "Goal" then
-		if st.replay and not st.skipped then
+		if st.replay and not st.skipped and replaying then
 			return "REPLAY  " .. score
 		end
 		local scorer = tonumber(st.scorer)
@@ -1396,6 +1413,42 @@ local function sessionState(session, practice)
 	return ""
 end
 
+-- Next action on the results screen, same as ResultsScreen.lua setButtons:
+-- private: rematch when the host can start one, else wait for the host;
+-- tournament: back to bracket (no queue); party follower: wait for the
+-- party leader; match server: next match; ranked: playRanked (mutators
+-- sends { mutators = true, sizes = {} }, else the team size); else
+-- playPublic with the mode and size. Returns act, arg, wait text.
+local function nextQueueAction(res, session)
+	local r = type(res) == "table" and res or nil
+	local s = type(session) == "table" and session or {}
+	local kind = tostring((r and r.kind) or s.kind or "")
+	if kind == "private" then
+		if r and r.canRematch == true then
+			return "rematch", nil, ""
+		end
+		return "", nil, "WAITING FOR HOST"
+	end
+	if kind == "tournament" then
+		return "", nil, "BACK TO BRACKET"
+	end
+	if r and r.partyFollower then
+		return "", nil, "WAITING FOR LEADER"
+	end
+	if r and r.matchServer then
+		return "nextMatch", nil, ""
+	end
+	if r and r.ranked then
+		if r.mode == "mutators" then
+			return "playRanked", { mutators = true, sizes = {} }, ""
+		end
+		return "playRanked", clampSize("soccar", r.teamSize or queueSize(s)), ""
+	end
+	local rmode = queueModeFor((r and r.mode) or queueMode(s), "casual")
+	local rsize = clampSize(rmode, (r and r.teamSize) or queueSize(s))
+	return "playPublic", { size = rsize, mode = rmode }, ""
+end
+
 -- Goal speed toast from the game "goal" fx event: ("goal", team, x, y,
 -- scorerSlot, speed in m/s). ClientHUD shows km/h only when speed > 0 and
 -- the mode is not hoops or volleyball (ClientHUD.lua GoalSpeed.kmh).
@@ -1458,6 +1511,9 @@ local function mutatorsText(mut)
 	end
 	if mut.goaltend == "noBoostAndJump" then
 		parts[#parts + 1] = "Goal lock"
+	end
+	if mut.starterHelp == true or mut.starterHelp == 1 or mut.starterHelp == 2 then
+		parts[#parts + 1] = "Starter help"
 	end
 	if #parts == 0 then
 		return ""
@@ -1630,6 +1686,30 @@ local function netLead(ping, jitter)
 	return 0.05 + clamp(p / 2000, 0, 0.15) + clamp(j / 2000, 0, 0.08)
 end
 
+-- Game net RTT warning: ClientHUD.lua shows "Ping {ms} ms · Too High To Play"
+-- when ClientState.netLive and the CARNET client RTT is over MAX_RTT
+-- (0.3 s, CARNET_Client.lua). Returns the RTT in ms or nil.
+local function netWarnMs(netLive, netRtt)
+	local rtt = tonumber(netRtt) or 0
+	if netLive and rtt > 0.3 then
+		return math.floor(rtt * 1000 + 0.5)
+	end
+	return nil
+end
+
+-- Ping text for the Server card: "42 ms", or the game's own RTT with the
+-- warning ("320 ms  ·  Too high to play") when the game says it is too high.
+local function pingText(ms, netLive, netRtt)
+	local w = netWarnMs(netLive, netRtt)
+	if w then
+		return string.format("%d ms  ·  Too high to play", w)
+	end
+	if ms then
+		return tostring(ms) .. " ms"
+	end
+	return "-"
+end
+
 -- Boost reserve scaled by the mutator tank size: Vehicle.lua sets the max
 -- fuel to maxBoostFuel * mut.maxBoostScale (100 * scale, or infinite when
 -- below 0). Keeps the 30 fuel reserve (10 near the ball) on a normal tank.
@@ -1643,6 +1723,28 @@ local function boostReserve(mut, d)
 	end
 	local near = (tonumber(d) or 99) < 6
 	return (near and 10 or 30) * scale
+end
+
+-- Speed of the car along the boost direction (Vehicle.lua tickBoost): the
+-- boost pushes 0.8 * stick + 0.2 * car forward (boostInputDirectionRatio
+-- 0.8), or the car forward when the stick is zero. The game adds no boost
+-- speed when this is already 22 m/s or more (maxBoostSpeed 2200 UU/s).
+local function boostAlong(vx, vy, fwdX, fwdY, sx, sy)
+	local fx, fy = tonumber(fwdX) or 0, tonumber(fwdY) or 0
+	local fl = len(fx, fy)
+	if fl > 1e-8 then
+		fx, fy = fx / fl, fy / fl
+	else
+		fx, fy = 1, 0
+	end
+	local stx, sty = tonumber(sx) or 0, tonumber(sy) or 0
+	local sl = len(stx, sty)
+	local dirX, dirY = fx, fy
+	if sl > 1e-8 then
+		dirX = fx * 0.2 + (stx / sl) * 0.8
+		dirY = fy * 0.2 + (sty / sl) * 0.8
+	end
+	return (tonumber(vx) or 0) * dirX + (tonumber(vy) or 0) * dirY
 end
 
 -- Game act names that confirm a shot in the Shot Trainer (ActionPredict.lua):
@@ -1729,7 +1831,16 @@ local function queueStatusText(queue, elapsed, pop, mode, size, typ)
 		else
 			local qm = sanitizeMode(queue.mode or effMode)
 			local qs = tonumber(queue.size) or effSize
-			name = string.upper(qm) .. " " .. tostring(qs) .. "V" .. tostring(qs)
+			if type(queue.modes) == "table" and #queue.modes > 1 then
+				local sizes = type(queue.sizes) == "table" and queue.sizes or { qs }
+				local parts = {}
+				for i = 1, #sizes do
+					parts[#parts + 1] = tostring(sizes[i]) .. "V" .. tostring(sizes[i])
+				end
+				name = "MINIGAMES " .. (#parts > 0 and table.concat(parts, "/") or (tostring(qs) .. "V" .. tostring(qs)))
+			else
+				name = string.upper(qm) .. " " .. tostring(qs) .. "V" .. tostring(qs)
+			end
 		end
 		if (tonumber(queue.party) or 0) > 1 then
 			name = "PARTY OF " .. tostring(tonumber(queue.party)) .. "  ·  " .. name
@@ -2988,16 +3099,18 @@ end
 
 -- time for a held jump + boost to raise the car center from the ground to y.
 -- Values from Tuning.lua: jumpImpulseScale 4, jumpForceScale 24,
--- jumpForceTime 0.25, boostForceScale 21.5, car gravity 9.81 * mut.gravityScale
+-- jumpForceTime 0.25, boostForceScale 21.5 * mut.boostStrengthScale
+-- (Vehicle.lua tickBoost), car gravity 9.81 * mut.gravityScale
 -- (Tuning.World.gravity; the car body gravityScale is 1, the ball is 0.9).
-local function jumpTimeForHeight(y, gscale)
+local function jumpTimeForHeight(y, gscale, boostScale)
 	local carY = 0.9
 	if y <= carY then
 		return 0
 	end
 	local g = 9.81 * (tonumber(gscale) or 1)
+	local bf = 21.5 * (tonumber(boostScale) or 1)
 	local t1 = 0.233
-	local a1 = 24 + 21.5 - g
+	local a1 = 24 + bf - g
 	local y1 = carY + 4 * t1 + 0.5 * a1 * t1 * t1
 	local v1 = 4 + a1 * t1
 	if y <= y1 then
@@ -3007,7 +3120,7 @@ local function jumpTimeForHeight(y, gscale)
 		end
 		return (-4 + math.sqrt(disc)) / a1
 	end
-	local a2 = 21.5 - g
+	local a2 = bf - g
 	local disc = v1 * v1 + 2 * a2 * (y - y1)
 	if disc < 0 then
 		return nil
@@ -3017,12 +3130,13 @@ end
 
 -- Jump lead for an aerial hit: time to rise from the ground to the ball
 -- height with a held jump and boost (jumpTimeForHeight), plus a small
--- margin, and never less than the 0.72 s that low aerials used before.
--- High balls (hoops rim, volleyball net, ceiling shots) jump earlier.
--- Returns nil when the ball is too high or too far away. reach scales the
--- sideways limit with the mutator car and ball size; speed is the car top
--- speed in m/s (carSpeed, default 14.5).
-local function aerialJumpLead(p, cx, cy, gscale, reach, speed)
+-- margin, and for low balls (below 9 m) never less than the 0.72 s that
+-- low aerials used before. High balls (hoops rim, volleyball net, ceiling
+-- shots) jump earlier. Returns nil when the ball is too high or too far
+-- away. reach scales the sideways limit with the mutator car and ball
+-- size; speed is the car top speed in m/s (carSpeed, default 14.5);
+-- boostScale is the Boost power mutator (boostStrengthScale, default 1).
+local function aerialJumpLead(p, cx, cy, gscale, reach, speed, boostScale)
 	if type(p) ~= "table" then
 		return nil
 	end
@@ -3036,14 +3150,14 @@ local function aerialJumpLead(p, cx, cy, gscale, reach, speed)
 	end
 	local lead = 0.18
 	if vh >= 0.6 then
-		local t = jumpTimeForHeight(py, gscale)
+		local t = jumpTimeForHeight(py, gscale, boostScale)
 		if not t then
 			return nil
 		end
 		lead = t + 0.06
 	end
 	local hd = math.abs(px - (tonumber(cx) or 0))
-	if lead < 0.72 then
+	if lead < 0.72 and vh < 9.0 then
 		lead = 0.72
 		if math.sqrt(hd * hd + vh * vh) > 9.0 * r then
 			return nil
@@ -3517,6 +3631,18 @@ local function decide(now)
 			end
 		elseif session.phase == "results" then
 			state.status = "RESULTS"
+			if CONFIG.autoQueue then
+				local act, _, wait = nextQueueAction(ClientState.results, session)
+				if wait ~= "" then
+					actTxt = wait
+				elseif act == "rematch" then
+					actTxt = "REMATCH"
+				elseif act == "nextMatch" then
+					actTxt = "NEXT MATCH"
+				elseif act ~= "" then
+					actTxt = "QUEUE"
+				end
+			end
 		elseif session.phase == "match" then
 			local phTxt = ""
 			pcall(function()
@@ -3524,12 +3650,16 @@ local function decide(now)
 				local slot = ClientState.mySlot
 				local info = slot and ClientState.roster and ClientState.roster[slot]
 				local team = (info and info.team) or 1
-				phTxt = phaseStatus(st, team, workspace:GetServerTimeNow())
+				local replaying = ClientState.replaying == true
+				phTxt = phaseStatus(st, team, workspace:GetServerTimeNow(), replaying)
 				local ph = type(st) == "table" and tostring(st.phase or "") or ""
-				if ph == "Countdown" then
+				if ClientState.paused then
+					phTxt = "PAUSED"
+					actTxt = "MENU OPEN"
+				elseif ph == "Countdown" then
 					actTxt = "GET READY"
 				elseif ph == "Goal" then
-					actTxt = (st.replay and not st.skipped) and "REPLAY" or "GOAL"
+					actTxt = (st.replay and not st.skipped and replaying) and "REPLAY" or "GOAL"
 				elseif ph == "End" then
 					actTxt = "FULL TIME"
 				end
@@ -3979,7 +4109,7 @@ local function decide(now)
 		local dk = len(dxk, dyk)
 		local high = cyCross > 4.2
 		local jp, jh = false, false
-		local jt = high and jumpTimeForHeight(cyCross, w.mut and w.mut.gravityScale) or nil
+		local jt = high and jumpTimeForHeight(cyCross, w.mut and w.mut.gravityScale, w.mut and w.mut.boostStrengthScale) or nil
 		if jt and bot.jumpT < 0 and crossT and crossT <= jt + 0.05 and dk < 14 and me.boost > boostReserve(w.mut, 10) and jumpGate(now) then
 			jp = true
 			jh = true
@@ -4209,7 +4339,7 @@ local function decide(now)
 			bot.flipped = false
 			action = "GOLD KICKOFF"
 		elseif plan.aerial then
-			local lead = aerialJumpLead(p, cx, cy, w.mut and w.mut.gravityScale, reach, carSpeed(w.mut))
+			local lead = aerialJumpLead(p, cx, cy, w.mut and w.mut.gravityScale, reach, carSpeed(w.mut), w.mut and w.mut.boostStrengthScale)
 			if lead and p.t <= lead and bot.jumpT < 0 and jumpGate(now) then
 				jp = true
 				bot.jumpT = now
@@ -4361,20 +4491,6 @@ end
 
 -- ======================= auto queue =======================
 
-local function queueSize(session)
-	if session and type(session.teamSize) == "number" then
-		return session.teamSize
-	end
-	return CONFIG.queueSize
-end
-
-local function queueMode(session)
-	if session and type(session.mode) == "string" and session.mode ~= "" then
-		return session.mode
-	end
-	return CONFIG.queueMode
-end
-
 local function manageQueue(now)
 	if CONFIG.training then
 		return
@@ -4423,23 +4539,10 @@ local function manageQueue(now)
 
 	if session.phase == "results" and now >= state.resultsHoldUntil then
 		state.resultsHoldUntil = now + rand(2.5, 5.5)
-		local res = ClientState.results
-		if res and res.matchServer then
+		local act, arg = nextQueueAction(ClientState.results, session)
+		if act ~= "" then
 			pcall(function()
-				ClientState.act("nextMatch")
-			end)
-		elseif res and res.ranked then
-			pcall(function()
-				local arg = (res.mode == "mutators") and { mutators = true, sizes = {} } or clampSize("soccar", res.teamSize or CONFIG.queueSize)
-				ClientState.act("playRanked", arg)
-			end)
-		else
-			pcall(function()
-				local rmode = queueModeFor((res and res.mode) or queueMode(session), "casual")
-				ClientState.act("playPublic", {
-					size = clampSize(rmode, (res and res.teamSize) or queueSize(session)),
-					mode = rmode,
-				})
+				ClientState.act(act, arg)
 			end)
 		end
 	end
@@ -5504,8 +5607,9 @@ local function step()
 	end
 
 	-- boost governor: 30 unit tank that refills on the ground (30 per second),
-	-- 30% reserve, only in the air (aerial / keeper) and never when already
-	-- flying fast at the ball
+	-- 30% reserve, only in the air (aerial / keeper), never when already
+	-- flying fast at the ball and never when the car already moves at
+	-- maxBoostSpeed (22 m/s) along the boost direction (Vehicle.lua tickBoost)
 	local carNow, ballNow = nil, nil
 	pcall(function()
 		local c = NetBridge.client
@@ -5520,16 +5624,19 @@ local function step()
 		local bval = (carNow and carNow.boost) or 0
 		local allow = false
 		if carNow and ballNow and (brainState == "AERIAL" or brainState == "KEEPER") and bval > 30 and (state.boostTokens or 0) >= 1.3 then
-			if brainState == "KEEPER" then
-				allow = true
-			else
-				local body = carNow.body
-				local bb = ballNow
-				local dx, dy = bb.x - body.x, bb.y - body.y
-				local dl = len(dx, dy)
-				if dl > 1e-3 then
-					local closing = ((body.vx - bb.vx) * dx + (body.vy - bb.vy) * dy) / dl
-					allow = closing < 14
+			local body = carNow.body
+			local along = boostAlong(body.vx, body.vy, (body.qc or 1) * (carNow.fs or 1), (body.qs or 0) * (carNow.fs or 1), sx, sy)
+			if along < 22 then
+				if brainState == "KEEPER" then
+					allow = true
+				else
+					local bb = ballNow
+					local dx, dy = bb.x - body.x, bb.y - body.y
+					local dl = len(dx, dy)
+					if dl > 1e-3 then
+						local closing = ((body.vx - bb.vx) * dx + (body.vy - bb.vy) * dy) / dl
+						allow = closing < 14
+					end
 				end
 			end
 		end
@@ -6989,7 +7096,14 @@ local function makeUI()
 			end,
 			setPing = function(ms, fps, fpsMin, jitter)
 				pcall(function()
-					if ms then
+					local warnMs = nil
+					pcall(function()
+						warnMs = netWarnMs(ClientState and ClientState.netLive, ClientState and ClientState.netRtt)
+					end)
+					if warnMs then
+						miniPing.Text = tostring(warnMs) .. " MS"
+						miniPing.TextColor3 = ORANGE
+					elseif ms then
 						miniPing.Text = tostring(ms) .. " MS"
 						miniPing.TextColor3 = ((ms > 120 or (jitter and jitter > 60)) and ORANGE) or MUTED
 					else
@@ -7006,7 +7120,8 @@ local function makeUI()
 						n = n + 1
 					end
 					local secs = math.max(0, math.floor(os.clock() - (state.startedAt or os.clock())))
-					homeServer:SetDesc(string.format("Players %d  ·  Ping %s  ·  Jitter %s  ·  FPS %s%s  ·  Boost used %s  ·  Running %dm %02ds", n, ms and (tostring(ms) .. " ms") or "-", jitter and (tostring(jitter) .. " ms") or "-", tostring(fps or 0), fpsMin and (" / " .. tostring(fpsMin)) or "", boostUsedTxt, secs // 60, secs % 60))
+					local pTxt = pingText(ms, ClientState and ClientState.netLive, ClientState and ClientState.netRtt)
+					homeServer:SetDesc(string.format("Players %d  ·  Ping %s  ·  Jitter %s  ·  FPS %s%s  ·  Boost used %s  ·  Running %dm %02ds", n, pTxt, jitter and (tostring(jitter) .. " ms") or "-", tostring(fps or 0), fpsMin and (" / " .. tostring(fpsMin)) or "", boostUsedTxt, secs // 60, secs % 60))
 				end)
 			end,
 			setClock = function(txt)

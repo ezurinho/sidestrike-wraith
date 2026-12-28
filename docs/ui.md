@@ -340,6 +340,24 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Results next action, replay and pause status, ping warning and minigames (4.51.0)
+
+- Home Live card: while in results with Auto Queue on, the action shows
+  REMATCH, NEXT MATCH, QUEUE, WAITING FOR HOST, WAITING FOR LEADER or
+  BACK TO BRACKET (same as the game's results button).
+- Home Live card: during the Goal phase the title shows `GOAL  2 - 1  ·
+  YOUR TEAM` (or OTHER TEAM) during the goal lead and `REPLAY  2 - 1`
+  only while the replay is playing (ClientState.replaying); the action
+  shows GOAL or REPLAY. With the pause menu, help or settings open the
+  title shows PAUSED and the action MENU OPEN.
+- Home Server card: `Players 8  ·  Ping 320 ms  ·  Too high to play  ·
+  Jitter 18 ms  ·  FPS 60 / 58  ·  Boost used 18  ·  Running 12m 04s`
+  when the game's own net RTT is over 0.3 s (ClientState.netLive and
+  netRtt, ClientHUD MAX_RTT). The mini HUD ping shows that RTT in orange.
+- Queue status: `MINIGAMES 1V1/2V2  ·  0:00  ·  starting match` when the
+  game queue has more than one mode (queue.modes).
+- Home Mutators card: adds Starter help when mut.starterHelp is on.
+
 ## Car speed, session guards, goal speed and win rate (4.50.0)
 
 - Home Live card: private matches show `PRIVATE  2 - 1  1:12`, tournaments

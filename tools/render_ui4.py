@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.50) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.51) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -409,10 +409,16 @@ def page_home(d, x, y, w):
     grid_button(d, x + bw + 8, y, bw, "Unload", "power", ORANGE)
     y += 36
     y = section(d, x, y, w, "Server")
-    card(d, x, y, w, 32)
+    card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Server", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 16, "Players 8  ·  Ping 42 ms  ·  Jitter 18 ms  ·  FPS 60 / 58  ·  Boost used 18  ·  Running 12m 04s", "body", 8.8, MUTED)
-    y += 34
+    s1 = "Players 8  ·  Ping 320 ms  ·  "
+    s2 = "Too high to play"
+    s3 = "  ·  Jitter 18 ms  ·  FPS 60 / 58"
+    txt(d, x + 12, y + 16, s1, "body", 8.8, MUTED)
+    txt(d, x + 12 + tw(d, s1, "body", 8.8), y + 16, s2, "body", 8.8, ORANGE)
+    txt(d, x + 12 + tw(d, s1 + s2, "body", 8.8), y + 16, s3, "body", 8.8, MUTED)
+    txt(d, x + 12, y + 28, "Boost used 18  ·  Running 12m 04s", "body", 8.8, MUTED)
+    y += 46
     y = section(d, x, y, w, "You")
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "TESTER", "semi", 11.5, TEXT)
@@ -633,13 +639,13 @@ def mini_hud(d, x0, y0):
     rrect(d, x0 + 7, y0 + 4, 20, 20, 5, fill=BLUE)
     txt(d, x0 + 17, y0 + 14, "W", "bold", 11, ONHERO, anchor="mm")
     txt(d, x0 + 33, y0 + 14, "60 FPS", "mono", 9.5, TEXT, anchor="lm")
-    txt(d, x0 + 83, y0 + 14, "42 MS", "mono", 9.5, MUTED, anchor="lm")
+    txt(d, x0 + 83, y0 + 14, "320 MS", "mono", 9.5, ORANGE, anchor="lm")
     txt(d, x0 + 128, y0 + 14, "32W 16L", "mono", 9.5, TEXT, anchor="lm")
     txt(d, x0 + 212, y0 + 14, "W3", "bold", 11, BLUE, anchor="rm")
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 634, "toggles": 560, "queue": 580, "tune": 570, "train": 560, "stats": 640, "about": 670 }
+PAGE_H = { "home": 648, "toggles": 560, "queue": 580, "tune": 570, "train": 560, "stats": 640, "about": 670 }
 
 
 def main():

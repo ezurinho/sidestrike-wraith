@@ -271,6 +271,23 @@ env.mapLabel = function(arenaId, customMap)
 	if type(arenaId) ~= "string" or arenaId == "" then return "" end
 	return string.lower(arenaId)
 end
+env.netWarnMs = function(netLive, netRtt)
+	local rtt = tonumber(netRtt) or 0
+	if netLive and rtt > 0.3 then
+		return math.floor(rtt * 1000 + 0.5)
+	end
+	return nil
+end
+env.pingText = function(ms, netLive, netRtt)
+	local w = env.netWarnMs(netLive, netRtt)
+	if w then
+		return string.format("%d ms  ·  Too high to play", w)
+	end
+	if ms then
+		return tostring(ms) .. " ms"
+	end
+	return "-"
+end
 env.modesText = function(modes)
 	if type(modes) ~= "table" then return "No mode data yet" end
 	local parts = {}
@@ -729,6 +746,21 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not tostring(homeServerPara.opts.Desc):find("Jitter 18 ms", 1, true) then
 		error("Server jitter missing: " .. tostring(homeServerPara.opts.Desc))
+	end
+	if not tostring(homeServerPara.opts.Desc):find("Ping 42 ms  ·  Jitter 18 ms", 1, true) then
+		error("Server ping missing: " .. tostring(homeServerPara.opts.Desc))
+	end
+	env.ClientState.netLive = true
+	env.ClientState.netRtt = 0.32
+	env.UI.setPing(42, 60, 58, 18)
+	if not tostring(homeServerPara.opts.Desc):find("Ping 320 ms  ·  Too high to play", 1, true) then
+		error("Server ping warning missing: " .. tostring(homeServerPara.opts.Desc))
+	end
+	env.ClientState.netLive = false
+	env.ClientState.netRtt = nil
+	env.UI.setPing(42, 60, 58, 18)
+	if not tostring(homeServerPara.opts.Desc):find("Ping 42 ms  ·  Jitter 18 ms", 1, true) then
+		error("Server ping reset missing: " .. tostring(homeServerPara.opts.Desc))
 	end
 	local homeYouPara
 	for _, e in ipairs(homeTab.elements) do

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.50.0
+# Sidestrike Wraith v4.51.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.50.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.51.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -136,7 +136,10 @@ The loader always downloads the newest version, so you paste it only once.
   player's file (click twice). Export Model / Import Model in Tune still
   copy only the learned model.
 - **Auto Queue** (off): queues the next match with the chosen mode, size and
-  type. Backs off when the queue does not start.
+  type. Backs off when the queue does not start. On the results screen it
+  does the same as the game's button: Rematch in private matches when the
+  host can start one, wait for the host or the party leader, stay in
+  tournaments, Next Match on a match server, ranked or the same mode again.
 - **Profiles** (one click): Safe, Aggro, Defense, Farm.
 - **Rank Presets**: Safe, Unranked, Hyperdrive II, Hyperdrive III, Apex I,
   Apex II, Apex III, Rush Legend.
@@ -195,15 +198,16 @@ keeps running without a panel.
 - **Home**: Live card (status with match tag PRIVATE / TOURNAMENT /
   PRACTICE, action, clock when the title has none, score with OT in
   overtime, profile / AI Brain / keeper line), Quick Actions (Copy Loader,
-  GitHub, Mini HUD, Unload), Server card (players, ping, FPS, boost used,
-  running for), You card (executor, device, version, matches, mode from
-  the live match or the queue, map), Game profile card (win streak, lost
-  streak, matches and wins with win rate from the game profile),
-  Mutators card (active mutators or Standard rules), Game Mode dropdown,
-  Form card (last 6 results) the Daily card (progress bar for today's wins
-  vs your daily goal with today's wins, losses, goals and the day streak)
-  and the Progress card (level, XP bar, Bolts, Season Pass tier with
-  Premium, daily and weekly challenges, session XP).
+  GitHub, Mini HUD, Unload), Server card (players, ping with the game's
+  Too high to play warning, jitter, FPS, boost used, running for), You
+  card (executor, device, version, matches, mode from the live match or
+  the queue, map), Game profile card (win streak, lost streak, matches and
+  wins with win rate from the game profile), Mutators card (active
+  mutators or Standard rules, Starter help), Game Mode dropdown, Form card
+  (last 6 results) the Daily card (progress bar for today's wins vs your
+  daily goal with today's wins, losses, goals and the day streak) and the
+  Progress card (level, XP bar, Bolts, Season Pass tier with Premium,
+  daily and weekly challenges, session XP).
 - **Toggles**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning,
   Humanizer, Ground Only, Defense Only, Sounds, Training, Shot Auto Next,
   with icons and one-line descriptions, a Safe defaults note and a Current
@@ -250,6 +254,43 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.51.0:
+- **Results screen next action**: Auto Queue now does the same as the game's
+  results button (ResultsScreen.lua setButtons). Private matches click
+  Rematch when the host can start one and wait for the host otherwise (no
+  more leaving the party to queue public). Party followers wait for the
+  party leader. Tournaments stay on the results screen (Back To Bracket)
+  instead of leaving the bracket. Match server still clicks Next Match,
+  ranked still queues ranked (mutators sends the mutators flag) and casual
+  still queues the same mode and size. The Live card action shows REMATCH,
+  NEXT MATCH, QUEUE, WAITING FOR HOST, WAITING FOR LEADER or BACK TO
+  BRACKET while in results.
+- **Replay and pause status**: the Live card now shows `GOAL  2 - 1  ·
+  YOUR TEAM` during the goal lead and `REPLAY  2 - 1` only while the game
+  is really playing the replay (ClientState.replaying), with the action
+  GOAL or REPLAY. When the pause menu, help or settings is open the status
+  shows PAUSED and the action MENU OPEN (the game keeps running for
+  everyone else).
+- **Ping too high warning**: the Server card and the mini HUD now show the
+  game's own net RTT when it is too high to play (ClientState.netLive and
+  netRtt over 0.3 s, ClientHUD MAX_RTT): the Server card shows
+  `Ping 320 ms  ·  Too high to play` and the mini HUD ping shows the RTT
+  in orange.
+- **Minigames queue label**: when the game queue has more than one mode
+  (queue.modes, QueueStrip.lua playlistName), the Queue status shows
+  `MINIGAMES 1V1/2V2` instead of the single mode name.
+- **Starter help and boost power**: the Mutators card shows Starter help
+  (mut.starterHelp, World.lua starterStep). The aerial jump timing
+  (jumpTimeForHeight and aerialJumpLead) now scales with the Boost power
+  mutator (boostStrengthScale, Vehicle.lua tickBoost), and the boost
+  governor skips boost when the car already moves at 22 m/s or more along
+  the boost direction (maxBoostSpeed 2200 UU/s, 0.8 stick + 0.2 car
+  forward), so no boost is wasted.
+- Tests: func_test adds nextQueueAction, netWarnMs, pingText, boostAlong,
+  the replaying phase status, the minigames queue label, Starter help and
+  the boost power jump timing (1219 checks). check.py adds 4.51.0 needles.
+  Loader pinned to v4.51.0.
 
 New in 4.50.0:
 - **Car speed per mode**: the bot now uses the real car top speed from the
@@ -558,7 +599,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.50)
+## Status (v4.51)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -606,8 +647,11 @@ lock), the forfeit vote toast, the queue follower note and the You card
 map line, medpace car speed for hoops and volleyball, replay / spectating /
 test drive / practice guards, the match tag in the Live card, the goal
 speed toast, the win rate in the Game profile card, the reward balance,
-the You card live mode and the Live card clock dedupe, progress
-tracking (level, XP bar, Bolts, Season Pass tier, challenges), match
+the You card live mode and the Live card clock dedupe, the results screen
+next action (rematch, wait for host or leader, back to bracket), the replay
+and pause status, the ping too high warning, the minigames queue label,
+Starter help and the boost power jump timing with the boost speed cap,
+progress tracking (level, XP bar, Bolts, Season Pass tier, challenges), match
 reward toasts and totals, progress milestones (Level 10/25/50, Pass Tier
 20/40) and Copy Progress, mode-aware aim (hoops rim, volleyball floor),
 the signed goal line fix for both sides, the Game profile card (win

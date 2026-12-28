@@ -303,6 +303,35 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Results, replay, ping, queue and boost rules (v4.51.0)
+
+Sources: the game dumps in potassium/src (ResultsScreen.lua setButtons,
+ClientWorld.lua startReplay/stepReplay, ClientHUD.lua Ping and paused,
+CARNET_Client.lua MAX_RTT, QueueStrip.lua playlistName, World.lua
+starterStep, Vehicle.lua tickBoost/tickJump, Tuning.lua Settings).
+
+- ResultsScreen setButtons: private -> Rematch (act "rematch") when
+  canRematch, else "Waiting For Host"; tournament -> Back To Bracket
+  (leave); partyFollower -> "Waiting For Party Leader"; matchServer ->
+  act "nextMatch"; else act ranked and "playRanked" or "playPublic".
+- ClientWorld: startReplay sets ClientState.replaying = true and emits
+  "replay"; stepReplay clears it when the replay ends or the state leaves
+  Goal. GOAL_REPLAY lead 3.7 s (state.replayLead), so the Goal phase
+  starts before the replay plays.
+- ClientHUD: Ping visible when ClientState.netLive and MAX_RTT (0.3) <
+  netRtt; text "Ping {ms} ms · Too High To Play". ClientState.paused =
+  Pause.Visible or Help.Visible or Settings.Visible.
+- QueueStrip playlistName: queue.modes with more than one mode and not
+  ranked -> "Minigames {size}".
+- World starterStep: mut.starterHelp 1 pushes the ball toward +x, 2
+  toward -x, near the goal line.
+- Vehicle tickBoost: boostInputDirectionRatio 0.8, boostForceScale 21.5
+  * mut.boostStrengthScale, maxBoostSpeed 2200 UU/s; the force is 0 when
+  the speed along the boost direction is >= 22 m/s.
+- Ideas kept out: changing the boost governor's closing check (the sim
+  does not model the 22 m/s cap); showing the private lobby code (not
+  needed for auto play).
+
 ## Car speed, session guards, goal speed and win rate (v4.50.0)
 
 Sources read: Tuning.lua (VehicleVariants standard / medpace, Settings
