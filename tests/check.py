@@ -234,6 +234,17 @@ def main():
     'ev == "critical" or ev == "dodgehit"', '["FLIP SHOT"] = { "fliphit", "powershot", "critical" }',
     '["STALL TO GOLD"] = { "fliphit", "powershot", "critical" }',
     '["STALL TO PURPLE"] = { "aerial", "fliphit", "powershot", "critical" }',
+    "saveText", "saveText(sslot ~= nil and sslot == mySlotNow, sInfo ~= nil and sInfo.team == myTeamNow)",
+    "SAVE  big block", "SAVE  teammate", "SAVE  rival", 'ev == "save"', "state.saveFx", "state.saveFxSeen",
+    "noticeText", "noticeText(nfx and nfx.text, nfx and nfx.kind)", "NOTICE  ", "BADGE  ",
+    'ClientState.on("notice"', "noticeOff", "state.noticeFx", "state.noticeFxSeen",
+    "announceText", "announceText(afx and afx.p)", "ANNOUNCE  ", 'ClientState.on("announce"', "announceOff",
+    "state.announceFx", "state.announceFxSeen",
+    "BOOST +", "TOOLBOX +1", "TOOLBOX  first win", "TOOLBOX  daily limit", "TOOLBOXES +", "BLUEPRINT +1",
+    "reward.bonusCoins", "reward.crateWhy", "reward.extraCrates", "reward.blueprint",
+    "rw.coins = (rw.coins or 0) + (tonumber(reward.coins) or 0) + (tonumber(reward.bonusCoins) or 0)",
+    "rankEntryLabel", "rankedRanksText", "rankedRanksText(ClientState.profile and ClientState.profile.ranked)",
+    'Title = "Ranked ranks"', "1V1", "MUTATORS",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

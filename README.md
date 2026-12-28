@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.52.0
+# Sidestrike Wraith v4.53.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.52.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.53.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,32 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.53.0:
+- **Reward drops in the toast**: the match reward toast now shows the
+  bolt boosts (`BOOST +12`), the toolbox (`TOOLBOX +1`, `TOOLBOX  first
+  win` or `TOOLBOX  daily limit` when the daily cap is reached), extra
+  toolboxes (`TOOLBOXES +2`) and a blueprint (`BLUEPRINT +1`) from the
+  game results (ResultsScreen.lua reward.crate, crateWhy, extraCrates,
+  blueprint, bonusCoins). Bolt boosts now count in the lifetime Bolts
+  total and the last reward line.
+- **Save toast**: the bot listens to the game's `save` fx event
+  (ClientWorld.lua u385.save: "save", slot) and shows `SAVE  big block`
+  for your own save, `SAVE  teammate` for a teammate and `SAVE  rival`
+  for an opponent.
+- **Server notices**: the bot listens to the game's `notice` event
+  (ClientState.lua: text, kind) and shows `NOTICE  <text>` or
+  `BADGE  <text>` for badge notices.
+- **Admin announcements**: the bot listens to the game's `announce`
+  event (ClientState.lua: { text, name }) and shows
+  `ANNOUNCE  Admin: <text>`.
+- **Ranked ranks line**: the Queue page has a new Ranked ranks card with
+  your rank in every ranked queue (ClientState.profile.ranked keys 1, 2,
+  3 and m, ClientMenu.lua): `1V1 APEX I  ·  2V2 HYPERDRIVE III  ·  3V3 -  ·
+  MUTATORS -`. It refreshes with the game profile.
+- Tests: func_test adds the reward drops, saveText, noticeText,
+  announceText, rankEntryLabel and rankedRanksText (1274 checks).
+  check.py adds 4.53.0 needles. Loader pinned to v4.53.0.
 
 New in 4.52.0:
 - **Hit stats from the game**: the bot now listens to the game's own `hit`
@@ -633,7 +659,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.52)
+## Status (v4.53)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -687,7 +713,8 @@ and pause status, the ping too high warning, the minigames queue label,
 Starter help and the boost power jump timing with the boost speed cap,
 hit stats from the game hit event, flip reset confirmation, flip shot
 confirmation, the rival title and streak, the tutorial guard and the YOU
-goal toast,
+goal toast, reward drops in the reward toast, the save toast, server
+notices and admin announcements, the ranked ranks line,
 progress tracking (level, XP bar, Bolts, Season Pass tier, challenges), match
 reward toasts and totals, progress milestones (Level 10/25/50, Pass Tier
 20/40) and Copy Progress, mode-aware aim (hoops rim, volleyball floor),

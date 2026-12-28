@@ -340,6 +340,19 @@ show the numbers that used to be plain text:
 - STATS Match notes: `MATCH SERVER  next match` when the results screen
   offers Next Match on the same server.
 
+## Reward drops, save toast, notices and ranked ranks (4.53.0)
+
+- Toasts: the reward toast adds `BOOST +12`, `TOOLBOX +1` (or
+  `TOOLBOX  first win` / `TOOLBOX  daily limit`), `TOOLBOXES +2` and
+  `BLUEPRINT +1` when the game results have them. `SAVE  big block` /
+  `SAVE  teammate` / `SAVE  rival` from the game save event.
+  `NOTICE  <text>` or `BADGE  <text>` from server notices.
+  `ANNOUNCE  Admin: <text>` from admin announcements.
+- Queue page: new Ranked ranks card: `1V1 APEX I  ·  2V2 HYPERDRIVE III
+  ·  3V3 -  ·  MUTATORS -`.
+- About page Earnings: the Last line shows the reward drops and bolt
+  boosts too.
+
 ## Hit stats, reset confirmation, rival title and tutorial guard (4.52.0)
 
 - Stats Coach card: the COACH line adds `hits 5  top 38 m/s` after the

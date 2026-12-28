@@ -653,6 +653,26 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   Trainer counts a hit when the matching act arrives after the shot
   started; the 3.2 m touch check stays as a fallback.
 
+## Reward drops, save, notices and ranked ranks (v4.53)
+
+- Reward (ResultsScreen.lua): rewardText adds BOOST +N (bonusCoins),
+  TOOLBOX +1 / TOOLBOX  first win / TOOLBOX  daily limit (crate,
+  crateWhy), TOOLBOXES +N (extraCrates) and BLUEPRINT +1 (blueprint).
+  Stats.data.rewards.coins adds reward.coins + reward.bonusCoins;
+  lastReward keeps the drop fields.
+- Save (ClientWorld.lua u385.save): fx "save" (slot) sets state.saveFx;
+  saveText(mine, mate) returns "SAVE  big block", "SAVE  teammate" or
+  "SAVE  rival"; step() toasts once per save.
+- Notices (ClientState.lua): "notice" (text, kind) -> noticeText ->
+  "BADGE  <text>" or "NOTICE  <text>"; "announce" ({ text, name }) ->
+  announceText -> "ANNOUNCE  <name>: <text>". Both listeners are removed
+  in stop().
+- Ranked ranks (ClientMenu.lua profile.ranked): rankEntryLabel(entry)
+  reads a string entry or table label/name/tier/rank, else rankFromMmr
+  (mmr); rankedRanksText(ranked) builds "1V1 ...  ·  2V2 ...  ·  3V3 ...
+  ·  MUTATORS ..." for keys "1", "2", "3", "m". The Queue page shows it
+  in the Ranked ranks paragraph.
+
 ## Hit stats, reset confirmation, rival title and tutorial guard (v4.52)
 
 - Hit fx (ActionPredict.lua onTouch): fx "hit" (x, y, approach speed,

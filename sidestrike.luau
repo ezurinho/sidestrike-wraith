@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.52.0
+	Sidestrike Wraith v4.53.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.52.0"
+local VERSION = "4.53.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -754,8 +754,9 @@ local function claimReadyText(challenges)
 	return tostring(n) .. " CHALLENGES READY TO CLAIM"
 end
 
--- Match reward line from the game results (xp, bolts, pass xp, event points
--- and the new bolt balance from ResultsScreen reward.totalCoins).
+-- Match reward line from the game results (xp, bolts, pass xp, event points,
+-- bolt boosts, toolbox, extra toolboxes, blueprint and the new bolt balance
+-- from ResultsScreen reward.totalCoins).
 local function rewardText(reward)
 	if type(reward) ~= "table" then
 		return ""
@@ -780,6 +781,27 @@ local function rewardText(reward)
 	local event = reward.event
 	if type(event) == "table" and (tonumber(event.points) or 0) > 0 then
 		parts[#parts + 1] = "EVENT +" .. tostring(math.floor(tonumber(event.points) + 0.5))
+	end
+	local boost = tonumber(reward.bonusCoins) or 0
+	if boost > 0 then
+		parts[#parts + 1] = "BOOST +" .. tostring(math.floor(boost + 0.5))
+	end
+	local crate = type(reward.crate) == "string" and reward.crate or ""
+	if crate ~= "" then
+		if reward.crateWhy == "cap" then
+			parts[#parts + 1] = "TOOLBOX  daily limit"
+		elseif reward.crateWhy == "firstWin" then
+			parts[#parts + 1] = "TOOLBOX  first win"
+		else
+			parts[#parts + 1] = "TOOLBOX +1"
+		end
+	end
+	local extra = tonumber(reward.extraCrates) or 0
+	if extra > 0 then
+		parts[#parts + 1] = "TOOLBOXES +" .. tostring(math.floor(extra + 0.5))
+	end
+	if type(reward.blueprint) == "string" and reward.blueprint ~= "" then
+		parts[#parts + 1] = "BLUEPRINT +1"
 	end
 	local total = tonumber(reward.totalCoins)
 	if total and total > 0 then
@@ -1478,6 +1500,47 @@ local function goalSpeedText(ev, myTeam, mode, mySlot)
 		end
 	end
 	return txt
+end
+
+-- Save toast from the game "save" fx event (ClientWorld.lua u385.save:
+-- "save", slot). Says big block for your own save, teammate or rival.
+local function saveText(mine, mate)
+	if mine then
+		return "SAVE  big block"
+	end
+	if mate then
+		return "SAVE  teammate"
+	end
+	return "SAVE  rival"
+end
+
+-- Server notice toast (ClientState "notice" event: text, kind). Badge
+-- notices get the BADGE tag, other server text gets NOTICE.
+local function noticeText(text, kind)
+	local t = tostring(text or "")
+	if t == "" then
+		return ""
+	end
+	if kind == "badge" then
+		return "BADGE  " .. t
+	end
+	return "NOTICE  " .. t
+end
+
+-- Admin announcement toast (ClientState "announce" event: { text, name }).
+local function announceText(p)
+	if type(p) ~= "table" then
+		return ""
+	end
+	local t = tostring(p.text or "")
+	if t == "" then
+		return ""
+	end
+	local name = tostring(p.name or "")
+	if name ~= "" then
+		return "ANNOUNCE  " .. name .. ": " .. t
+	end
+	return "ANNOUNCE  " .. t
 end
 
 -- Active mutators (Tuning.Mutators): only the values that differ from the
@@ -2471,7 +2534,7 @@ function Stats.record(res, session)
 		end
 		local rw = Stats.data.rewards
 		rw.xp = (rw.xp or 0) + (tonumber(reward.xp) or 0)
-		rw.coins = (rw.coins or 0) + (tonumber(reward.coins) or 0)
+		rw.coins = (rw.coins or 0) + (tonumber(reward.coins) or 0) + (tonumber(reward.bonusCoins) or 0)
 		rw.passXp = (rw.passXp or 0) + (tonumber(reward.passXp) or 0)
 		rw.matches = (rw.matches or 0) + 1
 		rw.crates = (rw.crates or 0) + ((type(reward.crate) == "string" and reward.crate ~= "" and reward.crateWhy ~= "cap") and 1 or 0) + (tonumber(reward.extraCrates) or 0)
@@ -2482,11 +2545,16 @@ function Stats.record(res, session)
 			xp = tonumber(reward.xp) or 0,
 			bonusXp = tonumber(reward.bonusXp) or 0,
 			coins = tonumber(reward.coins) or 0,
+			bonusCoins = tonumber(reward.bonusCoins) or 0,
 			passXp = tonumber(reward.passXp) or 0,
 			passTier = tonumber(reward.passTier) or 0,
 			passTierUp = reward.passTierUp == true,
 			level = tonumber(reward.level) or 0,
 			leveledUp = reward.leveledUp == true,
+			crate = type(reward.crate) == "string" and reward.crate or nil,
+			crateWhy = type(reward.crateWhy) == "string" and reward.crateWhy or nil,
+			extraCrates = tonumber(reward.extraCrates) or 0,
+			blueprint = type(reward.blueprint) == "string" and reward.blueprint or nil,
 			event = ev and { points = tonumber(ev.points) or 0, tier = tonumber(ev.tier) or 0, tierUp = ev.tierUp == true } or nil,
 		}
 	end
@@ -2700,6 +2768,52 @@ function Stats.summary()
 	}
 end
 
+-- rank name from the MMR thresholds confirmed from the ranked ladder
+local function rankFromMmr(mmr)
+	local m = tonumber(mmr)
+	if not m then
+		return nil
+	end
+	for i = 1, #RANK_MMR do
+		if m >= RANK_MMR[i][2] then
+			return RANK_MMR[i][1]
+		end
+	end
+	return "Unranked"
+end
+
+-- Rank label from a profile.ranked entry (string or table with label, name,
+-- tier, rank, mmr). Falls back to the MMR ladder.
+local function rankEntryLabel(entry)
+	if type(entry) == "string" then
+		return entry ~= "" and entry or "-"
+	end
+	if type(entry) ~= "table" then
+		return "-"
+	end
+	local raw = tostring(entry.label or entry.name or entry.tier or entry.rank or "")
+	if raw ~= "" and raw ~= "-" and not string.match(raw, "^%d+/%d+$") then
+		return raw
+	end
+	local mmr = tonumber(entry.mmr)
+	if mmr then
+		return rankFromMmr(mmr) or "-"
+	end
+	return "-"
+end
+
+-- Ranked ranks line for the Queue page: 1v1, 2v2, 3v3 and mutators
+-- (ClientState.profile.ranked keys "1", "2", "3", "m", ClientMenu.lua).
+local function rankedRanksText(ranked)
+	local r = type(ranked) == "table" and ranked or {}
+	local keys = { { "1", "1V1" }, { "2", "2V2" }, { "3", "3V3" }, { "m", "MUTATORS" } }
+	local parts = {}
+	for i = 1, #keys do
+		parts[#parts + 1] = keys[i][2] .. " " .. string.upper(rankEntryLabel(r[keys[i][1]]))
+	end
+	return table.concat(parts, "  ·  ")
+end
+
 Stats.init()
 
 
@@ -2849,8 +2963,10 @@ state = {
 
 -- Live game fx events: "act" (ActionPredict.lua: slot, name, points for
 -- aerial, fliphit and powershot) confirms a Shot Trainer hit with the game's
--- own rules; "goal" (team, x, y, scorerSlot, speed m/s) feeds the goal speed
--- toast in step().
+-- own rules; "hit" (x, y, approach speed, ball speed, slot, angle) feeds the
+-- Coach hit line; "flipreset" (slot, x, y) confirms a stall reset; "save"
+-- (slot) feeds the save toast; "goal" (team, x, y, scorerSlot, speed m/s)
+-- feeds the goal speed toast in step().
 local fxOff = nil
 if type(ClientState.on) == "function" then
 	pcall(function()
@@ -2882,6 +2998,8 @@ if type(ClientState.on) == "function" then
 				end
 			elseif ev == "flipreset" and mySlot ~= nil and a == mySlot then
 				state.fxResetAt = os.clock()
+			elseif ev == "save" and mySlot ~= nil and a ~= nil then
+				state.saveFx = { slot = a, t = os.clock() }
 			elseif ev == "goal" then
 				local sess = ClientState.session
 				if not (type(sess) == "table" and sess.kind == "freeplay") then
@@ -2899,6 +3017,25 @@ if type(ClientState.on) == "function" then
 	pcall(function()
 		forfeitOff = ClientState.on("forfeit", function(p)
 			state.forfeit = p
+		end)
+	end)
+end
+
+-- Server notices and admin announcements (ClientState "notice": text, kind;
+-- "announce": { text, name, userId }). step() shows one toast per message.
+local noticeOff = nil
+if type(ClientState.on) == "function" then
+	pcall(function()
+		noticeOff = ClientState.on("notice", function(text, kind)
+			state.noticeFx = { text = text, kind = kind, t = os.clock() }
+		end)
+	end)
+end
+local announceOff = nil
+if type(ClientState.on) == "function" then
+	pcall(function()
+		announceOff = ClientState.on("announce", function(p)
+			state.announceFx = { p = p, t = os.clock() }
 		end)
 	end)
 end
@@ -3492,20 +3629,6 @@ local function sessionsText(list)
 		return "No sessions yet"
 	end
 	return table.concat(out, "\n")
-end
-
--- rank name from the MMR thresholds confirmed from the ranked ladder
-local function rankFromMmr(mmr)
-	local m = tonumber(mmr)
-	if not m then
-		return nil
-	end
-	for i = 1, #RANK_MMR do
-		if m >= RANK_MMR[i][2] then
-			return RANK_MMR[i][1]
-		end
-	end
-	return "Unranked"
 end
 
 local function nextShotName(name)
@@ -5464,6 +5587,12 @@ local function step()
 		state.forfeitSeen = nil
 		state.goalFx = nil
 		state.goalFxSeen = nil
+		state.saveFx = nil
+		state.saveFxSeen = nil
+		state.noticeFx = nil
+		state.noticeFxSeen = nil
+		state.announceFx = nil
+		state.announceFxSeen = nil
 	end
 	pcall(function()
 		local st = ClientState.state
@@ -5505,6 +5634,35 @@ local function step()
 			local gtxt = goalSpeedText(state.goalFx, myTeamNow, modeNow, slotNow)
 			if gtxt ~= "" and UI and UI.notify then
 				UI.notify(gtxt, true)
+			end
+		end
+		if state.saveFx ~= state.saveFxSeen then
+			state.saveFxSeen = state.saveFx
+			local sfx = state.saveFx
+			local sslot = sfx and sfx.slot
+			local mySlotNow = ClientState.mySlot
+			local meInfo = mySlotNow and ClientState.roster and ClientState.roster[mySlotNow]
+			local myTeamNow = (meInfo and meInfo.team) or 1
+			local sInfo = sslot and ClientState.roster and ClientState.roster[sslot]
+			local stxt = saveText(sslot ~= nil and sslot == mySlotNow, sInfo ~= nil and sInfo.team == myTeamNow)
+			if stxt ~= "" and UI and UI.notify then
+				UI.notify(stxt, true)
+			end
+		end
+		if state.noticeFx ~= state.noticeFxSeen then
+			state.noticeFxSeen = state.noticeFx
+			local nfx = state.noticeFx
+			local ntxt = noticeText(nfx and nfx.text, nfx and nfx.kind)
+			if ntxt ~= "" and UI and UI.notify then
+				UI.notify(ntxt, nfx and nfx.kind == "badge")
+			end
+		end
+		if state.announceFx ~= state.announceFxSeen then
+			state.announceFxSeen = state.announceFx
+			local afx = state.announceFx
+			local atxt = announceText(afx and afx.p)
+			if atxt ~= "" and UI and UI.notify then
+				UI.notify(atxt, true)
 			end
 		end
 	end)
@@ -6646,6 +6804,7 @@ local function makeUI()
 		end)
 		TabQueue:Section({ Title = "Ladder" })
 		local ladderPara = TabQueue:Paragraph({ Title = "Ladder", Desc = "" })
+		local rankedPara = TabQueue:Paragraph({ Title = "Ranked ranks", Desc = rankedRanksText(nil) })
 		local ladderShort = { "UNR", "HD II", "HD III", "APEX I", "APEX II", "APEX III", "LEGEND" }
 		refreshLadder = function(curLabel)
 			local ci = 0
@@ -6663,6 +6822,7 @@ local function makeUI()
 			end
 			ladderPara:SetTitle("Ladder  ·  " .. string.upper(tostring(curLabel or "-")))
 			ladderPara:SetDesc(table.concat(parts, "  ·  "))
+			rankedPara:SetDesc(rankedRanksText(ClientState.profile and ClientState.profile.ranked))
 		end
 		refreshLadder("-")
 
@@ -7096,6 +7256,7 @@ local function makeUI()
 			homeProfile:SetDesc(profileStatsText(p))
 			earnPara:SetDesc(earningsText(rewards, lastReward))
 			milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(p))
+			rankedPara:SetDesc(rankedRanksText(ClientState.profile and ClientState.profile.ranked))
 		end
 
 		renderMatches = function(list)
@@ -7527,6 +7688,14 @@ stop = function()
 	if forfeitOff then
 		pcall(forfeitOff)
 		forfeitOff = nil
+	end
+	if noticeOff then
+		pcall(noticeOff)
+		noticeOff = nil
+	end
+	if announceOff then
+		pcall(announceOff)
+		announceOff = nil
 	end
 	pcall(function()
 		Controls.sample = origSample

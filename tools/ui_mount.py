@@ -408,6 +408,7 @@ env.RANK_GOALS = { "None", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II
 env.LADDER = { "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 env.rankInfo = function() return { label = "-", mmr = nil, raw = "-" } end
 env.ladderIndex = function() return 0 end
+env.rankedRanksText = function(r) return "1V1 APEX I  ·  2V2 HYPERDRIVE III  ·  3V3 -  ·  MUTATORS -" end
 env.STATS_FILE = "sidestrike-wraith-stats-1.json"
 env.diagText = function() return "diag" end
 env.SHOTS = {
@@ -667,6 +668,15 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not rotToggle then
 		error("Rotate Modes toggle missing")
+	end
+	local rankedPara
+	for _, e in ipairs(queueTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Ranked ranks" then
+			rankedPara = e
+		end
+	end
+	if not rankedPara or not tostring(rankedPara.opts.Desc):find("1V1 APEX I", 1, true) then
+		error("Ranked ranks paragraph missing")
 	end
 	local weekBtn
 	for _, e in ipairs(statsTab.elements) do

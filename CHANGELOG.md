@@ -1,5 +1,37 @@
 # Changelog
 
+## 4.53.0
+- Reward drops in the toast: rewardText now adds the bolt boosts
+  (reward.bonusCoins, "BOOST +12"), the toolbox (reward.crate with
+  reward.crateWhy: "TOOLBOX +1", "TOOLBOX  first win" or "TOOLBOX  daily
+  limit" when capped), extra toolboxes (reward.extraCrates, "TOOLBOXES
+  +2") and a blueprint (reward.blueprint, "BLUEPRINT +1"), same fields
+  as ResultsScreen.lua. The lifetime Bolts total now includes bonusCoins
+  and Stats.data.lastReward keeps the drop fields so the Last line in
+  Earnings shows them.
+- Save toast: the fx listener handles the game's "save" event
+  (ClientWorld.lua u385.save: "save", slot) and stores state.saveFx.
+  New pure function saveText(mine, mate) returns "SAVE  big block" for
+  your own save, "SAVE  teammate" for a teammate and "SAVE  rival" for
+  an opponent; step() shows one toast per save.
+- Server notices: new listener on the ClientState "notice" event (text,
+  kind) and pure function noticeText(text, kind): "BADGE  <text>" for
+  badge notices, "NOTICE  <text>" for other server text. step() shows
+  one toast per notice.
+- Admin announcements: new listener on the ClientState "announce" event
+  ({ text, name }) and pure function announceText(p):
+  "ANNOUNCE  <name>: <text>" (or "ANNOUNCE  <text>" without a name).
+  step() shows one toast per announcement.
+- Ranked ranks line: rankFromMmr moved to the stats helpers. New pure
+  functions rankEntryLabel(entry) and rankedRanksText(ranked) build the
+  line for the Queue page from ClientState.profile.ranked keys "1", "2",
+  "3" and "m" (ClientMenu.lua): "1V1 APEX I  ·  2V2 HYPERDRIVE III  ·
+  3V3 -  ·  MUTATORS -". The Queue page has a new Ranked ranks
+  paragraph, refreshed with the game profile and the ladder.
+- Tests: func_test adds the reward drops, saveText, noticeText,
+  announceText, rankEntryLabel and rankedRanksText (1274 checks).
+  check.py adds 4.53.0 needles. Loader pinned to v4.53.0.
+
 ## 4.52.0
 - Hit stats from the game: the fx listener now handles the game's own
   "hit" event (ActionPredict.lua onTouch: x, y, approach speed, ball

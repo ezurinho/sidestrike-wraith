@@ -1,4 +1,4 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.52) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, v4.53) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
 plus the compact mini HUD strip.
@@ -484,6 +484,10 @@ def page_queue(d, x, y, w):
     card(d, x, y, w, 34)
     txt(d, x + 12, y + 3, "Ladder  ·  APEX I", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "UNR  ·  HD II  ·  HD III  ·  [APEX I]  ·  APEX II  ·  APEX III  ·  LEGEND", "body", 8.8, MUTED)
+    y += 37
+    card(d, x, y, w, 34)
+    txt(d, x + 12, y + 3, "Ranked ranks", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 16, "1V1 APEX I  ·  2V2 HYPERDRIVE III  ·  3V3 -  ·  MUTATORS -", "body", 8.8, MUTED)
 
 
 def page_tune(d, x, y, w):
@@ -609,7 +613,7 @@ def page_about(d, x, y, w):
     txt(d, x + 12, y + 30, "12-27 19:30  W 1  L 2  ·  9 min  ·  XP +90", "mono", 8.5, MUTED)
     y += 46
     y = section(d, x, y, w, "Earnings")
-    y = paragraph_card(d, x, y, w, "Earnings", ["Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches", "Last: XP +120  ·  BONUS +20  ·  BOLTS +45  ·  PASS +60", "Drops: Toolboxes 2  ·  Blueprints 1  ·  Challenges 4"], 3, h=62)
+    y = paragraph_card(d, x, y, w, "Earnings", ["Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches", "Last: XP +120  ·  BONUS +20  ·  BOLTS +45  ·  BOOST +12  ·  PASS +60  ·  TOOLBOX +1", "Drops: Toolboxes 2  ·  Blueprints 1  ·  Challenges 4"], 3, h=62)
     y = section(d, x, y, w, "Actions")
     y = button_card(d, x, y, w, "Copy Loader", "Copy the loader line to the clipboard.", "copy")
     y = button_card(d, x, y, w, "Copy Repo Link", "Copy the GitHub link.", "github")
@@ -645,7 +649,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 648, "toggles": 560, "queue": 580, "tune": 570, "train": 560, "stats": 640, "about": 670 }
+PAGE_H = { "home": 648, "toggles": 560, "queue": 620, "tune": 570, "train": 560, "stats": 640, "about": 670 }
 
 
 def main():

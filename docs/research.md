@@ -303,6 +303,32 @@ spot moves too much with hit speed, so volleyLob scans angles instead);
 turning the keeper off in every mode (only volleyball uses the lob plan
 for saves).
 
+## Reward drops, save, notices and ranked ranks (v4.53.0)
+
+Sources: the game dumps in potassium/src (ResultsScreen.lua fillBolts
+and reward tiles, ClientWorld.lua u385.save, ClientState.lua notice and
+announce events, ClientHUD.lua notice/announce toaster, ClientMenu.lua
+profile.ranked).
+
+- ResultsScreen reward: crate (string, Crates.isTier), crateWhy
+  ("firstWin" -> First Win, "cap" -> Daily Toolbox Limit Reached),
+  extraCrates ("More Toolboxes +N"), blueprint (item key, shown as
+  "Blueprint · {name}"), bonusCoins ("Bolt Boosts +N") and coinParts
+  (per-source bolts). reward.coins is the base bolts; bonusCoins is
+  added on top; totalCoins is the new balance.
+- ClientWorld u385.save(slot): the server sends fx "save" with the slot
+  of the saver (sound is louder for the local slot).
+- ClientState "notice": (text, kind) where kind "badge" comes from
+  LocData.bySource and other text from Loc.server; ClientHUD shows it
+  with HudFx.toaster. "announce": { text, name, userId } from an admin,
+  shown as a toast with the admin name and avatar.
+- ClientMenu profile.ranked: keys "1", "2", "3" and "m" (1v1, 2v2, 3v3,
+  mutators), each a rank entry passed to LocData.rankLabel and
+  RankEmblem.set.
+- Ideas kept out: the "bump", "bounce", "land", "jump" and "dodge" fx
+  events (no clear use in the panel yet); coinParts breakdown (too long
+  for a toast).
+
 ## Hit, reset, shot and roster events (v4.52.0)
 
 Sources: the game dumps in potassium/src (ActionPredict.lua onTouch and

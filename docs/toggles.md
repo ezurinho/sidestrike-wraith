@@ -28,6 +28,7 @@ Auto Play and Auto Keeper are on.
 | Team Size | 2 | 1, 2 or 3 for soccar; 1 or 2 for the other modes. Follows Mode. |
 | Type | CASUAL | casual or ranked. Ranked always uses soccar. |
 | Queue status | - | Live queue card: wait timer, players waiting or searching, start countdown, party size, players in the selected queue and the saved average wait for this queue (`Avg wait 0:45 (3)`). When idle it shows a tip for the selected mode. In a party, a member waits for the leader instead of queueing (toast `PARTY  waiting for leader`). When the leader queued and you are a follower, the line ends with `leader queued`. A queue with more than one mode shows `MINIGAMES 1V1/2V2` (queue.modes). |
+| Ranked ranks | Your rank in every ranked queue from the game profile: `1V1 APEX I  ·  2V2 HYPERDRIVE III  ·  3V3 -  ·  MUTATORS -`. |
 | Legit Level | NORMAL | Humanizer strength: low, normal, high. |
 | Rank Preset | SAFE | Sets reaction, fail rate, precision, mechanics level, aggression, stick power and stick speed. |
 | Profile | SAFE | One click play style: Safe, Aggro, Defense, Farm. |
@@ -96,6 +97,10 @@ action, the two actions swap keys. `End` always unloads the script.
 | Clock toasts | 30 SECONDS push for the goal and 10 SECONDS last push, once per match in Play (not in overtime). |
 | Forfeit vote | FORFEIT VOTE 1/2 · open the menu to vote when a teammate starts a forfeit vote (once per vote, not after you voted). |
 | Goal speed | GOAL 95 km/h · YOUR TEAM (or OTHER TEAM, or YOU when you touched the ball last) from the game goal event, once per goal. Hidden in hoops and volleyball, same as the game HUD. |
+| Save toast | SAVE big block for your own save, SAVE teammate for a teammate and SAVE rival for an opponent, from the game save event. |
+| Server notices | NOTICE <text> from the game server and BADGE <text> for badge notices, from the game notice event. |
+| Admin announcements | ANNOUNCE Admin: <text> from the game announce event. |
+| Reward toast | REWARD XP +120 · BONUS +20 · BOLTS +45 · BOOST +12 · PASS +60 · EVENT +10 · TOOLBOX +1 (or TOOLBOX first win / TOOLBOX daily limit) · TOOLBOXES +2 · BLUEPRINT +1 · Balance 1250, from the game results. |
 | Action stats | Totals from the results screen: shots, power shots, flip hits, aerials and assists (Shots 12 · Power shots 2 · Flip hits 5 · Aerials 3 · Assists 1). |
 | Reset | Clear this player's stats, brain, rival model, history, matches, highlights, arenas, rank history, shots, stall, action stats, last session, last warmup and rank goal (click twice). |
 | Copy Last Clip | Copy the last three goals / saves / results with their times. |
