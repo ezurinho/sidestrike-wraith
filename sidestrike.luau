@@ -2679,6 +2679,9 @@ function Stats.lastMatchText()
 	if (tonumber(m.a) or 0) > 0 then
 		txt = txt .. string.format("  A%d", tonumber(m.a) or 0)
 	end
+	if (tonumber(m.fr) or 0) > 0 then
+		txt = txt .. string.format("  FR %d", tonumber(m.fr) or 0)
+	end
 	if type(m.mmr0) == "number" and type(m.mmr1) == "number" then
 		local diff = math.floor((m.mmr1 - m.mmr0) + 0.5)
 		txt = txt .. string.format("  %s%d MMR", diff >= 0 and "+" or "", diff)
@@ -2957,6 +2960,8 @@ function Stats.record(res, session)
 		a = assists,
 		st = tonumber(extra.st) or 0,
 		bc = tonumber(extra.bc) or 0,
+		fr = tonumber(extra.fr) or 0,
+		ce = tonumber(extra.ce) or 0,
 		ot = res.overtime and 1 or nil,
 		dur = dur,
 		mvp = mvp and 1 or nil,
@@ -3433,7 +3438,7 @@ state = {
 		name = "",
 		goalsAt = 0,
 	},
-	session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, xp = 0, coins = 0, passXp = 0, mvps = 0, w = 0, l = 0, startedAt = os.clock() },
+	session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, xp = 0, coins = 0, passXp = 0, mvps = 0, w = 0, l = 0, flipResets = 0, startedAt = os.clock() },
 	warmup = {
 		active = false,
 		startedAt = 0,
@@ -3514,6 +3519,14 @@ if type(ClientState.on) == "function" then
 				end
 			elseif ev == "flipreset" and mySlot ~= nil and a == mySlot then
 				state.fxResetAt = os.clock()
+				local m = state.match
+				if m then
+					m.flipResets = (m.flipResets or 0) + 1
+				end
+				local sess = state.session
+				if sess then
+					sess.flipResets = (sess.flipResets or 0) + 1
+				end
 			elseif ev == "save" and mySlot ~= nil and a ~= nil then
 				state.saveFx = { slot = a, t = os.clock() }
 				if a == mySlot then
@@ -4453,6 +4466,24 @@ function Stats.recentMatches(list, n)
 	end
 	return out
 end
+-- Sum the flip resets (fr) over the stored matches, capped at the last 20.
+-- Non-numeric or nil fr values are ignored so old saves keep working.
+function Stats.flipTotal(matches)
+	if type(matches) ~= "table" then
+		return 0, 0
+	end
+	local n = #matches
+	local first = math.max(1, n - 19)
+	local total = 0
+	for i = first, n do
+		local e = matches[i]
+		local v = type(e) == "table" and e.fr or nil
+		if type(v) == "number" then
+			total = total + v
+		end
+	end
+	return total, math.min(n, 20)
+end
 function Stats.matchLine(e)
 	if type(e) ~= "table" then
 		return ""
@@ -4465,7 +4496,9 @@ function Stats.matchLine(e)
 	end
 	local tt = matchTimeText(e)
 	local aTxt = (tonumber(e.a) or 0) > 0 and (" A" .. tostring(tonumber(e.a) or 0)) or ""
-	return string.format("%s %d-%d%s  G%d S%d ST%d%s%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, aTxt, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
+	local frTxt = (tonumber(e.fr) or 0) > 0 and (" FR" .. tostring(tonumber(e.fr) or 0)) or ""
+	local ceTxt = (tonumber(e.ce) or 0) > 0 and (" CE" .. tostring(tonumber(e.ce) or 0)) or ""
+	return string.format("%s %d-%d%s  G%d S%d ST%d%s%s%s%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, aTxt, frTxt, ceTxt, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
 end
 -- Best win in the saved match list: highest goal margin, then the higher
 -- score. Reads at most 200 entries so a hand-edited save cannot stall.
@@ -4543,6 +4576,8 @@ function Stats.coachTip(m, kdK, lossRun)
 		return "save boost for shots"
 	elseif (m.empty or 0) >= 2 then
 		return "you arrived empty, keep 30% boost for the run back"
+	elseif (m.concededEmpty or 0) >= 2 then
+		return "you conceded on an empty tank, keep 30% to get back"
 	elseif (m.land or 0) >= 2 and (m.down or 0) * 2 < (m.land or 0) then
 		return "land on your wheels, flip back after the hit"
 	elseif (m.bumps or 0) >= 3 then
@@ -4557,7 +4592,7 @@ end
 
 -- Fresh session record (New Session button) and save to the session list.
 function Stats.blankSession(nowT)
-	return { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, xp = 0, coins = 0, passXp = 0, mvps = 0, w = 0, l = 0, startedAt = tonumber(nowT) or os.clock() }
+	return { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, xp = 0, coins = 0, passXp = 0, mvps = 0, w = 0, l = 0, flipResets = 0, startedAt = tonumber(nowT) or os.clock() }
 end
 function Stats.saveSession(s, nowT)
 	s = type(s) == "table" and s or {}
@@ -4568,7 +4603,7 @@ function Stats.saveSession(s, nowT)
 	end
 	local now = tonumber(nowT) or os.clock()
 	local mins = math.max(0, math.floor((now - (tonumber(s.startedAt) or now)) / 60))
-	local rec = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, kickW = s.kickW or 0, kickL = s.kickL or 0, assists = s.assists or 0, land = s.land or 0, down = s.down or 0, tilts = s.tilts or 0, mins = mins, at = os.time() }
+	local rec = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, kickW = s.kickW or 0, kickL = s.kickL or 0, assists = s.assists or 0, land = s.land or 0, down = s.down or 0, tilts = s.tilts or 0, flipResets = s.flipResets or 0, mins = mins, at = os.time() }
 	Stats.data.lastSession = rec
 	if type(Stats.data.sessionList) ~= "table" then
 		Stats.data.sessionList = {}
@@ -6668,7 +6703,7 @@ local function step()
 		if session and session.phase == "results" and res then
 			local before = Stats.lastResult
 			local riNow = rankInfo()
-			Stats.matchExtra = { st = (state.match and state.match.stalls) or 0, bc = (state.match and state.match.bestChain) or 0, mmr0 = riNow and riNow.mmr or nil }
+			Stats.matchExtra = { st = (state.match and state.match.stalls) or 0, bc = (state.match and state.match.bestChain) or 0, fr = tonumber(state.match and state.match.flipResets) or 0, ce = tonumber(state.match and state.match.concededEmpty) or 0, mmr0 = riNow and riNow.mmr or nil }
 			Stats.record(res, session)
 			if Stats.lastResult ~= before then
 				Stats.data.aerial = Stats.aerialTune(Stats.data.aerial)
@@ -6819,6 +6854,8 @@ local function step()
 					local kdK = Stats.kickData(Stats.data.kick)
 					local tip = Stats.coachTip(m, kdK, state.lossRun)
 					local stallTxt = stalls > 0 and string.format("  |  stalls %d (best x%d)", stalls, bestChain) or ""
+					local flipTxt = (m.flipResets or 0) > 0 and string.format("  |  flip resets %d", m.flipResets) or ""
+					local concTxt = (m.concededEmpty or 0) > 0 and string.format("  |  conceded %d (empty %d)", m.conceded or 0, m.concededEmpty) or ""
 					local actsNow = actsFromResult(res)
 					local actTxt = ""
 					if (actsNow.powershot or 0) + (actsNow.fliphit or 0) > 0 then
@@ -6834,7 +6871,7 @@ local function step()
 					local kickTxt = (kdK.w + kdK.l) > 0 and string.format("  |  kickoffs %d/%d", kdK.w, kdK.w + kdK.l) or ""
 					local asTxt = (m.assists or 0) > 0 and string.format("  assists %d", m.assists) or ""
 					local landTxt = (m.land or 0) > 0 and string.format("  |  landings %d/%d down", m.down or 0, m.land or 0) or ""
-					local txt = string.format("COACH %s %s  goals %d  saves %d%s  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, asTxt, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, landTxt, tip)
+					local txt = string.format("COACH %s %s  goals %d  saves %d%s  |  aerials %d/%d%s%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, asTxt, m.aerialHits or 0, m.aerials or 0, stallTxt, flipTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, landTxt, concTxt, tip)
 					UI.setCoach(txt)
 					state.lastCoachTxt = txt
 					print("[sidestrike-wraith] " .. txt)
@@ -7530,7 +7567,7 @@ local function step()
 		end
 		state.queueWait = nil
 		state.queueWaitKey = nil
-		state.match = { boost = 0, aerials = 0, aerialHits = 0, bumps = 0, touches = 0, goals = 0, saves = 0, assists = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, heat = { 0, 0, 0, 0, 0, 0 }, at = now }
+		state.match = { boost = 0, aerials = 0, aerialHits = 0, bumps = 0, touches = 0, goals = 0, saves = 0, assists = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, flipResets = 0, conceded = 0, concededEmpty = 0, heat = { 0, 0, 0, 0, 0, 0 }, at = now }
 		state.lastMyScore = nil
 		state.lastMySaves = nil
 		state.wasNearBall = false
@@ -7725,7 +7762,7 @@ local function step()
 		state.partyToast = false
 	end
 	if not state.match then
-		state.match = { boost = 0, aerials = 0, aerialHits = 0, bumps = 0, touches = 0, goals = 0, saves = 0, assists = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, at = now }
+		state.match = { boost = 0, aerials = 0, aerialHits = 0, bumps = 0, touches = 0, goals = 0, saves = 0, assists = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, flipResets = 0, conceded = 0, concededEmpty = 0, at = now }
 	end
 	if jp and action == "AERIAL" and state.brainState ~= "AERIAL" then
 		state.match.aerials = (state.match.aerials or 0) + 1
@@ -7785,6 +7822,13 @@ local function step()
 			local stn = ClientState.state
 			local op = stn and ((teamNow == 1 and stn.s2 or stn.s1) or 0) or 0
 			if state.lastOpScore and op > state.lastOpScore then
+				state.match.conceded = (state.match.conceded or 0) + 1
+				local conSlot = c.slot or ClientState.mySlot
+				local conCar = conSlot and w.cars and w.cars[conSlot]
+				local conBoost = conCar and tonumber(conCar.boost) or nil
+				if conBoost and conBoost <= 10 then
+					state.match.concededEmpty = (state.match.concededEmpty or 0) + 1
+				end
 				local lp = state.lastPlayRec
 				if lp and now - lp.at < 2.5 then
 					Learn.record(lp.key, lp.action, -0.5)
@@ -9401,13 +9445,18 @@ local function makeUI()
 					local wuC = Stats.warmupLastText(Stats.data.lastWarmup)
 					local coachC = tostring(state.lastCoachTxt or "")
 					local rcC = Stats.data.react
+					local flTotal, flCount = 0, 0
+					if type(Stats.flipTotal) == "function" then
+						flTotal, flCount = Stats.flipTotal(Stats.data.matches)
+					end
+					local flC = flTotal > 0 and ("\nFLIP RESETS  " .. tostring(flTotal) .. " in the last " .. tostring(flCount) .. " matches") or ""
 					local histC = {}
 					local rlC = Stats.recentMatches(Stats.data.matches, 6)
 					for i = 1, #rlC do
 						histC[i] = Stats.matchLine(rlC[i])
 					end
 					local tailC = "\nSETUP  " .. Stats.setupLine(CONFIG) .. (wuC ~= "" and ("\nWARMUP  " .. wuC) or "") .. (coachC ~= "" and ("\nCOACH  " .. string.gsub(coachC, "\n", "  |  ")) or "") .. "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary() .. "\n" .. Stats.agentLine(CONFIG.agent == true, type(Stats.data) == "table" and Stats.data.agent or nil)
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. (type(rcC) == "table" and ("\nREACTION  " .. Stats.reactText(rcC.avg, rcC.last, rcC.log)) or "") .. "\nHISTORY  " .. (#histC > 0 and table.concat(histC, "  |  ") or "No matches yet") .. "\nBEST WIN  " .. Stats.bestWinText(Stats.data.matches) .. tailC
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. flC .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. (type(rcC) == "table" and ("\nREACTION  " .. Stats.reactText(rcC.avg, rcC.last, rcC.log)) or "") .. "\nHISTORY  " .. (#histC > 0 and table.concat(histC, "  |  ") or "No matches yet") .. "\nBEST WIN  " .. Stats.bestWinText(Stats.data.matches) .. tailC
 					copyText(txt, "STATS COPIED")
 				end)
 			end,
