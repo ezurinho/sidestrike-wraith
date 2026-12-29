@@ -1102,3 +1102,15 @@ With the brain the rotation clearly pays: fewer goals against in both modes
 - Harness: 11 robustness probes null out roster, state, profile,
   settings, mut, ball, car, arena, car body, session and client; every
   probe must end with `last error none`.
+
+## Kickoff Lab (v4.78.0)
+
+The bot counts the next goal within 8 s after each kickoff, for or
+against, and saves it per kickoff strategy in `Stats.data.kick` (wins,
+losses, tries, best). `Stats.kickPick` picks the best of FAKE / GOLD 2
+of every 3 kickoffs and tries the other one on the third, so both keep
+getting data. The STATS tab shows a Kickoff Lab card and a Reset
+Kickoff Lab button; the COACH tip warns when you lose more than half of
+4 or more kickoffs. First touch is not used: the FAKE kickoff lets the
+rival touch first on purpose. Offline table: docs/research.md (FAKE
+97%, GOLD and SIMPLE 94%, PANCAKE 33%).

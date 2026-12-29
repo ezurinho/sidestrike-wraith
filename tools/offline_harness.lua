@@ -453,6 +453,39 @@ if api and api.config then
 	local backMoved = runTicks(40)
 	print("BACK moved=" .. tostring(backMoved))
 
+	-- kickoff lab: the next goal within 8 s after the kickoff counts
+	world.ball.x = 0
+	world.ball.y = 1.5
+	world.ball.vx = 0
+	world.ball.vy = 0
+	world.cars[1].body.x = -12
+	world.cars[1].body.y = 1.5
+	world.cars[2].body.x = 12
+	world.cars[2].body.y = 1.5
+	runTicks(4)
+	ClientState.state.s1 = 1
+	runTicks(3)
+	local kd1 = tostring(api.diag())
+	print("KICKOFF won=" .. tostring(kd1:find("goals 1/1", 1, true) ~= nil))
+	world.ball.x = 0
+	world.ball.y = 1.5
+	world.ball.vx = 0
+	world.ball.vy = 0
+	runTicks(4)
+	ClientState.state.s2 = 1
+	runTicks(3)
+	local kd2 = tostring(api.diag())
+	print("KICKOFFLOSS won=" .. tostring(kd2:find("goals 1/2", 1, true) ~= nil))
+	world.cars[1].body.x = 0
+	world.cars[1].body.y = 1.5
+	world.cars[2].body.x = 10
+	world.cars[2].body.y = 1.5
+	world.ball.x = 2
+	world.ball.y = 1.5
+	world.ball.vx = -3
+	world.ball.vy = 2
+	runTicks(10)
+
 	-- autoQueue in the lobby: the bot must call playPublic
 	local keepSession = ClientState.session
 	ClientState.session = nil

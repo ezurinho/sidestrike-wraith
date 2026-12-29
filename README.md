@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.77.0
+# Sidestrike Wraith v4.78.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.77.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.78.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,20 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.78.0:
+- **Kickoff Lab**: the bot now counts the next goal within 8 s after
+  each kickoff, per kickoff strategy (FAKE, GOLD, PANCAKE, SIMPLE). The
+  STATS tab has a new Kickoff Lab card ("goals 7/10 (70%)  ·  fake 4/5
+  gold 2/3  ·  best fake") and a Reset Kickoff Lab button. The bot
+  picks the kickoff with the best rate 2 of every 3 kickoffs and tries
+  the other one on the third, so both keep getting data.
+- **Coach tip**: when you lose more than half of 4 or more kickoffs,
+  the COACH tip says "try another kickoff, you lose the kickoff often".
+- **Diag line**: the diagnostic text now shows the kickoff line too.
+- Tests: func_test adds 16 Kickoff Lab checks, the harness plays a
+  kickoff win and a kickoff loss, match_sim has a new `--kick-lab`
+  table. check.py adds 4.78.0 needles. Loader pinned to v4.78.0.
 
 New in 4.77.0:
 - **Stick smoothing**: with Humanizer on, the stick now moves toward

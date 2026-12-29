@@ -82,6 +82,7 @@ def main():
     queue_bad_ok = "QUEUEBAD act=none" in text
     ranked_ok = "RANKEDBAD act=none" in text and "RANKED act=playRanked" in text
     ready_ok = "READYBAD act=none" in text and "READY act=playPublic" in text
+    kick_ok = "KICKOFF won=true" in text and "KICKOFFLOSS won=true" in text
     robust_lines = [l for l in text.splitlines() if l.startswith("ROBUST ")]
     robust_ok = len(robust_lines) >= 10 and all(l.endswith("err=none") for l in robust_lines)
     stop_ok = "STOP restored=true" in text
@@ -101,12 +102,13 @@ def main():
         and queue_bad_ok
         and ranked_ok
         and ready_ok
+        and kick_ok
         and robust_ok
         and stop_ok
     )
     summary = (
-        "moved=%d attack=%d/%d defend=%d/%d action=%s off=%d on=%d goal=%d back=%d queue=%s queuebad=%s ranked=%s ready=%s robust=%d stop=%s"
-        % (moved, atk_hit, atk_n, def_hit, def_n, action, off_moved, on_moved, goal_moved, back_moved, queue_ok, queue_bad_ok, ranked_ok, ready_ok, len(robust_lines), stop_ok)
+        "moved=%d attack=%d/%d defend=%d/%d action=%s off=%d on=%d goal=%d back=%d queue=%s queuebad=%s ranked=%s ready=%s kick=%s robust=%d stop=%s"
+        % (moved, atk_hit, atk_n, def_hit, def_n, action, off_moved, on_moved, goal_moved, back_moved, queue_ok, queue_bad_ok, ranked_ok, ready_ok, kick_ok, len(robust_lines), stop_ok)
     )
     print(("HARNESS OK " if ok else "HARNESS FAILED ") + summary)
     return 0 if ok else 1

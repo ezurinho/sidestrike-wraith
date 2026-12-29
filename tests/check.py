@@ -288,6 +288,7 @@ def main():
     "Quick chat %s  ·  Popups %s  ·  Trades %s  ·  Help %s", 'Title = "Game settings"', "setGameSettings",
     "gameSetPara", "state.settingsTxt",
     "stickStep", "Human.lastStick.x, Human.lastStick.y = sx, sy",
+    "Stats.kickData", "Stats.kickRecord", "Stats.kickPick", "Stats.kickBest", "Stats.kickText", "Kickoff Lab", "Reset Kickoff Lab", "KICKOFF LAB RESET", "try another kickoff, you lose the kickoff often", "the bot picks it 2 of 3 kickoffs", "Stats.data.kick = Stats.kickRecord",
     "interpText", "interpText(ClientState and ClientState.interp)", "Interp %s", "ClientState.interp",
     "ownNow", "OWN GOAL",
 ):

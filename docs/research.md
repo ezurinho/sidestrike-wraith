@@ -872,3 +872,49 @@ the bot still reacts fast, but the stick path looks like a thumb and
 not a keyboard. Off when Humanizer is off. Tests in func_test check the
 first step, reaching the target, the smooth release and the level
 scaling.
+
+## Round 4.78.0 research review (deep search first)
+
+Sources read for this round:
+
+- Android Police "Rocket League Sideswipe starter's guide": the four
+  kickoffs high ranked players use are Pancake (jump over the ball and
+  tap boost), Fake (drive in with boost, turn back before contact),
+  Brodoff (air roll flick at the center of the ball) and Slow (drive
+  slowly, then cut off the opponent with a flip). "Mastering the kickoff
+  is very important to retain control of the ball."
+- Upcomer Sideswipe beginner tips: do not ball chase, rotate out after
+  your play, do not take the ball from your teammate, and if you are in
+  the back for the kickoff do not rush forward.
+- ExitLag "Rocket League Sideswipe ranks and tips" (2026): the fastest
+  climb comes from boost control, patient defense in 2v2 and clean
+  flips off the wall.
+- YouTube "How to take KICKOFFS like Grand Champions in 2026" and
+  "Never Lose a Kickoff Again": the kickoff is a mix-up, not one move.
+- Thesis "Transformer-Based Classifiers that Distinguish Human Aim from
+  Smooth and Humanised Aimbot Trajectories" and the game-input-bypass
+  README: humanised aim adds a longer reaction delay, distance gain,
+  probabilistic overshoot and low-frequency drift. The bot already has
+  reaction delay and stick smoothing (4.77.0); overshoot on a clamped
+  stick does nothing, so it was skipped.
+
+### Kickoff Lab results (v4.78.0)
+
+`python tools/match_sim.py --kick-lab --matches 8` (AI Brain + height
+jump lead, 8 matches per kickoff). A kickoff goal is the next goal
+within 8 s after the kickoff:
+
+| kickoff | kickoff goals for | kickoff goals against | rate | goals for | goals against |
+|---|---|---|---|---|---|
+| SIMPLE | 3.75 | 0.25 | 94% | 5.38 | 0.75 |
+| FAKE | 4.38 | 0.12 | 97% | 6.12 | 1.38 |
+| GOLD | 3.75 | 0.25 | 94% | 5.38 | 0.75 |
+| PANCAKE | 1.25 | 2.50 | 33% | 2.12 | 3.25 |
+
+The first touch is a bad metric: the FAKE kickoff lets the rival touch
+the ball first on purpose and still scores more (6.12 goals for). The
+next goal within 8 s is the metric that matches winning, so the Kickoff
+Lab counts that. FAKE is the best kickoff (97%), GOLD and SIMPLE are
+close (94%), and PANCAKE loses (33%), which matches the v4.10 kickoff
+sweep. The bot picks the best of FAKE / GOLD 2 of every 3 kickoffs and
+tries the other one on the third, so both keep getting data.

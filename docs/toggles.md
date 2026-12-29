@@ -89,6 +89,7 @@ action, the two actions swap keys. `End` always unloads the script.
 | Rival card | Rival name, roster title and streak, goals conceded, high balls and your wins / losses against that rival (2W 1L). |
 | Coach line | Last match report: result and score, goals, saves, aerials hit, stalls and best chain, power shots and flip hits (when the game sends them), shots used, touches, hits and top hit speed (from the game hit event), time out of position, boost spent, and a TIP line. |
 | Reaction time | Time from the ball entering 10 m to the first jump, flip, boost or touch: average, last and the last 8. |
+| Kickoff Lab | Next goal within 8 s after each kickoff, per kickoff strategy (FAKE, GOLD, PANCAKE, SIMPLE), the best kickoff and how often the bot picks it. Reset Kickoff Lab clears it. |
 | Stall chain trainer | Ideal timing (A ~0.2 s + LT), current chain, best chain, last timing in ms, 5 chain bars, feedback (PERFECT, TOO FAST, TOO SLOW, OFF CENTER, PURPLE CATCH, CHAIN xN) and totals. Best chain and total stalls are saved. |
 | Rank goal | Current rank and MMR, the goal rank, a progress bar, the progress text (tiers climbed or MMR current / goal) and the games played since the goal was set. Set the goal in QUEUE. |
 | Learned cells | How many bandit cells have data ("LEARNED 24 of 96 cells"). |

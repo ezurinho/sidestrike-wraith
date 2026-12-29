@@ -58,6 +58,11 @@ class Car:
         self.play_aerial = False
         self.kick_strat = None
         self.in_kickoff = False
+        self.kick_wins = 0
+        self.kick_losses = 0
+        self.kick_pending = False
+        self.kick_armed = True
+        self.kick_at = 0.0
         self.pancake_until = 0.0
         self.gold_until = 0.0
         self.fake_until = 0.0
@@ -685,6 +690,15 @@ def run_match(cfg, seed=1):
     last_rec = None
     for tick in range(TICKS):
         now = tick * DT
+        kickoff_now = abs(ball[0]) < 0.9 and ball[1] < 2.6 and abs(ball[2]) < 0.4 and abs(ball[3]) < 0.4
+        if bot.kick_pending and now - bot.kick_at > 8.0:
+            bot.kick_pending = False
+        if abs(ball[0]) > 1.5 or abs(ball[2]) > 1.0 or abs(ball[3]) > 1.0:
+            bot.kick_armed = True
+        if bot.kick_armed and kickoff_now:
+            bot.kick_armed = False
+            bot.kick_pending = True
+            bot.kick_at = now
         cfg["_opps"] = [(rival.x, rival.y)]
         cfg["_lead"] = goals_for - goals_against
         if path_age >= 2 or path is None:
@@ -785,6 +799,9 @@ def run_match(cfg, seed=1):
         bx, by, bvx, bvy = ball
         if bx >= GOAL_X and GOAL_Y1 <= by <= GOAL_Y2:
             goals_for += 1
+            if bot.kick_pending:
+                bot.kick_wins += 1
+                bot.kick_pending = False
             reset_cars = [(bot, -12.0), (rival, 12.0)]
             for i, mc in enumerate(mates):
                 reset_cars.append((mc, -8.0 + 4.0 * i))
@@ -797,6 +814,9 @@ def run_match(cfg, seed=1):
             path = None
         elif bx <= -GOAL_X and GOAL_Y1 <= by <= GOAL_Y2:
             goals_against += 1
+            if bot.kick_pending:
+                bot.kick_losses += 1
+                bot.kick_pending = False
             if cfg.get("learn") and last_rec and now - last_rec["at"] < 2.5:
                 lt = cfg.get("_learn")
                 if lt is None:
@@ -823,11 +843,13 @@ def run_match(cfg, seed=1):
         "boost": bot.boost_spent,
         "keeper_touches": bot.keeper_touches,
         "out_of_pos": bot.out_of_pos,
+        "kick_wins": bot.kick_wins,
+        "kick_losses": bot.kick_losses,
     }
 
 
 def summarize(cfg, matches=60):
-    tot = {"gf": 0, "ga": 0, "touches": 0, "aerial_tries": 0, "aerial_hits": 0, "boost": 0, "keeper_touches": 0, "out_of_pos": 0}
+    tot = {"gf": 0, "ga": 0, "touches": 0, "aerial_tries": 0, "aerial_hits": 0, "boost": 0, "keeper_touches": 0, "out_of_pos": 0, "kick_wins": 0, "kick_losses": 0}
     wins = draws = losses = 0
     for m in range(matches):
         r = run_match(cfg, seed=1000 + m)
@@ -849,6 +871,8 @@ def summarize(cfg, matches=60):
         "boost": tot["boost"] / n,
         "keeper_touches": tot["keeper_touches"] / n,
         "out_of_pos": tot["out_of_pos"] / n,
+        "kick_wins": tot["kick_wins"] / n,
+        "kick_losses": tot["kick_losses"] / n,
     }
 
 
@@ -896,6 +920,18 @@ def main():
             if score > best_score + 1e-9:
                 best_i, best_score = i, score
         print("AERIAL LAB best %+.2f s  score %.2f" % (offs[best_i], best_score))
+        return
+    if "--kick-lab" in sys.argv:
+        base = {"ai_brain": True, "mech": 3, "keeper": True, "jump_lead": "height"}
+        print("| kickoff | kickoff wins | kickoff losses | win rate | goals for | goals against |")
+        print("|---|---|---|---|---|---|")
+        for strat in ("SIMPLE", "FAKE", "GOLD", "PANCAKE"):
+            cfg = dict(base)
+            cfg["kick_strat"] = strat
+            r = summarize(cfg, matches)
+            kw, kl = r["kick_wins"], r["kick_losses"]
+            rate = (kw / (kw + kl)) if (kw + kl) > 0 else 0.0
+            print("| %s | %.2f | %.2f | %.0f%% | %.2f | %.2f |" % (strat, kw, kl, rate * 100, r["gf"], r["ga"]), flush=True)
         return
     if "--sweep" in sys.argv:
         base = {"ai_brain": True, "mech": 3, "keeper": True}

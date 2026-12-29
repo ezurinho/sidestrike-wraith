@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.77.0"
+local VERSION = "4.78.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -2718,6 +2718,9 @@ function Stats.init()
 					if type(dec.aerial) == "table" then
 						Stats.data.aerial = dec.aerial
 					end
+					if type(dec.kick) == "table" then
+						Stats.data.kick = dec.kick
+					end
 					-- Config version 2 = safe defaults. Older files keep the new defaults.
 					if (tonumber(dec.cv) or 0) >= 2 and type(dec.config) == "table" then
 						for k, v in pairs(dec.config) do
@@ -2953,6 +2956,7 @@ function Stats.reset()
 	Stats.data.sessionList = nil
 	Stats.data.waits = nil
 	Stats.data.aerial = nil
+	Stats.data.kick = nil
 	Stats.data.acts = nil
 	Stats.data.lastWarmup = nil
 	Stats.data.rankGoal = nil
@@ -3974,6 +3978,123 @@ end
 
 Stats.data.aerial = Stats.aerialData(Stats.data.aerial)
 
+-- Kickoff Lab: who touches the ball first after the kickoff, per kickoff
+-- strategy (FAKE, GOLD, PANCAKE, SIMPLE). Stats.data.kick keeps the wins
+-- and losses. The bot picks the strategy with the best win rate 2 of every
+-- 3 kickoffs and tries the other one on the third, so both keep getting
+-- data. Sources: androidpolice Sideswipe kickoff guide (Pancake, Fake,
+-- Brodoff, Slow), YouTube "How to take KICKOFFS like Grand Champions".
+Stats.KICK_NAMES = { "FAKE", "GOLD", "PANCAKE", "SIMPLE" }
+Stats.KICK_PICK = { "FAKE", "GOLD" }
+
+function Stats.kickData(k)
+	local d = k
+	if type(d) ~= "table" then
+		d = {}
+	end
+	d.w = math.max(0, tonumber(d.w) or 0)
+	d.l = math.max(0, tonumber(d.l) or 0)
+	if type(d.by) ~= "table" then
+		d.by = {}
+	end
+	for _, name in ipairs(Stats.KICK_NAMES) do
+		local b = d.by[name]
+		if type(b) ~= "table" then
+			b = {}
+			d.by[name] = b
+		end
+		b.w = math.max(0, tonumber(b.w) or 0)
+		b.l = math.max(0, tonumber(b.l) or 0)
+	end
+	d.best = tostring(d.best or "")
+	if d.best ~= "" and d.by[d.best] == nil then
+		d.best = ""
+	end
+	d.tries = math.max(0, tonumber(d.tries) or 0)
+	return d
+end
+
+function Stats.kickRecord(k, strat, won)
+	local d = Stats.kickData(k)
+	local name = tostring(strat or "SIMPLE")
+	if d.by[name] == nil then
+		d.by[name] = { w = 0, l = 0 }
+	end
+	local b = d.by[name]
+	if won then
+		d.w = d.w + 1
+		b.w = b.w + 1
+	else
+		d.l = d.l + 1
+		b.l = b.l + 1
+	end
+	d.tries = d.tries + 1
+	return d
+end
+
+function Stats.kickBestOf(by, cur)
+	local best = tostring(cur or "")
+	if best == "" or by[best] == nil then
+		best = ""
+	end
+	local bestScore = -1
+	local names = {}
+	for name in pairs(by) do
+		names[#names + 1] = name
+	end
+	table.sort(names)
+	for _, name in ipairs(names) do
+		local b = by[name]
+		local n = b.w + b.l
+		if n > 0 then
+			local score = (b.w + 1) / (n + 2)
+			if score > bestScore + 1e-9 then
+				best, bestScore = name, score
+			end
+		end
+	end
+	return best
+end
+
+function Stats.kickBest(k)
+	local d = Stats.kickData(k)
+	return Stats.kickBestOf(d.by, d.best)
+end
+
+function Stats.kickPick(k, tries)
+	local d = Stats.kickData(k)
+	local t = tonumber(tries) or 0
+	if t % 3 == 0 then
+		return Stats.KICK_PICK[((t // 3) % #Stats.KICK_PICK) + 1]
+	end
+	local best = Stats.kickBest(d)
+	if best == "FAKE" or best == "GOLD" then
+		return best
+	end
+	return nil
+end
+
+function Stats.kickText(k)
+	local d = Stats.kickData(k)
+	local n = d.w + d.l
+	if n == 0 then
+		return "No kickoffs yet. Play a match and the bot counts the next goal after each kickoff."
+	end
+	local pct = math.floor((d.w / n) * 100 + 0.5)
+	local parts = {}
+	for _, name in ipairs(Stats.KICK_NAMES) do
+		local b = d.by[name]
+		if b.w + b.l > 0 then
+			parts[#parts + 1] = string.lower(name) .. " " .. tostring(b.w) .. "/" .. tostring(b.w + b.l)
+		end
+	end
+	local best = Stats.kickBest(d)
+	local bestTxt = best ~= "" and ("best " .. string.lower(best) .. "  ·  the bot picks it 2 of 3 kickoffs") or "no best yet"
+	return string.format("goals %d/%d (%d%%)  ·  %s\n%s", d.w, n, pct, table.concat(parts, "  "), bestTxt)
+end
+
+Stats.data.kick = Stats.kickData(Stats.data.kick)
+
 -- ======================= game state reading =======================
 
 local function readEnv(now)
@@ -4412,6 +4533,7 @@ local function diagText()
 	add("rank goal " .. tostring(CONFIG.rankGoal or "None") .. "  jobs " .. tostring(Stats.data.sessions or 0))
 	add("shots tracked " .. tostring(type(Stats.data.shots) == "table" and next(Stats.data.shots) ~= nil and "yes" or "no"))
 	add("aerial " .. string.gsub(tostring(Stats.aerialText(Stats.data.aerial)), "\n", "  |  "))
+	add("kickoff " .. string.gsub(tostring(Stats.kickText(Stats.data.kick)), "\n", "  |  "))
 	return table.concat(lines, "\n")
 end
 
@@ -4963,16 +5085,24 @@ local function decide(now)
 	local kickoff = math.abs(bx) < 0.9 and by < 2.6 and math.abs(bvx) < 0.4 and math.abs(bvy) < 0.4
 	if kickoff and not bot.inKickoff then
 		bot.inKickoff = true
+		local kd = Stats.kickData(Stats.data.kick)
 		if shotTrainer and shotName == "GOLD KICKOFF" then
 			bot.kickStrat = "GOLD"
 		elseif shotTrainer and shotName == "FAKE KICKOFF" then
 			bot.kickStrat = "FAKE"
 		elseif mech >= 1 then
-			local r = math.random()
-			bot.kickStrat = (r < 0.55) and "FAKE" or "GOLD"
+			local kp = Stats.kickPick(kd, kd.tries)
+			if kp == "FAKE" or kp == "GOLD" then
+				bot.kickStrat = kp
+			else
+				local r = math.random()
+				bot.kickStrat = (r < 0.55) and "FAKE" or "GOLD"
+			end
 		else
 			bot.kickStrat = "SIMPLE"
 		end
+		kd.tries = kd.tries + 1
+		Stats.data.kick = kd
 		bot.fakeArmed = bot.kickStrat == "FAKE"
 	elseif not kickoff then
 		bot.inKickoff = false
@@ -5710,6 +5840,7 @@ local function step()
 					local tryRate = (m.aerials or 0) > 0 and ((m.aerialHits or 0) / (m.aerials or 1)) or 1
 					local stalls = m.stalls or 0
 					local bestChain = m.bestChain or 0
+					local kdK = Stats.kickData(Stats.data.kick)
 					local tip = "keep this preset"
 					if (m.outOfPos or 0) > 4 then
 						tip = "stay nearer your goal"
@@ -5731,6 +5862,8 @@ local function step()
 						tip = "save boost for shots"
 					elseif (m.bumps or 0) >= 3 then
 						tip = "keep space from the rival, you got bumped"
+					elseif (kdK.w + kdK.l) >= 4 and kdK.w * 2 < (kdK.w + kdK.l) then
+						tip = "try another kickoff, you lose the kickoff often"
 					elseif (m.goals or 0) >= 2 then
 						tip = "nice goals, keep going"
 					end
@@ -6678,6 +6811,11 @@ local function step()
 					Learn.record(lp.key, lp.action, -0.5)
 					state.lastPlayRec = nil
 				end
+				if state.kick and not state.kick.done then
+					state.kick.done = true
+					Stats.data.kick = Stats.kickRecord(Stats.data.kick, state.kick.strat, false)
+					Stats.dirty = true
+				end
 			end
 			if state.lastOpScore and op > state.lastOpScore and bestId then
 				local d2 = Stats.data
@@ -6696,6 +6834,11 @@ local function step()
 			local opNow = (stn and ((teamNow == 1 and stn.s2 or stn.s1)) or 0) or 0
 			local modeNow = tostring((sessionNow and sessionNow.mode) or CONFIG.queueMode or "soccar")
 			if state.lastMyScore and myNow > state.lastMyScore then
+				if state.kick and not state.kick.done then
+					state.kick.done = true
+					Stats.data.kick = Stats.kickRecord(Stats.data.kick, state.kick.strat, true)
+					Stats.dirty = true
+				end
 				Stats.addHighlight("GOAL", tostring(myNow) .. "-" .. tostring(opNow), modeNow, "")
 				state.match.goals = (state.match.goals or 0) + 1
 				if state.session then
@@ -6735,6 +6878,18 @@ local function step()
 					if math.abs(carC.body.x - ownLine) > 12 then
 						state.match.outOfPos = (state.match.outOfPos or 0) + 1 / 30
 					end
+				end
+			end
+			-- kickoff lab: the next goal within 8 s after the kickoff counts
+			-- for the kickoff strategy (win for us, loss for the rival)
+			if bb then
+				local kLive = state.kick
+				local phK = stn and tostring(stn.phase or "") or ""
+				if kLive and not kLive.done and (now - kLive.at > 8.0 or (phK ~= "" and phK ~= "Play" and phK ~= "Goal")) then
+					kLive.done = true
+				end
+				if (not state.kick or state.kick.done) and (phK == "" or phK == "Play") and math.abs(bb.x) < 0.9 and bb.y < 2.6 and math.abs(bb.vx or 0) < 0.4 and math.abs(bb.vy or 0) < 0.4 then
+					state.kick = { strat = bot.kickStrat or "SIMPLE", at = now, done = false }
 				end
 			end
 		elseif state.mutTxt and state.mutTxt ~= "" then
@@ -7998,6 +8153,8 @@ local function makeUI()
 		local reactPara = TabStats:Paragraph({ Title = "Reaction time", Desc = "avg - ms   last - ms" })
 		TabStats:Section({ Title = "Aerial Lab" })
 		local aerialPara = TabStats:Paragraph({ Title = "Aerial Lab", Desc = Stats.aerialText(Stats.data.aerial) })
+		TabStats:Section({ Title = "Kickoff Lab" })
+		local kickPara = TabStats:Paragraph({ Title = "Kickoff Lab", Desc = Stats.kickText(Stats.data.kick) })
 		TabStats:Section({ Title = "Learning" })
 		local learnPara = TabStats:Paragraph({ Title = "Learning", Desc = "LEARNED 0 of 0 cells" })
 		local mapPara = TabStats:Paragraph({ Title = "Maps", Desc = "-" })
@@ -8035,7 +8192,21 @@ local function makeUI()
 					Stats.data.aerial = Stats.aerialData(Stats.data.aerial)
 					Stats.dirty = true
 					aerialPara:SetDesc(Stats.aerialText(Stats.data.aerial))
+					kickPara:SetDesc(Stats.kickText(Stats.data.kick))
 					notify("AERIAL LAB RESET", true)
+				end)
+			end,
+		})
+		TabStats:Button({
+			Title = "Reset Kickoff Lab",
+			Desc = "Clear the kickoff wins and losses.",
+			Icon = "trash-2",
+			Callback = function()
+				pcall(function()
+					Stats.data.kick = Stats.kickData(nil)
+					Stats.dirty = true
+					kickPara:SetDesc(Stats.kickText(Stats.data.kick))
+					notify("KICKOFF LAB RESET", true)
 				end)
 			end,
 		})

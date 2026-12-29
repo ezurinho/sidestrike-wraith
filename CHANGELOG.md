@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.78.0
+- Kickoff Lab: counts the next goal within 8 s after each kickoff, per
+  kickoff strategy (FAKE, GOLD, PANCAKE, SIMPLE). New STATS card and a
+  Reset Kickoff Lab button. The bot picks the best kickoff 2 of every 3
+  kickoffs and tries the other one on the third.
+- Coach tip when you lose more than half of 4 or more kickoffs.
+- Diag line shows the kickoff line. match_sim has a new --kick-lab
+  table. func_test adds 16 checks, harness plays a kickoff win and loss.
+- Tests: check.py adds 4.78.0 needles. Loader pinned to v4.78.0.
+
 ## 4.77.0
 - Stick smoothing: with Humanizer on, the stick moves toward the target
   along a short curve instead of snapping (0.5 per tick normal, 0.42
