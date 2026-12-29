@@ -1639,3 +1639,40 @@ What was skipped:
   match_sim (team pass) or have no model to measure (feather boost,
   slow approach, side tackle).
 - Resume Queue button: still redundant with the toggle and the timer.
+
+## Round 4.97.0 research review
+
+No new web search was made this round: the daily web search limit
+returns on 2026-12-30 at 00:00 UTC. The round uses the notes already
+in this file and makes no new claims.
+
+What was adopted (from notes already in this file):
+
+- All-time tilt pauses: the Tilt Guard notes (4.87.0 to 4.95.0) count
+  pauses per session, per day and per week, but there was no total.
+  Every pause now adds to Stats.data.tilts; Stats.tiltCopy takes an
+  optional 5th total and adds "  ·  total 5" to the Copy Stats TILT
+  line, Copy Diag "tilt guard" adds "total N" and Reset Stats clears
+  it.
+- Copy Setup button: the setup line from 4.93.0 (Stats.setupLine) is
+  now copied with one click from Toggles (Copy Setup, toast SETUP
+  COPIED), so a user can share the current choices without opening
+  About.
+- Session card MVPs: the session record counts MVPs (saveSession,
+  sessionSummary) and the Home Session card from 4.92.0 now shows
+  "mvps 1" when the session has one (Stats.sessionLive).
+- Coach line in Copy Stats and Copy Diag: the Coach report from 4.89.0
+  is shown in the panel and printed, but a copied dump had no Coach
+  text. The step saves the last Coach text in state.lastCoachTxt;
+  Copy Stats adds a COACH line and Copy Diag adds "coach  ..." with
+  the two lines joined by "  |  ".
+- Week report header tilts: the week report from 4.94.0 counted tilts
+  per day (T N); the header now adds "  ·  T 2" with the 7 day total.
+
+What was skipped:
+
+- New movement, kickoff or boost rules: all the candidate changes in
+  the 4.85.0 to 4.87.0 notes were either tested and lost in
+  match_sim (team pass) or have no model to measure (feather boost,
+  slow approach, side tackle).
+- Resume Queue button: still redundant with the toggle and the timer.

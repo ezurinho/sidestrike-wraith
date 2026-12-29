@@ -412,7 +412,7 @@ def page_home(d, x, y, w):
     card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Session", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "W 2  L 1  ·  goals 3  ·  saves 2  ·  kickoffs 4/6  ·  assists 1", "body", 8.8, MUTED)
-    txt(d, x + 12, y + 28, "stalls 4  ·  landings 4/5  ·  tilts 1  ·  12 min", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 28, "stalls 4  ·  landings 4/5  ·  tilts 1  ·  mvps 1  ·  12 min", "body", 8.8, MUTED)
     y += 46
     y = section(d, x, y, w, "Quick Actions")
     bw = (w - 8) // 2
@@ -495,6 +495,8 @@ def page_toggles(d, x, y, w):
     txt(d, x + 12, y + 16, "Profile SAFE  ·  Rank preset SAFE  ·  AI Brain OFF  ·  Humanizer OFF", "body", 8.8, MUTED)
     txt(d, x + 12, y + 28, "Kickoff AUTO  ·  Tilt Guard OFF  ·  Auto Queue OFF", "body", 8.8, MUTED)
     txt(d, x + 12, y + 40, "Ground Only OFF  ·  Defense Only OFF", "body", 8.8, MUTED)
+    y += 59
+    y = button_card(d, x, y, w, "Copy Setup", "Copy the current setup to the clipboard.", "copy")
 
 
 def page_queue(d, x, y, w):
@@ -713,7 +715,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 862, "toggles": 672, "queue": 620, "tune": 778, "train": 560, "stats": 920, "about": 736 }
+PAGE_H = { "home": 862, "toggles": 705, "queue": 620, "tune": 778, "train": 560, "stats": 920, "about": 736 }
 
 
 def main():

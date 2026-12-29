@@ -516,8 +516,9 @@ env.Learn = { count = function() return 4, 20 end, avgs = function() return { gr
 env.Stats.setupLine = function(c) return "profile SAFE  rank SAFE  brain off  humanizer off  kickoff AUTO  autoQueue off  groundOnly off  defenseOnly off" end
 env.Stats.warmupLastText = function(lw) if type(lw) ~= "table" then return "" end return "WARMUP DONE  2m30s  shots 8/14  goals 2  stalls 5 (best chain x2)" end
 env.Stats.sessionLive = function(s, m) return "W 0  L 0  ·  goals 0  ·  saves 0  ·  " .. tostring(m) .. " min" end
-env.Stats.tiltCopy = function(g, r, l, t) return "TILT  guard off  loss run 0  paused 0:00  tilts 0" end
+env.Stats.tiltCopy = function(g, r, l, t, tot) local s = "TILT  guard off  loss run 0  paused 0:00  tilts 0"; if (tonumber(tot) or 0) > 0 then s = s .. "  ·  total " .. tostring(tot) end; return s end
 env.Stats.data.lastWarmup = { secs = 150, hits = 8, attempts = 14, goals = 2, stalls = 5, stallBest = 2 }
+env.Stats.data.tilts = 5
 env.setclipboard = function(t) env._clip = t end
 env.applyRankPreset = function() end
 env.applyProfile = function() end
@@ -820,6 +821,7 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 		error("Copy Stats button missing")
 	end
 	env._clip = nil
+	env.state.lastCoachTxt = "COACH W 3-1  goals 2\nTIP  keep this preset"
 	copyStatsBtn.opts.Callback()
 	local clipStats = tostring(env._clip or "")
 	if not clipStats:find("SETUP  profile SAFE", 1, true) then
@@ -828,11 +830,28 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not clipStats:find("WARMUP  WARMUP DONE  2m30s", 1, true) then
 		error("Copy Stats WARMUP line: " .. clipStats)
 	end
+	if not clipStats:find("COACH  COACH W 3-1  goals 2  |  TIP  keep this preset", 1, true) then
+		error("Copy Stats COACH line: " .. clipStats)
+	end
 	if not clipStats:find("SESSION  W 0  L 0", 1, true) then
 		error("Copy Stats SESSION line: " .. clipStats)
 	end
-	if not clipStats:find("TILT  guard off", 1, true) then
+	if not clipStats:find("TILT  guard off  loss run 0  paused 0:00  tilts 0  ·  total 5", 1, true) then
 		error("Copy Stats TILT line: " .. clipStats)
+	end
+	local copySetupBtn
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[2].elements) do
+		if e.__type == "Button" and e.opts.Title == "Copy Setup" then
+			copySetupBtn = e
+		end
+	end
+	if not copySetupBtn then
+		error("Copy Setup button missing")
+	end
+	env._clip = nil
+	copySetupBtn.opts.Callback()
+	if tostring(env._clip or "") ~= "profile SAFE  rank SAFE  brain off  humanizer off  kickoff AUTO  autoQueue off  groundOnly off  defenseOnly off" then
+		error("Copy Setup clip: " .. tostring(env._clip))
 	end
 	local homeTab = env.WINDUI_MOCK.window.tabs[1]
 	local homeProgBar

@@ -358,6 +358,14 @@ def main():
     "local wuC = Stats.warmupLastText(Stats.data.lastWarmup)",
     "\"\\nSETUP  \" .. Stats.setupLine(CONFIG)", "\"\\nWARMUP  \" .. wuC",
     "Ground Only %s  ·  Defense Only %s", "add(\"last match \" .. Stats.lastMatchText())",
+    "Stats.data.tilts = (tonumber(Stats.data.tilts) or 0) + 1", "Stats.data.tilts = nil",
+    "  ·  total %d", "tonumber(Stats.data.tilts) or 0",
+    "  total \" .. tostring(tonumber(Stats.data.tilts) or 0)",
+    "local coachC = tostring(state.lastCoachTxt or \"\")", "state.lastCoachTxt = txt",
+    "\"\\nCOACH  \" .. string.gsub(coachC, \"\\n\", \"  |  \")",
+    "add(\"coach  \" .. string.gsub(state.lastCoachTxt, \"\\n\", \"  |  \"))",
+    "Title = \"Copy Setup\"", "copyText(Stats.setupLine(CONFIG), \"SETUP COPIED\")",
+    "mvps %d", "  ·  T %d", "ttTot",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

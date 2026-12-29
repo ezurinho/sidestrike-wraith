@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.97.0
+- All-time tilt pauses: every Tilt Guard pause adds to Stats.data.tilts;
+  Copy Stats TILT line adds "  ·  total 5" (Stats.tiltCopy 5th arg) and
+  Copy Diag tilt guard adds "total N". Reset Stats clears it.
+- Toggles adds a Copy Setup button (copies Stats.setupLine(CONFIG),
+  toast SETUP COPIED).
+- Home Session card adds "mvps 1" when the session has one.
+- Copy Stats adds a COACH line and Copy Diag adds "coach  ..." from
+  state.lastCoachTxt (the last Coach text).
+- Week report header adds "  ·  T 2" when the 7 days had tilt pauses.
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 5 checks (1559 total). ui_mount checks Copy
+  Setup and the Copy Stats COACH/total lines. check.py adds 4.97.0
+  needles. Loader pinned to v4.97.0.
+
 ## 4.96.0
 - Home Session card adds kickoffs and assists when the session has them
   (Stats.sessionLive); Copy Stats SESSION and Copy Diag session live

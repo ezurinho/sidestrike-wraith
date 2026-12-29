@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.96.0
+# Sidestrike Wraith v4.97.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.96.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.97.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -214,7 +214,7 @@ keeps running without a panel.
   Humanizer, Ground Only, Defense Only, Sounds, Training, Shot Auto Next,
   with icons and one-line descriptions, a Safe defaults note and a Current
   Setup card (profile, rank preset, AI Brain, Humanizer, Kickoff, Tilt
-  Guard, Auto Queue, Ground Only, Defense Only).
+  Guard, Auto Queue, Ground Only, Defense Only) and a Copy Setup button.
 - **Queue**: Auto Queue, Auto Queue Limit (stop after N matches, 0 = no
   limit), Rotate Modes (next mode after every match), Mode, Team Size, Type,
   Legit Level, Rank Preset, Profile, Rank Goal, Daily Goal (wins per day,
@@ -257,6 +257,27 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.97.0:
+- **All-time tilt pauses**: every Tilt Guard pause adds to
+  `Stats.data.tilts`; the Copy Stats TILT line adds `  ·  total 5`
+  (`Stats.tiltCopy` 5th arg) and Copy Diag `tilt guard` adds
+  `total N`. Reset Stats clears it.
+- **Copy Setup button**: Toggles adds a Copy Setup button under the
+  Current Setup card. It copies `Stats.setupLine(CONFIG)` and shows
+  `SETUP COPIED`.
+- **Session card MVPs**: the Home Session card adds `mvps 1` when the
+  session has one (`Stats.sessionLive`).
+- **Coach line in Copy Stats and Copy Diag**: the last Coach text is
+  saved in `state.lastCoachTxt`; Copy Stats adds a `COACH` line and
+  Copy Diag adds `coach  ...` with `  |  ` between the two lines.
+- **Week report header tilts**: the last 7 days header adds
+  `  ·  T 2` when those days had Tilt Guard pauses.
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which existing notes were used.
+- Tests: func_test adds 5 checks (1559 total). ui_mount clicks Copy
+  Setup and checks the COACH and total lines in Copy Stats. check.py
+  adds 4.97.0 needles. Loader pinned to v4.97.0.
 
 New in 4.96.0:
 - **Session card kickoffs and assists**: the Home Session card adds

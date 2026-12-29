@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.96.0"
+local VERSION = "4.97.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -471,7 +471,7 @@ local function weekReport(days, nowT)
 		return "No matches in the last 7 days"
 	end
 	local lines = {}
-	local tw, tl, tg = 0, 0, 0
+	local tw, tl, tg, ttTot = 0, 0, 0, 0
 	for off = 0, 6 do
 		local key = dayKeyBack(nowT, off)
 		local rec = days[key]
@@ -484,6 +484,7 @@ local function weekReport(days, nowT)
 				tl = tl + l
 				tg = tg + g
 				local tt = tonumber(rec.t) or 0
+				ttTot = ttTot + tt
 				lines[#lines + 1] = string.format("%s  W %d  L %d  G %d", key, w, l, g) .. (tt > 0 and string.format("  T %d", tt) or "")
 			end
 		end
@@ -491,7 +492,7 @@ local function weekReport(days, nowT)
 	if #lines == 0 then
 		return "No matches in the last 7 days"
 	end
-	table.insert(lines, 1, string.format("Last 7 days: %dW %dL %d goals", tw, tl, tg))
+	table.insert(lines, 1, string.format("Last 7 days: %dW %dL %d goals", tw, tl, tg) .. (ttTot > 0 and string.format("  ·  T %d", ttTot) or ""))
 	return table.concat(lines, "\n")
 end
 
@@ -3003,6 +3004,7 @@ function Stats.reset()
 	Stats.data.acts = nil
 	Stats.data.lastWarmup = nil
 	Stats.data.rankGoal = nil
+	Stats.data.tilts = nil
 	Stats.data.sessions = 0
 	Stats.save()
 end
@@ -4294,11 +4296,16 @@ function Stats.autoQueueText(qn, qmax, on, done)
 	end
 	return string.format("AUTO QUEUE %d/%d", n, m)
 end
-function Stats.tiltCopy(guardOn, lossRun, left, tilts)
+function Stats.tiltCopy(guardOn, lossRun, left, tilts, total)
 	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
 	local runN = math.max(0, math.floor(tonumber(lossRun) or 0))
 	local tiltN = math.max(0, math.floor(tonumber(tilts) or 0))
-	return string.format("TILT  guard %s  loss run %d  paused %d:%02d  tilts %d", guardOn == true and "on" or "off", runN, s // 60, s % 60, tiltN)
+	local txt = string.format("TILT  guard %s  loss run %d  paused %d:%02d  tilts %d", guardOn == true and "on" or "off", runN, s // 60, s % 60, tiltN)
+	local totN = math.max(0, math.floor(tonumber(total) or 0))
+	if totN > 0 then
+		txt = txt .. string.format("  ·  total %d", totN)
+	end
+	return txt
 end
 function Stats.tiltDesc(guardOn, lossRun, left)
 	local base = "Pauses Auto Queue for 10 minutes after 3 losses in a row."
@@ -4345,6 +4352,9 @@ function Stats.sessionLive(s, mins)
 	end
 	if (tonumber(s.tilts) or 0) > 0 then
 		parts[#parts + 1] = string.format("tilts %d", tonumber(s.tilts) or 0)
+	end
+	if (tonumber(s.mvps) or 0) > 0 then
+		parts[#parts + 1] = string.format("mvps %d", tonumber(s.mvps) or 0)
 	end
 	parts[#parts + 1] = string.format("%d min", math.max(0, math.floor(tonumber(mins) or 0)))
 	return table.concat(parts, "  ·  ")
@@ -4928,11 +4938,14 @@ local function diagText()
 	end
 	add("shots tracked " .. tostring(type(Stats.data.shots) == "table" and next(Stats.data.shots) ~= nil and "yes" or "no"))
 	add("last match " .. Stats.lastMatchText())
+	if type(state.lastCoachTxt) == "string" and state.lastCoachTxt ~= "" then
+		add("coach  " .. string.gsub(state.lastCoachTxt, "\n", "  |  "))
+	end
 	add("learning  " .. Learn.summary())
 	add("aerial " .. string.gsub(tostring(Stats.aerialText(Stats.data.aerial)), "\n", "  |  "))
 	add("kickoff " .. string.gsub(tostring(Stats.kickText(Stats.data.kick, CONFIG.kickoff)), "\n", "  |  "))
 	add("boost lab " .. string.gsub(tostring(Stats.boostText(Stats.data.boostLab)), "\n", "  |  "))
-	add("tilt guard " .. tostring(CONFIG.tiltGuard and "on" or "off") .. "  loss run " .. tostring(state.lossRun or 0) .. "  paused " .. tostring((state.tiltUntil or 0) > os.clock()) .. "  tilts " .. tostring((state.session and state.session.tilts) or 0))
+	add("tilt guard " .. tostring(CONFIG.tiltGuard and "on" or "off") .. "  loss run " .. tostring(state.lossRun or 0) .. "  paused " .. tostring((state.tiltUntil or 0) > os.clock()) .. "  tilts " .. tostring((state.session and state.session.tilts) or 0) .. "  total " .. tostring(tonumber(Stats.data.tilts) or 0))
 	return table.concat(lines, "\n")
 end
 
@@ -6324,6 +6337,7 @@ local function step()
 					local landTxt = (m.land or 0) > 0 and string.format("  |  landings %d/%d down", m.down or 0, m.land or 0) or ""
 					local txt = string.format("COACH %s %s  goals %d  saves %d%s  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, asTxt, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, landTxt, tip)
 					UI.setCoach(txt)
+					state.lastCoachTxt = txt
 					print("[sidestrike-wraith] " .. txt)
 				end
 				-- tilt guard: pause Auto Queue after 3 losses in a row
@@ -6343,6 +6357,7 @@ local function step()
 					if type(ddTilt) == "table" then
 						ddTilt.t = (ddTilt.t or 0) + 1
 					end
+					Stats.data.tilts = (tonumber(Stats.data.tilts) or 0) + 1
 					if UI and UI.notify then
 						UI.notify(Stats.tiltText(600), false)
 					end
@@ -8377,6 +8392,16 @@ local function makeUI()
 			setupPara:SetDesc(string.format("Profile %s  ·  Rank preset %s  ·  AI Brain %s  ·  Humanizer %s  ·  Kickoff %s  ·  Tilt Guard %s  ·  Auto Queue %s  ·  Ground Only %s  ·  Defense Only %s", string.upper(tostring(CONFIG.profile or "Safe")), string.upper(tostring(CONFIG.rankPreset or "Safe")), CONFIG.aiBrain and "ON" or "OFF", CONFIG.humanizer and string.upper(tostring(CONFIG.humanizerLevel or "normal")) or "OFF", string.upper(tostring(CONFIG.kickoff or "Auto")), CONFIG.tiltGuard and "ON" or "OFF", CONFIG.autoQueue and "ON" or "OFF", CONFIG.groundOnly and "ON" or "OFF", CONFIG.defenseOnly and "ON" or "OFF"))
 		end
 		refreshSetup()
+		TabToggles:Button({
+			Title = "Copy Setup",
+			Desc = "Copy the current setup to the clipboard.",
+			Icon = "copy",
+			Callback = function()
+				pcall(function()
+					copyText(Stats.setupLine(CONFIG), "SETUP COPIED")
+				end)
+			end,
+		})
 
 		-- ===== QUEUE =====
 		local TabQueue = Window:Tab({ Title = "Queue", Desc = "Mode, rank and profile", Icon = "list" })
@@ -8750,8 +8775,9 @@ local function makeUI()
 					local minsC = math.max(0, math.floor((os.clock() - (tonumber(ssC.startedAt) or os.clock())) / 60))
 					local stkC = tonumber(dayStreak(Stats.data.days, os.time())) or 0
 					local wuC = Stats.warmupLastText(Stats.data.lastWarmup)
-					local tailC = "\nSETUP  " .. Stats.setupLine(CONFIG) .. (wuC ~= "" and ("\nWARMUP  " .. wuC) or "") .. "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary()
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0) .. tailC
+					local coachC = tostring(state.lastCoachTxt or "")
+					local tailC = "\nSETUP  " .. Stats.setupLine(CONFIG) .. (wuC ~= "" and ("\nWARMUP  " .. wuC) or "") .. (coachC ~= "" and ("\nCOACH  " .. string.gsub(coachC, "\n", "  |  ")) or "") .. "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary()
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. tailC
 					copyText(txt, "STATS COPIED")
 				end)
 			end,

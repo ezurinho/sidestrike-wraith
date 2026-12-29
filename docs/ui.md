@@ -665,3 +665,18 @@ text into the notice, so the bot keeps running.
 - Toggles Current Setup card: adds `Ground Only ON/OFF` and
   `Defense Only ON/OFF` to the Setup paragraph.
 - Copy Diag: adds `last match ...` (`Stats.lastMatchText`).
+
+## Tilt total, Copy Setup and Coach line (4.97.0)
+
+- All-time tilts: every Tilt Guard pause adds to `Stats.data.tilts`.
+  The Copy Stats TILT line adds `  ·  total 5` when the total is over
+  zero (`Stats.tiltCopy` 5th arg) and Copy Diag `tilt guard` adds
+  `total N`. Reset Stats clears it.
+- Toggles: a Copy Setup button under the Current Setup card copies
+  `Stats.setupLine(CONFIG)` (toast `SETUP COPIED`).
+- Home Session card: adds `mvps 1` when the session has one.
+- Copy Stats and Copy Diag: the last Coach text is saved in
+  `state.lastCoachTxt`; Copy Stats adds a `COACH` line and Copy Diag
+  adds `coach  ...`, with the two Coach lines joined by `  |  `.
+- Copy Week Report: the header adds `  ·  T 2` when the 7 days had
+  tilt pauses.
