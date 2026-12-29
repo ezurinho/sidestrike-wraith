@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.84.0"
+local VERSION = "4.85.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -2722,6 +2722,9 @@ function Stats.init()
 					if type(dec.kick) == "table" then
 						Stats.data.kick = dec.kick
 					end
+					if type(dec.boostLab) == "table" then
+						Stats.data.boostLab = dec.boostLab
+					end
 					-- Config version 2 = safe defaults. Older files keep the new defaults.
 					if (tonumber(dec.cv) or 0) >= 2 and type(dec.config) == "table" then
 						for k, v in pairs(dec.config) do
@@ -2958,6 +2961,7 @@ function Stats.reset()
 	Stats.data.waits = nil
 	Stats.data.aerial = nil
 	Stats.data.kick = nil
+	Stats.data.boostLab = nil
 	Stats.data.acts = nil
 	Stats.data.lastWarmup = nil
 	Stats.data.rankGoal = nil
@@ -3124,7 +3128,8 @@ function Stats.summary()
 		end
 	end
 	local kdS = Stats.kickData(Stats.data.kick)
-	local kdSig = tostring(kdS.w) .. ":" .. tostring(kdS.l) .. ":" .. tostring(Stats.kickBest(kdS))
+	local bdS = Stats.boostData(Stats.data.boostLab)
+	local kdSig = tostring(kdS.w) .. ":" .. tostring(kdS.l) .. ":" .. tostring(Stats.kickBest(kdS)) .. ":" .. tostring(bdS.n) .. ":" .. tostring(bdS.keep) .. ":" .. tostring(bdS.empty)
 	return {
 		vals = vals,
 		line = line,
@@ -4151,6 +4156,49 @@ function Stats.kickAutoDesc(k, forced)
 	return "Auto uses the Kickoff Lab best rate. Or force one kickoff."
 end
 
+-- Boost Lab: boost left on every touch, like the one-third reserve rule
+-- (30 fuel on a normal tank). keep = touches with 30 or more fuel,
+-- empty = touches with 10 or less.
+function Stats.boostData(b)
+	local d = type(b) == "table" and b or {}
+	d.n = math.max(0, tonumber(d.n) or 0)
+	d.keep = math.max(0, tonumber(d.keep) or 0)
+	d.empty = math.max(0, tonumber(d.empty) or 0)
+	return d
+end
+
+function Stats.boostRecord(b, boost)
+	local d = Stats.boostData(b)
+	local v = tonumber(boost)
+	if v then
+		d.n = d.n + 1
+		if v >= 30 then
+			d.keep = d.keep + 1
+		end
+		if v <= 10 then
+			d.empty = d.empty + 1
+		end
+	end
+	return d
+end
+
+function Stats.boostText(b)
+	local d = Stats.boostData(b)
+	if d.n == 0 then
+		return "No touches yet. The bot checks your boost on every touch."
+	end
+	local pct = math.floor((d.keep / d.n) * 100 + 0.5)
+	local hint = "good reserve, keep it"
+	if d.empty * 2 > d.n then
+		hint = "you arrive empty a lot, hold boost for the run back"
+	elseif d.keep * 2 < d.n then
+		hint = "keep a third of boost after each touch"
+	end
+	return string.format("touches %d  ·  kept 30%% %d (%d%%)  ·  empty %d\n%s", d.n, d.keep, pct, d.empty, hint)
+end
+
+Stats.data.boostLab = Stats.boostData(Stats.data.boostLab)
+
 Stats.data.kick = Stats.kickData(Stats.data.kick)
 
 -- ======================= game state reading =======================
@@ -4605,6 +4653,7 @@ local function diagText()
 	add("shots tracked " .. tostring(type(Stats.data.shots) == "table" and next(Stats.data.shots) ~= nil and "yes" or "no"))
 	add("aerial " .. string.gsub(tostring(Stats.aerialText(Stats.data.aerial)), "\n", "  |  "))
 	add("kickoff " .. string.gsub(tostring(Stats.kickText(Stats.data.kick, CONFIG.kickoff)), "\n", "  |  "))
+	add("boost lab " .. string.gsub(tostring(Stats.boostText(Stats.data.boostLab)), "\n", "  |  "))
 	return table.concat(lines, "\n")
 end
 
@@ -5934,6 +5983,8 @@ local function step()
 						tip = "run to the ball sooner"
 					elseif (m.boost or 0) > 60 then
 						tip = "save boost for shots"
+					elseif (m.empty or 0) >= 2 then
+						tip = "you arrived empty, keep 30% boost for the run back"
 					elseif (m.bumps or 0) >= 3 then
 						tip = "keep space from the rival, you got bumped"
 					elseif (kdK.w + kdK.l) >= 4 and kdK.w * 2 < (kdK.w + kdK.l) then
@@ -6946,6 +6997,14 @@ local function step()
 				local near = len(carC.body.x - bb.x, carC.body.y - bb.y) < 3.2
 				if near and not state.wasNearBall then
 					state.match.touches = (state.match.touches or 0) + 1
+					local bAt = tonumber(carC.boost)
+					if bAt then
+						Stats.data.boostLab = Stats.boostRecord(Stats.data.boostLab, bAt)
+						Stats.dirty = true
+						if bAt <= 10 then
+							state.match.empty = (state.match.empty or 0) + 1
+						end
+					end
 					local zone = clamp(math.floor((bb.x + 25.6) / 51.2 * 6) + 1, 1, 6)
 					state.match.heat = state.match.heat or { 0, 0, 0, 0, 0, 0 }
 					state.match.heat[zone] = (state.match.heat[zone] or 0) + 1
@@ -8245,6 +8304,8 @@ local function makeUI()
 		local aerialPara = TabStats:Paragraph({ Title = "Aerial Lab", Desc = Stats.aerialText(Stats.data.aerial) })
 		TabStats:Section({ Title = "Kickoff Lab" })
 		local kickPara = TabStats:Paragraph({ Title = "Kickoff Lab", Desc = Stats.kickText(Stats.data.kick, CONFIG.kickoff) })
+		TabStats:Section({ Title = "Boost Lab" })
+		local boostPara = TabStats:Paragraph({ Title = "Boost Lab", Desc = Stats.boostText(Stats.data.boostLab) })
 		TabStats:Section({ Title = "Learning" })
 		local learnPara = TabStats:Paragraph({ Title = "Learning", Desc = "LEARNED 0 of 0 cells" })
 		local mapPara = TabStats:Paragraph({ Title = "Maps", Desc = "-" })
@@ -8301,13 +8362,26 @@ local function makeUI()
 			end,
 		})
 		TabStats:Button({
+			Title = "Reset Boost Lab",
+			Desc = "Clear the boost counts on touches.",
+			Icon = "trash-2",
+			Callback = function()
+				pcall(function()
+					Stats.data.boostLab = Stats.boostData(nil)
+					Stats.dirty = true
+					boostPara:SetDesc(Stats.boostText(Stats.data.boostLab))
+					notify("BOOST LAB RESET", true)
+				end)
+			end,
+		})
+		TabStats:Button({
 			Title = "Copy Stats",
 			Desc = "Copy your stats summary.",
 			Icon = "copy",
 			Callback = function()
 				pcall(function()
 					local info = Stats.summary()
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ")
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ")
 					copyText(txt, "STATS COPIED")
 				end)
 			end,
@@ -8862,6 +8936,7 @@ local function makeUI()
 					pcall(function()
 						kickDrop:SetDesc(Stats.kickAutoDesc(Stats.data.kick, CONFIG.kickoff))
 					end)
+					boostPara:SetDesc(Stats.boostText(Stats.data.boostLab))
 					milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(Stats.data.progress))
 					earnPara:SetDesc(earningsText(Stats.data.rewards, Stats.data.lastReward))
 					refreshDaily()

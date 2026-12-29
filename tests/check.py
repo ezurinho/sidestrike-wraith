@@ -301,6 +301,11 @@ def main():
     "kickPara:SetDesc(Stats.kickText(Stats.data.kick, CONFIG.kickoff))",
     "kickW = s.kickW or 0, kickL = s.kickL or 0", "kickW = ls.kickW, kickL = ls.kickL",
     "line = line .. string.format(\"  ·  kickoffs %d/%d\", kw, kw + kl)", "kdSig",
+    "Stats.boostData", "Stats.boostRecord", "Stats.boostText", "Boost Lab", "Reset Boost Lab", "BOOST LAB RESET",
+    "you arrived empty, keep 30% boost for the run back", "BOOSTS  ", "kept 30%% %d (%d%%)",
+    "you arrive empty a lot, hold boost for the run back", "keep a third of boost after each touch",
+    "Stats.data.boostLab = Stats.boostRecord(Stats.data.boostLab, bAt)", "state.match.empty = (state.match.empty or 0) + 1",
+    "boostPara:SetDesc(Stats.boostText(Stats.data.boostLab))", "dec.boostLab", "Stats.data.boostLab = nil", "bdS",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

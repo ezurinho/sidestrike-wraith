@@ -1712,6 +1712,25 @@ local kdOnlySimple = Stats.kickRecord(Stats.kickData(nil), "SIMPLE", true)
 ok(Stats.kickAutoDesc(kdOnlySimple, "Auto") == "Auto uses the Kickoff Lab best rate. Or force one kickoff.", "kick auto desc simple")
 ok(Stats.kickAutoDesc(kdOnlySimple, "Auto"):find("simple", 1, true) == nil, "kick auto desc hides simple")
 
+-- boost lab
+ok(Stats.boostText(nil):find("No touches yet", 1, true) ~= nil, "boost text empty")
+local bd = Stats.boostData(nil)
+for i = 1, 9 do bd = Stats.boostRecord(bd, 60) end
+bd = Stats.boostRecord(bd, 35)
+bd = Stats.boostRecord(bd, 5)
+bd = Stats.boostRecord(bd, 0)
+local bt = Stats.boostText(bd)
+ok(bd.n == 12 and bd.keep == 10 and bd.empty == 2, "boost record counts")
+ok(bt == "touches 12  ·  kept 30% 10 (83%)  ·  empty 2\ngood reserve, keep it", "boost text good")
+local bdE = Stats.boostData(nil)
+for i = 1, 4 do bdE = Stats.boostRecord(bdE, 0) end
+ok(Stats.boostText(bdE):find("you arrive empty a lot", 1, true) ~= nil, "boost text empty hint")
+local bdL = Stats.boostData(nil)
+bdL = Stats.boostRecord(bdL, 40)
+for i = 1, 3 do bdL = Stats.boostRecord(bdL, 20) end
+ok(Stats.boostText(bdL):find("keep a third of boost after each touch", 1, true) ~= nil, "boost text low keep hint")
+ok(Stats.boostRecord(bdL, nil).n == 4, "boost record nil boost")
+
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
 ok(sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256 abc")

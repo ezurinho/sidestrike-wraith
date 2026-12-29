@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.85.0
+- Boost Lab: checks the boost left on every touch. Shows touches,
+  touches that kept 30% boost or more, and touches that arrived empty
+  (10% or less), with a short hint. New Reset Boost Lab button in
+  Stats. Copy Stats and Diag add a BOOSTS line.
+- Coach tip: 2 or more empty arrivals in a match now gives the tip
+  "you arrived empty, keep 30% boost for the run back".
+- Research review in docs/research.md (Sidestrike Soccer Boost Guide,
+  Sideswipe Soccer Defense and Saves, Boost Economy and Aerials,
+  Kickoffs guide).
+- Tests: func_test adds 6 checks. check.py adds 4.85.0 needles. Loader
+  pinned to v4.85.0.
+
 ## 4.84.0
 - Saved session kickoffs: the session record keeps kickoff wins and
   losses, so About "Last session", Copy Session, Recent sessions and

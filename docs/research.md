@@ -1160,3 +1160,57 @@ Sources read for this round:
 - EMA strength slider: the stick step is already tied to the Humanizer
   level (normal 0.5, high 0.42, low 0.6) and a second slider would
   only duplicate the Legit Level dropdown.
+
+## Round 4.85.0 research review (deep search first)
+
+Sources read for this round:
+
+- Sidestrike Soccer Wiki "Boost Guide: Timing, Recovery & Aerial
+  Tips": treat boost like currency. Chasing, recovering, shooting and
+  aerials each have their own rhythm. Track your reserve: below about
+  a third of the tank your next job is positioning, not aggression.
+  Keep at least one-third boost after every challenge. Jump first,
+  boost second. Wasted boost on lost challenges concedes more goals
+  than saving it.
+- Sideswipe Soccer "Defense and Saves" (Nov 2026): shadow the ball
+  without committing early. When not to dive: you have zero boost and
+  would arrive as a slow rolling obstacle; a teammate is already
+  challenging; the ball is rolling to a soft save spot. Throttle
+  restraint: rolling blocks stay controllable, full-boost panic pops
+  soft rebounds. Clears: high and toward a corner, away from the
+  center corridor.
+- Sideswipe Soccer "Boost Economy & Aerials" (Nov 2026): short
+  pulses, planned top-ups and intentional saves for the next contest.
+  Jump to leave the ground, then feather boost to match ball height.
+- Sideswipe Soccer "Kickoffs" (Nov 2026): pulse to close distance,
+  coast the last car length so you can steer into the touch, keep
+  reserve for the second challenge.
+
+### What was adopted
+
+- Boost Lab: the bot now records the boost left on every touch (the
+  same 30 fuel reserve the boost governor already uses). Stats shows
+  touches, kept 30% or more, and empty (10 or less) with a hint that
+  follows the one-third rule. Copy Stats and Diag include it.
+- Coach tip: two or more empty arrivals in a match now gives the tip
+  "you arrived empty, keep 30% boost for the run back", straight from
+  the Boost Guide's track-your-reserve rule.
+- The existing rules already match the guides: boostReserve is 30
+  fuel (30%) and 10 near the ball, the aerial state machine jumps
+  before boosting, the keeper stops boosting inside 3.5 units, and
+  the attack boost turns off inside 1.5 units of the ball (the coast
+  step of the kickoff guide).
+
+### What was skipped
+
+- No-dive when out of boost: the bot already shadows when the rival
+  reaches the ball first and the keeper never dives with zero boost;
+  adding a boost check to the chase would make it give up winnable
+  ground balls in match_sim.
+- Soft-save throttle rule: the keeper already stops boosting inside
+  3.5 units, and match_sim has no rebound model to measure it.
+- Pad routes: pad positions are not in the world snapshot the bot
+  reads, and the arena skin changes the layout.
+- Kickoff pulse timing change: the bot already boosts only while
+  more than 1.5 units from the ball and the Kickoff Lab shows FAKE
+  and GOLD at 94-97% in match_sim, so there is nothing to fix.

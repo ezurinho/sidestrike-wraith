@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.84.0
+# Sidestrike Wraith v4.85.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.84.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.85.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,22 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.85.0:
+- **Boost Lab**: the bot now checks your boost on every touch. The
+  Boost Lab card shows touches, touches that kept 30% boost or more,
+  and touches that arrived empty (10% or less), with a short hint.
+- **Reset Boost Lab**: new button in Stats to clear the Boost Lab.
+- **Coach tip**: after a match with 2 or more empty arrivals the tip
+  says "you arrived empty, keep 30% boost for the run back".
+- **Copy Stats and Diag**: both add a BOOSTS line with the Boost Lab.
+- **Research review**: docs/research.md has the 4.85.0 search notes
+  (Sidestrike Soccer Boost Guide, Sideswipe Soccer Defense and Saves,
+  Sideswipe Soccer Boost Economy and Aerials, Kickoffs guide) and why
+  no new movement rule was added.
+- Tests: func_test adds 6 checks (Boost Lab empty, counts, text good,
+  empty hint, low keep hint, nil boost). check.py adds 4.85.0 needles.
+  Loader pinned to v4.85.0.
 
 New in 4.84.0:
 - **Saved session kickoffs**: the saved session record now keeps the

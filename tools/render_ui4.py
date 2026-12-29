@@ -613,6 +613,12 @@ def page_stats(d, x, y, w):
     txt(d, x + 12, y + 17, "goals 7/10 (70%)  ·  fake 4/5  gold 2/3  simple 1/2", "mono", 8.5, TEXT)
     txt(d, x + 12, y + 29, "best fake  ·  the bot picks it 2 of 3 kickoffs", "mono", 8.5, MUTED)
     y += 46
+    y = section(d, x, y, w, "Boost Lab")
+    card(d, x, y, w, 44)
+    txt(d, x + 12, y + 3, "Boost Lab", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 17, "touches 12  ·  kept 30% 10 (83%)  ·  empty 2", "mono", 8.5, TEXT)
+    txt(d, x + 12, y + 29, "good reserve, keep it", "mono", 8.5, MUTED)
+    y += 46
     y = section(d, x, y, w, "Stall Chain Trainer")
     card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Chain 2  ·  Best 3  ·  Last 210 ms", "semi", 11.5, TEXT)
@@ -682,7 +688,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 786, "toggles": 560, "queue": 620, "tune": 778, "train": 560, "stats": 766, "about": 670 }
+PAGE_H = { "home": 786, "toggles": 560, "queue": 620, "tune": 778, "train": 560, "stats": 828, "about": 670 }
 
 
 def main():
