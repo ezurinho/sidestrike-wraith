@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.77.0
+- Stick smoothing: with Humanizer on, the stick moves toward the target
+  along a short curve instead of snapping (0.5 per tick normal, 0.42
+  high, 0.6 low). Off when Humanizer is off.
+- Research review: docs/research.md has the 4.77.0 search notes and the
+  match_sim results for boost feathering and fast aerial (both rejected).
+- Tests: check.py adds 4.77.0 needles. Loader pinned to v4.77.0.
+
 ## 4.76.0
 - Quality pass: decide checks the car, the car body and the ball (shows
   WAITING  game data and sends nothing); goalShape checks the arena and

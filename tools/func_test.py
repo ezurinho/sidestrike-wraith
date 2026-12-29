@@ -210,11 +210,23 @@ CONFIG.humanizerLevel = "low"
 local hl = humanizerParams()
 ok(hl.react < hn.react and hl.err < hn.err and hl.jitter < hn.jitter, "humanizer low scales down")
 ok(hl.pauseMin > hn.pauseMin and hl.pauseMax > hn.pauseMax, "humanizer low pauses less")
+ok(hh.stickStep < hn.stickStep and hn.stickStep < hl.stickStep, "humanizer stick step scales")
 CONFIG.humanizerLevel = "high"
 CONFIG.failRate = 0.6
 ok(humanizerParams().err == 0.6, "humanizer error cap")
 CONFIG.failRate = 0.2
 CONFIG.humanizerLevel = "normal"
+
+-- humanizer stick smoothing: the stick moves toward the target along a curve
+Human.lastStick.x, Human.lastStick.y = 0, 0
+local sm1x, sm1y = humanize(0, 1, 0, false, false, false, false, false)
+ok(sm1x > 0.4 and sm1x < 0.6 and math.abs(sm1y) < 0.1, "humanize stick first step")
+local sm2x = humanize(0, 1, 0, false, false, false, false, false)
+ok(sm2x > sm1x and sm2x > 0.9, "humanize stick reaches target")
+local sm3x = humanize(0, 0, 0, false, false, false, false, false)
+ok(sm3x > 0.3 and sm3x < 0.7, "humanize stick releases smoothly")
+local sm4x = humanize(0, 0, 0, false, false, false, false, false)
+ok(math.abs(sm4x) < 0.01, "humanize stick settles")
 
 -- humanizer stall timing: low is slower and chains less, high is faster and chains more
 CONFIG.humanizerLevel = "low"
@@ -228,9 +240,10 @@ ok(sl.stallMax < sn.stallMax and sn.stallMax < sh.stallMax, "humanizer stall cha
 ok(sl.stallMax == 1 and sn.stallMax == 2 and sh.stallMax == 3, "humanizer stall chain values")
 CONFIG.humanizerLevel = "normal"
 
--- humanize: zero stick stays zero, stick stays in [-1, 1]
+-- humanize: zero stick stays zero when centered, stick stays in [-1, 1]
 math.randomseed(5)
 for i = 1, 100 do
+	Human.lastStick.x, Human.lastStick.y = 0, 0
 	local zx, zy = humanize(i * 0.01, 0, 0, false, false, false, false, false)
 	ok(zx == 0 and zy == 0, "humanize zero stick")
 	local jx, jy = humanize(i * 0.01, 0.5, -0.5, false, false, false, false, false)

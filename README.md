@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.76.0
+# Sidestrike Wraith v4.77.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.76.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.77.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,17 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.77.0:
+- **Stick smoothing**: with Humanizer on, the stick now moves toward
+  the target along a short curve instead of snapping. A full reversal
+  takes 2 ticks (about 0.07 s). High level is a bit smoother (0.42 per
+  tick), low level is a bit faster (0.6 per tick). Off when Humanizer
+  is off.
+- **Research review**: docs/research.md has the 4.77.0 search notes and
+  the match_sim results for boost feathering and fast aerial (both
+  rejected, the current boost governor stays).
+- Tests: check.py adds 4.77.0 needles. Loader pinned to v4.77.0.
 
 New in 4.76.0:
 - **Quality pass**: the bot no longer errors when a game field is missing

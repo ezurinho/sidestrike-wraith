@@ -287,6 +287,7 @@ def main():
     "Effects %s  ·  Low fx %s  ·  Shake %s  ·  Goal fx %s  ·  Music %s",
     "Quick chat %s  ·  Popups %s  ·  Trades %s  ·  Help %s", 'Title = "Game settings"', "setGameSettings",
     "gameSetPara", "state.settingsTxt",
+    "stickStep", "Human.lastStick.x, Human.lastStick.y = sx, sy",
     "interpText", "interpText(ClientState and ClientState.interp)", "Interp %s", "ClientState.interp",
     "ownNow", "OWN GOAL",
 ):

@@ -823,3 +823,52 @@ jumping earlier (+0.08 s) only adds tries and misses. The lab still
 matters in real matches: if the game changes jump or gravity, or the
 server adds lag, the bandit can move the lead by 0.08 s steps and the
 card shows which height band is weak.
+
+## Round 4.77.0 research review (deep search first)
+
+Rule: every Captain message starts with a deep internet search and a
+short review before designing. Sources read for this round:
+
+- NicEastvillage/SideSwipe (RLBot script that plays Sideswipe on the
+  YZ plane, Python): the game is 2D on a wall, so a 2D planner is the
+  right model.
+- Cronus Zen ZURN 3.5 (Rocket League script): kickoff routines (left /
+  right / full kickoff) and simple timed inputs.
+- tateware "AI Aim Assist vs Traditional Aimbot 2026": smoothing moves
+  the aim along a curve instead of snapping; reaction times that cluster
+  too tightly look robotic, so perturb them inside bounds.
+- cherryhacks "Best Aimbot Settings 2026": smoothing / humanization in
+  the 20 to 40 range reads as natural aim.
+- Reddit "What I learned playing against Nexto": shadow defense, goal
+  line defense, setting up aerials, better kickoffs.
+- rlbot.org FAQ: Nexto is the reference 1v1 bot (ground control, low
+  boost waste).
+- upcomer "Rocket League Sideswipe beginner tips": fast aerial = jump
+  and boost at the same time; feather boost (tap instead of hold) for
+  longer air time and easier first touches.
+
+### Ideas tested in match_sim (12 matches each, AI Brain + height lead)
+
+| idea | W-D-L | goals for | goals against | aerial hit rate |
+|---|---|---|---|---|
+| current (hold boost, 0.12 s jump delay) | 12-0-0 | 5.58 | 0.58 | 97% |
+| feather boost near the ball (dl < 3.2, closing >= 6) | 11-1-0 | 3.67 | 0.83 | 92% |
+| feather boost only very close (dl < 1.8, closing >= 10) | 12-0-0 | 5.58 | 0.58 | 97% |
+| fast aerial (boost right after jump) | 12-0-0 | 5.58 | 1.00 | 77% |
+
+Result: feathering far from the ball loses goals and hit rate, and
+feathering only very close changes nothing in the sim. Fast aerial
+gives up goals against (1.00 vs 0.58) and drops the hit rate to 77%
+because the car leaves the ground before it is lined up. The current
+governor (closing speed cap 14 m/s, 0.12 s jump delay) stays.
+
+### Idea shipped: stick smoothing in the humanizer
+
+From the aim-assist article: a human thumb moves the stick along a
+short curve, it does not snap from one side to the other. The humanizer
+now limits how far the stick can move per tick (`stickStep`: 0.5 normal,
+0.42 high, 0.6 low). A full reversal takes 2 ticks (about 0.07 s), so
+the bot still reacts fast, but the stick path looks like a thumb and
+not a keyboard. Off when Humanizer is off. Tests in func_test check the
+first step, reaching the target, the smooth release and the level
+scaling.

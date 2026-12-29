@@ -19,6 +19,10 @@ Toggle **Humanizer** and the **Legit Level** selector (low / normal / high):
 
 - Stick tremor: small noise added to the stick while it is in use, values are
   never the same twice (0.018 - 0.045 depending on level). Idle stick stays 0.
+- Stick smoothing: the stick moves toward the target along a short curve
+  instead of snapping (0.5 per tick normal, 0.42 high, 0.6 low). A full
+  reversal takes 2 ticks (about 0.07 s). Source: tateware "AI Aim Assist
+  vs Traditional Aimbot 2026" (smoothing curve instead of a snap).
 - Legit Level scales everything: low = 0.9x reaction, 0.8x fail rate, tremor
   0.018, pause every 60-120 s; normal = 1.0x / 1.0x, tremor 0.03, pause every
   28-60 s; high = 1.1x / 1.2x, tremor 0.045, pause every 14-30 s.

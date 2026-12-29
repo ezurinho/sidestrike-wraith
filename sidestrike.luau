@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.76.0"
+local VERSION = "4.77.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3200,16 +3200,19 @@ local function humanizerParams()
 	local pauseMin, pauseMax = 28, 60
 	local reactScale, errScale = 1.0, 1.0
 	local stallDelay, stallMax = 0.04, 2
+	local stickStep = 0.5
 	if lvl == "high" then
 		jitter = 0.045
 		pauseMin, pauseMax = 14, 30
 		reactScale, errScale = 1.1, 1.2
 		stallDelay, stallMax = 0.02, 3
+		stickStep = 0.42
 	elseif lvl == "low" then
 		jitter = 0.018
 		pauseMin, pauseMax = 60, 120
 		reactScale, errScale = 0.9, 0.8
 		stallDelay, stallMax = 0.06, 1
+		stickStep = 0.6
 	end
 	return {
 		react = (CONFIG.reaction or 0.19) * reactScale,
@@ -3219,6 +3222,7 @@ local function humanizerParams()
 		jitter = jitter,
 		stallDelay = stallDelay,
 		stallMax = stallMax,
+		stickStep = stickStep,
 	}
 end
 
@@ -3260,6 +3264,16 @@ local function humanize(now, sx, sy, jp, jh, boost, roll, rroll)
 		sx = clamp(sx + rand(-hp.jitter, hp.jitter), -1, 1)
 		sy = clamp(sy + rand(-hp.jitter, hp.jitter), -1, 1)
 	end
+	-- stick smoothing: the stick moves toward the target along a short curve
+	-- instead of snapping, like a real thumb (aim smoothing idea)
+	local px, py = Human.lastStick.x or 0, Human.lastStick.y or 0
+	local ddx, ddy = sx - px, sy - py
+	local dl = math.sqrt(ddx * ddx + ddy * ddy)
+	if dl > hp.stickStep then
+		sx = px + ddx / dl * hp.stickStep
+		sy = py + ddy / dl * hp.stickStep
+	end
+	Human.lastStick.x, Human.lastStick.y = sx, sy
 	-- random micro pauses
 	if now > Human.nextPauseAt then
 		Human.nextPauseAt = now + rand(hp.pauseMin, hp.pauseMax)
