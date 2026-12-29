@@ -1170,3 +1170,33 @@ when the match was an MVP) or `No wins yet` when the list has no win.
   and zero omission, `Stats.lastMatchText` `FR`, `Stats.coachTip` empty-tank
   branch/fallthrough/priority, and `Stats.record` storing/defaulting
   `fr`/`ce`.
+
+## Goal speed record and the three speed badges (Atlas proposal 3)
+
+- `state.goalFx.speed` is no longer thrown away after the goal toast. When a
+  goal is ours (`not ownNow`, `goalFx.team == myTeamNow`), is not hoops or
+  volleyball, and has speed above 0, the step handler stores
+  `Stats.data.speed = { best, last, badges }` with
+  `kmh = math.floor(speed * 3.6 + 0.5)`. Own goals, rival goals, hoops and
+  volleyball, and zero speed leave the record untouched. The match record
+  also keeps `state.match.topGoalKmh` (highest goal speed this match).
+- `Stats.goalSpeed(data, speed, team, myTeam, mode, own)` is the pure record
+  update: it returns the same table when the goal does not count and a fresh
+  `{ best, last, badges }` table otherwise, so callers can test for a change.
+  `Stats.speedKmh(speed)` holds the km/h rounding rule.
+- `Stats.speedBadges(best, seen)` checks 60 / 80 / 95 km/h and returns unseen
+  names plus updated seen flags (`rocket`, `thunder`, `barrier`). `Stats.record`
+  calls it on every match result and appends the names to the existing
+  `MILESTONE` toast path, so Rocket Shot, Thunderbolt and Sound Barrier each
+  fire once and never again; `Stats.reset` clears `Stats.data.speed`.
+- Display: COACH appends `  |  top goal N km/h` through `Stats.topGoalText`
+  when `m.topGoalKmh > 0`. `Stats.matchExtra` passes `gs = topGoalKmh` into
+  the match entry and `Stats.matchLine` appends ` GS%d` only when `gs >= 60`.
+  Copy Stats adds `SPEED  best N km/h  ·  last N km/h  ·  Rocket Shot done  ·
+  Thunderbolt 0/1  ·  Sound Barrier 0/1` (`Stats.speedText`) when a best is
+  stored. Old saves without `speed` behave as before.
+- Tests: `tools/func_test.py` covers km/h rounding, best/last updates, skipped
+  own/rival/hoops/volleyball/zero goals, 59/60/79/80/95/96 badge boundaries
+  and the seen-flag repeat suppression, `Stats.record` badge hits and `gs`
+  storage, `Stats.matchLine` `GS` at 60/59/96, `Stats.topGoalText`,
+  `Stats.speedText`, and `Stats.reset` clearing `speed`.
