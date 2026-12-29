@@ -79,6 +79,46 @@ ok(jumpTimeForHeight(10, 1, 0.5) > t10, "jump time weak boost slower")
 ok(math.abs(jumpTimeForHeight(10, 1, 2) - 0.530) < 0.003, "jump time boost power 2")
 ok(math.abs(jumpTimeForHeight(10, 1, 0.5) - 0.970) < 0.003, "jump time boost power 0.5")
 
+-- aerial lab: bands, pick, record, best, tune, text
+ok(Stats.aerialBand(1.5) == 1 and Stats.aerialBand(3.9) == 1, "aerial band low")
+ok(Stats.aerialBand(4) == 2 and Stats.aerialBand(7.9) == 2, "aerial band mid")
+ok(Stats.aerialBand(8) == 3 and Stats.aerialBand(20) == 3, "aerial band high")
+ok(Stats.aerialBand(nil) == 1, "aerial band nil low")
+ok(Stats.aerialPick(0, 2) == 1, "aerial pick explore 1")
+ok(Stats.aerialPick(1, 2) == 2 and Stats.aerialPick(2, 2) == 2, "aerial pick best")
+ok(Stats.aerialPick(3, 2) == 2, "aerial pick explore 2")
+ok(Stats.aerialPick(6, 2) == 3, "aerial pick explore 3")
+ok(Stats.aerialPick(9, 2) == 1, "aerial pick explore wraps")
+local ad = Stats.aerialData(nil)
+ok(ad.tries == 0 and ad.best == 2 and ad.offset == 0 and ad.games == 0, "aerial data defaults")
+ok(#ad.bands == 3 and #ad.cands == 3, "aerial data tables")
+ok(Stats.aerialText(nil):find("No aerial tries yet", 1, true) ~= nil, "aerial text empty")
+ad = Stats.aerialRecord(ad, 2, 1, true)
+ok(ad.tries == 1 and ad.bands[2].a == 1 and ad.bands[2].h == 1 and ad.cands[1].a == 1 and ad.cands[1].h == 1, "aerial record hit")
+ad = Stats.aerialRecord(ad, 3, 2, false)
+ok(ad.tries == 2 and ad.bands[3].a == 1 and ad.bands[3].h == 0 and ad.cands[2].a == 1 and ad.cands[2].h == 0, "aerial record miss")
+ad = Stats.aerialRecord(ad, 2, 1, true)
+ok(ad.cands[1].h == 2 and ad.cands[1].a == 2, "aerial record second hit")
+ok(Stats.aerialBest(ad) == 1, "aerial best picks the hits")
+ad = Stats.aerialTune(ad)
+ok(ad.best == 1 and ad.offset == -0.08 and ad.games == 1, "aerial tune sets offset")
+local at = Stats.aerialText(ad)
+ok(at:find("hits 2/3", 1, true) ~= nil, "aerial text hits")
+ok(at:find("mid 2/2", 1, true) ~= nil and at:find("high 0/1", 1, true) ~= nil, "aerial text bands")
+ok(at:find("best lead -0.08 s", 1, true) ~= nil and at:find("games 1", 1, true) ~= nil, "aerial text best")
+local ad2 = Stats.aerialData(nil)
+ok(Stats.aerialBest(ad2) == 2, "aerial best tie keeps middle")
+ad2 = Stats.aerialRecord(ad2, 1, 1, false)
+ad2 = Stats.aerialRecord(ad2, 1, 3, false)
+ok(Stats.aerialBest(ad2) == 2, "aerial best tie keeps middle after misses")
+ad2 = Stats.aerialRecord(ad2, 1, 3, true)
+ok(Stats.aerialBest(ad2) == 2, "aerial best tie with one hit")
+ad2 = Stats.aerialRecord(ad2, 1, 3, true)
+ok(Stats.aerialBest(ad2) == 3, "aerial best picks the hit")
+ad2 = Stats.aerialTune(ad2)
+ok(ad2.offset == 0.08 and ad2.best == 3, "aerial tune positive offset")
+ok(Stats.aerialText(ad2):find("best lead +0.08 s", 1, true) ~= nil, "aerial text positive lead")
+
 -- rank presets: every key is copied and the name is saved
 for name, p in pairs(RANK_PRESETS) do
 	applyRankPreset(name)
@@ -1565,10 +1605,12 @@ def main():
         cut(script, "local Learn = {}", "local function featureKey"),
         cut(script, "local function featureKey", "-- ======================= stats"),
         cut(script, "local Human = {", "-- ======================= state"),
-        cut(script, "local function jumpTimeForHeight", "-- ======================= game state reading"),
+        cut(script, "local function jumpTimeForHeight", "-- Aerial Lab: aerial hit rate"),
         cut(script, "local function searchPlan", "local function threatTime"),
         cut(script, "local function stallFeedback(dt, offCenter, falling)", "-- returns sx, sy, jp, jh, boost, roll, rroll, action"),
-        cut(script, "local USER_ID = tostring(", "-- ======================= humanizer ======================="),
+        cut(script, "local USER_ID = tostring(", "function Stats.init()"),
+        cut(script, "-- Aerial Lab: aerial hit rate", "-- ======================= game state reading"),
+        cut(script, "function Stats.init()", "-- ======================= humanizer ======================="),
         cut(loader, "local function sha256(msg)", "local src, got"),
     ]
     body = "\n".join(parts) + "\nlocal function runTests()\n" + TESTS.replace("__PAYLOAD__", payload).replace("__EXPECTED__", expected) + "\nend\nrunTests()\n"

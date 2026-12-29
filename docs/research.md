@@ -805,3 +805,21 @@ Idea: **Aerial Lab** (measured aerial tuning, learns from each match).
 - Risk: the sim is a model, so the tuned lead must stay close to the
   measured physics value (Tuning.lua jump and gravity) and only move in
   small steps.
+
+## Aerial Lab results (v4.70.0)
+
+`python tools/match_sim.py --aerial-lab --matches 12` (AI Brain + height
+jump lead, 12 matches per lead):
+
+| jump lead offset | aerial tries | aerial hits | hit rate | goals for | goals against |
+|---|---|---|---|---|---|
+| -0.08 s | 2.33 | 2.25 | 96% | 4.75 | 0.75 |
+| +0.00 s | 2.58 | 2.50 | 97% | 5.58 | 0.58 |
+| +0.08 s | 3.33 | 2.75 | 82% | 4.67 | 0.83 |
+
+The bandit picks `0.00 s` (smoothed score 0.76), which matches the
+physics value in Tuning.lua: the height jump lead is already right, and
+jumping earlier (+0.08 s) only adds tries and misses. The lab still
+matters in real matches: if the game changes jump or gravity, or the
+server adds lag, the bandit can move the lead by 0.08 s steps and the
+card shows which height band is weak.

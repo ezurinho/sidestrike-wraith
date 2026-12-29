@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.69.0
+# Sidestrike Wraith v4.70.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.69.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.70.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,23 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.70.0:
+- **Aerial Lab**: new STATS card that shows aerial hits and tries per
+  height band (`low` under 4 m, `mid` 4 to 8 m, `high` over 8 m) and the
+  best jump lead. The bot tries three jump leads (`-0.08 s`, `0 s`,
+  `+0.08 s`): it uses the best lead 2 of every 3 tries and explores the
+  next one on the third, so every lead keeps getting data. After each
+  match it picks the best lead by smoothed hit rate `(hits + 1) /
+  (tries + 2)` and saves it in the stats file.
+- **Reset Aerial Lab**: new button in STATS Actions that clears the bands
+  and the tuned lead.
+- **Match simulator**: `python tools/match_sim.py --aerial-lab --matches 12`
+  runs the three leads and prints tries, hits, hit rate and the best lead.
+  In the sim the `0 s` lead wins (97% hits), `+0.08 s` is worse (82%).
+- **Diagnostics**: `diag()` adds the Aerial Lab line.
+- Tests: func_test adds 26 Aerial Lab checks (1392 total). check.py adds
+  4.70.0 needles. Loader pinned to v4.70.0.
 
 New in 4.69.0:
 - **Docs and text pass**: README, docs and CHANGELOG checked for version
@@ -919,7 +936,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.69)
+## Status (v4.70)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -994,7 +1011,8 @@ let-it-go play, the overtime status and toast, private / challenge /
 tournament / party match notes, the mutators card with gravity-scaled
 keeper jumps and the Season Pass Premium tag, the Game state card with
 OK / WAIT / ERROR and queue / party / tourney / afk / rejoin states, the
-party invite toast and the offline harness end to end auto play check.
+party invite toast, the offline harness end to end auto play check and the
+Aerial Lab card with the jump lead bandit.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
@@ -1110,6 +1128,7 @@ python tools/play_sim.py
 python tools/train_bandit.py 4000
 python tools/selfplay.py
 python tools/match_sim.py --matches 8   # offline 1v1 / 2v2 / 3v3 match simulator
+python tools/match_sim.py --aerial-lab --matches 12   # Aerial Lab: aerial hit rate for the three jump leads
 ```
 
 `tests/check.py` needs `luaparser` (`pip install luaparser`) and the Luau CLI

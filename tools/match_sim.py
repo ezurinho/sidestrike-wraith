@@ -451,11 +451,15 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
                     lead += 0.06
                 hd = abs(px - car.x)
                 vh = py - car.y
+                ok_lead = False
                 if lead is not None and lead < 0.72:
                     lead = 0.72
-                    ok_lead = pt <= lead and length(hd, vh) <= 9.0
-                else:
-                    ok_lead = lead is not None and pt <= lead and hd <= min(12.0, 14.5 * lead + 2.0) and vh <= 25.0
+                    ok_lead = length(hd, vh) <= 9.0
+                elif lead is not None:
+                    ok_lead = hd <= min(12.0, 14.5 * lead + 2.0) and vh <= 25.0
+                if ok_lead:
+                    lead = max(0.15, lead + cfg.get("jump_off", 0.0))
+                    ok_lead = pt <= lead
             else:
                 ok_lead = pt < cfg.get("jump_t", 0.72) and bp < cfg.get("jump_bp", 9.0)
             if ok_lead and car.jumpT < 0:
@@ -871,6 +875,27 @@ def main():
             print("SIM smoke FAILED safe=%s brain=%s" % (safe, brain))
             sys.exit(1)
         print("SIM smoke OK safe=%d-%d brain=%d-%d" % (safe["gf"], safe["ga"], brain["gf"], brain["ga"]))
+        return
+    if "--aerial-lab" in sys.argv:
+        base = {"ai_brain": True, "mech": 3, "keeper": True, "jump_lead": "height"}
+        offs = [-0.08, 0.0, 0.08]
+        rows = []
+        for off in offs:
+            cfg = dict(base)
+            cfg["jump_off"] = off
+            r = summarize(cfg, matches)
+            rows.append((off, r))
+        print("| jump lead offset | aerial tries | aerial hits | hit rate | goals for | goals against |")
+        print("|---|---|---|---|---|---|")
+        for off, r in rows:
+            rate = (r["aerial_hits"] / r["aerial_tries"]) if r["aerial_tries"] > 0 else 0.0
+            print("| %+.2f s | %.2f | %.2f | %.0f%% | %.2f | %.2f |" % (off, r["aerial_tries"], r["aerial_hits"], rate * 100, r["gf"], r["ga"]), flush=True)
+        best_i, best_score = 1, -1.0
+        for i, (off, r) in enumerate(rows):
+            score = (r["aerial_hits"] + 1.0) / (r["aerial_tries"] + 2.0)
+            if score > best_score + 1e-9:
+                best_i, best_score = i, score
+        print("AERIAL LAB best %+.2f s  score %.2f" % (offs[best_i], best_score))
         return
     if "--sweep" in sys.argv:
         base = {"ai_brain": True, "mech": 3, "keeper": True}

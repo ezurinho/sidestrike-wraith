@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.70.0
+- Aerial Lab: new STATS card with aerial hits and tries per height band
+  (low < 4 m, mid 4 to 8 m, high > 8 m) and the best jump lead. The bot
+  tries three jump leads (-0.08 s, 0 s, +0.08 s): best lead 2 of every 3
+  tries, explore the next one on the third. After each match it picks the
+  best lead by smoothed hit rate (hits + 1) / (tries + 2) and saves it.
+- Reset Aerial Lab button in STATS Actions.
+- Match simulator: python tools/match_sim.py --aerial-lab --matches 12
+  runs the three leads and prints tries, hits, hit rate and the best lead.
+- Diagnostics: diag() adds the Aerial Lab line.
+- Tests: func_test adds 26 Aerial Lab checks (1392 total). check.py adds
+  4.70.0 needles. Loader pinned to v4.70.0.
+
 ## 4.69.0
 - Docs and text pass: README, docs and CHANGELOG checked for version 4.68.0,
   the Game state card, the new toasts and the load crash fix, in basic

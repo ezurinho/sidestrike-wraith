@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.69.0"
+local VERSION = "4.70.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -2715,6 +2715,9 @@ function Stats.init()
 					if type(dec.rankGoal) == "table" then
 						Stats.data.rankGoal = dec.rankGoal
 					end
+					if type(dec.aerial) == "table" then
+						Stats.data.aerial = dec.aerial
+					end
 					-- Config version 2 = safe defaults. Older files keep the new defaults.
 					if (tonumber(dec.cv) or 0) >= 2 and type(dec.config) == "table" then
 						for k, v in pairs(dec.config) do
@@ -2949,6 +2952,7 @@ function Stats.reset()
 	Stats.data.lastSession = nil
 	Stats.data.sessionList = nil
 	Stats.data.waits = nil
+	Stats.data.aerial = nil
 	Stats.data.acts = nil
 	Stats.data.lastWarmup = nil
 	Stats.data.rankGoal = nil
@@ -3356,6 +3360,12 @@ if type(ClientState.on) == "function" then
 				local sp = tonumber(c) or 0
 				local bs = tonumber(d) or 0
 				state.fxHit = { speed = sp, ball = bs, t = os.clock() }
+				local atry = state.aerialTry
+				if atry and not atry.done and os.clock() - atry.at < 1.5 then
+					atry.done = true
+					Stats.data.aerial = Stats.aerialRecord(Stats.data.aerial, atry.band, atry.cand, true)
+					Stats.dirty = true
+				end
 				local m = state.match
 				if m then
 					m.hits = (m.hits or 0) + 1
@@ -3783,6 +3793,126 @@ local function aerialJumpLead(p, cx, cy, gscale, reach, speed, boostScale)
 	end
 	return lead
 end
+
+-- Aerial Lab: aerial hit rate per height band and a small jump lead bandit.
+-- Bands: low < 4 m, mid 4 to 8 m, high > 8 m. Leads: jump later (-0.08 s),
+-- same (0 s), jump earlier (+0.08 s). Stats.data.aerial keeps the counts.
+-- The bot uses the best lead 2 of every 3 tries and explores the next
+-- candidate on the third, so every lead keeps getting data.
+Stats.AERIAL_OFFS = { -0.08, 0, 0.08 }
+Stats.AERIAL_NAMES = { "low", "mid", "high" }
+
+function Stats.aerialData(d)
+	local a = d
+	if type(a) ~= "table" then
+		a = {}
+	end
+	if type(a.bands) ~= "table" then
+		a.bands = {}
+	end
+	for i = 1, 3 do
+		local b = a.bands[i]
+		if type(b) ~= "table" then
+			b = {}
+			a.bands[i] = b
+		end
+		b.a = tonumber(b.a) or 0
+		b.h = tonumber(b.h) or 0
+	end
+	if type(a.cands) ~= "table" then
+		a.cands = {}
+	end
+	for i = 1, 3 do
+		local c = a.cands[i]
+		if type(c) ~= "table" then
+			c = {}
+			a.cands[i] = c
+		end
+		c.a = tonumber(c.a) or 0
+		c.h = tonumber(c.h) or 0
+	end
+	a.best = clamp(tonumber(a.best) or 2, 1, 3)
+	a.offset = tonumber(a.offset) or 0
+	a.games = tonumber(a.games) or 0
+	a.tries = tonumber(a.tries) or 0
+	return a
+end
+
+function Stats.aerialBand(py)
+	local y = tonumber(py) or 0
+	if y < 4 then
+		return 1
+	elseif y < 8 then
+		return 2
+	end
+	return 3
+end
+
+function Stats.aerialPick(tries, best)
+	local t = tonumber(tries) or 0
+	local b = clamp(tonumber(best) or 2, 1, 3)
+	if t % 3 == 0 then
+		return ((t // 3) % 3) + 1
+	end
+	return b
+end
+
+function Stats.aerialRecord(d, band, cand, hit)
+	local a = Stats.aerialData(d)
+	local bi = clamp(tonumber(band) or 1, 1, 3)
+	local ci = clamp(tonumber(cand) or 2, 1, 3)
+	a.bands[bi].a = a.bands[bi].a + 1
+	a.cands[ci].a = a.cands[ci].a + 1
+	if hit then
+		a.bands[bi].h = a.bands[bi].h + 1
+		a.cands[ci].h = a.cands[ci].h + 1
+	end
+	a.tries = a.tries + 1
+	return a
+end
+
+function Stats.aerialBest(d)
+	local a = Stats.aerialData(d)
+	local order = { a.best, (a.best % 3) + 1, ((a.best + 1) % 3) + 1 }
+	local best = a.best
+	local bestScore = -1
+	for _, i in ipairs(order) do
+		local c = a.cands[i]
+		local score = (c.h + 1) / (c.a + 2)
+		if score > bestScore + 1e-9 then
+			best, bestScore = i, score
+		end
+	end
+	return best
+end
+
+function Stats.aerialTune(d)
+	local a = Stats.aerialData(d)
+	a.best = Stats.aerialBest(a)
+	a.offset = Stats.AERIAL_OFFS[a.best]
+	a.games = a.games + 1
+	return a
+end
+
+function Stats.aerialText(d)
+	local a = Stats.aerialData(d)
+	if a.tries == 0 then
+		return "No aerial tries yet. Turn on AI Brain and jump for a high ball."
+	end
+	local parts = {}
+	local total, hits = 0, 0
+	for i = 1, 3 do
+		local b = a.bands[i]
+		total = total + b.a
+		hits = hits + b.h
+		parts[#parts + 1] = Stats.AERIAL_NAMES[i] .. " " .. tostring(b.h) .. "/" .. tostring(b.a)
+	end
+	local off = Stats.AERIAL_OFFS[a.best]
+	local offTxt = off == 0 and "0 s" or string.format("%+.2f s", off)
+	return string.format("hits %d/%d  ·  %s\nbest lead %s  ·  games %d", hits, total, table.concat(parts, "  "), offTxt, a.games)
+end
+
+Stats.data.aerial = Stats.aerialData(Stats.data.aerial)
 
 -- ======================= game state reading =======================
 
@@ -4220,6 +4350,7 @@ local function diagText()
 	add("rank label=" .. tostring(ri.label) .. " raw=" .. tostring(ri.raw) .. " mmr=" .. tostring(ri.mmr) .. " games=" .. tostring(ri.games) .. " placed=" .. tostring(ri.placed))
 	add("rank goal " .. tostring(CONFIG.rankGoal or "None") .. "  jobs " .. tostring(Stats.data.sessions or 0))
 	add("shots tracked " .. tostring(type(Stats.data.shots) == "table" and next(Stats.data.shots) ~= nil and "yes" or "no"))
+	add("aerial " .. string.gsub(tostring(Stats.aerialText(Stats.data.aerial)), "\n", "  |  "))
 	return table.concat(lines, "\n")
 end
 
@@ -4963,13 +5094,19 @@ local function decide(now)
 			action = "GOLD KICKOFF"
 		elseif plan.aerial then
 			local lead = aerialJumpLead(p, cx, cy, w.mut and w.mut.gravityScale, reach, carSpeed(w.mut), w.mut and w.mut.boostStrengthScale)
-			if lead and p.t <= lead and bot.jumpT < 0 and jumpGate(now) then
-				jp = true
-				bot.jumpT = now
-				bot.flipped = false
-				bot.airReset = false
-				bot.stalls = 0
-				jh = true
+			if lead then
+				local ad = Stats.aerialData(Stats.data.aerial)
+				local cand = Stats.aerialPick(ad.tries, ad.best)
+				lead = math.max(0.15, lead + Stats.AERIAL_OFFS[cand])
+				if p.t <= lead and bot.jumpT < 0 and jumpGate(now) then
+					jp = true
+					bot.jumpT = now
+					bot.flipped = false
+					bot.airReset = false
+					bot.stalls = 0
+					jh = true
+					state.aerialTry = { band = Stats.aerialBand(p.y), cand = cand, at = now, done = false }
+				end
 			end
 		elseif shotTrainer and (shotName == "PURPLE SHOT" or shotName == "WHITE SHOT" or shotName == "GOLD SHOT") and bp < 3.0 and bot.jumpT < 0 and (now - bot.flipShotAt) > 0.6 and jumpGate(now) then
 			jp = true
@@ -5335,6 +5472,7 @@ local function step()
 			Stats.matchExtra = { st = (state.match and state.match.stalls) or 0, bc = (state.match and state.match.bestChain) or 0, mmr0 = riNow and riNow.mmr or nil }
 			Stats.record(res, session)
 			if Stats.lastResult ~= before then
+				Stats.data.aerial = Stats.aerialTune(Stats.data.aerial)
 				local win = res.winner ~= nil and res.winner ~= 0 and res.winner == res.myTeam
 				local lose = res.winner ~= nil and res.winner ~= 0 and res.winner ~= res.myTeam
 				local draw = res.winner == 0
@@ -6174,6 +6312,7 @@ local function step()
 		state.crateFxSeen = nil
 		state.partyInviteFx = nil
 		state.partyInviteFxSeen = nil
+		state.aerialTry = nil
 		state.lostStreakSeen = nil
 		state.starterHintSeen = nil
 		state.phaseSeen = nil
@@ -6335,6 +6474,11 @@ local function step()
 	end
 	if jp and action == "AERIAL" and state.brainState ~= "AERIAL" then
 		state.match.aerials = (state.match.aerials or 0) + 1
+	end
+	if state.aerialTry and not state.aerialTry.done and now - state.aerialTry.at > 1.5 then
+		state.aerialTry.done = true
+		Stats.data.aerial = Stats.aerialRecord(Stats.data.aerial, state.aerialTry.band, state.aerialTry.cand, false)
+		Stats.dirty = true
 	end
 
 	-- opponent model: remember the last ball height and rival near ball
@@ -7707,6 +7851,8 @@ local function makeUI()
 		local coachPara = TabStats:Paragraph({ Title = "Coach", Desc = "COACH  waiting for a match" })
 		local rivalPara = TabStats:Paragraph({ Title = "Rival", Desc = "-" })
 		local reactPara = TabStats:Paragraph({ Title = "Reaction time", Desc = "avg - ms   last - ms" })
+		TabStats:Section({ Title = "Aerial Lab" })
+		local aerialPara = TabStats:Paragraph({ Title = "Aerial Lab", Desc = Stats.aerialText(Stats.data.aerial) })
 		TabStats:Section({ Title = "Learning" })
 		local learnPara = TabStats:Paragraph({ Title = "Learning", Desc = "LEARNED 0 of 0 cells" })
 		local mapPara = TabStats:Paragraph({ Title = "Maps", Desc = "-" })
@@ -7731,6 +7877,20 @@ local function makeUI()
 						return
 					end
 					copyText(txt, "CLIP COPIED")
+				end)
+			end,
+		})
+		TabStats:Button({
+			Title = "Reset Aerial Lab",
+			Desc = "Clear the aerial bands and the tuned jump lead.",
+			Icon = "trash-2",
+			Callback = function()
+				pcall(function()
+					Stats.data.aerial = nil
+					Stats.data.aerial = Stats.aerialData(Stats.data.aerial)
+					Stats.dirty = true
+					aerialPara:SetDesc(Stats.aerialText(Stats.data.aerial))
+					notify("AERIAL LAB RESET", true)
 				end)
 			end,
 		})
@@ -8291,6 +8451,7 @@ local function makeUI()
 					refreshYou()
 					modesPara:SetDesc(modesText(Stats.data.modes))
 					actsPara:SetDesc(actsText(Stats.data.acts))
+					aerialPara:SetDesc(Stats.aerialText(Stats.data.aerial))
 					milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(Stats.data.progress))
 					earnPara:SetDesc(earningsText(Stats.data.rewards, Stats.data.lastReward))
 					refreshDaily()

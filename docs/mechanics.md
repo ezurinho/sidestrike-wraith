@@ -992,3 +992,23 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   off (0 moved), Goal phase (0 moved), Auto Queue in the lobby
   (`ClientState.act("playPublic", ...)`), re-hook of Controls.sample and
   Controls.sample restored on stop.
+
+## Aerial Lab (v4.70)
+
+- Bands: `Stats.aerialBand(py)` returns 1 (low, under 4 m), 2 (mid, 4 to
+  8 m) or 3 (high, over 8 m) from the predicted ball height at the jump.
+- Leads: `Stats.AERIAL_OFFS = { -0.08, 0, 0.08 }` seconds added to the
+  aerial jump lead (clamped to 0.15 s minimum). `Stats.aerialPick(tries,
+  best)` uses the best lead 2 of every 3 tries and explores the next
+  candidate on the third (tries 0, 3, 6, ...).
+- Counts: `Stats.aerialRecord(d, band, cand, hit)` adds one try to the
+  band and the lead, and one hit when the game sends a hit event within
+  1.5 s of the jump. A try with no hit after 1.5 s is a miss. The table
+  lives in `Stats.data.aerial` (saved in the stats file).
+- Tune: after each match `Stats.aerialTune(d)` picks the best lead by
+  smoothed hit rate `(hits + 1) / (tries + 2)` (ties keep the current
+  best) and stores `best` and `offset`.
+- Card: STATS `Aerial Lab` shows `hits h/t  ·  low h/t  mid h/t  high h/t`
+  and `best lead +0.08 s  ·  games N`. Reset Aerial Lab clears it.
+- Sim: `python tools/match_sim.py --aerial-lab --matches 12` runs the
+  three leads with the height jump lead and prints the table.

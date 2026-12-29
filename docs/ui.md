@@ -599,3 +599,14 @@ text into the notice, so the bot keeps running.
   down`.
 - Panel and toast texts checked for typos; README, docs and CHANGELOG
   checked for version 4.68.0 and the new features.
+
+## Aerial Lab card (4.70.0)
+
+- STATS: new `Aerial Lab` section after Reaction time with a paragraph
+  card: `hits 5/9  ·  low 2/4  mid 3/4  high 0/1` and `best lead +0.08 s
+  ·  games 3`. Empty state: `No aerial tries yet. Turn on AI Brain and
+  jump for a high ball.`
+- STATS Actions: new `Reset Aerial Lab` button (trash icon) clears the
+  bands and the tuned lead and toasts `AERIAL LAB RESET`.
+- Stats render: matching `Aerial Lab` card after Reaction time; page
+  height 640 -> 686.
