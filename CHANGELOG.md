@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.86.0
+- Session assists: results assists count in the session; the session
+  summary, Copy Session, About "Last session" and the saved session
+  record keep them. The COACH line adds assists when there are any.
+- Pass Lab (sim only): match_sim.py --pass-lab compares 2v2 with and
+  without a team pass rule. Passing did worse in the sim (brain 4.79
+  to 3.88 goals for, 1.58 to 1.75 against), so the bot does not pass
+  on purpose.
+- Research review in docs/research.md (Sidestrike Soccer Passing
+  guide, NK Games Sideswipe guide 2026, 148apps Duos guide, ExitLag
+  Sideswipe tips).
+- Tests: func_test adds 5 checks. check.py adds 4.86.0 needles. Loader
+  pinned to v4.86.0.
+
 ## 4.85.0
 - Boost Lab: checks the boost left on every touch. Shows touches,
   touches that kept 30% boost or more, and touches that arrived empty

@@ -463,6 +463,13 @@ ok(ssKick:find("kickoffs 3/4", 1, true) ~= nil, "session summary kickoffs")
 ok(sessionSummary({ w = 1, l = 0 }, 5):find("kickoffs", 1, true) == nil, "session summary no kickoffs")
 local scKick = sessionCopyText({ w = 2, l = 1, kickW = 2, kickL = 2, mins = 9 }, 1)
 ok(scKick:find("kickoffs 2/4", 1, true) ~= nil, "session copy kickoffs")
+local ssAs = sessionSummary({ w = 1, l = 0, assists = 2, kickW = 1, kickL = 0 }, 6)
+ok(ssAs:find("assists 2", 1, true) ~= nil, "session summary assists")
+ok(ssAs:find("kickoffs 1/1  assists 2", 1, true) ~= nil, "session summary assists after kickoffs")
+ok(sessionSummary({ w = 1, l = 0 }, 6):find("assists", 1, true) == nil, "session summary no assists")
+local scAs = sessionCopyText({ w = 1, l = 1, assists = 3, mins = 5 }, 1)
+ok(scAs:find("assists 3", 1, true) ~= nil, "session copy assists")
+ok(sessionCopyText({ w = 1, l = 1, mins = 5 }, 1):find("assists", 1, true) == nil, "session copy no assists")
 
 -- rank ladder and goal progress
 ok(ladderIndex("Unranked") == 1, "ladder unranked")

@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.85.0"
+local VERSION = "4.86.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4369,6 +4369,10 @@ local function sessionSummary(s, mins)
 	if kw + kl > 0 then
 		txt = txt .. string.format("  kickoffs %d/%d", kw, kw + kl)
 	end
+	local asN = tonumber(s.assists) or 0
+	if asN > 0 then
+		txt = txt .. string.format("  assists %d", asN)
+	end
 	if #parts > 0 then
 		txt = txt .. "  [" .. table.concat(parts, ", ") .. "]"
 	end
@@ -4405,6 +4409,10 @@ local function sessionCopyText(ls, total)
 	local kw, kl = tonumber(ls.kickW) or 0, tonumber(ls.kickL) or 0
 	if kw + kl > 0 then
 		txt = txt .. string.format("  ·  kickoffs %d/%d", kw, kw + kl)
+	end
+	local asN = tonumber(ls.assists) or 0
+	if asN > 0 then
+		txt = txt .. string.format("  ·  assists %d", asN)
 	end
 	local gainParts = {}
 	if (tonumber(ls.xp) or 0) > 0 then
@@ -5843,6 +5851,17 @@ local function step()
 				local win = res.winner ~= nil and res.winner ~= 0 and res.winner == res.myTeam
 				local lose = res.winner ~= nil and res.winner ~= 0 and res.winner ~= res.myTeam
 				local draw = res.winner == 0
+				local myRes = type(res.players) == "table" and res.mySlot and res.players[res.mySlot] or nil
+				local asNow = myRes and tonumber(myRes.assists) or 0
+				if asNow > 0 then
+					local ssAs = state.session
+					if ssAs then
+						ssAs.assists = (ssAs.assists or 0) + asNow
+					end
+					if state.match then
+						state.match.assists = (state.match.assists or 0) + asNow
+					end
+				end
 				local sc = ""
 				if type(res.score) == "table" then
 					sc = tostring(res.score[1] or 0) .. " - " .. tostring(res.score[2] or 0)
@@ -6006,7 +6025,8 @@ local function step()
 						ptsTxt = ptsTxt .. string.format("  |  bumps %d", m.bumps)
 					end
 					local kickTxt = (kdK.w + kdK.l) > 0 and string.format("  |  kickoffs %d/%d", kdK.w, kdK.w + kdK.l) or ""
-					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, tip)
+					local asTxt = (m.assists or 0) > 0 and string.format("  assists %d", m.assists) or ""
+					local txt = string.format("COACH %s %s  goals %d  saves %d%s  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, asTxt, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, tip)
 					UI.setCoach(txt)
 					print("[sidestrike-wraith] " .. txt)
 				end
@@ -6677,7 +6697,7 @@ local function step()
 		end
 		state.queueWait = nil
 		state.queueWaitKey = nil
-		state.match = { boost = 0, aerials = 0, aerialHits = 0, bumps = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, heat = { 0, 0, 0, 0, 0, 0 }, at = now }
+		state.match = { boost = 0, aerials = 0, aerialHits = 0, bumps = 0, touches = 0, goals = 0, saves = 0, assists = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, heat = { 0, 0, 0, 0, 0, 0 }, at = now }
 		state.lastMyScore = nil
 		state.lastMySaves = nil
 		state.wasNearBall = false
@@ -6872,7 +6892,7 @@ local function step()
 		state.partyToast = false
 	end
 	if not state.match then
-		state.match = { boost = 0, aerials = 0, aerialHits = 0, bumps = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, at = now }
+		state.match = { boost = 0, aerials = 0, aerialHits = 0, bumps = 0, touches = 0, goals = 0, saves = 0, assists = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, at = now }
 	end
 	if jp and action == "AERIAL" and state.brainState ~= "AERIAL" then
 		state.match.aerials = (state.match.aerials or 0) + 1
@@ -9073,7 +9093,7 @@ stop = function()
 			total = total + (tonumber(v) or 0)
 		end
 		local mins = math.floor((os.clock() - (s.startedAt or os.clock())) / 60)
-		local rec = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, kickW = s.kickW or 0, kickL = s.kickL or 0, mins = mins, at = os.time() }
+		local rec = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, kickW = s.kickW or 0, kickL = s.kickL or 0, assists = s.assists or 0, mins = mins, at = os.time() }
 		Stats.data.lastSession = rec
 		if type(Stats.data.sessionList) ~= "table" then
 			Stats.data.sessionList = {}
@@ -9093,7 +9113,7 @@ stop = function()
 	pcall(function()
 		local ls = Stats.data.lastSession
 		if type(ls) == "table" then
-			print("[sidestrike-wraith] " .. sessionSummary({ stalls = ls.stalls, bestChain = ls.bestChain, goals = ls.goals, saves = ls.saves, shots = ls.shotList, xp = ls.xp, coins = ls.coins, passXp = ls.passXp, mvps = ls.mvps, w = ls.w, l = ls.l, kickW = ls.kickW, kickL = ls.kickL }, ls.mins))
+			print("[sidestrike-wraith] " .. sessionSummary({ stalls = ls.stalls, bestChain = ls.bestChain, goals = ls.goals, saves = ls.saves, shots = ls.shotList, xp = ls.xp, coins = ls.coins, passXp = ls.passXp, mvps = ls.mvps, w = ls.w, l = ls.l, kickW = ls.kickW, kickL = ls.kickL, assists = ls.assists }, ls.mins))
 		end
 	end)
 	pcall(function()

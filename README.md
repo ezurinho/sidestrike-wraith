@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.85.0
+# Sidestrike Wraith v4.86.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.85.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.86.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,25 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.86.0:
+- **Session assists**: the results screen assists now count in the
+  session. The session summary, Copy Session and About "Last session"
+  add `assists 2` when you had assists, and the saved session record
+  keeps them.
+- **Coach assists**: the COACH line adds `assists 2` when the match
+  had assists.
+- **Pass Lab (sim only)**: `match_sim.py --pass-lab` measures a team
+  pass rule in 2v2. In 24 matches the brain config did worse with
+  passing (4.79 to 3.88 goals for, 1.58 to 1.75 against), so the bot
+  does not pass on purpose. It is kept as a sim option only.
+- **Research review**: docs/research.md has the 4.86.0 search notes
+  (Sidestrike Soccer Passing guide, NK Games Sideswipe guide 2026,
+  148apps Duos guide, ExitLag Sideswipe tips) and why no pass or
+  movement rule shipped.
+- Tests: func_test adds 5 checks (session assists in summary and copy
+  text, with and without assists). check.py adds 4.86.0 needles.
+  Loader pinned to v4.86.0.
 
 New in 4.85.0:
 - **Boost Lab**: the bot now checks your boost on every touch. The

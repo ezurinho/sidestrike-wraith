@@ -256,6 +256,33 @@ def learn_record(table, key, action, reward):
     row[action] = (n + 1, s + reward)
 
 
+def pass_target(bx, by, cx, cy, mates, opps, sign):
+    """Team pass: mate ahead of the ball with a clear lane. Returns the lead target."""
+    best = None
+    best_prog = 1e9
+    for m in mates:
+        if (m.x - bx) * sign < 1.5 or (m.x - cx) * sign < 1.0:
+            continue
+        dx, dy = m.x - bx, m.y - by
+        dl = length(dx, dy)
+        if dl < 1e-3 or dl > 20.0:
+            continue
+        ok = True
+        for ox, oy in opps:
+            t = ((ox - bx) * dx + (oy - by) * dy) / (dl * dl)
+            t = 0.0 if t < 0 else (1.0 if t > 1 else t)
+            if length(ox - (bx + dx * t), oy - (by + dy * t)) < 2.5:
+                ok = False
+                break
+        if not ok:
+            continue
+        prog = (m.x - bx) * sign
+        if prog < best_prog:
+            best_prog = prog
+            best = (m.x + m.vx * 0.25, m.y + m.vy * 0.25)
+    return best
+
+
 def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
     """Port of the Lua decide() for 1v1 / 2v2. Returns sx, sy, jp, jh, boost, action."""
     cx, cy, cvx, cvy = car.x, car.y, car.vx, car.vy
@@ -281,6 +308,13 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
                 ng = cfg.get("near_goal_chase", 5.0)
         if abs(bx - own_line) < ng and by < 12.0:
             defending = True
+
+    pass_on = False
+    if team_size > 1 and mates and (not defending) and cfg.get("team_pass", False):
+        pt = pass_target(bx, by, cx, cy, mates, opps, 1 if car.team == 1 else -1)
+        if pt:
+            tx, ty = pt
+            pass_on = True
 
     if in_air:
         action = "AIR"
@@ -925,6 +959,16 @@ def main():
             if score > best_score + 1e-9:
                 best_i, best_score = i, score
         print("AERIAL LAB best %+.2f s  score %.2f" % (offs[best_i], best_score))
+        return
+    if "--pass-lab" in sys.argv:
+        print("| config | team pass | W-D-L | goals for | goals against | touches |")
+        print("|---|---|---|---|---|---|")
+        for name, base in (("2v2 safe", {"keeper": True, "team_size": 2}), ("2v2 brain", {"ai_brain": True, "mech": 3, "keeper": True, "team_size": 2})):
+            for on in (False, True):
+                cfg = dict(base)
+                cfg["team_pass"] = on
+                r = summarize(cfg, matches)
+                print("| %s | %s | %d-%d-%d | %.2f | %.2f | %.1f |" % (name, "on" if on else "off", r["wins"], r["draws"], r["losses"], r["gf"], r["ga"], r["touches"]), flush=True)
         return
     if "--kick-lab" in sys.argv:
         base = {"ai_brain": True, "mech": 3, "keeper": True, "jump_lead": "height"}

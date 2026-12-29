@@ -589,7 +589,7 @@ def page_stats(d, x, y, w):
     y = section(d, x, y, w, "Coach")
     card(d, x, y, w, 54)
     txt(d, x + 12, y + 3, "Coach", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 17, "WIN 3-1  ·  goals 2  ·  saves 1  ·  hits 5  top 38 m/s", "mono", 8.5, TEXT)
+    txt(d, x + 12, y + 17, "WIN 3-1  ·  goals 2  ·  saves 1  assists 1  ·  hits 5  top 38 m/s", "mono", 8.5, TEXT)
     txt(d, x + 12, y + 29, "event pts 190  ·  dodges 4  ·  power 2  flip 5  ·  bumps 2", "mono", 8.5, MUTED)
     txt(d, x + 12, y + 41, "TIP  chain the stall with jump ~0.2 s + LT", "mono", 8.5, BLUE)
     y += 56
@@ -642,7 +642,7 @@ def page_about(d, x, y, w):
     y += 46
     card(d, x, y, w, 57)
     txt(d, x + 12, y + 3, "Last session", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 17, "W 3  L 1  ·  stalls 5 (best chain x2)  goals 2  saves 3  shots 8  ·  kickoffs 3/4  |  14 min", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 17, "W 3  L 1  ·  stalls 5  goals 2  saves 3  shots 8  ·  kickoffs 3/4  ·  assists 1  |  14 min", "mono", 8.5, MUTED)
     txt(d, x + 12, y + 30, "XP +240  Bolts +90  Pass XP +120  MVP x2", "mono", 8.5, MUTED)
     txt(d, x + 12, y + 43, "Sessions saved: 4", "mono", 8.5, MUTED)
     y += 59

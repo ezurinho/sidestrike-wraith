@@ -1214,3 +1214,68 @@ Sources read for this round:
 - Kickoff pulse timing change: the bot already boosts only while
   more than 1.5 units from the ball and the Kickoff Lab shows FAKE
   and GOLD at 94-97% in match_sim, so there is nothing to fix.
+
+## Round 4.86.0 research review (deep search first)
+
+Sources read for this round:
+
+- Sidestrike Soccer Wiki "Passing: Tips, Drills & Team Play": pass
+  across open space, not at opponents. A space pass goes to a
+  teammate ahead of the ball with an open lane. No lane means a safe
+  clear, not a forced pass. Rotation first: recover behind the play
+  after the pass. 2v2 and 3v3 reward passing far more than 1v1.
+  Review every match: repeated missed passing options are the fastest
+  thing to fix.
+- NK Games Web "Rocket League Sideswipe Mobile game Guide 2026":
+  stay goal-side whenever you can, between the ball and your net.
+  Small boosts matter more than people think: a short, controlled
+  burst often beats a long boost. An empty tank turns you into a slow
+  defender with limited jumps.
+- 148apps "Rocket League Sideswipe Duos Guide": be where the ball is
+  going to be instead of always trying to go where it is; pass to
+  your partner.
+- ExitLag "Rocket League Sideswipe: Ranks, Tips" (Apr 2026): the
+  fastest climb comes from boost control, patient defense in 2v2 and
+  clean flips off the wall.
+
+### Idea tested in match_sim (24 matches per config, team pass)
+
+A team pass rule: when the teammate is ahead of the ball toward the
+opponent goal with a clear lane (no rival within 2.5 of the ball to
+mate line), aim at the teammate lead (0.25 s) instead of the goal.
+
+| config | team pass | W-D-L | goals for | goals against |
+|---|---|---|---|---|
+| 2v2 safe | off | 18-2-4 | 4.42 | 2.08 |
+| 2v2 safe | on | 17-2-5 | 4.04 | 1.75 |
+| 2v2 brain | off | 20-3-1 | 4.79 | 1.58 |
+| 2v2 brain | on | 20-1-3 | 3.88 | 1.75 |
+
+Passing cut goals for by 0.9 in the brain config and gave up more, so
+the bot does not pass on purpose. The option stays in the sim behind
+`match_sim.py --pass-lab` for future tests.
+
+### What was adopted
+
+- Session assists: the results screen assists now count in the
+  session (summary, Copy Session, About "Last session", saved record)
+  and in the COACH line, so 2v2 and 3v3 team play shows up in the
+  stats even without a pass rule.
+- The rest of the guides match what the bot already does: goal-side
+  positioning (keeper and SUPPORT), short boost bursts (boost
+  governor and reserve), ball prediction (path search) and wall
+  flips (WALL PINCH, BACKBOARD).
+
+### What was skipped
+
+- Team pass in the bot: the sim result above (worse goals for and
+  against with the brain config).
+- Back pass and cross pass: both need a 2D lateral axis or a
+  deliberate pass back toward the own goal; the sim shows passing
+  loses value, and a back pass into a 2v2 counter would feed the
+  rival.
+- Short burst cap (limit boost to pulses of 0.3 s): the governor
+  already spends a token bucket of 30 tokens at 40/s (0.75 s) and
+  stops below 30 fuel; a shorter pulse would slow every chase.
+- Wall flip changes: the bot already has WALL PINCH and BACKBOARD
+  plans in the shot catalog.

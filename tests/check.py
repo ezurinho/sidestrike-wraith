@@ -306,6 +306,12 @@ def main():
     "you arrive empty a lot, hold boost for the run back", "keep a third of boost after each touch",
     "Stats.data.boostLab = Stats.boostRecord(Stats.data.boostLab, bAt)", "state.match.empty = (state.match.empty or 0) + 1",
     "boostPara:SetDesc(Stats.boostText(Stats.data.boostLab))", "dec.boostLab", "Stats.data.boostLab = nil", "bdS",
+    "ssAs.assists = (ssAs.assists or 0) + asNow", "state.match.assists = (state.match.assists or 0) + asNow",
+    "assists = s.assists or 0", "assists = ls.assists", "assists = 0",
+    "local asTxt = (m.assists or 0) > 0 and string.format(\"  assists %d\", m.assists) or \"\"",
+    "local asN = tonumber(s.assists) or 0", "local asN = tonumber(ls.assists) or 0",
+    "txt = txt .. string.format(\"  ·  assists %d\", asN)",
+    "local myRes = type(res.players) == \"table\" and res.mySlot and res.players[res.mySlot] or nil",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)
