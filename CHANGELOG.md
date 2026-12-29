@@ -1,5 +1,26 @@
 # Changelog
 
+## 5.3.0
+- Best win stat: `Stats.bestWin(list)` scans the saved matches (capped
+  at 200) and returns the win with the highest goal margin, breaking a
+  tie by the higher score. `Stats.bestWinText(list)` formats it as
+  `4-1  ·  +3  ·  G3 S1` (plus `  MVP` for an MVP match) or
+  `No wins yet`. Copy Stats adds `BEST WIN  ...`; Copy Diag adds
+  `best win ...`. func_test adds 12 checks, ui_mount mocks the lines,
+  docs/mechanics.md documents the stat.
+- Midnight indigo glass fallback card, glass mini HUD and adaptive toast
+  timing: the UI failure notice is a 336 x 100 indigo glass card with
+  brand tile, accent bar, version heading, orange UNLOAD button and a
+  toast line; the mini HUD shares the glass style. `ACCENTS.toastDuration`
+  scales toast lifetime with text length, `ACCENTS.toastLine` truncates,
+  and `ACCENTS.seq` blends the accent gradient per accent colour.
+  func_test adds 10 checks, ui_mount adds 202 lines, render_ui4 redraws
+  ui-v4-fallback.png and ui-v4-mini.png, docs/ui.md updated.
+- Research round: docs/research.md adds the 5.2.0 research pass
+  (December season schedule, market notes and four buildable proposals).
+- Tests: func_test 1677 checks total (best win 12, toast timing 10).
+  check.py adds 5.3.0 needles. Loader pinned to v5.3.0.
+
 ## 5.2.0
 - Auto Queue connection guards are pure helpers:
   `Stats.queueGuard(ping, jitter, wasBad)` returns `(bad, event)` with

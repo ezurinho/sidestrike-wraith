@@ -1,4 +1,4 @@
-# Sidestrike Wraith v5.2.0
+# Sidestrike Wraith v5.3.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v5.2.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v5.3.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -263,6 +263,25 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 5.3.0:
+- **Best win stat**: Copy Stats adds a `BEST WIN` line and Copy Diag adds
+  `best win ...`, both from `Stats.bestWinText(Stats.data.matches)`.
+  `Stats.bestWin(list)` scans the saved matches and picks the win with the
+  highest goal margin (a tied margin goes to the higher score);
+  `Stats.bestWinText` formats it as `4-1  ·  +3  ·  G3 S1` (plus `  MVP`
+  when that match was an MVP) or `No wins yet`.
+- **Midnight indigo glass**: the UI failure fallback is now a 336 x 100
+  midnight indigo glass card (`#0A0E1A` fill, r12, `#283456` outline,
+  blue-violet accent bar and brand tile) with the version heading, note,
+  orange `UNLOAD` button and toast line. The mini HUD matches the glass
+  look. Toasts now size their duration to the text through
+  `ACCENTS.toastDuration`, `ACCENTS.toastLine` and `ACCENTS.seq`.
+- **Research round**: docs/research.md adds the 5.2.0 research pass
+  (December season schedule, market notes and four buildable proposals).
+- Tests: func_test adds 12 checks (best win) and 10 checks (toast timing;
+  1677 total), ui_mount covers both, render_ui4 redraws the fallback and
+  mini HUD renders. Loader pinned to v5.3.0.
 
 New in 5.2.0:
 - **Auto Queue connection guards as pure helpers**:

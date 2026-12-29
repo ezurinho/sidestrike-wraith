@@ -395,6 +395,9 @@ def main():
     "Stats.tiltDo(now)", "Stats.data.agent = nil", "dec.agent",
     "function Stats.queueGuard(ping, jitter, wasBad)", "function Stats.rankedGuard(ping, jitter, ranked)",
     "state.queueBad = false",
+    "function Stats.bestWin(list)", "function Stats.bestWinText(list)", "BEST WIN  ",
+    "ACCENTS.toastDuration = function(text)", "ACCENTS.toastLine = function(text, max)",
+    "ACCENTS.seq = function(c)", "toast.Name = \"ToastLine\"",
     "#4D9FFF", "#FF7A3D", "#2BD576", "#B06CFF", "#0A0E1A", "#131A2E", "#283456", "#F4F7FF", "#9CA8C8", "#1C2646", "#16203A",
     "Title = \"Win rate\"", "Title = \"Hit rate\"",
 ):

@@ -152,7 +152,10 @@ env.Color3 = {
 	fromHex = function(h) return { r = 0, g = 0, b = 0 } end,
 	new = function(r, g, b) return { r = r, g = g, b = b } end,
 }
-env.UDim2 = { new = function(...) return { ... } end, fromOffset = function(x, y) return { x = x, y = y } end }
+env.UDim2 = { new = function(...) return { ... } end, fromOffset = function(x, y) return { x = x, y = y } end, fromScale = function(x, y) return { x = x, y = y } end }
+env.UDim = { new = function(...) return { ... } end }
+env.ColorSequence = { new = function(...) return { ... } end }
+env.ColorSequenceKeypoint = { new = function(...) return { ... } end }
 env.Vector2 = { new = function(x, y) return { x = x, y = y } end }
 env.Vector3 = { new = function(x, y, z) return { x = x, y = y, z = z } end }
 env.TweenInfo = { new = function(...) return { ... } end }
