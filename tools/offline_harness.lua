@@ -462,7 +462,13 @@ if api and api.config then
 	world.cars[1].body.y = 1.5
 	world.cars[2].body.x = 12
 	world.cars[2].body.y = 1.5
-	runTicks(4)
+	-- forced kickoff: Kickoff = GOLD makes the bot play GOLD KICKOFF
+	api.config.kickoff = "GOLD"
+	runTicks(6)
+	local kfAct = tostring(api.action and api.action() or "")
+	local kd0 = tostring(api.diag())
+	print("KICKOFFFORCE gold=" .. tostring(kfAct == "GOLD KICKOFF"))
+	api.config.kickoff = "Auto"
 	ClientState.state.s1 = 1
 	runTicks(3)
 	local kd1 = tostring(api.diag())

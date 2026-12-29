@@ -40,6 +40,7 @@ Auto Play and Auto Keeper are on.
 |---|---|---|
 | Stick Power | 85% | Max stick output. Lower = softer turns. |
 | Stick Speed | 50% | How fast the stick follows the target. Lower = smoother. |
+| Kickoff | Auto | Kickoff used by the bot: Auto (Kickoff Lab best rate), FAKE, GOLD or SIMPLE. A forced kickoff shows in the Kickoff Lab card, the diag line and Copy Stats. |
 | Key Auto Play | LeftShift | Key that turns Auto Play on and off. Click SET, then press any key. |
 | Key Hide | RightShift | Key that cycles the panel: panel -> mini HUD -> hidden. Click SET, then press any key. |
 | Key Mini | F2 | Key that switches between the panel and the mini HUD. Click SET, then press any key. |

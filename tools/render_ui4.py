@@ -510,6 +510,8 @@ def page_tune(d, x, y, w):
     y = section(d, x, y, w, "Stick")
     y = slider_card(d, x, y, w, "Stick Power", "How far the stick goes. 100% is full power.", 0.85, "0.85")
     y = slider_card(d, x, y, w, "Stick Speed", "How fast the bot moves the stick.", 0.50, "0.50")
+    y = section(d, x, y, w, "Kickoff")
+    y = dropdown_card(d, x, y, w, "Kickoff", "Auto uses the Kickoff Lab best rate. Or force one kickoff.", "Auto")
     y = section(d, x, y, w, "Audio")
     y = slider_card(d, x, y, w, "Sound Volume", "Volume of the panel sounds. 0 = silent.", 0.60, "0.60")
     y = section(d, x, y, w, "Window")
@@ -680,7 +682,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 786, "toggles": 560, "queue": 620, "tune": 714, "train": 560, "stats": 766, "about": 670 }
+PAGE_H = { "home": 786, "toggles": 560, "queue": 620, "tune": 778, "train": 560, "stats": 766, "about": 670 }
 
 
 def main():

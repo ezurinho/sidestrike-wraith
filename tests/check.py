@@ -291,6 +291,7 @@ def main():
     "Stats.kickData", "Stats.kickRecord", "Stats.kickPick", "Stats.kickBest", "Stats.kickText", "Kickoff Lab", "Reset Kickoff Lab", "KICKOFF LAB RESET", "try another kickoff, you lose the kickoff often", "the bot picks it 2 of 3 kickoffs", "Stats.data.kick = Stats.kickRecord",
     "holdUntil", "Human.lastTarget.x, Human.lastTarget.y = sx, sy", "holdMin", "stick curve and mistakes",
     "right skewed like real players", "kickoffs %d/%d", "KICKOFFS  ", "span * 0.45", "span * 0.55",
+    "kickoff = \"Auto\"", "set Kickoff to Auto to use the best rate", "KICKOFF  auto", 'addDropdown(TabTune, "kickoff"', "kForce == \"FAKE\"",
     "interpText", "interpText(ClientState and ClientState.interp)", "Interp %s", "ClientState.interp",
     "ownNow", "OWN GOAL",
 ):
@@ -324,6 +325,7 @@ def main():
             "soundVolume": "0.6",
             "uiScale": "1",
             "rotateModes": "false",
+            "kickoff": '"Auto"',
             "accent": '"Blue"',
         }
         for key, val in want.items():

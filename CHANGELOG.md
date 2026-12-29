@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.81.0
+- Kickoff selector in Tune: Auto (Kickoff Lab picker, default), FAKE,
+  GOLD or SIMPLE. Forced kickoff shows in the Kickoff Lab card, the diag
+  line and Copy Stats.
+- Research review in docs/research.md (Sidestrike Soccer wiki, Mogz
+  mechanics, gamebot.ai variance; skipped ideas listed).
+- Tests: func_test adds 2 checks, harness forces Kickoff = GOLD.
+  check.py adds 4.81.0 needles. Loader pinned to v4.81.0.
+
 ## 4.80.0
 - Humanizer hold spread: right skewed hold (base 80 to 111 ms normal,
   15% add 0 to 38 ms, never over 150 ms; low 60 to 110 ms, high 100 to

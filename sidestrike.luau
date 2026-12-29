@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.80.0"
+local VERSION = "4.81.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -32,6 +32,7 @@ local CONFIG = {
 	failRate = 0.20,
 	precision = 0.85,
 	mechLevel = 0,
+	kickoff = "Auto",
 	aggro = 0.5,
 	rankPreset = "Safe",
 	rankGoal = "None",
@@ -4098,7 +4099,7 @@ function Stats.kickPick(k, tries)
 	return nil
 end
 
-function Stats.kickText(k)
+function Stats.kickText(k, forced)
 	local d = Stats.kickData(k)
 	local n = d.w + d.l
 	if n == 0 then
@@ -4113,7 +4114,13 @@ function Stats.kickText(k)
 		end
 	end
 	local best = Stats.kickBest(d)
-	local bestTxt = best ~= "" and ("best " .. string.lower(best) .. "  ·  the bot picks it 2 of 3 kickoffs") or "no best yet"
+	local f = tostring(forced or "Auto")
+	local bestTxt
+	if f ~= "Auto" and f ~= "" then
+		bestTxt = "forced " .. string.lower(f) .. "  ·  set Kickoff to Auto to use the best rate"
+	else
+		bestTxt = best ~= "" and ("best " .. string.lower(best) .. "  ·  the bot picks it 2 of 3 kickoffs") or "no best yet"
+	end
 	return string.format("goals %d/%d (%d%%)  ·  %s\n%s", d.w, n, pct, table.concat(parts, "  "), bestTxt)
 end
 
@@ -4557,7 +4564,7 @@ local function diagText()
 	add("rank goal " .. tostring(CONFIG.rankGoal or "None") .. "  jobs " .. tostring(Stats.data.sessions or 0))
 	add("shots tracked " .. tostring(type(Stats.data.shots) == "table" and next(Stats.data.shots) ~= nil and "yes" or "no"))
 	add("aerial " .. string.gsub(tostring(Stats.aerialText(Stats.data.aerial)), "\n", "  |  "))
-	add("kickoff " .. string.gsub(tostring(Stats.kickText(Stats.data.kick)), "\n", "  |  "))
+	add("kickoff " .. string.gsub(tostring(Stats.kickText(Stats.data.kick, CONFIG.kickoff)), "\n", "  |  "))
 	return table.concat(lines, "\n")
 end
 
@@ -5110,10 +5117,13 @@ local function decide(now)
 	if kickoff and not bot.inKickoff then
 		bot.inKickoff = true
 		local kd = Stats.kickData(Stats.data.kick)
+		local kForce = tostring(CONFIG.kickoff or "Auto")
 		if shotTrainer and shotName == "GOLD KICKOFF" then
 			bot.kickStrat = "GOLD"
 		elseif shotTrainer and shotName == "FAKE KICKOFF" then
 			bot.kickStrat = "FAKE"
+		elseif kForce == "FAKE" or kForce == "GOLD" or kForce == "SIMPLE" or kForce == "PANCAKE" then
+			bot.kickStrat = kForce
 		elseif mech >= 1 then
 			local kp = Stats.kickPick(kd, kd.tries)
 			if kp == "FAKE" or kp == "GOLD" then
@@ -7993,6 +8003,11 @@ local function makeUI()
 		TabTune:Section({ Title = "Stick" })
 		addSlider(TabTune, "stickPower", "Stick Power", "How far the stick goes. 100% is full power.", 0.4, 1, 0.01)
 		addSlider(TabTune, "stickSpeed", "Stick Speed", "How fast the bot moves the stick.", 0.2, 1, 0.01)
+		TabTune:Section({ Title = "Kickoff" })
+		addDropdown(TabTune, "kickoff", "Kickoff", "Auto uses the Kickoff Lab best rate. Or force one kickoff.", { "Auto", "FAKE", "GOLD", "SIMPLE" }, function(v)
+			state.statsSig = nil
+			notify(v == "Auto" and "KICKOFF  auto" or ("KICKOFF  " .. string.lower(tostring(v))), true)
+		end)
 		TabTune:Section({ Title = "Audio" })
 		addSlider(TabTune, "soundVolume", "Sound Volume", "Volume of the panel sounds. 0 = silent.", 0, 1, 0.05)
 		TabTune:Section({ Title = "Window" })
@@ -8179,7 +8194,7 @@ local function makeUI()
 		TabStats:Section({ Title = "Aerial Lab" })
 		local aerialPara = TabStats:Paragraph({ Title = "Aerial Lab", Desc = Stats.aerialText(Stats.data.aerial) })
 		TabStats:Section({ Title = "Kickoff Lab" })
-		local kickPara = TabStats:Paragraph({ Title = "Kickoff Lab", Desc = Stats.kickText(Stats.data.kick) })
+		local kickPara = TabStats:Paragraph({ Title = "Kickoff Lab", Desc = Stats.kickText(Stats.data.kick, CONFIG.kickoff) })
 		TabStats:Section({ Title = "Learning" })
 		local learnPara = TabStats:Paragraph({ Title = "Learning", Desc = "LEARNED 0 of 0 cells" })
 		local mapPara = TabStats:Paragraph({ Title = "Maps", Desc = "-" })
@@ -8217,7 +8232,7 @@ local function makeUI()
 					Stats.data.aerial = Stats.aerialData(Stats.data.aerial)
 					Stats.dirty = true
 					aerialPara:SetDesc(Stats.aerialText(Stats.data.aerial))
-					kickPara:SetDesc(Stats.kickText(Stats.data.kick))
+					kickPara:SetDesc(Stats.kickText(Stats.data.kick, CONFIG.kickoff))
 					notify("AERIAL LAB RESET", true)
 				end)
 			end,
@@ -8230,7 +8245,7 @@ local function makeUI()
 				pcall(function()
 					Stats.data.kick = Stats.kickData(nil)
 					Stats.dirty = true
-					kickPara:SetDesc(Stats.kickText(Stats.data.kick))
+					kickPara:SetDesc(Stats.kickText(Stats.data.kick, CONFIG.kickoff))
 					notify("KICKOFF LAB RESET", true)
 				end)
 			end,
@@ -8242,7 +8257,7 @@ local function makeUI()
 			Callback = function()
 				pcall(function()
 					local info = Stats.summary()
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick), "\n", "  |  ")
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ")
 					copyText(txt, "STATS COPIED")
 				end)
 			end,

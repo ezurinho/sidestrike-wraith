@@ -1009,3 +1009,36 @@ row in `--kick-lab` as a reference.
   SHADOW (moves to a point 6 m toward our goal from the predicted ball
   point) and SUPPORT (holds behind the ball when a mate is closer), and
   the sim does not model SHADOW, so nothing changed there.
+
+## Round 4.81.0 research review (deep search first)
+
+Sources read for this round:
+
+- Sidestrike Soccer Wiki "Ball Control: Touch, Dribble & Shot Tips":
+  angled touches keep possession, match the ball's speed before contact,
+  time the jump before adding boost, keep a boost reserve after a missed
+  challenge.
+- Sidestrike Soccer Wiki "2v2: Rotation Guide": never both challenge the
+  same ball; one attacks and the other covers; rotate back through a
+  wide lane; slow possession when leading.
+- Mogz "Every Single Mechanic in Rocket League Sideswipe in 2026":
+  wave dash, super jump, turtle, wall catch, ceiling flick.
+- gamebot.ai "Designing Fair Bot Behavior Without Predictable
+  Patterns": controlled variance in reaction timings.
+
+### What shipped
+
+- Kickoff selector in Tune: Auto (the Kickoff Lab picker, default),
+  FAKE, GOLD or SIMPLE. A forced kickoff is used on every kickoff and
+  the Kickoff Lab card, the diag line and Copy Stats say
+  `forced gold  ·  set Kickoff to Auto to use the best rate`.
+- Tests: func_test checks the forced text and the Auto text; the
+  harness forces Kickoff = GOLD and checks the action is GOLD KICKOFF.
+
+### What was skipped
+
+- Tempo control (slow when leading, press when trailing): tested in
+  match_sim in v4.25 and scored less (3.58 vs 4.50 goals for).
+- Wave dash, super jump, wall catch, ceiling flick: the bot has no
+  offline model for them and the sim cannot measure them.
+- Shadow speed matching: the sim does not model SHADOW.

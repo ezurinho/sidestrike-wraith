@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.80.0
+# Sidestrike Wraith v4.81.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.80.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.81.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,20 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.81.0:
+- **Kickoff selector**: new Kickoff dropdown in Tune. Auto (default)
+  uses the Kickoff Lab best rate; FAKE, GOLD or SIMPLE forces that
+  kickoff on every kickoff. The Kickoff Lab card, the diag line and
+  Copy Stats say `forced gold  ·  set Kickoff to Auto to use the best
+  rate` when a kickoff is forced.
+- **Research review**: docs/research.md has the 4.81.0 search notes
+  (Sidestrike Soccer wiki ball control and 2v2 rotation, Mogz mechanics
+  list, gamebot.ai variance) and why tempo control, wave dash, super
+  jump, wall catch and shadow speed matching were skipped.
+- Tests: func_test adds 2 checks (forced and Auto kickoff text), the
+  harness forces Kickoff = GOLD and checks the action is GOLD KICKOFF.
+  check.py adds 4.81.0 needles. Loader pinned to v4.81.0.
 
 New in 4.80.0:
 - **Humanizer hold spread**: the reaction hold is now right skewed like
