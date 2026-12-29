@@ -643,3 +643,10 @@ text into the notice, so the bot keeps running.
 - New toasts: `RANKED PAUSED  ping 200 ms`, `RANKED PAUSED  jitter 80 ms`
   and `RANKED RESUMED`.
 - Live card: `QUEUE PAUSED` also shows while the ranked guard waits.
+
+## Missing field guards (4.76.0)
+
+- Live card: shows `WAITING  game data` when the car or the ball is
+  missing for a moment.
+- Game state card: the title goes back to `OK` after a short error
+  (state.lastError clears on the next good step).

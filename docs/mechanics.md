@@ -1083,3 +1083,22 @@ With the brain the rotation clearly pays: fewer goals against in both modes
 - Harness: ping 200 ms with ranked -> no act (`RANKEDBAD act=none`), ping
   42 ms -> `playRanked`; empty modules -> no act (`READYBAD act=none`),
   modules back -> `playPublic`.
+
+## Missing field guards and last error clear (v4.76)
+
+- `decide`: `me = w.cars and w.cars[slot]`, `ball = w.ball`; when `me`,
+  `me.body` or `ball` is nil it sets status `WAITING  game data` and
+  returns neutral input (no error).
+- `goalShape(w, idx)`: checks `w.arena`, `arena.goals` and the goal
+  before calling `goalBox`.
+- Car loops (`pickTarget` aim post, opponent list, teammate check,
+  opponent model): `ipairs(w.cars or {})` and `car.body and
+  car.body.active`.
+- Other reads: `meB and bb` before the touch distance, `if bb then
+  state.lastBallHigh = ...`, `carC and carC.body and bb`, `meB and bb`
+  in the play touch check, `w.cars ~= nil` in readEnv.
+- Heartbeat: on a successful step, `state.lastError = nil`, so the Game
+  state card goes back to `OK` after a short error.
+- Harness: 11 robustness probes null out roster, state, profile,
+  settings, mut, ball, car, arena, car body, session and client; every
+  probe must end with `last error none`.

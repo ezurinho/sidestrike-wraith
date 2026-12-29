@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.76.0
+- Quality pass: decide checks the car, the car body and the ball (shows
+  WAITING  game data and sends nothing); goalShape checks the arena and
+  the goal; every car loop checks w.cars and car.body; readEnv checks
+  w.cars before indexing the slot.
+- Last error clears: when a step succeeds again, state.lastError is
+  cleared, so the Game state card goes back to OK.
+- Harness robustness: nulls out 11 game fields one at a time and checks
+  that step never errors.
+- Tests: check.py adds 4.76.0 needles. Loader pinned to v4.76.0.
+
 ## 4.75.0
 - Auto Queue waits for the game: no queue call while ClientState.profile,
   ClientState.remotes and NetBridge.client are all nil.

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.75.0
+# Sidestrike Wraith v4.76.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.75.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.76.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,19 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.76.0:
+- **Quality pass**: the bot no longer errors when a game field is missing
+  for a moment. `decide` checks the car, the car body and the ball (shows
+  `WAITING  game data` and sends nothing), `goalShape` checks the arena
+  and the goal, and every car loop checks `w.cars` and `car.body`.
+- **Last error clears**: when a step succeeds again, `state.lastError` is
+  cleared, so the Game state card goes back to `OK` after a short error
+  instead of staying `ERROR` forever.
+- **Harness robustness**: the offline harness now nulls out 11 game
+  fields one at a time (roster, state, profile, settings, mut, ball, car,
+  arena, car body, session, client) and checks that step never errors.
+- Tests: check.py adds 4.76.0 needles. Loader pinned to v4.76.0.
 
 New in 4.75.0:
 - **Auto Queue waits for the game**: Auto Queue no longer calls the queue
@@ -993,7 +1006,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.75)
+## Status (v4.76)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -1071,7 +1084,7 @@ OK / WAIT / ERROR and queue / party / tourney / afk / rejoin states, the
 party invite toast, the offline harness end to end auto play check, the
 Aerial Lab card with the jump lead bandit per height band, the course and
 showcase toasts, the bump counter, the bump coach tip, the Auto Queue connection guard, the
-ranked guard and the game ready guard.
+ranked guard, the game ready guard and the missing field guards.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.

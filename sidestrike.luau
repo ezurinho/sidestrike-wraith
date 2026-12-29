@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.75.0"
+local VERSION = "4.76.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3546,7 +3546,13 @@ end
 -- ======================= arena geometry =======================
 
 local function goalShape(w, idx)
-	return goalBox(w.arena.goals[idx], w.arena.goalLine)
+	local arena = w and w.arena
+	local goals = arena and arena.goals
+	local g = goals and goals[idx]
+	if g == nil then
+		return nil
+	end
+	return goalBox(g, arena.goalLine)
 end
 
 local function pickTarget(w, slot, team, now, mode)
@@ -3563,8 +3569,8 @@ local function pickTarget(w, slot, team, now, mode)
 	local keeperY, keeperDist = nil, 1e9
 	local roster = ClientState.roster
 	if roster and CONFIG.aimPost then
-		for i, car in ipairs(w.cars) do
-			if i ~= slot and car.body.active then
+		for i, car in ipairs(w.cars or {}) do
+			if i ~= slot and car.body and car.body.active then
 				local info = roster[i]
 				if info and info.team ~= team then
 					local d = math.abs(car.body.x - line)
@@ -3984,6 +3990,7 @@ local function readEnv(now)
 		and ClientState.drill == nil
 		and ClientState.course == nil
 		and ClientState.showcase == nil
+		and w.cars ~= nil
 		and w.cars[slot] ~= nil
 	if not live then
 		return nil, session
@@ -4471,8 +4478,12 @@ local function decide(now)
 	end
 	local w, slot, team, teamSize, mode = env.w, env.slot, env.team, env.teamSize, env.mode
 	local reach = mutReach(w.mut)
-	local me = w.cars[slot]
+	local me = w.cars and w.cars[slot]
 	local ball = w.ball
+	if me == nil or me.body == nil or ball == nil then
+		state.status = "WAITING  game data"
+		return 0, 0, false, false, false, false, false, "IDLE", false
+	end
 	local body = me.body
 	local cx, cy, cvx, cvy = body.x, body.y, body.vx, body.vy
 	local bx, by, bvx, bvy = ball.x, ball.y, ball.vx, ball.vy
@@ -4575,8 +4586,8 @@ local function decide(now)
 	local opps = {}
 	local oppNearBall = false
 	local roster0 = ClientState.roster or {}
-	for i, car in ipairs(w.cars) do
-		if i ~= slot and car.body.active then
+	for i, car in ipairs(w.cars or {}) do
+		if i ~= slot and car.body and car.body.active then
 			local inf = roster0[i]
 			if inf and inf.team ~= team then
 				local ob = car.body
@@ -4594,8 +4605,8 @@ local function decide(now)
 		local roster = ClientState.roster or {}
 		local myDist = len(bx - cx, by - cy)
 		local margin = 4.5 - 2.5 * (CONFIG.aggro or 1)
-		for i, car in ipairs(w.cars) do
-			if i ~= slot and car.body.active then
+		for i, car in ipairs(w.cars or {}) do
+			if i ~= slot and car.body and car.body.active then
 				local info = roster[i]
 				if info and info.team == team then
 					if len(car.body.x - bx, car.body.y - by) + margin < myDist then
@@ -6258,7 +6269,9 @@ local function step()
 					if w and slot and w.cars[slot] then
 						local meB = w.cars[slot].body
 						local bb = w.ball
-						touched = len(meB.x - bb.x, meB.y - bb.y) < 3.2
+						if meB and bb then
+							touched = len(meB.x - bb.x, meB.y - bb.y) < 3.2
+						end
 					end
 				end)
 				hitNow = touched or goalNow == true or fxActHit(state.fxLog, shotNow, state.shot.startedAt or 0) or (state.fxHit ~= nil and (state.fxHit.t or 0) >= (state.shot.startedAt or 0))
@@ -6610,15 +6623,17 @@ local function step()
 				end
 			end
 			local bb = w.ball
-			state.lastBallHigh = bb.y > 5.0
+			if bb then
+				state.lastBallHigh = bb.y > 5.0
+			end
 			local roster = ClientState.roster or {}
 			local teamNow = 1
 			local info = roster[ClientState.mySlot or 0]
 			teamNow = (info and info.team) or 1
 			local bestD, bestId, bestName, bestTitle, bestStreak = 1e9, nil, nil, "", 0
-			for i, car in ipairs(w.cars) do
+			for i, car in ipairs(w.cars or {}) do
 				local inf = roster[i]
-				if car.body.active and inf and inf.team ~= teamNow then
+				if bb and car.body and car.body.active and inf and inf.team ~= teamNow then
 					local d = len(car.body.x - bb.x, car.body.y - bb.y)
 					if d < bestD then
 						bestD = d
@@ -6688,8 +6703,8 @@ local function step()
 			state.lastMySaves = savesNow
 			-- coach: touches and time out of position
 			local slotC = c.slot or ClientState.mySlot
-			local carC = slotC and w.cars[slotC]
-			if carC then
+			local carC = slotC and w.cars and w.cars[slotC]
+			if carC and carC.body and bb then
 				local near = len(carC.body.x - bb.x, carC.body.y - bb.y) < 3.2
 				if near and not state.wasNearBall then
 					state.match.touches = (state.match.touches or 0) + 1
@@ -6743,7 +6758,7 @@ local function step()
 			if w and slot and w.cars[slot] then
 				local meB = w.cars[slot].body
 				local bb = w.ball
-				if len(meB.x - bb.x, meB.y - bb.y) < 3.2 then
+				if meB and bb and len(meB.x - bb.x, meB.y - bb.y) < 3.2 then
 					state.play.touched = true
 				end
 				local stn = ClientState.state
@@ -8838,6 +8853,8 @@ conns.conn = RunService.Heartbeat:Connect(function()
 			state.lastErrorAt = os.clock()
 			warn("[sidestrike-wraith] step error: " .. msg)
 		end
+	elseif state.lastError then
+		state.lastError = nil
 	end
 end)
 

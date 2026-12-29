@@ -516,6 +516,43 @@ if api and api.config then
 	ClientState.session = keepSession
 end
 
+-- robustness: null out one game field at a time, step must not error
+local function lastErr()
+	local d = tostring(api and api.diag and api.diag() or "")
+	local m = string.match(d, "last error ([^\n]+)")
+	return m or "?"
+end
+local function probe(name, fn, restore)
+	fn()
+	runTicks(40)
+	local e = lastErr()
+	print("ROBUST " .. name .. " err=" .. tostring(e))
+	restore()
+	runTicks(20)
+end
+local keepRoster = ClientState.roster
+probe("roster", function() ClientState.roster = nil end, function() ClientState.roster = keepRoster end)
+local keepState = ClientState.state
+probe("state", function() ClientState.state = nil end, function() ClientState.state = keepState end)
+local keepProfile = ClientState.profile
+probe("profile", function() ClientState.profile = nil end, function() ClientState.profile = keepProfile end)
+local keepSettings = ClientState.settings
+probe("settings", function() ClientState.settings = nil end, function() ClientState.settings = keepSettings end)
+local keepMut = world.mut
+probe("mut", function() world.mut = nil end, function() world.mut = keepMut end)
+local keepBall = world.ball
+probe("ball", function() world.ball = nil end, function() world.ball = keepBall end)
+local keepCar = world.cars[1]
+probe("car", function() world.cars[1] = nil end, function() world.cars[1] = keepCar end)
+local keepArena = world.arena
+probe("arena", function() world.arena = nil end, function() world.arena = keepArena end)
+local keepBody = keepCar and keepCar.body
+probe("carbody", function() if keepCar then keepCar.body = nil end end, function() if keepCar then keepCar.body = keepBody end end)
+local keepSession = ClientState.session
+probe("session", function() ClientState.session = nil end, function() ClientState.session = keepSession end)
+local keepClient = NetBridge.client
+probe("client", function() NetBridge.client = nil end, function() NetBridge.client = keepClient end)
+
 -- hook replaced test: game overwrites Controls.sample, step should re-hook
 local neutral = function() return 0, 0, false, false, false, false, false, false end
 Controls.sample = neutral
