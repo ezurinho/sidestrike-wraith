@@ -8,6 +8,7 @@ errors like calling an Instance as a function (v4.8.0 bug: a slider bar named
 Run: python tools/ui_mount.py
       (uses luau.exe from LUAU_BIN, tools/luau.exe, or ~/.capy/work/luau_cli)
 """
+
 import os
 import re
 import shutil
@@ -17,12 +18,14 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-PRE = r'''
+PRE = r"""
 local function mkEvent()
 	return { Connect = function(_, fn) return { Disconnect = function() end, Connected = true } end }
 end
+local MADE = {}
 local function mkInstance(class)
 	local o = { ClassName = class, _children = {} }
+	MADE[#MADE + 1] = o
 	local events = { MouseButton1Click = true, InputBegan = true, InputChanged = true, InputEnded = true, MouseEnter = true, MouseLeave = true, Activated = true, Changed = true }
 	setmetatable(o, {
 		__index = function(self, k)
@@ -40,7 +43,12 @@ local function mkInstance(class)
 			end
 			return rawget(self, k)
 		end,
-		__newindex = function(self, k, v) rawset(self, k, v) end,
+		__newindex = function(self, k, v)
+			if k == "Parent" and type(v) == "table" and rawget(v, "_children") then
+				table.insert(rawget(v, "_children"), self)
+			end
+			rawset(self, k, v)
+		end,
 	})
 	return o
 end
@@ -48,6 +56,12 @@ end
 local env = {}
 for k, v in pairs(_G) do env[k] = v end
 env._G = env
+env._made = MADE
+env._clearMade = function()
+	for i = #MADE, 1, -1 do
+		MADE[i] = nil
+	end
+end
 env.Instance = { new = mkInstance }
 env.UDim = { new = function(a, b) return { a, b } end }
 env.UDim2 = { new = function(a, b, c, d) return { a, b, c, d } end, fromScale = function(a, b) return { a, b } end, fromOffset = function(a, b) return { a, b } end }
@@ -60,6 +74,7 @@ env.Color3 = { fromRGB = function(r, g, b) return { R = r, G = g, B = b } end, n
 	return { R = r / 255, G = g / 255, B = b / 255 }
 end }
 env.ColorSequence = { new = function(...) return { ... } end }
+env.ColorSequenceKeypoint = { new = function(...) return { ... } end }
 env.NumberSequence = { new = function(...) return { ... } end }
 env.NumberSequenceKeypoint = { new = function(...) return { ... } end }
 env.TweenInfo = { new = function(...) return { ... } end }
@@ -706,9 +721,9 @@ env.game = {
 }
 
 local function RUN(...)
-'''
+"""
 
-POST = r'''
+POST = r"""
 end
 setfenv(RUN, env)
 local ok, err = pcall(RUN)
@@ -718,6 +733,83 @@ if not ok then
 end
 if type(env.UI) ~= "table" then
 	print("FAIL: UI was not created")
+	error("FAIL", 0)
+end
+local function nearv(a, b)
+	return type(a) == "number" and math.abs(a - b) < 0.002
+end
+local function isCol(c, hex)
+	local h = tostring(hex):gsub("#", "")
+	local r = tonumber(string.sub(h, 1, 2), 16)
+	local g = tonumber(string.sub(h, 3, 4), 16)
+	local b = tonumber(string.sub(h, 5, 6), 16)
+	return type(c) == "table" and nearv(c.R, r / 255) and nearv(c.G, g / 255) and nearv(c.B, b / 255)
+end
+local function findMade(pred)
+	for _, o in ipairs(env._made) do
+		if pred(o) then return o end
+	end
+	return nil
+end
+local function firstKid(p, pred)
+	for _, k in ipairs(rawget(p, "_children") or {}) do
+		if pred(k) then return k end
+	end
+	return nil
+end
+local function findGrad(root, holderName)
+	for _, k in ipairs(rawget(root, "_children") or {}) do
+		if holderName == nil or k.Name == holderName then
+			for _, c in ipairs(rawget(k, "_children") or {}) do
+				if c.ClassName == "UIGradient" then
+					return c, k
+				end
+			end
+		end
+	end
+	return nil
+end
+local function gradEnds(g, aHex, bHex)
+	local seq = g and g.Color
+	return type(seq) == "table" and #seq == 2 and isCol(seq[1][2], aHex) and isCol(seq[2][2], bHex)
+end
+local hud = findMade(function(o) return o.Name == "MiniHud" end)
+if not hud then
+	print("FAIL: mini HUD not found")
+	error("FAIL", 0)
+end
+if not isCol(hud.BackgroundColor3, "#0A0E1A") then
+	print("FAIL: mini HUD background is not midnight indigo")
+	error("FAIL", 0)
+end
+local hudCorner = firstKid(hud, function(k) return k.ClassName == "UICorner" end)
+if not (hudCorner and type(hudCorner.CornerRadius) == "table" and hudCorner.CornerRadius[2] == 9) then
+	print("FAIL: mini HUD corner radius")
+	error("FAIL", 0)
+end
+local hudStroke = firstKid(hud, function(k) return k.ClassName == "UIStroke" end)
+if not (hudStroke and isCol(hudStroke.Color, "#283456")) then
+	print("FAIL: mini HUD outline is not #283456")
+	error("FAIL", 0)
+end
+local barGrad, barHolder = findGrad(hud, "AccentBar")
+if not (barGrad and barGrad.Rotation == 90 and gradEnds(barGrad, "#4D9FFF", "#8B6CFF")) then
+	print("FAIL: mini HUD accent bar gradient")
+	error("FAIL", 0)
+end
+local logoGrad, logoHolder = findGrad(hud, "BrandTile")
+if not (logoGrad and gradEnds(logoGrad, "#4D9FFF", "#8B6CFF")) then
+	print("FAIL: mini HUD brand tile gradient")
+	error("FAIL", 0)
+end
+local hudSep = 0
+for _, k in ipairs(rawget(hud, "_children") or {}) do
+	if k.ClassName == "Frame" and k ~= barHolder and k ~= logoHolder and type(k.Size) == "table" and k.Size[2] == 1 then
+		hudSep = hudSep + 1
+	end
+end
+if hudSep ~= 2 then
+	print("FAIL: mini HUD separators: " .. tostring(hudSep))
 	error("FAIL", 0)
 end
 local ok2, err2 = pcall(function()
@@ -754,6 +846,8 @@ env.UI.setPing(nil, nil, nil, nil)
 env.UI.setPing(42, 60, 58, 18)
 env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, a = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
 	env.UI.notify("HI", true)
+	env.UI.notify("FORFEIT VOTE  1/2  ·  leaving counts as a loss  ·  open the menu to vote", false)
+	env.UI.notify(string.rep("x", 200), false)
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, premium = true, crates = 3, xpBoostUntil = os.time() + 3600, winStreak = 4, lostStreak = 0, matches = 49, wins = 31, goals = 121, assists = 41, saves = 26, shots = 211 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12, crates = 2, blueprints = 1, challenges = 4 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
 	env.UI.setUpdate("9.9.9")
@@ -1345,8 +1439,26 @@ if pbCount ~= 5 then
 	print("FAIL: progress bars: " .. tostring(pbCount))
 	error("FAIL", 0)
 end
+local barGrad2 = findGrad(hud, "AccentBar")
+local logoGrad2 = findGrad(hud, "BrandTile")
+if not (gradEnds(barGrad2, "#FF7A3D", "#8B6CFF") and gradEnds(logoGrad2, "#FF7A3D", "#8B6CFF")) then
+	print("FAIL: mini HUD gradients did not follow the accent change")
+	error("FAIL", 0)
+end
+local shortDur, longDur, capDur
+for _, n in ipairs(W.notifies) do
+	if n.Content == "HI" then shortDur = n.Duration end
+	if n.Content == "FORFEIT VOTE  1/2  ·  leaving counts as a loss  ·  open the menu to vote" then longDur = n.Duration end
+	if n.Content == string.rep("x", 200) then capDur = n.Duration end
+end
+if not (nearv(shortDur, 2.2) and longDur and longDur > 3.0 and longDur <= 4.2 and nearv(capDur, 4.2)) then
+	print("FAIL: toast durations: " .. tostring(shortDur) .. " / " .. tostring(longDur) .. " / " .. tostring(capDur))
+	error("FAIL", 0)
+end
 env.WINDUI_FAIL = true
 env.UI = nil
+env._clearMade()
+env.CONFIG.accent = "Blue"
 local ok3, err3 = pcall(RUN)
 if not ok3 then
 	print("FAIL fallback: " .. tostring(err3))
@@ -1356,16 +1468,82 @@ if type(env.UI) ~= "table" or env.UI.fallback ~= true then
 	print("FAIL: fallback UI not created")
 	error("FAIL", 0)
 end
+local fgui = findMade(function(o) return o.ClassName == "ScreenGui" and o.Name == "SidestrikeWraith" end)
+local card = fgui and firstKid(fgui, function(k) return k.Name == "FallbackCard" end)
+if not card then
+	print("FAIL: fallback card missing")
+	error("FAIL", 0)
+end
+if not isCol(card.BackgroundColor3, "#0A0E1A") then
+	print("FAIL: fallback card is not midnight indigo")
+	error("FAIL", 0)
+end
+local cardCorner = firstKid(card, function(k) return k.ClassName == "UICorner" end)
+if not (cardCorner and type(cardCorner.CornerRadius) == "table" and cardCorner.CornerRadius[2] == 12) then
+	print("FAIL: fallback card corner radius")
+	error("FAIL", 0)
+end
+local cardStroke = firstKid(card, function(k) return k.ClassName == "UIStroke" end)
+if not (cardStroke and isCol(cardStroke.Color, "#283456")) then
+	print("FAIL: fallback card outline is not #283456")
+	error("FAIL", 0)
+end
+local cardGrad = findGrad(card, "AccentBar")
+if not (cardGrad and cardGrad.Rotation == 90 and gradEnds(cardGrad, "#4D9FFF", "#8B6CFF")) then
+	print("FAIL: fallback accent bar gradient")
+	error("FAIL", 0)
+end
+local tileGrad = findGrad(card, "BrandTile")
+if not gradEnds(tileGrad, "#4D9FFF", "#8B6CFF") then
+	print("FAIL: fallback brand tile gradient")
+	error("FAIL", 0)
+end
+local unloadBtn = firstKid(card, function(k) return k.ClassName == "TextButton" end)
+if not (unloadBtn and unloadBtn.Text == "UNLOAD" and isCol(unloadBtn.BackgroundColor3, "#FF7A3D")) then
+	print("FAIL: fallback UNLOAD button")
+	error("FAIL", 0)
+end
+local noteLbl = firstKid(card, function(k) return k.ClassName == "TextLabel" and tostring(k.Text):find("UI library failed to load", 1, true) ~= nil end)
+if not (noteLbl and isCol(noteLbl.TextColor3, "#9CA8C8")) then
+	print("FAIL: fallback note label")
+	error("FAIL", 0)
+end
+local toastLbl = firstKid(card, function(k) return k.Name == "ToastLine" end)
+if not (toastLbl and toastLbl.Text == "") then
+	print("FAIL: fallback toast line missing")
+	error("FAIL", 0)
+end
 env.UI.setStatus("MATCH")
 env.UI.notify("TEST", true)
+if tostring(noteLbl.Text):find("UI library failed to load", 1, true) == nil then
+	print("FAIL: fallback note was overwritten by a toast")
+	error("FAIL", 0)
+end
+if toastLbl.Text ~= "TEST" or not isCol(toastLbl.TextColor3, "#2BD576") then
+	print("FAIL: fallback toast good: " .. tostring(toastLbl.Text))
+	error("FAIL", 0)
+end
+env.UI.notify("bad  thing\nsecond line", false)
+if toastLbl.Text ~= "bad thing second line" or not isCol(toastLbl.TextColor3, "#FF7A3D") then
+	print("FAIL: fallback toast bad: " .. tostring(toastLbl.Text))
+	error("FAIL", 0)
+end
+env.UI.notify(string.rep("X", 80), true)
+if #toastLbl.Text ~= 59 or string.sub(toastLbl.Text, -3) ~= "..." then
+	print("FAIL: fallback toast cap: " .. tostring(#toastLbl.Text))
+	error("FAIL", 0)
+end
 env.UI.destroy()
 print("UI mount OK")
-'''
+"""
 
 
 def find_luau():
-    cands = [os.environ.get("LUAU_BIN"), os.path.join(ROOT, "tools", "luau.exe"),
-             os.path.expanduser("~/.capy/work/luau_cli/luau.exe")]
+    cands = [
+        os.environ.get("LUAU_BIN"),
+        os.path.join(ROOT, "tools", "luau.exe"),
+        os.path.expanduser("~/.capy/work/luau_cli/luau.exe"),
+    ]
     for c in cands:
         if c and os.path.isfile(c):
             return c
@@ -1378,9 +1556,15 @@ def main():
         print("skip: luau.exe not found (set LUAU_BIN)")
         return 0
     src = open(os.path.join(ROOT, "sidestrike.luau"), encoding="utf-8").read()
+    # ACCENTS and its toast/gradient helpers live above makeUI; keep the real ones
+    hi = src.index("local ACCENTS = {")
+    hj = src.index("\n-- Progress from the game profile", hi)
+    helper_src = src[hi:hj]
     start = src.index("local function makeUI()")
-    end = src.index("-- ======================= hook Controls.sample =======================")
-    ui = src[start:end]
+    end = src.index(
+        "-- ======================= hook Controls.sample ======================="
+    )
+    ui = helper_src + "\n" + src[start:end]
     body = PRE + ui + "\npcall(makeUI)\n" + POST
     fd, path = tempfile.mkstemp(suffix=".lua")
     os.close(fd)

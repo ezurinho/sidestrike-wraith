@@ -1,7 +1,8 @@
-"""Render the Sidestrike Wraith panel (WindUI, v4.68) to PNG.
+"""Render the Sidestrike Wraith panel (WindUI, midnight indigo glass) to PNG.
 
 Draws the seven tabs: Home, Toggles, Queue, Tune, Train, Stats, About,
-plus the compact mini HUD strip.
+the compact mini HUD strip, and the fallback notice card shown when
+WindUI cannot load.
 Run: python tools/render_ui4.py <out_dir>
 """
 import os
@@ -27,6 +28,7 @@ BLUE = (77, 159, 255)
 BLUE_DIM = (30, 62, 124)
 VIOLET = (139, 108, 255)
 ORANGE = (255, 122, 61)
+GREEN = (43, 213, 118)
 ONHERO = (8, 14, 28)
 DOT_R = (255, 95, 87)
 DOT_Y = (254, 188, 46)
@@ -788,16 +790,33 @@ PAGES = {
 
 
 def mini_hud(d, x0, y0):
+    # mirrors the live mini HUD: 236 x 28 glass strip, r9, #0A0E1A fill
     rrect(d, x0 + 2, y0 + 3, 236, 28, 9, fill=(4, 6, 12))
-    rrect(d, x0, y0, 236, 28, 9, fill=(16, 23, 44), outline=LINE)
+    rrect(d, x0, y0, 236, 28, 9, fill=BG, outline=LINE)
     paste_grad(x0 + 2, y0 + 2, 3, 24, BLUE, VIOLET, 1.5, vertical=True)
     paste_grad(x0 + 8, y0 + 4, 20, 20, BLUE, VIOLET, 6)
-    txt(d, x0 + 18, y0 + 14, "W", "bold", 11, (255, 255, 255), anchor="mm")
-    txt(d, x0 + 34, y0 + 14, "60 FPS", "mono", 9.5, TEXT, anchor="lm")
-    txt(d, x0 + 84, y0 + 14, "320 MS", "mono", 9.5, ORANGE, anchor="lm")
-    txt(d, x0 + 129, y0 + 14, "9:30", "mono", 9.5, BLUE, anchor="lm")
+    txt(d, x0 + 18, y0 + 14, "W", "bold", 11, TEXT, anchor="mm")
+    rect(d, x0 + 79, y0 + 8, 1, 12, LINE)
+    rect(d, x0 + 125, y0 + 8, 1, 12, LINE)
+    txt(d, x0 + 32, y0 + 14, "60 FPS", "mono", 9.5, TEXT, anchor="lm")
+    txt(d, x0 + 82, y0 + 14, "320 MS", "mono", 9.5, ORANGE, anchor="lm")
+    txt(d, x0 + 128, y0 + 14, "9:30", "mono", 9.5, BLUE, anchor="lm")
     txt(d, x0 + 212, y0 + 14, "TILT", "bold", 10, BLUE, anchor="rm")
-    txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
+    txt(d, x0 + 226, y0 + 14, "x", "semi", 11, DIM, anchor="mm")
+
+
+def fallback_card(d, x0, y0):
+    # mirrors the live fallback notice: 336 x 100 glass card, r12, #0A0E1A fill
+    rrect(d, x0 + 2, y0 + 3, 336, 100, 12, fill=(4, 6, 12))
+    rrect(d, x0, y0, 336, 100, 12, fill=BG, outline=LINE)
+    paste_grad(x0 + 2, y0 + 2, 3, 96, BLUE, VIOLET, 1.5, vertical=True)
+    paste_grad(x0 + 12, y0 + 11, 20, 20, BLUE, VIOLET, 6)
+    txt(d, x0 + 22, y0 + 21, "W", "bold", 11, TEXT, anchor="mm")
+    txt(d, x0 + 38, y0 + 21, "SIDESTRIKE WRAITH  v" + VERSION, "bold", 12, TEXT, anchor="lm")
+    rrect(d, x0 + 264, y0 + 10, 62, 22, 7, fill=ORANGE)
+    txt(d, x0 + 295, y0 + 21, "UNLOAD", "bold", 10, BG, anchor="mm")
+    wrap(d, x0 + 12, y0 + 36, "UI library failed to load. The bot is still running. Press End to unload.", "body", 11, MUTED, 312, 15)
+    txt(d, x0 + 12, y0 + 86, "ACCENT  BLUE", "semi", 10, GREEN, anchor="lm")
 
 
 PAGE_H = { "home": 862, "toggles": 705, "queue": 620, "tune": 778, "train": 593, "stats": 920, "about": 736 }
@@ -822,6 +841,13 @@ def main():
     d = ImageDraw.Draw(img)
     mini_hud(d, 20, 20)
     path = os.path.join(out, "ui-v4-mini.png")
+    img.convert("RGB").save(path)
+    print("wrote", path)
+    img = make_bg(376 * S, 140 * S)
+    _IMG = img
+    d = ImageDraw.Draw(img)
+    fallback_card(d, 20, 20)
+    path = os.path.join(out, "ui-v4-fallback.png")
     img.convert("RGB").save(path)
     print("wrote", path)
     print("fonts:", _used)

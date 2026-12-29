@@ -726,6 +726,18 @@ ok(accentColor("Purple") == "#B06CFF", "accent purple")
 ok(accentColor("Nope") == "#4D9FFF", "accent fallback")
 ok(accentColor(nil) == "#4D9FFF", "accent nil")
 
+-- toast timing and the fallback toast line (on ACCENTS)
+ok(math.abs(ACCENTS.toastDuration("HI") - 2.2) < 1e-6, "toast duration short")
+ok(math.abs(ACCENTS.toastDuration(string.rep("a", 32)) - 2.2) < 1e-6, "toast duration base")
+ok(math.abs(ACCENTS.toastDuration(string.rep("a", 62)) - 3.1) < 1e-6, "toast duration long")
+ok(math.abs(ACCENTS.toastDuration(string.rep("a", 200)) - 4.2) < 1e-6, "toast duration cap")
+ok(math.abs(ACCENTS.toastDuration(nil) - 2.2) < 1e-6, "toast duration nil")
+ok(ACCENTS.toastLine("  a  b\nc  ") == "a b c", "toast line collapse")
+ok(ACCENTS.toastLine("hello", 10) == "hello", "toast line short")
+ok(ACCENTS.toastLine("abcdefghij", 4) == "abcd...", "toast line cap")
+ok(ACCENTS.toastLine(string.rep("x", 80), 56):len() == 59 and ACCENTS.toastLine(string.rep("x", 80), 56):sub(-3) == "...", "toast line default cap")
+ok(ACCENTS.toastLine(nil) == "", "toast line nil")
+
 -- week report and day keys
 local nowW = os.time()
 local function wkey(off)
