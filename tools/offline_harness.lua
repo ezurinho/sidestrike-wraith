@@ -565,6 +565,26 @@ if api and api.config then
 	end
 	print("READY act=" .. (gOk > 0 and "playPublic" or "none"))
 
+	-- guard reset: Auto Queue off clears a paused connection guard flag,
+	-- so the lobby status is not stuck on QUEUE PAUSED after the line recovers
+	pingValue = 400
+	runTicks(90)
+	local gd0 = tostring(api.diag())
+	pingValue = 42
+	api.config.autoQueue = false
+	runTicks(60)
+	local gd1 = tostring(api.diag())
+	actCalls = {}
+	runTicks(120)
+	print("GUARDOFF paused=" .. tostring(gd0:find("status QUEUE PAUSED", 1, true) ~= nil) .. " cleared=" .. tostring(gd1:find("status QUEUE PAUSED", 1, true) == nil and gd1:find("status LOBBY", 1, true) ~= nil) .. " off=" .. tostring(#actCalls == 0 and "none" or "act"))
+	api.config.autoQueue = true
+	runTicks(800)
+	local gAct = ""
+	for _, c in ipairs(actCalls) do
+		if c.name == "playPublic" then gAct = "playPublic" end
+	end
+	print("GUARDBACK act=" .. (gAct ~= "" and gAct or "none"))
+
 	-- tilt guard: 3 losses in a row pause Auto Queue; turning it off resumes
 	api.config.tiltGuard = true
 	local function fakeLoss(idx)

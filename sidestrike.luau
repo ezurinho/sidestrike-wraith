@@ -4259,6 +4259,35 @@ Stats.data.boostLab = Stats.boostData(Stats.data.boostLab)
 
 Stats.data.kick = Stats.kickData(Stats.data.kick)
 
+-- Auto Queue connection guard (pure): ping and jitter with hysteresis.
+-- Pause when ping > 250 ms or jitter > 90 ms. While paused, resume only
+-- when both are back under 180 ms / 60 ms, so a shaky line does not flap
+-- the queue. Returns the new flag and the event ("paused", "resumed", "").
+function Stats.queueGuard(ping, jitter, wasBad)
+	local p = tonumber(ping)
+	local j = tonumber(jitter)
+	local badNow = (p ~= nil and p > 250) or (j ~= nil and j > 90)
+	if wasBad == true then
+		if not badNow and (p == nil or p <= 180) and (j == nil or j <= 60) then
+			return false, "resumed"
+		end
+		return true, ""
+	end
+	if badNow then
+		return true, "paused"
+	end
+	return false, ""
+end
+-- Ranked guard (pure): ranked queues pause at ping > 180 ms or jitter > 60 ms.
+function Stats.rankedGuard(ping, jitter, ranked)
+	if ranked ~= true then
+		return false
+	end
+	local p = tonumber(ping)
+	local j = tonumber(jitter)
+	return (p ~= nil and p > 180) or (j ~= nil and j > 60)
+end
+
 -- Tilt Guard: after 3 losses in a row, pause Auto Queue for 10 minutes.
 function Stats.tiltPause(lossRun, guardOn)
 	return (guardOn == true) and (tonumber(lossRun) or 0) >= 3
@@ -5967,17 +5996,13 @@ local function manageQueue(now)
 	-- connection guard: do not join a new queue while ping or jitter is bad
 	local pingNow = tonumber(state.lastPing)
 	local jitNow = tonumber(state.lastJitter)
-	local badNow = (pingNow ~= nil and pingNow > 250) or (jitNow ~= nil and jitNow > 90)
-	if state.queueBad then
-		if not badNow and (pingNow == nil or pingNow <= 180) and (jitNow == nil or jitNow <= 60) then
-			state.queueBad = false
-			if UI and UI.notify then
-				UI.notify("AUTO QUEUE RESUMED", true)
-			end
-		else
-			return
+	local badNow, guardEv = Stats.queueGuard(pingNow, jitNow, state.queueBad == true)
+	if guardEv == "resumed" then
+		state.queueBad = false
+		if UI and UI.notify then
+			UI.notify("AUTO QUEUE RESUMED", true)
 		end
-	elseif badNow then
+	elseif guardEv == "paused" then
 		state.queueBad = true
 		if UI and UI.notify then
 			if pingNow ~= nil and pingNow > 250 then
@@ -5986,6 +6011,8 @@ local function manageQueue(now)
 				UI.notify("AUTO QUEUE PAUSED  jitter " .. tostring(math.floor(jitNow or 0)) .. " ms", false)
 			end
 		end
+	end
+	if badNow then
 		return
 	end
 	-- game ready guard: wait until the client modules have data
@@ -5993,7 +6020,7 @@ local function manageQueue(now)
 		return
 	end
 	-- ranked guard: do not join a ranked queue while ping or jitter is high
-	local rankedBad = CONFIG.queueType == "ranked" and ((pingNow ~= nil and pingNow > 180) or (jitNow ~= nil and jitNow > 60))
+	local rankedBad = Stats.rankedGuard(pingNow, jitNow, CONFIG.queueType == "ranked")
 	if rankedBad then
 		if not state.rankedBad then
 			state.rankedBad = true
@@ -6219,7 +6246,13 @@ local function step()
 		state.lastQueueCheck = now
 		pcall(manageQueue, now)
 	elseif not CONFIG.autoQueue then
+		-- Auto Queue off: clear the guard flags and party wait state, or the
+		-- lobby status stays QUEUE PAUSED after the line has recovered.
 		state.partyWait = false
+		state.partySize = nil
+		state.partyNames = nil
+		state.queueBad = false
+		state.rankedBad = false
 	end
 
 	pcall(function()
