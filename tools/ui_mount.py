@@ -73,7 +73,7 @@ env.UserInputService = setmetatable({ TouchEnabled = false }, { __index = functi
 	if k == "InputChanged" or k == "InputBegan" or k == "InputEnded" then return mkEvent() end
 	return nil
 end })
-env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", keyMini = "F2", keyWarmup = "F3", autoPlay = true, autoKeeper = true, aiBrain = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, soundVolume = 0.6, training = false, shotTrainer = false, shot = "FLIP SHOT", shotAutoNext = false, queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", rankGoal = "None", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free", autoQueue = false, autoQueueMax = 0, dailyGoal = 0, uiScale = 1, rotateModes = false, accent = "Blue" }
+env.CONFIG = { keyHide = "RightShift", keyAutoPlay = "LeftShift", keyMini = "F2", keyWarmup = "F3", autoPlay = true, autoKeeper = true, aiBrain = false, agent = false, aimPost = false, learn = false, humanizer = false, groundOnly = false, defenseOnly = false, sound = false, soundVolume = 0.6, training = false, shotTrainer = false, shot = "FLIP SHOT", shotAutoNext = false, queueMode = "soccar", queueSize = 2, queueType = "casual", rankPreset = "Safe", rankGoal = "None", profile = "Safe", stickPower = 0.85, stickSpeed = 0.5, humanizerLevel = "normal", drill = "free", autoQueue = false, autoQueueMax = 0, dailyGoal = 0, uiScale = 1, rotateModes = false, accent = "Blue" }
 env.todayKey = function() return "2026-12-27" end
 env.dayStreak = function(days, nowT) return 2 end
 env.dailyGoalProgress = function(wins, goal)
@@ -517,6 +517,7 @@ env.Stats.setupLine = function(c) return "profile SAFE  rank SAFE  brain off  hu
 env.Stats.warmupLastText = function(lw) if type(lw) ~= "table" then return "" end return "WARMUP DONE  2m30s  shots 8/14  goals 2  stalls 5 (best chain x2)" end
 env.Stats.sessionLive = function(s, m) return "W 0  L 0  ·  goals 0  ·  saves 0  ·  " .. tostring(m) .. " min" end
 env.Stats.tiltCopy = function(g, r, l, t, tot) local s = "TILT  guard off  loss run 0  paused 0:00  tilts 0"; if (tonumber(tot) or 0) > 0 then s = s .. "  ·  total " .. tostring(tot) end; return s end
+env.Stats.agentLine = function(on, a) local mem = type(a) == "table" and a or {}; local n = tonumber(mem.n) or 0; local w = tonumber(mem.wins) or 0; local sum = n > 0 and ("decisions " .. n .. "  ·  wins " .. w) or "no decisions yet"; if on ~= true then return "Agent: OFF  ·  turn on in Toggles" end; if type(mem.last) == "table" and mem.last.act then return "Agent: ON  ·  last: " .. tostring(mem.last.act) .. "  ·  why: " .. tostring(mem.last.why) .. "  ·  " .. sum end; return "Agent: ON  ·  watching  " .. sum end
 env.Stats.data.lastWarmup = { secs = 150, hits = 8, attempts = 14, goals = 2, stalls = 5, stallBest = 2 }
 env.Stats.data.tilts = 5
 table.insert(env.Stats.data.matches, { w = 0, d = 0, my = 1, op = 2, g = 0, s = 1, a = 1, st = 1, t = 2 })
@@ -776,6 +777,34 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not dlg.closed then
 		error("reset dialog not closed")
 	end
+	local resetAgentBtn
+	for _, e in ipairs(statsTab.elements) do
+		if e.__type == "Button" and e.opts.Title == "Reset Agent" then
+			resetAgentBtn = e
+		end
+	end
+	if not resetAgentBtn then
+		error("Reset Agent button missing")
+	end
+	env.Stats.data.agent = { n = 4, wins = 3, pol = {}, hist = {}, last = { act = "safe", ctx = "slump", why = "form 1W 3L" } }
+	env.state.agentCtx = "slump"
+	env.state.agentHoldUntil = 99
+	resetAgentBtn.opts.Callback()
+	if env.Stats.data.agent ~= nil then
+		error("Reset Agent did not clear agent memory")
+	end
+	if env.state.agentCtx ~= nil or env.state.agentHoldUntil ~= 0 then
+		error("Reset Agent did not clear agent state")
+	end
+	local agentPara2
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[1].elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Agent" then
+			agentPara2 = e
+		end
+	end
+	if not agentPara2 or agentPara2.opts.Desc ~= "Agent: OFF  ·  turn on in Toggles" then
+		error("Reset Agent desc: " .. tostring(agentPara2 and agentPara2.opts.Desc))
+	end
 	local tuneTab = env.WINDUI_MOCK.window.tabs[4]
 	local accentDrop
 	for _, e in ipairs(tuneTab.elements) do
@@ -872,6 +901,9 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not clipStats:find("TILT  guard off  loss run 0  paused 0:00  tilts 0  ·  total 5", 1, true) then
 		error("Copy Stats TILT line: " .. clipStats)
+	end
+	if not clipStats:find("Agent: OFF  ·  turn on in Toggles", 1, true) then
+		error("Copy Stats AGENT line: " .. clipStats)
 	end
 	if not clipStats:find("REACTION  avg 120 ms  ·  last 100 ms  ·  log 100  120", 1, true) then
 		error("Copy Stats REACTION line: " .. clipStats)
@@ -1151,6 +1183,34 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	env.UI.setSession("W 2  L 1  ·  goals 3  ·  saves 2  ·  stalls 4  ·  landings 4/5  ·  tilts 1  ·  12 min")
 	if sessPara.opts.Desc ~= "W 2  L 1  ·  goals 3  ·  saves 2  ·  stalls 4  ·  landings 4/5  ·  tilts 1  ·  12 min" then
 		error("Home Session desc: " .. tostring(sessPara.opts.Desc))
+	end
+	local agentPara
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[1].elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Agent" then
+			agentPara = e
+		end
+	end
+	if not agentPara then
+		error("Home Agent paragraph missing")
+	end
+	if agentPara.opts.Desc ~= "Agent: OFF  ·  turn on in Toggles" then
+		error("Home Agent initial desc: " .. tostring(agentPara.opts.Desc))
+	end
+	env.UI.setAgent("Agent: ON  ·  last: profile Safe  ·  why: all normal  ·  decisions 2  ·  wins 2 (100%)")
+	if agentPara.opts.Desc ~= "Agent: ON  ·  last: profile Safe  ·  why: all normal  ·  decisions 2  ·  wins 2 (100%)" then
+		error("Home Agent desc: " .. tostring(agentPara.opts.Desc))
+	end
+	local agentToggle
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[2].elements) do
+		if e.__type == "Toggle" and e.opts.Title == "Agent" then
+			agentToggle = e
+		end
+	end
+	if not agentToggle then
+		error("Agent toggle missing")
+	end
+	if env.CONFIG.agent ~= false then
+		error("Agent toggle must default off")
 	end
 	local newSessBtn
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[7].elements) do
