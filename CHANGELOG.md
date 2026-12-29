@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.96.0
+- Home Session card adds kickoffs and assists when the session has them
+  (Stats.sessionLive); Copy Stats SESSION and Copy Diag session live
+  show them too.
+- Copy Stats adds SETUP (Stats.setupLine) and WARMUP (Stats.warmupLastText)
+  lines.
+- Queue status card shows "AUTO QUEUE 5/5  ·  DONE" when Auto Queue
+  reaches its limit (Stats.autoQueueText done flag).
+- Current Setup card in Toggles lists Ground Only and Defense Only.
+- Copy Diag adds a "last match ..." line (Stats.lastMatchText).
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 5 checks. ui_mount checks Copy Stats lines and
+  the Setup card. check.py adds 4.96.0 needles. Loader pinned to v4.96.0.
+
 ## 4.95.0
 - Queue status card adds "TILT PAUSE 9:30" while Tilt Guard holds
   the queue (Stats.queueTilt) and "AUTO QUEUE 3/5" when Auto Queue

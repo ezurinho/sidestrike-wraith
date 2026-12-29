@@ -1599,3 +1599,43 @@ What was skipped:
   match_sim (team pass) or have no model to measure (feather boost,
   slow approach, side tackle).
 - Resume Queue button: still redundant with the toggle and the timer.
+
+## Round 4.96.0 research review
+
+No new web search was made this round: the daily web search limit
+returns on 2026-12-30 at 00:00 UTC. The round uses the notes already
+in this file and makes no new claims.
+
+What was adopted (from notes already in this file):
+
+- Home Session card kickoffs and assists: the session record counts
+  kickoffs (4.83.0) and assists (4.86.0) and the saved session lines
+  in About show them, but the live Session card from 4.92.0 did not.
+  Stats.sessionLive now adds "kickoffs 4/6" and "assists 1" when the
+  session has them, so the Home Session card, the Copy Stats SESSION
+  line and the Copy Diag "session live" line match the saved record.
+- Copy Stats setup and warmup lines: Copy Diag has a "setup" line
+  from Stats.setupLine and a "warmup" line from Stats.warmupLastText
+  since 4.93.0; Copy Stats now adds SETUP and WARMUP lines too, so a
+  copied stats dump shows the current choices and last warmup.
+- Auto Queue done in Queue status: the Auto Queue Limit from 4.41.0
+  stops queueing after N matches and shows a toast (4.41.0), but the
+  Queue status card still read "AUTO QUEUE 5/5" like it was waiting.
+  Stats.autoQueueText takes a done flag and adds "  ·  DONE" when the
+  limit was reached (state.queueLimitHit).
+- Current Setup card Ground Only and Defense Only: Stats.setupLine
+  (4.93.0) already lists groundOnly and defenseOnly; the Toggles
+  Current Setup card now lists them too, so the card covers all the
+  main choices.
+- Copy Diag last match line: Copy Last Match (4.44.0) and
+  Stats.lastMatchText show the last match in the panel only; Copy
+  Diag now adds "last match ..." so a live check shows it without the
+  panel.
+
+What was skipped:
+
+- New movement, kickoff or boost rules: all the candidate changes in
+  the 4.85.0 to 4.87.0 notes were either tested and lost in
+  match_sim (team pass) or have no model to measure (feather boost,
+  slow approach, side tackle).
+- Resume Queue button: still redundant with the toggle and the timer.

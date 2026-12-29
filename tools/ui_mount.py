@@ -513,6 +513,12 @@ env.shotRec = function(name) return { a = 0, h = 0, best = 0 } end
 env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0, stall = { chain = 0, best = 0, lastMs = 0, feedback = "HOLD JUMP ~0.2 s, THEN LT" }, shot = { name = "", on = false, active = false, hit = false, streak = 0, feedback = "PICK A SHOT AND PRESS PLAY" }, session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, startedAt = 0 }, warmup = { active = false, summary = "" } }
 env.Stats = { data = { total = { m = 3 }, days = {}, progress = { level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, winStreak = 3, lostStreak = 0, matches = 48, wins = 30, goals = 120, assists = 40, saves = 25, shots = 210 }, modes = { ["soccar:2:casual"] = { w = 5, l = 3, m = 8 } }, acts = { shot = 12, powershot = 2, fliphit = 5, aerial = 3, assist = 1 }, sessionList = { { w = 3, l = 1, mins = 14, xp = 240, at = 1 } }, waits = { ["soccar:2:casual"] = { n = 3, t = 126 } }, rewards = { xp = 1240, coins = 380, passXp = 620, matches = 12 }, lastReward = { xp = 120, coins = 45, passXp = 60 }, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, lastMatchText = function() return "W 3-1  G2 S1 ST3  +18 MMR  soccar" end, aerialText = function() return "hits 5/9  ·  low 2/4  mid 3/4  high 0/1\nbest lead +0.08 s  ·  games 3" end, kickText = function() return "goals 7/10 (70%)  ·  fake 4/5  gold 2/3  simple 1/2\nbest fake  ·  the bot picks it 2 of 3 kickoffs" end, kickData = function(d) return d or { w = 0, l = 0, by = {}, best = "", tries = 0 } end, kickAutoDesc = function() return "Auto uses fake (75% in 4 kickoffs). Or force one kickoff." end, boostText = function() return "touches 12  ·  kept 30% 10 (83%)  ·  empty 2\ngood reserve, keep it" end, boostData = function(d) return d or { n = 0, keep = 0, empty = 0 } end, dailyText = function(w, l, g, t) local txt = string.format("W %d  ·  L %d  ·  Goals %d", tonumber(w) or 0, tonumber(l) or 0, tonumber(g) or 0); if (tonumber(t) or 0) > 0 then txt = txt .. string.format("  ·  Tilts %d", tonumber(t)) end; return txt end, saveSession = function(s) env._savedSession = s; return {} end, blankSession = function() return { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, xp = 0, coins = 0, passXp = 0, mvps = 0, w = 0, l = 0, startedAt = 123 } end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
 env.Learn = { count = function() return 4, 20 end, avgs = function() return { ground = 0.58, aerial = 0.51 } end, summary = function() return "LEARNED 4 of 40 cells  ·  ground 58%  aerial 51%" end }
+env.Stats.setupLine = function(c) return "profile SAFE  rank SAFE  brain off  humanizer off  kickoff AUTO  autoQueue off  groundOnly off  defenseOnly off" end
+env.Stats.warmupLastText = function(lw) if type(lw) ~= "table" then return "" end return "WARMUP DONE  2m30s  shots 8/14  goals 2  stalls 5 (best chain x2)" end
+env.Stats.sessionLive = function(s, m) return "W 0  L 0  ·  goals 0  ·  saves 0  ·  " .. tostring(m) .. " min" end
+env.Stats.tiltCopy = function(g, r, l, t) return "TILT  guard off  loss run 0  paused 0:00  tilts 0" end
+env.Stats.data.lastWarmup = { secs = 150, hits = 8, attempts = 14, goals = 2, stalls = 5, stallBest = 2 }
+env.setclipboard = function(t) env._clip = t end
 env.applyRankPreset = function() end
 env.applyProfile = function() end
 env.stop = function() end
@@ -804,6 +810,30 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not progBtn then
 		error("Copy Progress button missing")
 	end
+	local copyStatsBtn
+	for _, e in ipairs(statsTab.elements) do
+		if e.__type == "Button" and e.opts.Title == "Copy Stats" then
+			copyStatsBtn = e
+		end
+	end
+	if not copyStatsBtn then
+		error("Copy Stats button missing")
+	end
+	env._clip = nil
+	copyStatsBtn.opts.Callback()
+	local clipStats = tostring(env._clip or "")
+	if not clipStats:find("SETUP  profile SAFE", 1, true) then
+		error("Copy Stats SETUP line: " .. clipStats)
+	end
+	if not clipStats:find("WARMUP  WARMUP DONE  2m30s", 1, true) then
+		error("Copy Stats WARMUP line: " .. clipStats)
+	end
+	if not clipStats:find("SESSION  W 0  L 0", 1, true) then
+		error("Copy Stats SESSION line: " .. clipStats)
+	end
+	if not clipStats:find("TILT  guard off", 1, true) then
+		error("Copy Stats TILT line: " .. clipStats)
+	end
 	local homeTab = env.WINDUI_MOCK.window.tabs[1]
 	local homeProgBar
 	for _, e in ipairs(homeTab.elements) do
@@ -1005,6 +1035,9 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not setupPara or not tostring(setupPara.opts.Desc):find("Auto Queue OFF", 1, true) then
 		error("Setup desc: " .. tostring(setupPara and setupPara.opts.Desc))
+	end
+	if not tostring(setupPara.opts.Desc):find("Ground Only OFF  ·  Defense Only OFF", 1, true) then
+		error("Setup desc ground/defense: " .. tostring(setupPara.opts.Desc))
 	end
 	local sessPara
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[1].elements) do

@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.95.0"
+local VERSION = "4.96.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4280,7 +4280,7 @@ function Stats.queueTilt(qtxt, left)
 	end
 	return tostring(qtxt or "") .. "  ·  " .. Stats.tiltStatus(s)
 end
-function Stats.autoQueueText(qn, qmax, on)
+function Stats.autoQueueText(qn, qmax, on, done)
 	local m = math.floor(tonumber(qmax) or 0)
 	if on ~= true or m <= 0 then
 		return ""
@@ -4288,6 +4288,9 @@ function Stats.autoQueueText(qn, qmax, on)
 	local n = math.max(0, math.floor(tonumber(qn) or 0))
 	if n > m then
 		n = m
+	end
+	if done == true then
+		return string.format("AUTO QUEUE %d/%d  ·  DONE", n, m)
 	end
 	return string.format("AUTO QUEUE %d/%d", n, m)
 end
@@ -4327,6 +4330,13 @@ function Stats.sessionLive(s, mins)
 		string.format("goals %d", tonumber(s.goals) or 0),
 		string.format("saves %d", tonumber(s.saves) or 0),
 	}
+	local kwS, klS = tonumber(s.kickW) or 0, tonumber(s.kickL) or 0
+	if kwS + klS > 0 then
+		parts[#parts + 1] = string.format("kickoffs %d/%d", kwS, kwS + klS)
+	end
+	if (tonumber(s.assists) or 0) > 0 then
+		parts[#parts + 1] = string.format("assists %d", tonumber(s.assists) or 0)
+	end
 	if (tonumber(s.stalls) or 0) > 0 then
 		parts[#parts + 1] = string.format("stalls %d", tonumber(s.stalls) or 0)
 	end
@@ -4917,6 +4927,7 @@ local function diagText()
 		add("warmup  " .. wuLast)
 	end
 	add("shots tracked " .. tostring(type(Stats.data.shots) == "table" and next(Stats.data.shots) ~= nil and "yes" or "no"))
+	add("last match " .. Stats.lastMatchText())
 	add("learning  " .. Learn.summary())
 	add("aerial " .. string.gsub(tostring(Stats.aerialText(Stats.data.aerial)), "\n", "  |  "))
 	add("kickoff " .. string.gsub(tostring(Stats.kickText(Stats.data.kick, CONFIG.kickoff)), "\n", "  |  "))
@@ -6476,7 +6487,7 @@ local function step()
 			if state.partyWait then
 				qtxt = partyWaitLine(true, state.partySize, state.partyNames) .. qtxt
 			end
-			local qExtra = Stats.autoQueueText(state.sessionMatches, CONFIG.autoQueueMax, CONFIG.autoQueue)
+			local qExtra = Stats.autoQueueText(state.sessionMatches, CONFIG.autoQueueMax, CONFIG.autoQueue, state.queueLimitHit == true)
 			if qExtra ~= "" then
 				qtxt = qtxt .. "  ·  " .. qExtra
 			end
@@ -8363,7 +8374,7 @@ local function makeUI()
 		TabToggles:Section({ Title = "Current Setup" })
 		local setupPara = TabToggles:Paragraph({ Title = "Setup", Desc = "" })
 		refreshSetup = function()
-			setupPara:SetDesc(string.format("Profile %s  ·  Rank preset %s  ·  AI Brain %s  ·  Humanizer %s  ·  Kickoff %s  ·  Tilt Guard %s  ·  Auto Queue %s", string.upper(tostring(CONFIG.profile or "Safe")), string.upper(tostring(CONFIG.rankPreset or "Safe")), CONFIG.aiBrain and "ON" or "OFF", CONFIG.humanizer and string.upper(tostring(CONFIG.humanizerLevel or "normal")) or "OFF", string.upper(tostring(CONFIG.kickoff or "Auto")), CONFIG.tiltGuard and "ON" or "OFF", CONFIG.autoQueue and "ON" or "OFF"))
+			setupPara:SetDesc(string.format("Profile %s  ·  Rank preset %s  ·  AI Brain %s  ·  Humanizer %s  ·  Kickoff %s  ·  Tilt Guard %s  ·  Auto Queue %s  ·  Ground Only %s  ·  Defense Only %s", string.upper(tostring(CONFIG.profile or "Safe")), string.upper(tostring(CONFIG.rankPreset or "Safe")), CONFIG.aiBrain and "ON" or "OFF", CONFIG.humanizer and string.upper(tostring(CONFIG.humanizerLevel or "normal")) or "OFF", string.upper(tostring(CONFIG.kickoff or "Auto")), CONFIG.tiltGuard and "ON" or "OFF", CONFIG.autoQueue and "ON" or "OFF", CONFIG.groundOnly and "ON" or "OFF", CONFIG.defenseOnly and "ON" or "OFF"))
 		end
 		refreshSetup()
 
@@ -8738,7 +8749,8 @@ local function makeUI()
 					local ssC = state.session or {}
 					local minsC = math.max(0, math.floor((os.clock() - (tonumber(ssC.startedAt) or os.clock())) / 60))
 					local stkC = tonumber(dayStreak(Stats.data.days, os.time())) or 0
-					local tailC = "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary()
+					local wuC = Stats.warmupLastText(Stats.data.lastWarmup)
+					local tailC = "\nSETUP  " .. Stats.setupLine(CONFIG) .. (wuC ~= "" and ("\nWARMUP  " .. wuC) or "") .. "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary()
 					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0) .. tailC
 					copyText(txt, "STATS COPIED")
 				end)

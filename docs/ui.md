@@ -650,3 +650,18 @@ text into the notice, so the bot keeps running.
   missing for a moment.
 - Game state card: the title goes back to `OK` after a short error
   (state.lastError clears on the next good step).
+
+## Session card, setup and queue limit (4.96.0)
+
+- Home Session card: `Stats.sessionLive` adds `kickoffs 4/6` and
+  `assists 1` when the session has them (same fields as the saved
+  session record). Copy Stats SESSION and Copy Diag `session live`
+  show the same text.
+- Copy Stats: adds a `SETUP` line (`Stats.setupLine`) and a `WARMUP`
+  line when a warmup was done (`Stats.warmupLastText`).
+- Queue status card: when Auto Queue reaches its limit, the extra text
+  is `AUTO QUEUE 5/5  ·  DONE` (`Stats.autoQueueText` done flag,
+  `state.queueLimitHit`).
+- Toggles Current Setup card: adds `Ground Only ON/OFF` and
+  `Defense Only ON/OFF` to the Setup paragraph.
+- Copy Diag: adds `last match ...` (`Stats.lastMatchText`).

@@ -350,10 +350,14 @@ def main():
     "add(\"learning  \" .. Learn.summary())", "local dkT = todayKey()", "ddTilt.t = (ddTilt.t or 0) + 1",
     "local tt = tonumber(rec.t) or 0", "  T %d",
     "Stats.tiltClock", "return \"TILT PAUSE \" .. Stats.tiltClock(left)", "Stats.queueTilt", "Stats.autoQueueText",
-    "AUTO QUEUE %d/%d", "Stats.autoQueueText(state.sessionMatches, CONFIG.autoQueueMax, CONFIG.autoQueue)",
+    "AUTO QUEUE %d/%d", "Stats.autoQueueText(state.sessionMatches, CONFIG.autoQueueMax, CONFIG.autoQueue, state.queueLimitHit == true)",
     "Stats.queueTilt(qtxt,", "UI.setTilt(tiltDesc, tiltLeft)", "local tiltLeft = (CONFIG.tiltGuard and (state.tiltUntil or 0) > now)",
     "Stats.tiltClock(s)", "miniStreak.Text = \"TILT\"", "state.miniWlTxt", "state.miniStreakTxt",
     "add(\"auto queue \" .. tostring(CONFIG.autoQueue == true)",
+    "AUTO QUEUE %d/%d  ·  DONE", "kickoffs %d/%d", "assists %d",
+    "local wuC = Stats.warmupLastText(Stats.data.lastWarmup)",
+    "\"\\nSETUP  \" .. Stats.setupLine(CONFIG)", "\"\\nWARMUP  \" .. wuC",
+    "Ground Only %s  ·  Defense Only %s", "add(\"last match \" .. Stats.lastMatchText())",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

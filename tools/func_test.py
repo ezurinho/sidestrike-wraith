@@ -1818,6 +1818,9 @@ ok(Stats.autoQueueText(3, 5, true) == "AUTO QUEUE 3/5", "auto queue text progres
 ok(Stats.autoQueueText(7, 5, true) == "AUTO QUEUE 5/5", "auto queue text clamps")
 ok(Stats.autoQueueText(2, 0, true) == "" and Stats.autoQueueText(2, 5, false) == "", "auto queue text off")
 ok(Stats.autoQueueText(nil, 2, true) == "AUTO QUEUE 0/2", "auto queue text nil count")
+ok(Stats.autoQueueText(5, 5, true, true) == "AUTO QUEUE 5/5  ·  DONE", "auto queue text done")
+ok(Stats.autoQueueText(3, 5, true, false) == "AUTO QUEUE 3/5", "auto queue text not done")
+ok(Stats.autoQueueText(5, 5, false, true) == "", "auto queue text done off")
 ok(Stats.tiltCopy(true, 3, 599.6, 2) == "TILT  guard on  loss run 3  paused 10:00  tilts 2", "tilt copy paused")
 ok(Stats.tiltCopy(false, 0, 0, 0) == "TILT  guard off  loss run 0  paused 0:00  tilts 0", "tilt copy off")
 ok(Stats.tiltCopy(nil, -2, -5, -1) == "TILT  guard off  loss run 0  paused 0:00  tilts 0", "tilt copy clamps")
@@ -1832,6 +1835,8 @@ ok(Stats.dailyText(nil, nil, nil, nil) == "W 0  ·  L 0  ·  Goals 0", "daily te
 ok(Stats.sessionLive(nil, 0) == "W 0  L 0  ·  goals 0  ·  saves 0  ·  0 min", "session live empty")
 ok(Stats.sessionLive({ w = 2, l = 1, goals = 3, saves = 2, stalls = 4, land = 5, down = 4, tilts = 1 }, 12) == "W 2  L 1  ·  goals 3  ·  saves 2  ·  stalls 4  ·  landings 4/5  ·  tilts 1  ·  12 min", "session live full")
 ok(Stats.sessionLive({ w = 1, l = 0, goals = 2 }, 5) == "W 1  L 0  ·  goals 2  ·  saves 0  ·  5 min", "session live skips zero extras")
+ok(Stats.sessionLive({ w = 2, l = 1, goals = 3, saves = 2, kickW = 4, kickL = 2, assists = 1, stalls = 1 }, 10) == "W 2  L 1  ·  goals 3  ·  saves 2  ·  kickoffs 4/6  ·  assists 1  ·  stalls 1  ·  10 min", "session live kickoffs assists")
+ok(Stats.sessionLive({ w = 1, l = 0, kickW = 0, kickL = 0, assists = 0 }, 3) == "W 1  L 0  ·  goals 0  ·  saves 0  ·  3 min", "session live zero kickoffs")
 ok(Stats.setupLine(nil) == "profile SAFE  rank SAFE  brain off  humanizer off  kickoff AUTO  autoQueue off  groundOnly off  defenseOnly off", "setup line defaults")
 ok(Stats.setupLine({ profile = "Aggro", rankPreset = "Apex II", aiBrain = true, humanizer = true, kickoff = "Gold", autoQueue = true, groundOnly = true, defenseOnly = true }) == "profile AGGRO  rank APEX II  brain on  humanizer on  kickoff GOLD  autoQueue on  groundOnly on  defenseOnly on", "setup line custom")
 

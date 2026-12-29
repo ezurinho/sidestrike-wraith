@@ -409,10 +409,11 @@ def page_home(d, x, y, w):
     txt(d, x + w - 33, y + 15, "OK", "semi", 8.5, TEXT, anchor="lm")
     y += 34
     y = section(d, x, y, w, "Session")
-    card(d, x, y, w, 32)
+    card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Session", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 16, "W 2  L 1  ·  goals 3  ·  saves 2  ·  stalls 4  ·  landings 4/5  ·  tilts 1  ·  12 min", "body", 8.8, MUTED)
-    y += 34
+    txt(d, x + 12, y + 16, "W 2  L 1  ·  goals 3  ·  saves 2  ·  kickoffs 4/6  ·  assists 1", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 28, "stalls 4  ·  landings 4/5  ·  tilts 1  ·  12 min", "body", 8.8, MUTED)
+    y += 46
     y = section(d, x, y, w, "Quick Actions")
     bw = (w - 8) // 2
     grid_button(d, x, y, bw, "Copy Loader", "copy")
@@ -489,10 +490,11 @@ def page_toggles(d, x, y, w):
     y += 2
     y = paragraph_card(d, x, y, w, "Safe defaults", ["Only Auto Play and Auto Keeper are on. Turn on what you want; your choices are saved to disk.", "Shot Auto Next moves to the next shot after 3 hits in a row."], 2)
     y = section(d, x, y, w, "Current Setup")
-    card(d, x, y, w, 44)
+    card(d, x, y, w, 56)
     txt(d, x + 12, y + 3, "Setup", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "Profile SAFE  ·  Rank preset SAFE  ·  AI Brain OFF  ·  Humanizer OFF", "body", 8.8, MUTED)
     txt(d, x + 12, y + 28, "Kickoff AUTO  ·  Tilt Guard OFF  ·  Auto Queue OFF", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 40, "Ground Only OFF  ·  Defense Only OFF", "body", 8.8, MUTED)
 
 
 def page_queue(d, x, y, w):
@@ -507,7 +509,7 @@ def page_queue(d, x, y, w):
     y = dropdown_card(d, x, y, w, "Rank Preset", "Sets reaction, precision, aggro and stick in one click.", "Safe")
     y = dropdown_card(d, x, y, w, "Profile", "One click play style.", "Safe")
     y = dropdown_card(d, x, y, w, "Rank Goal", "Tracks your climb from the rank you have now.", "None")
-    y = paragraph_card(d, x, y, w, "Queue status", ["SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s  ·  Avg wait 0:45 (3)", "12 playing"], 2, h=42)
+    y = paragraph_card(d, x, y, w, "Queue status", ["SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s  ·  Avg wait 0:45 (3)", "12 playing  ·  AUTO QUEUE 3/5  ·  TILT PAUSE 9:30"], 2, h=42)
     y = slider_card(d, x, y, w, "Daily Goal", "Wins per day goal. 0 = off.", 0.0, "0")
     y = section(d, x, y, w, "Ladder")
     card(d, x, y, w, 34)
@@ -711,7 +713,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 850, "toggles": 660, "queue": 620, "tune": 778, "train": 560, "stats": 920, "about": 736 }
+PAGE_H = { "home": 862, "toggles": 672, "queue": 620, "tune": 778, "train": 560, "stats": 920, "about": 736 }
 
 
 def main():

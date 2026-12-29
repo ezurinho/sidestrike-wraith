@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.95.0
+# Sidestrike Wraith v4.96.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.95.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.96.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -197,7 +197,9 @@ keeps running without a panel.
 
 - **Home**: Live card (status with match tag PRIVATE / TOURNAMENT /
   PRACTICE, action, clock when the title has none, score with OT in
-  overtime, profile / AI Brain / keeper line), Quick Actions (Copy Loader,
+  overtime, profile / AI Brain / keeper line), Session card (live W/L,
+  goals, saves, kickoffs, assists, stalls, landings, tilts, minutes),
+  Quick Actions (Copy Loader,
   GitHub, Mini HUD, Unload), Server card (players, ping with the game's
   Too high to play warning, jitter, FPS, boost used, running for), You
   card (executor, device, version, matches, mode from the live match or
@@ -211,7 +213,8 @@ keeps running without a panel.
 - **Toggles**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning,
   Humanizer, Ground Only, Defense Only, Sounds, Training, Shot Auto Next,
   with icons and one-line descriptions, a Safe defaults note and a Current
-  Setup card (profile, rank preset, AI Brain, Humanizer).
+  Setup card (profile, rank preset, AI Brain, Humanizer, Kickoff, Tilt
+  Guard, Auto Queue, Ground Only, Defense Only).
 - **Queue**: Auto Queue, Auto Queue Limit (stop after N matches, 0 = no
   limit), Rotate Modes (next mode after every match), Mode, Team Size, Type,
   Legit Level, Rank Preset, Profile, Rank Goal, Daily Goal (wins per day,
@@ -254,6 +257,30 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.96.0:
+- **Session card kickoffs and assists**: the Home Session card adds
+  `kickoffs 4/6` and `assists 1` when the session has them
+  (`Stats.sessionLive`), the same fields the saved session record
+  already kept. Copy Stats SESSION and Copy Diag `session live` get
+  them too.
+- **Copy Stats setup and warmup**: Copy Stats adds a `SETUP` line
+  (`Stats.setupLine`) and a `WARMUP` line when a warmup was done
+  (`Stats.warmupLastText`), the same lines Copy Diag already had.
+- **Auto Queue done in Queue status**: when Auto Queue reaches its
+  limit, the Queue status card shows `AUTO QUEUE 5/5  ·  DONE`
+  (`Stats.autoQueueText` with the done flag).
+- **Current Setup card shows Ground Only and Defense Only**: the
+  Toggles Setup card now lists all main choices (Ground Only,
+  Defense Only added).
+- **Copy Diag last match line**: Copy Diag adds `last match ...`
+  (`Stats.lastMatchText`).
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which existing notes were used.
+- Tests: func_test adds 5 checks. ui_mount clicks Copy Stats and
+  checks the SETUP, WARMUP, SESSION and TILT lines, and the Setup
+  card Ground Only / Defense Only text. check.py adds 4.96.0 needles.
+  Loader pinned to v4.96.0.
 
 New in 4.95.0:
 - **Tilt pause in Queue status**: while Tilt Guard holds the queue,
