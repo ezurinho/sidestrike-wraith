@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.93.0
+- New Session clears Stats.sessionW and Stats.sessionL so the ALL
+  line session W/L starts fresh too.
+- Train Warmup card shows the last warmup summary after a reload
+  (Stats.warmupLastText fallback in the warmup UI update).
+- Copy Diag adds a "setup" line (Stats.setupLine) and a "warmup"
+  line (Stats.warmupLastText).
+- Toggles Current Setup line adds Auto Queue.
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 4 checks. ui_mount checks the Setup line and
+  the New Session reset of session W/L. check.py adds 4.93.0
+  needles. Loader pinned to v4.93.0.
+
 ## 4.92.0
 - Home Session card: live session counters (W/L, goals, saves,
   stalls, landings, tilts, minutes) from Stats.sessionLive, updated

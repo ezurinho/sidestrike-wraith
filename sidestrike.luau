@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.92.0"
+local VERSION = "4.93.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4281,6 +4281,22 @@ function Stats.sessionLive(s, mins)
 	parts[#parts + 1] = string.format("%d min", math.max(0, math.floor(tonumber(mins) or 0)))
 	return table.concat(parts, "  ·  ")
 end
+-- one line summary for the end of a warmup
+local function warmupSummaryText(w, secs)
+	w = w or {}
+	local total = math.floor((tonumber(secs) or 0) + 0.5)
+	return string.format("WARMUP DONE  %dm%02ds  shots %d/%d  goals %d  stalls %d (best chain x%d)", total // 60, total % 60, tonumber(w.hits) or 0, tonumber(w.attempts) or 0, tonumber(w.goals) or 0, tonumber(w.stalls) or 0, tonumber(w.stallBest) or 0)
+end
+function Stats.warmupLastText(lw)
+	if type(lw) ~= "table" then
+		return ""
+	end
+	return warmupSummaryText(lw, lw.secs)
+end
+function Stats.setupLine(c)
+	c = type(c) == "table" and c or {}
+	return string.format("profile %s  rank %s  brain %s  humanizer %s  kickoff %s  autoQueue %s  groundOnly %s  defenseOnly %s", string.upper(tostring(c.profile or "Safe")), string.upper(tostring(c.rankPreset or "Safe")), c.aiBrain == true and "on" or "off", c.humanizer == true and "on" or "off", string.upper(tostring(c.kickoff or "Auto")), c.autoQueue == true and "on" or "off", c.groundOnly == true and "on" or "off", c.defenseOnly == true and "on" or "off")
+end
 
 -- Coach tip for the end of a match (pure: match stats, kickoff data and loss run).
 function Stats.coachTip(m, kdK, lossRun)
@@ -4727,12 +4743,6 @@ local function rankGoalProgress(goal, curLabel, curMmr, startLabel, goalMmr, sta
 	return clamp(p, 0, 1), string.format("%d of %d tiers", ci - si, gi - si)
 end
 
--- one line summary for the end of a warmup
-local function warmupSummaryText(w, secs)
-	w = w or {}
-	local total = math.floor((tonumber(secs) or 0) + 0.5)
-	return string.format("WARMUP DONE  %dm%02ds  shots %d/%d  goals %d  stalls %d (best chain x%d)", total // 60, total % 60, tonumber(w.hits) or 0, tonumber(w.attempts) or 0, tonumber(w.goals) or 0, tonumber(w.stalls) or 0, tonumber(w.stallBest) or 0)
-end
 
 -- current ranked entry from the game profile (label, mmr, games, placed).
 -- The label can be a placements counter like "3/5", so try the game's own
@@ -4842,6 +4852,11 @@ local function diagText()
 	local ri = rankInfo()
 	add("rank label=" .. tostring(ri.label) .. " raw=" .. tostring(ri.raw) .. " mmr=" .. tostring(ri.mmr) .. " games=" .. tostring(ri.games) .. " placed=" .. tostring(ri.placed))
 	add("rank goal " .. tostring(CONFIG.rankGoal or "None") .. "  jobs " .. tostring(Stats.data.sessions or 0))
+	add("setup " .. Stats.setupLine(CONFIG))
+	local wuLast = Stats.warmupLastText(Stats.data.lastWarmup)
+	if wuLast ~= "" then
+		add("warmup  " .. wuLast)
+	end
 	add("shots tracked " .. tostring(type(Stats.data.shots) == "table" and next(Stats.data.shots) ~= nil and "yes" or "no"))
 	add("aerial " .. string.gsub(tostring(Stats.aerialText(Stats.data.aerial)), "\n", "  |  "))
 	add("kickoff " .. string.gsub(tostring(Stats.kickText(Stats.data.kick, CONFIG.kickoff)), "\n", "  |  "))
@@ -6585,6 +6600,9 @@ local function step()
 				if UI.setWarmup then
 					local wl = warmupLabel(now)
 					local wsum = (state.warmup and state.warmup.summary) or ""
+					if wsum == "" then
+						wsum = Stats.warmupLastText(Stats.data.lastWarmup)
+					end
 					local wsig = tostring(wl or "") .. "|" .. tostring(wsum)
 					if wsig ~= state.warmupSig then
 						state.warmupSig = wsig
@@ -8272,7 +8290,7 @@ local function makeUI()
 		TabToggles:Section({ Title = "Current Setup" })
 		local setupPara = TabToggles:Paragraph({ Title = "Setup", Desc = "" })
 		refreshSetup = function()
-			setupPara:SetDesc(string.format("Profile %s  ·  Rank preset %s  ·  AI Brain %s  ·  Humanizer %s  ·  Kickoff %s  ·  Tilt Guard %s", string.upper(tostring(CONFIG.profile or "Safe")), string.upper(tostring(CONFIG.rankPreset or "Safe")), CONFIG.aiBrain and "ON" or "OFF", CONFIG.humanizer and string.upper(tostring(CONFIG.humanizerLevel or "normal")) or "OFF", string.upper(tostring(CONFIG.kickoff or "Auto")), CONFIG.tiltGuard and "ON" or "OFF"))
+			setupPara:SetDesc(string.format("Profile %s  ·  Rank preset %s  ·  AI Brain %s  ·  Humanizer %s  ·  Kickoff %s  ·  Tilt Guard %s  ·  Auto Queue %s", string.upper(tostring(CONFIG.profile or "Safe")), string.upper(tostring(CONFIG.rankPreset or "Safe")), CONFIG.aiBrain and "ON" or "OFF", CONFIG.humanizer and string.upper(tostring(CONFIG.humanizerLevel or "normal")) or "OFF", string.upper(tostring(CONFIG.kickoff or "Auto")), CONFIG.tiltGuard and "ON" or "OFF", CONFIG.autoQueue and "ON" or "OFF"))
 		end
 		refreshSetup()
 
@@ -8757,6 +8775,8 @@ local function makeUI()
 					state.sessionPassXp = 0
 					state.sessionMatches = 0
 					state.queueLimitHit = nil
+					Stats.sessionW = 0
+					Stats.sessionL = 0
 					lastSessPara:SetDesc(lastSessionText())
 					sessionsPara:SetDesc(sessionsText(Stats.data.sessionList))
 					notify("SESSION SAVED", true)

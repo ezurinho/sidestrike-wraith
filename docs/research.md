@@ -1506,3 +1506,36 @@ What was skipped:
   match_sim (team pass) or have no model to measure (feather boost,
   slow approach, side tackle).
 - Resume Queue button: still redundant with the toggle and the timer.
+
+## Round 4.93.0 research review
+
+No new web search was made this round: the daily web search limit
+returns on 2026-12-30 at 00:00 UTC. The round uses the notes already
+in this file and makes no new claims.
+
+What was adopted (from notes already in this file):
+
+- New Session also clears Stats.sessionW and Stats.sessionL: the
+  ALL line in the stats summary keeps a session W/L ("S 3W 2L" from
+  the 4.41.0 summary note); after New Session those two counters
+  still showed the old session. They now reset with the rest.
+- Last warmup on Train: Stats.data.lastWarmup was saved since the
+  warmup work but only shown while the warmup was running in the
+  same session. Stats.warmupLastText now feeds the Train warmup card
+  after a reload, so the last WARMUP DONE line is still visible.
+- Setup and warmup in Copy Diag: Copy Diag adds a "setup" line from
+  the pure function Stats.setupLine (profile, rank preset, brain,
+  humanizer, kickoff, auto queue, ground only, defense only) and a
+  "warmup" line from Stats.warmupLastText, so a copied diag shows
+  the current settings and last warmup for live checks.
+- Setup line in Toggles adds Auto Queue: the Current Setup card
+  shows Kickoff, Tilt Guard and now Auto Queue (the main queue
+  toggle) so the summary matches the queue choices.
+
+What was skipped:
+
+- New movement, kickoff or boost rules: all the candidate changes in
+  the 4.85.0 to 4.87.0 notes were either tested and lost in
+  match_sim (team pass) or have no model to measure (feather boost,
+  slow approach, side tackle).
+- Resume Queue button: still redundant with the toggle and the timer.

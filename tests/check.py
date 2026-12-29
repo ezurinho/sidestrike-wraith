@@ -342,6 +342,10 @@ def main():
     "Stats.sessionLive", "session live  ", "local homeSession = TabHome:Paragraph", "setSession = function(txt)",
     "homeSession:SetDesc", "state.sessionLiveTxt = sessTxt", "Stats.sessionLive(sessNow, sessMin)",
     "Stats.sessionLive(ssC, minsC)", "tailC", "Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0)",
+    "Stats.sessionW = 0", "Stats.sessionL = 0", "Stats.warmupLastText", "return warmupSummaryText(lw, lw.secs)",
+    "wsum = Stats.warmupLastText(Stats.data.lastWarmup)", "Stats.setupLine",
+    "autoQueue %s  groundOnly %s  defenseOnly %s", "add(\"setup \" .. Stats.setupLine(CONFIG))",
+    "add(\"warmup  \" .. wuLast)", "Tilt Guard %s  ·  Auto Queue %s",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

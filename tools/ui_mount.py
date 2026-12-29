@@ -997,6 +997,15 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if tiltToggle.opts.Desc ~= "Queue paused 9:30. Losses in a row: 3." then
 		error("Tilt Guard desc: " .. tostring(tiltToggle.opts.Desc))
 	end
+	local setupPara
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[2].elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Setup" then
+			setupPara = e
+		end
+	end
+	if not setupPara or not tostring(setupPara.opts.Desc):find("Auto Queue OFF", 1, true) then
+		error("Setup desc: " .. tostring(setupPara and setupPara.opts.Desc))
+	end
 	local sessPara
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[1].elements) do
 		if e.__type == "Paragraph" and e.opts.Title == "Session" then
@@ -1020,12 +1029,17 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 		error("New Session button missing")
 	end
 	env.state.session.stalls = 4
+	env.Stats.sessionW = 3
+	env.Stats.sessionL = 1
 	newSessBtn.opts.Callback()
 	if not env._savedSession or env._savedSession.stalls ~= 4 then
 		error("New Session did not save the old session")
 	end
 	if not env.state.session or env.state.session.stalls ~= 0 or env.state.session.startedAt ~= 123 then
 		error("New Session did not start a new session")
+	end
+	if env.Stats.sessionW ~= 0 or env.Stats.sessionL ~= 0 then
+		error("New Session did not clear session W/L: " .. tostring(env.Stats.sessionW) .. "/" .. tostring(env.Stats.sessionL))
 	end
 	local queueStatusPara
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[3].elements) do

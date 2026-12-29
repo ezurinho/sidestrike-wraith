@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.92.0
+# Sidestrike Wraith v4.93.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.92.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.93.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,25 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.93.0:
+- **New Session resets session W/L**: the ALL line in the stats
+  summary keeps a session W/L (`S 3W 2L`); New Session now clears
+  `Stats.sessionW` and `Stats.sessionL` along with the rest.
+- **Last warmup on Train**: after a reload the Warmup card shows the
+  last warmup summary (`WARMUP DONE ...`) through
+  `Stats.warmupLastText` instead of the default text.
+- **Setup and warmup in Copy Diag**: Copy Diag adds a `setup` line
+  from `Stats.setupLine` (profile, rank preset, brain, humanizer,
+  kickoff, auto queue, ground only, defense only) and a `warmup`
+  line with the last warmup summary.
+- **Setup line adds Auto Queue**: the Current Setup card in Toggles
+  now lists Auto Queue too.
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which existing notes were used.
+- Tests: func_test adds 4 checks. ui_mount checks the Setup line and
+  the New Session reset of session W/L. check.py adds 4.93.0
+  needles. Loader pinned to v4.93.0.
 
 New in 4.92.0:
 - **Home Session card**: the Home tab has a Session card with the

@@ -486,6 +486,13 @@ def page_toggles(d, x, y, w):
     ]
     for title, desc, ic, on in defs:
         y = toggle_card(d, x, y, w, title, desc, ic, on)
+    y += 2
+    y = paragraph_card(d, x, y, w, "Safe defaults", ["Only Auto Play and Auto Keeper are on. Turn on what you want; your choices are saved to disk.", "Shot Auto Next moves to the next shot after 3 hits in a row."], 2)
+    y = section(d, x, y, w, "Current Setup")
+    card(d, x, y, w, 44)
+    txt(d, x + 12, y + 3, "Setup", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 16, "Profile SAFE  ·  Rank preset SAFE  ·  AI Brain OFF  ·  Humanizer OFF", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 28, "Kickoff AUTO  ·  Tilt Guard OFF  ·  Auto Queue OFF", "body", 8.8, MUTED)
 
 
 def page_queue(d, x, y, w):
@@ -538,7 +545,7 @@ def page_tune(d, x, y, w):
 
 def page_train(d, x, y, w):
     y = section(d, x, y, w, "Warmup")
-    y = paragraph_card(d, x, y, w, "Warmup", ["Pick one shot. The bot repeats it and gives live feedback.", "Progress is saved."], 2, [("Start / Stop Warmup", "flame", BLUE)])
+    y = paragraph_card(d, x, y, w, "Warmup", ["WARMUP DONE  2m30s  shots 8/14  goals 2  stalls 5 (best chain x2)"], 1, [("Start / Stop Warmup", "flame", BLUE)])
     y = section(d, x, y, w, "Shot Trainer")
     y = toggle_card(d, x, y, w, "Shot Trainer", "Repeats the selected shot and gives live feedback.", "target", False)
     y = dropdown_card(d, x, y, w, "Shot", "Shot used by the Shot Trainer.", "FLIP SHOT")
@@ -699,7 +706,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 850, "toggles": 594, "queue": 620, "tune": 778, "train": 560, "stats": 856, "about": 736 }
+PAGE_H = { "home": 850, "toggles": 660, "queue": 620, "tune": 778, "train": 560, "stats": 856, "about": 736 }
 
 
 def main():

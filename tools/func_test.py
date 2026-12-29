@@ -545,6 +545,8 @@ ok(ws:find("shots 8/14", 1, true) ~= nil, "warmup summary shots")
 ok(ws:find("goals 2", 1, true) ~= nil, "warmup summary goals")
 ok(ws:find("stalls 5 (best chain x2)", 1, true) ~= nil, "warmup summary stalls")
 ok(warmupSummaryText(nil, 0):find("0m00s", 1, true) ~= nil, "warmup summary empty")
+ok(Stats.warmupLastText(nil) == "" and Stats.warmupLastText("bad") == "", "warmup last empty")
+ok(Stats.warmupLastText({ secs = 90, hits = 3, attempts = 5, goals = 1, stalls = 2, stallBest = 1 }) == "WARMUP DONE  1m30s  shots 3/5  goals 1  stalls 2 (best chain x1)", "warmup last text")
 -- rank from MMR thresholds and placement labels
 ok(rankFromMmr(1700) == "Rush Legend", "mmr rush legend")
 ok(rankFromMmr(1699) == "Apex III", "mmr apex 3 edge")
@@ -1809,6 +1811,8 @@ ok(Stats.dailyText(nil, nil, nil, nil) == "W 0  ·  L 0  ·  Goals 0", "daily te
 ok(Stats.sessionLive(nil, 0) == "W 0  L 0  ·  goals 0  ·  saves 0  ·  0 min", "session live empty")
 ok(Stats.sessionLive({ w = 2, l = 1, goals = 3, saves = 2, stalls = 4, land = 5, down = 4, tilts = 1 }, 12) == "W 2  L 1  ·  goals 3  ·  saves 2  ·  stalls 4  ·  landings 4/5  ·  tilts 1  ·  12 min", "session live full")
 ok(Stats.sessionLive({ w = 1, l = 0, goals = 2 }, 5) == "W 1  L 0  ·  goals 2  ·  saves 0  ·  5 min", "session live skips zero extras")
+ok(Stats.setupLine(nil) == "profile SAFE  rank SAFE  brain off  humanizer off  kickoff AUTO  autoQueue off  groundOnly off  defenseOnly off", "setup line defaults")
+ok(Stats.setupLine({ profile = "Aggro", rankPreset = "Apex II", aiBrain = true, humanizer = true, kickoff = "Gold", autoQueue = true, groundOnly = true, defenseOnly = true }) == "profile AGGRO  rank APEX II  brain on  humanizer on  kickoff GOLD  autoQueue on  groundOnly on  defenseOnly on", "setup line custom")
 
 -- coach tips
 ok(Stats.coachTip(nil, nil) == "run to the ball sooner", "coach tip nil")
