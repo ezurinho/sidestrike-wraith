@@ -128,3 +128,25 @@ against) because the bot flipped under the ball and hit it into its own goal.
 | ground only | 4-1-3 | 2.75 | 2.00 | 27.5 | 0.00 | 0.00 | 0 | 1.8 | 2.9s |
 | 2v2 safe | 4-2-2 | 3.12 | 2.12 | 11.2 | 0.00 | 0.00 | 218 | 0.4 | 3.2s |
 | 3v3 safe | 6-1-1 | 3.62 | 1.50 | 7.8 | 0.00 | 0.00 | 204 | 0.4 | 3.3s |
+
+
+## Match simulator (car gravity fix, 24 matches per config)
+
+	ools/match_sim.py now uses car gravity 9.81 m/s^2 in step_car and
+jump_time_for_height (Tuning.World.gravity, car body gravityScale 1, same
+as jumpTimeForHeight in sidestrike.luau). Only the ball uses 9.81 * 0.9.
+The older match tables above are historical and predate this fix and later
+bot changes. Checked by python tests/test_match_sim.py.
+
+Run: python tools/match_sim.py --matches 24.
+
+| config | W-D-L | goals for | goals against | touches | aerial tries | aerial hits | boost | keeper touches | out of pos |
+|---|---|---|---|---|---|---|---|---|---|
+| safe (ground, keeper) | 21-2-1 | 3.62 | 1.29 | 28.2 | 0.00 | 0.00 | 182 | 0.7 | 2.0s |
+| ai brain (aerial) | 20-2-2 | 5.12 | 1.17 | 32.1 | 1.96 | 1.75 | 464 | 0.5 | 2.6s |
+| ai brain, height jump | 20-2-2 | 4.92 | 1.25 | 31.9 | 1.96 | 1.75 | 464 | 0.5 | 2.7s |
+| ai brain, no keeper | 22-2-0 | 4.96 | 0.96 | 33.0 | 4.29 | 3.58 | 374 | 0.0 | 0.0s |
+| safe, no keeper | 15-3-6 | 2.79 | 1.46 | 25.3 | 0.00 | 0.00 | 0 | 0.0 | 0.0s |
+| ground only | 19-3-2 | 3.92 | 1.17 | 27.3 | 0.00 | 0.00 | 0 | 1.2 | 2.1s |
+| 2v2 safe | 16-5-3 | 3.83 | 2.08 | 10.5 | 0.00 | 0.00 | 195 | 0.6 | 3.0s |
+| 3v3 safe | 16-5-3 | 4.46 | 1.96 | 8.2 | 0.00 | 0.00 | 189 | 0.2 | 3.0s |
