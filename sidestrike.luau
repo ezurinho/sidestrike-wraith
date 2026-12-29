@@ -2768,6 +2768,9 @@ function Stats.init()
 					if type(dec.boostLab) == "table" then
 						Stats.data.boostLab = dec.boostLab
 					end
+					if type(dec.speed) == "table" then
+						Stats.data.speed = dec.speed
+					end
 					if type(dec.agent) == "table" then
 						Stats.data.agent = dec.agent
 					end
@@ -2901,6 +2904,13 @@ function Stats.record(res, session)
 		Stats.data.hatTrick = true
 		hits[#hits + 1] = "Hat Trick"
 	end
+	if type(Stats.data.speed) == "table" and (tonumber(Stats.data.speed.best) or 0) > 0 then
+		local spHits, spFlags = Stats.speedBadges(Stats.data.speed.best, Stats.data.speed.badges)
+		Stats.data.speed.badges = spFlags
+		for i = 1, #spHits do
+			hits[#hits + 1] = spHits[i]
+		end
+	end
 	Stats.milestoneHits = hits
 	if type(Stats.data.history) ~= "table" then
 		Stats.data.history = {}
@@ -2934,6 +2944,7 @@ function Stats.record(res, session)
 		a = assists,
 		st = tonumber(extra.st) or 0,
 		bc = tonumber(extra.bc) or 0,
+		gs = tonumber(extra.gs) or 0,
 		ot = res.overtime and 1 or nil,
 		dur = dur,
 		mvp = mvp and 1 or nil,
@@ -3009,6 +3020,7 @@ function Stats.reset()
 	Stats.data.aerial = nil
 	Stats.data.kick = nil
 	Stats.data.boostLab = nil
+	Stats.data.speed = nil
 	Stats.data.agent = nil
 	Stats.data.acts = nil
 	Stats.data.lastWarmup = nil
@@ -4442,7 +4454,79 @@ function Stats.matchLine(e)
 	end
 	local tt = matchTimeText(e)
 	local aTxt = (tonumber(e.a) or 0) > 0 and (" A" .. tostring(tonumber(e.a) or 0)) or ""
-	return string.format("%s %d-%d%s  G%d S%d ST%d%s%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, aTxt, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
+	local gs = math.floor((tonumber(e.gs) or 0) + 0.5)
+	local gsTxt = gs >= 60 and (" GS" .. tostring(gs)) or ""
+	return string.format("%s %d-%d%s  G%d S%d ST%d%s%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, aTxt, delta, (tonumber(e.mvp) == 1 and " MVP" or "")) .. gsTxt
+end
+Stats.SPEED_BADGES = {
+	{ key = "rocket", kmh = 60, name = "Rocket Shot" },
+	{ key = "thunder", kmh = 80, name = "Thunderbolt" },
+	{ key = "barrier", kmh = 95, name = "Sound Barrier" },
+}
+function Stats.speedKmh(speed)
+	local s = tonumber(speed) or 0
+	if s <= 0 then
+		return 0
+	end
+	return math.floor(s * 3.6 + 0.5)
+end
+-- Apply one live goal to the speed record. Returns the same table when the
+-- goal does not count (own goal, rival goal, hoops/volleyball, zero speed).
+function Stats.goalSpeed(data, speed, team, myTeam, mode, own)
+	if own == true then
+		return data
+	end
+	if team == nil or myTeam == nil or team ~= myTeam then
+		return data
+	end
+	local m = tostring(mode or "")
+	if m == "hoops" or m == "volleyball" then
+		return data
+	end
+	local kmh = Stats.speedKmh(speed)
+	if kmh <= 0 then
+		return data
+	end
+	local cur = type(data) == "table" and data or {}
+	return {
+		best = math.max(tonumber(cur.best) or 0, kmh),
+		last = kmh,
+		badges = type(cur.badges) == "table" and cur.badges or nil,
+	}
+end
+-- Speed badges earned at this best km/h; seen flags are returned as a new table.
+function Stats.speedBadges(best, seen)
+	local kmh = tonumber(best) or 0
+	local prev = type(seen) == "table" and seen or {}
+	local flags = { rocket = prev.rocket and true or false, thunder = prev.thunder and true or false, barrier = prev.barrier and true or false }
+	local hits = {}
+	for i = 1, #Stats.SPEED_BADGES do
+		local b = Stats.SPEED_BADGES[i]
+		if kmh >= b.kmh and not flags[b.key] then
+			flags[b.key] = true
+			hits[#hits + 1] = b.name
+		end
+	end
+	return hits, flags
+end
+function Stats.speedText(sp)
+	sp = type(sp) == "table" and sp or {}
+	local best = math.floor((tonumber(sp.best) or 0) + 0.5)
+	local last = math.floor((tonumber(sp.last) or 0) + 0.5)
+	local flags = type(sp.badges) == "table" and sp.badges or {}
+	local parts = {}
+	for i = 1, #Stats.SPEED_BADGES do
+		local b = Stats.SPEED_BADGES[i]
+		parts[#parts + 1] = b.name .. (flags[b.key] and " done" or " 0/1")
+	end
+	return string.format("best %d km/h  ·  last %d km/h  ·  %s", best, last, table.concat(parts, "  ·  "))
+end
+function Stats.topGoalText(kmh)
+	local k = math.floor((tonumber(kmh) or 0) + 0.5)
+	if k <= 0 then
+		return ""
+	end
+	return string.format("  |  top goal %d km/h", k)
 end
 function Stats.reactText(avg, last, log)
 	local parts = {}
@@ -6609,7 +6693,7 @@ local function step()
 		if session and session.phase == "results" and res then
 			local before = Stats.lastResult
 			local riNow = rankInfo()
-			Stats.matchExtra = { st = (state.match and state.match.stalls) or 0, bc = (state.match and state.match.bestChain) or 0, mmr0 = riNow and riNow.mmr or nil }
+			Stats.matchExtra = { st = (state.match and state.match.stalls) or 0, bc = (state.match and state.match.bestChain) or 0, gs = (state.match and state.match.topGoalKmh) or 0, mmr0 = riNow and riNow.mmr or nil }
 			Stats.record(res, session)
 			if Stats.lastResult ~= before then
 				Stats.data.aerial = Stats.aerialTune(Stats.data.aerial)
@@ -6775,7 +6859,8 @@ local function step()
 					local kickTxt = (kdK.w + kdK.l) > 0 and string.format("  |  kickoffs %d/%d", kdK.w, kdK.w + kdK.l) or ""
 					local asTxt = (m.assists or 0) > 0 and string.format("  assists %d", m.assists) or ""
 					local landTxt = (m.land or 0) > 0 and string.format("  |  landings %d/%d down", m.down or 0, m.land or 0) or ""
-					local txt = string.format("COACH %s %s  goals %d  saves %d%s  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, asTxt, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, landTxt, tip)
+					local topTxt = Stats.topGoalText(m.topGoalKmh)
+					local txt = string.format("COACH %s %s  goals %d  saves %d%s  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, asTxt, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, landTxt, topTxt, tip)
 					UI.setCoach(txt)
 					state.lastCoachTxt = txt
 					print("[sidestrike-wraith] " .. txt)
@@ -7602,6 +7687,18 @@ local function step()
 			local gtxt = goalSpeedText(state.goalFx, myTeamNow, modeNow, slotNow, ownNow, ginfo and ginfo.name, ginfoNow)
 			if gtxt ~= "" and UI and UI.notify then
 				UI.notify(gtxt, true)
+			end
+			local gfx = state.goalFx
+			if type(gfx) == "table" and not ownNow and gfx.team == myTeamNow then
+				local spNext = Stats.goalSpeed(Stats.data.speed, gfx.speed, gfx.team, myTeamNow, modeNow, false)
+				if spNext ~= Stats.data.speed then
+					Stats.data.speed = spNext
+					local kmh = Stats.speedKmh(gfx.speed)
+					if state.match then
+						state.match.topGoalKmh = math.max(tonumber(state.match.topGoalKmh) or 0, kmh)
+					end
+					Stats.dirty = true
+				end
 			end
 		end
 		if state.saveFx ~= state.saveFxSeen then
@@ -9255,13 +9352,14 @@ local function makeUI()
 					local wuC = Stats.warmupLastText(Stats.data.lastWarmup)
 					local coachC = tostring(state.lastCoachTxt or "")
 					local rcC = Stats.data.react
+					local spC = type(Stats.data.speed) == "table" and (tonumber(Stats.data.speed.best) or 0) > 0 and ("\nSPEED  " .. Stats.speedText(Stats.data.speed)) or ""
 					local histC = {}
 					local rlC = Stats.recentMatches(Stats.data.matches, 6)
 					for i = 1, #rlC do
 						histC[i] = Stats.matchLine(rlC[i])
 					end
 					local tailC = "\nSETUP  " .. Stats.setupLine(CONFIG) .. (wuC ~= "" and ("\nWARMUP  " .. wuC) or "") .. (coachC ~= "" and ("\nCOACH  " .. string.gsub(coachC, "\n", "  |  ")) or "") .. "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary() .. "\n" .. Stats.agentLine(CONFIG.agent == true, type(Stats.data) == "table" and Stats.data.agent or nil)
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. (type(rcC) == "table" and ("\nREACTION  " .. Stats.reactText(rcC.avg, rcC.last, rcC.log)) or "") .. "\nHISTORY  " .. (#histC > 0 and table.concat(histC, "  |  ") or "No matches yet") .. tailC
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. spC .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. (type(rcC) == "table" and ("\nREACTION  " .. Stats.reactText(rcC.avg, rcC.last, rcC.log)) or "") .. "\nHISTORY  " .. (#histC > 0 and table.concat(histC, "  |  ") or "No matches yet") .. tailC
 					copyText(txt, "STATS COPIED")
 				end)
 			end,

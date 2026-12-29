@@ -859,6 +859,9 @@ ok(Stats.matchLine(nil) == "", "match line nil")
 ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, m = "soccar" }) == "W 3-1  G2 S1 ST3", "match line plain")
 ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, a = 1, st = 3, ot = 1, dur = 272, mvp = 1, mmr0 = 1200, mmr1 = 1218, m = "soccar" }) == "W 3-2  OT  ·  4:32  G2 S1 ST3 A1 +18 MVP", "match line full")
 ok(Stats.matchLine({ w = 0, d = 1, my = 2, op = 2, g = 1, s = 0, st = 1, mmr0 = 1300, mmr1 = 1295, m = "soccar" }) == "D 2-2  G1 S0 ST1 -5", "match line draw")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, gs = 60, m = "soccar" }) == "W 3-1  G2 S1 ST3 GS60", "match line goal speed at 60")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, gs = 59, m = "soccar" }) == "W 3-1  G2 S1 ST3", "match line no goal speed under 60")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, gs = 96, m = "soccar" }) == "W 3-1  G2 S1 ST3 GS96", "match line goal speed 96")
 ok(Stats.reactText(120, 100, { 100, 120 }) == "avg 120 ms  ·  last 100 ms  ·  log 100  120", "react text log")
 ok(Stats.reactText(nil, nil, nil) == "avg 0 ms  ·  last 0 ms  ·  log -", "react text nil")
 ok(Stats.reactText(118.6, 104.4, { 1, 2, 3, 4, 5, 6, 7, 8, 9 }) == "avg 119 ms  ·  last 104 ms  ·  log 1  2  3  4  5  6  7  8", "react text cap and round")
@@ -926,6 +929,55 @@ Stats.record(r3, { mode = "volleyball", teamSize = 2 })
 ok(type(Stats.milestoneHits) == "table" and Stats.milestoneHits[1] == "Volleyball Win", "volleyball badge hit")
 Stats.reset()
 ok(Stats.data.hatTrick == nil, "reset clears hat trick")
+
+-- goal speed record and the three speed badges
+ok(Stats.speedKmh(26.4) == 95, "speed kmh rounds")
+ok(Stats.speedKmh(0) == 0 and Stats.speedKmh(nil) == 0 and Stats.speedKmh(-3) == 0, "speed kmh zero")
+local sp0 = Stats.goalSpeed(nil, 26.4, 1, 1, "soccar", false)
+ok(type(sp0) == "table" and sp0.best == 95 and sp0.last == 95, "goal speed records best and last")
+local sp1 = Stats.goalSpeed(sp0, 10, 1, 1, "soccar", false)
+ok(sp1.best == 95 and sp1.last == 36, "goal speed keeps best")
+local sp2 = Stats.goalSpeed(sp0, 30, 1, 1, "soccar", false)
+ok(sp2.best == 108 and sp2.last == 108, "goal speed new best")
+ok(Stats.goalSpeed(sp0, 30, 1, 1, "soccar", true) == sp0, "own goal speed ignored")
+ok(Stats.goalSpeed(sp0, 30, 2, 1, "soccar", false) == sp0, "rival goal speed ignored")
+ok(Stats.goalSpeed(sp0, 30, 1, 1, "hoops", false) == sp0, "hoops speed ignored")
+ok(Stats.goalSpeed(sp0, 30, 1, 1, "volleyball", false) == sp0, "volleyball speed ignored")
+ok(Stats.goalSpeed(sp0, 0, 1, 1, "soccar", false) == sp0, "zero speed ignored")
+ok(Stats.goalSpeed(nil, 10, 2, 1, "soccar", false) == nil, "rival speed stores nothing")
+local bh59, fl59 = Stats.speedBadges(59, nil)
+ok(#bh59 == 0, "59 no Rocket Shot")
+local bh60, fl60 = Stats.speedBadges(60, fl59)
+ok(#bh60 == 1 and bh60[1] == "Rocket Shot" and fl60.rocket == true, "60 Rocket Shot")
+local bh79, fl79 = Stats.speedBadges(79, fl60)
+ok(#bh79 == 0, "79 no Thunderbolt")
+local bh80, fl80 = Stats.speedBadges(80, fl79)
+ok(#bh80 == 1 and bh80[1] == "Thunderbolt" and fl80.thunder == true, "80 Thunderbolt")
+local bh95, fl95 = Stats.speedBadges(95, fl80)
+ok(#bh95 == 1 and bh95[1] == "Sound Barrier" and fl95.barrier == true, "95 Sound Barrier")
+local bh96 = Stats.speedBadges(96, fl95)
+ok(#bh96 == 0, "seen flags suppress repeat 96 toast")
+ok(Stats.topGoalText(0) == "" and Stats.topGoalText(nil) == "", "top goal text none")
+ok(Stats.topGoalText(83.6) == "  |  top goal 84 km/h", "top goal text formats")
+ok(Stats.speedText({ best = 96, last = 61, badges = { rocket = true, thunder = true, barrier = false } }) == "best 96 km/h  ·  last 61 km/h  ·  Rocket Shot done  ·  Thunderbolt done  ·  Sound Barrier 0/1", "speed text formatting")
+ok(Stats.speedText({ best = 60, last = 60 }) == "best 60 km/h  ·  last 60 km/h  ·  Rocket Shot 0/1  ·  Thunderbolt 0/1  ·  Sound Barrier 0/1", "speed text unseen badges")
+
+-- speed badges fire once through Stats.record and match gs is stored
+Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {}, speed = { best = 96, last = 96, badges = { rocket = true } } }
+Stats.lastResult = nil
+Stats.milestoneHits = nil
+Stats.matchExtra = { st = 0, bc = 0, gs = 96 }
+Stats.record(fakeRes(1, 1, 3, 1, 1, 0), { mode = "soccar", teamSize = 2 })
+ok(Stats.data.matches[1].gs == 96, "match stores top goal speed")
+ok(type(Stats.milestoneHits) == "table" and Stats.milestoneHits[1] == "Thunderbolt" and Stats.milestoneHits[2] == "Sound Barrier", "speed badges hit on record")
+ok(Stats.data.speed.badges.rocket == true and Stats.data.speed.badges.thunder == true and Stats.data.speed.badges.barrier == true, "speed badges saved")
+Stats.lastResult = nil
+Stats.milestoneHits = nil
+Stats.matchExtra = { st = 0, bc = 0, gs = 61 }
+Stats.record(fakeRes(1, 1, 2, 0, 1, 0), { mode = "soccar", teamSize = 2 })
+ok(type(Stats.milestoneHits) == "table" and #Stats.milestoneHits == 0, "no repeat speed badge toast")
+Stats.reset()
+ok(Stats.data.speed == nil, "reset clears speed record")
 
 -- reward totals and last reward on record
 Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
