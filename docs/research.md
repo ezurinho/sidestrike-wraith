@@ -967,3 +967,45 @@ Humanizer is off.
   would move the car during a wait. Skipped.
 - Shadow defense speed matching: the bot already has SHADOW (moves to a
   point 6 m toward our goal from the predicted ball point) and KEEPER.
+
+## Round 4.80.0 research review (deep search first)
+
+Sources read for this round:
+
+- Dignitas "How Shadow Defense Is The Ultimate Rocket League Defensive
+  Skill": shadow defense means moving when the enemy moves and at the
+  same speed, staying 2 to 3 car lengths away.
+- Reddit "First Man & Second Man Roles: A 2v2 Guide": stay grounded and
+  prepare to rotate back; challenge to relieve pressure or keep
+  possession, not to chase.
+- Medium "How Humanizer Works" and RawCheats "What is a Humanized
+  Aimbot 2026": reaction time is not uniform, the delay distribution is
+  shaped like real players (mostly fast, an odd slow one), reaction
+  variance 15 to 25%.
+- Android Police Sideswipe kickoff guide: the Slow kickoff (drive
+  slowly, then cut off the opponent with a flip).
+
+### Idea tested in match_sim (8 matches, AI Brain + height lead)
+
+| kickoff | kickoff goals for | kickoff goals against | rate | goals for | goals against |
+|---|---|---|---|---|---|
+| SLOW (drive at 55% stick, flip at 2.6 m) | 0.00 | 1.12 | 0% | 0.88 | 2.00 |
+
+Result: the Slow kickoff loses every kickoff against the sim rival (a
+chaser that hits the ball at full speed) and drops goals for to 0.88.
+The guide says it works against players who flip early, but the sim
+cannot show that, so the bot does not pick it. The sim keeps the SLOW
+row in `--kick-lab` as a reference.
+
+### What shipped
+
+- Reaction hold distribution: the humanizer hold is now right skewed
+  like real players: base 80 to 111 ms (normal), and 15% of the time an
+  extra 0 to 38 ms, never over 150 ms. Low 60 to 110 ms, high 100 to
+  180 ms. Tests check the bounds and that the mean is below the middle.
+- COACH line adds `|  kickoffs 3/4` when there are kickoff results.
+- Copy Stats adds a `KICKOFFS` line.
+- Shadow defense speed matching and 2v2 rotation: the bot already has
+  SHADOW (moves to a point 6 m toward our goal from the predicted ball
+  point) and SUPPORT (holds behind the ball when a mate is closer), and
+  the sim does not model SHADOW, so nothing changed there.

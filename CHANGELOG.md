@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.80.0
+- Humanizer hold spread: right skewed hold (base 80 to 111 ms normal,
+  15% add 0 to 38 ms, never over 150 ms; low 60 to 110 ms, high 100 to
+  180 ms).
+- COACH line adds kickoffs when there are kickoff results.
+- Copy Stats adds a KICKOFFS line.
+- Research review in docs/research.md; match_sim --kick-lab adds a SLOW
+  row (0% against the sim rival, the bot does not pick it).
+- Tests: func_test adds 2 checks. check.py adds 4.80.0 needles. Loader
+  pinned to v4.80.0.
+
 ## 4.79.0
 - Humanizer reaction hold: a big stick change (new direction, jump over
   0.8) holds the stick for a random 80 to 150 ms (low 60 to 110 ms, high

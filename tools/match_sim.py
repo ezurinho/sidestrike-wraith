@@ -419,6 +419,11 @@ def decide_bot(car, ball, path, cfg, now, mates=None, team_size=1):
             sx, sy = dx / d, dy / d
         boost = defending and d > 3.5 and car.boost > 30
         bp = length(px - cx, py - cy)
+        if kickoff and car.kick_strat == "SLOW":
+            opp_near = any(length(ox - bx, oy - by) < 2.8 for ox, oy in (cfg.get("_opps") or []))
+            if bp > 2.6 and not opp_near:
+                sx, sy = sx * 0.55, sy * 0.55
+                boost = False
         if kickoff and car.kick_strat == "PANCAKE" and bp < 4.4 and car.jumpT < 0:
             jp = True
             jh = True
@@ -925,7 +930,7 @@ def main():
         base = {"ai_brain": True, "mech": 3, "keeper": True, "jump_lead": "height"}
         print("| kickoff | kickoff wins | kickoff losses | win rate | goals for | goals against |")
         print("|---|---|---|---|---|---|")
-        for strat in ("SIMPLE", "FAKE", "GOLD", "PANCAKE"):
+        for strat in ("SIMPLE", "FAKE", "GOLD", "PANCAKE", "SLOW"):
             cfg = dict(base)
             cfg["kick_strat"] = strat
             r = summarize(cfg, matches)

@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.79.0"
+local VERSION = "4.80.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3280,7 +3280,13 @@ local function humanize(now, sx, sy, jp, jh, boost, roll, rroll)
 	local tx, ty = Human.lastTarget.x or 0, Human.lastTarget.y or 0
 	local jump = math.sqrt((sx - tx) * (sx - tx) + (sy - ty) * (sy - ty))
 	if jump > 0.8 then
-		Human.holdUntil = now + rand(hp.holdMin, hp.holdMax)
+		-- right skewed like real players: mostly near the low end, an odd slow one
+		local span = hp.holdMax - hp.holdMin
+		local hold = hp.holdMin + rand(0, span * 0.45)
+		if math.random() < 0.15 then
+			hold = hold + rand(0, span * 0.55)
+		end
+		Human.holdUntil = now + hold
 	end
 	Human.lastTarget.x, Human.lastTarget.y = sx, sy
 	if now < (Human.holdUntil or 0) then
@@ -5898,7 +5904,8 @@ local function step()
 					if (m.bumps or 0) > 0 then
 						ptsTxt = ptsTxt .. string.format("  |  bumps %d", m.bumps)
 					end
-					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, tip)
+					local kickTxt = (kdK.w + kdK.l) > 0 and string.format("  |  kickoffs %d/%d", kdK.w, kdK.w + kdK.l) or ""
+					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, tip)
 					UI.setCoach(txt)
 					print("[sidestrike-wraith] " .. txt)
 				end
@@ -8235,7 +8242,7 @@ local function makeUI()
 			Callback = function()
 				pcall(function()
 					local info = Stats.summary()
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "")
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick), "\n", "  |  ")
 					copyText(txt, "STATS COPIED")
 				end)
 			end,

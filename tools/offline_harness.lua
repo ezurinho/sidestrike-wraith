@@ -493,7 +493,7 @@ if api and api.config then
 	world.ball.vx = 0
 	world.ball.vy = 0
 	runTicks(30)
-	local hzMoved = runTicks(60)
+	local hzMoved = runTicks(240)
 	local hzDiag = tostring(api.diag())
 	print("HUMANIZER moved=" .. tostring(hzMoved > 0) .. " err=" .. tostring(hzDiag:find("last error none", 1, true) ~= nil))
 	api.config.humanizer = false

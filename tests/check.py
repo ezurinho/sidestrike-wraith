@@ -290,6 +290,7 @@ def main():
     "stickStep", "Human.lastStick.x, Human.lastStick.y = sx, sy",
     "Stats.kickData", "Stats.kickRecord", "Stats.kickPick", "Stats.kickBest", "Stats.kickText", "Kickoff Lab", "Reset Kickoff Lab", "KICKOFF LAB RESET", "try another kickoff, you lose the kickoff often", "the bot picks it 2 of 3 kickoffs", "Stats.data.kick = Stats.kickRecord",
     "holdUntil", "Human.lastTarget.x, Human.lastTarget.y = sx, sy", "holdMin", "stick curve and mistakes",
+    "right skewed like real players", "kickoffs %d/%d", "KICKOFFS  ", "span * 0.45", "span * 0.55",
     "interpText", "interpText(ClientState and ClientState.interp)", "Interp %s", "ClientState.interp",
     "ownNow", "OWN GOAL",
 ):

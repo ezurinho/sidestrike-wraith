@@ -253,6 +253,23 @@ ok(h0x == 0, "humanize stick hold on big change")
 local h1x = humanize(0.2, 1, 0, false, false, false, false, false)
 ok(h1x > 0.4 and h1x < 0.6, "humanize stick moves after hold")
 
+-- humanizer hold is right skewed: mostly near the low end, never over holdMax
+math.randomseed(7)
+local hMin, hMax, hSum, hN = 9, 0, 0, 200
+for i = 1, hN do
+	Human.lastStick.x, Human.lastStick.y = 0, 0
+	Human.lastTarget.x, Human.lastTarget.y = 0, 0
+	Human.holdUntil = 0
+	humanize(0, 1, 0, false, false, false, false, false)
+	local h = Human.holdUntil
+	if h < hMin then hMin = h end
+	if h > hMax then hMax = h end
+	hSum = hSum + h
+end
+local hnp = humanizerParams()
+ok(hMin >= hnp.holdMin - 1e-6 and hMax <= hnp.holdMax + 1e-6, "humanize hold bounds")
+ok(hSum / hN < (hnp.holdMin + hnp.holdMax) / 2, "humanize hold right skewed")
+
 -- humanizer stick smoothing: the stick moves toward the target along a curve
 Human.lastStick.x, Human.lastStick.y = 0, 0
 Human.lastTarget.x, Human.lastTarget.y = 1, 0

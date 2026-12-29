@@ -25,8 +25,11 @@ Toggle **Humanizer** and the **Legit Level** selector (low / normal / high):
   vs Traditional Aimbot 2026" (smoothing curve instead of a snap).
 - Reaction hold: when the stick target jumps to a new direction (more than
   0.8), the stick stays where it was for a random 80 to 150 ms (low 60 to
-  110 ms, high 100 to 180 ms) before the smoothing starts. Source:
-  0xDI/game-input-bypass humanizer.py (reaction delay layer, 80 to 150 ms).
+  110 ms, high 100 to 180 ms) before the smoothing starts. The hold is
+  right skewed like real players: mostly near the low end (80 to 111 ms
+  normal) and 15% of the time an extra 0 to 38 ms, never over the max.
+  Source: 0xDI/game-input-bypass humanizer.py (reaction delay layer, 80 to
+  150 ms) and RawCheats humanized aimbot guide 2026 (reaction variance).
 - Legit Level scales everything: low = 0.9x reaction, 0.8x fail rate, tremor
   0.018, pause every 60-120 s; normal = 1.0x / 1.0x, tremor 0.03, pause every
   28-60 s; high = 1.1x / 1.2x, tremor 0.045, pause every 14-30 s.

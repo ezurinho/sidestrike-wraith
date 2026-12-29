@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.79.0
+# Sidestrike Wraith v4.80.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.79.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.80.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,20 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.80.0:
+- **Humanizer hold spread**: the reaction hold is now right skewed like
+  real players: mostly near the low end (80 to 111 ms normal) and 15%
+  of the time an extra 0 to 38 ms, never over 150 ms. Low 60 to 110 ms,
+  high 100 to 180 ms.
+- **Coach line**: the COACH report adds `|  kickoffs 3/4` when there are
+  kickoff results.
+- **Copy Stats**: the copied stats text adds a `KICKOFFS` line.
+- **Research review**: docs/research.md has the 4.80.0 search notes and
+  the match_sim result for the Slow kickoff (0% against the sim rival,
+  so the bot does not pick it; the sim keeps the row as a reference).
+- Tests: func_test adds 2 hold spread checks. check.py adds 4.80.0
+  needles. Loader pinned to v4.80.0.
 
 New in 4.79.0:
 - **Humanizer reaction hold**: when the stick target jumps to a new
