@@ -596,6 +596,27 @@ if api and api.config then
 		if c.name == "playPublic" then tAct = "playPublic" end
 	end
 	print("TILTRESUME act=" .. (tAct ~= "" and tAct or "none"))
+	-- tilt guard timer: after 10 minutes the queue resumes by itself
+	api.config.tiltGuard = true
+	for i = 4, 6 do
+		fakeLoss(i)
+	end
+	actCalls = {}
+	runTicks(150)
+	local t2Bad = 0
+	for _, c in ipairs(actCalls) do
+		if c.name == "playPublic" then t2Bad = t2Bad + 1 end
+	end
+	print("TILT2 act=" .. (t2Bad == 0 and "none" or "playPublic"))
+	actCalls = {}
+	runTicks(37000)
+	local tEnd = ""
+	for _, c in ipairs(actCalls) do
+		if c.name == "playPublic" then tEnd = "playPublic" end
+	end
+	local te = tostring(api.diag())
+	print("TILTEND act=" .. (tEnd ~= "" and tEnd or "none") .. " unpaused=" .. tostring(te:find("paused false", 1, true) ~= nil))
+	api.config.tiltGuard = false
 	api.config.autoQueue = false
 	ClientState.session = keepSession
 end

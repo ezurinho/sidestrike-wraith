@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.88.0
+# Sidestrike Wraith v4.89.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.88.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.89.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,23 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.89.0:
+- **Tilt Guard timer**: when the 10 minute pause ends by itself the
+  queue resumes and the panel shows `TILT GUARD  queue resumed`.
+- **Coach tip function**: the match tip is now one small function
+  (`Stats.coachTip`) with tests for every tip, so the tip order can
+  not drift by accident.
+- **Landing tip**: a match with 2 or more aerial landings and less
+  than half on the wheels gives the tip "land on your wheels, flip
+  back after the hit".
+- **Coach landings**: the COACH line adds `landings 4/5 down` when
+  the match had aerial landings.
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which existing notes were used.
+- Tests: func_test adds 19 checks (all coach tips plus the landing
+  tip). The harness TILT phase adds the timer resume (TILT2 and
+  TILTEND). check.py adds 4.89.0 needles. Loader pinned to v4.89.0.
 
 New in 4.88.0:
 - **Tilt pause in the panel**: while Tilt Guard holds the queue, the

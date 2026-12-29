@@ -320,6 +320,9 @@ def main():
     "Stats.tiltStatus", "TILT PAUSE %d:%02d", "state.status = Stats.tiltStatus((state.tiltUntil or 0) - now)",
     "local asA = tonumber(s.assists) or 0", "line = line .. string.format(\"  ·  assists %d\", asA)",
     "\"\\nAERIALS  \"", "Kickoff %s  ·  Tilt Guard %s",
+    "Stats.coachTip", "land on your wheels, flip back after the hit", "landTxt", "landings %d/%d down",
+    "TILT GUARD  queue resumed", "state.match.land = (state.match.land or 0) + 1",
+    "state.match.down = (state.match.down or 0) + 1", "local downOk = me.us == 1",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

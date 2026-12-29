@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.89.0
+- Tilt Guard timer: when the 10 minute pause ends the queue resumes
+  and the panel shows "TILT GUARD  queue resumed".
+- Coach tip moved to Stats.coachTip (pure function) with tests for
+  every tip; new landing tip: 2 or more aerial landings with less
+  than half on the wheels gives "land on your wheels, flip back after
+  the hit".
+- Coach line adds "landings 4/5 down" when the match had aerial
+  landings.
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 19 checks. The harness TILT phase adds TILT2
+  and TILTEND (timer resume). check.py adds 4.89.0 needles. Loader
+  pinned to v4.89.0.
+
 ## 4.88.0
 - Tilt pause status: while Tilt Guard holds the queue the Live card
   shows "TILT PAUSE 9:30" with a countdown.

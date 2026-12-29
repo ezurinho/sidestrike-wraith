@@ -1368,3 +1368,37 @@ What was skipped:
 - New mechanics from memory without a source: the crew rule is to
   research first; with the search limit reached, the round stays on
   stats and UI work that follows from existing notes.
+
+## Round 4.89.0 research review
+
+No new web search was made this round either: the daily web search
+limit returns on 2026-12-30 at 00:00 UTC. The round uses the notes
+already in this file and makes no new claims.
+
+What was adopted (from notes already in this file):
+
+- Coach tip function: the match tip chain was inline code that no
+  test could reach. It is now Stats.coachTip(m, kdK), a pure function
+  with one test per tip, so the order (out of position, aerials,
+  stalls, shots, touches, boost, empty arrivals, landings, bumps,
+  kickoffs, goals) can not change by accident.
+- Landing tip: from the 4.87.0 Skills note ("the landing is part of
+  the skill, try to finish with the wheels on the ground"), a match
+  with 2 or more aerial landings and less than half on the wheels
+  now gets the tip "land on your wheels, flip back after the hit".
+- Coach landings: the per match landing count (state.match.land and
+  down, set in the same place as the 4.87.0 Aerial Lab landing) is
+  shown in the COACH line as "landings 4/5 down".
+- Tilt Guard timer notice: when the 10 minute pause from 4.87.0 ends
+  by itself, manageQueue clears the pause and shows "TILT GUARD
+  queue resumed"; turning the toggle off still resumes at once.
+
+What was skipped:
+
+- New movement, kickoff or boost rules: all the candidate changes in
+  the 4.85.0 to 4.87.0 notes were either tested and lost in
+  match_sim (team pass) or have no model to measure (feather boost,
+  slow approach, side tackle).
+- Resume Queue button: turning the Tilt Guard toggle off already
+  resumes at once and the timer resumes by itself, so a third way to
+  clear the pause would be redundant.

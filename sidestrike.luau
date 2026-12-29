@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.88.0"
+local VERSION = "4.89.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4229,6 +4229,46 @@ function Stats.tiltStatus(left)
 	return string.format("TILT PAUSE %d:%02d", s // 60, s % 60)
 end
 
+-- Coach tip for the end of a match (pure: match stats + kickoff data).
+function Stats.coachTip(m, kdK)
+	m = type(m) == "table" and m or {}
+	kdK = type(kdK) == "table" and kdK or {}
+	local tryRate = (m.aerials or 0) > 0 and ((m.aerialHits or 0) / (m.aerials or 1)) or 1
+	local stalls = m.stalls or 0
+	local bestChain = m.bestChain or 0
+	local kw, kl = tonumber(kdK.w) or 0, tonumber(kdK.l) or 0
+	if (m.outOfPos or 0) > 4 then
+		return "stay nearer your goal"
+	elseif (m.aerials or 0) >= 3 and tryRate < 0.5 then
+		return "skip aerials, play ground"
+	elseif (m.offCenter or 0) >= 2 and (m.offCenter or 0) * 2 >= stalls then
+		return "realign with a small boost before the next stall"
+	elseif stalls >= 2 and bestChain >= 2 then
+		return "nice stall chain, keep it"
+	elseif stalls > 0 and bestChain < 2 then
+		return "chain the stall: hold jump ~0.2 s then LT"
+	elseif (m.shots or 0) >= 6 and (m.goals or 0) == 0 then
+		return "try the Shot Trainer: pick one shot and repeat it"
+	elseif (m.shots or 0) >= 4 and (m.goals or 0) >= 1 then
+		return "shots are landing, keep mixing flip and gold"
+	elseif (m.touches or 0) < 4 then
+		return "run to the ball sooner"
+	elseif (m.boost or 0) > 60 then
+		return "save boost for shots"
+	elseif (m.empty or 0) >= 2 then
+		return "you arrived empty, keep 30% boost for the run back"
+	elseif (m.land or 0) >= 2 and (m.down or 0) * 2 < (m.land or 0) then
+		return "land on your wheels, flip back after the hit"
+	elseif (m.bumps or 0) >= 3 then
+		return "keep space from the rival, you got bumped"
+	elseif (kw + kl) >= 4 and kw * 2 < (kw + kl) then
+		return "try another kickoff, you lose the kickoff often"
+	elseif (m.goals or 0) >= 2 then
+		return "nice goals, keep going"
+	end
+	return "keep this preset"
+end
+
 -- ======================= game state reading =======================
 
 local function readEnv(now)
@@ -4832,8 +4872,15 @@ local function decide(now)
 			bot.wasAir = false
 			if bot.aerialFlight then
 				bot.aerialFlight = false
-				Stats.data.aerial = Stats.aerialLand(Stats.data.aerial, me.us == 1)
+				local downOk = me.us == 1
+				Stats.data.aerial = Stats.aerialLand(Stats.data.aerial, downOk)
 				Stats.dirty = true
+				if state.match then
+					state.match.land = (state.match.land or 0) + 1
+					if downOk then
+						state.match.down = (state.match.down or 0) + 1
+					end
+				end
 			end
 		end
 		bot.lastJumps = me.jumps or 0
@@ -5634,6 +5681,13 @@ local function manageQueue(now)
 	if CONFIG.tiltGuard and now < (state.tiltUntil or 0) then
 		return
 	end
+	if state.tiltOn then
+		state.tiltOn = false
+		state.tiltUntil = 0
+		if UI and UI.notify then
+			UI.notify("TILT GUARD  queue resumed", true)
+		end
+	end
 	-- connection guard: do not join a new queue while ping or jitter is bad
 	local pingNow = tonumber(state.lastPing)
 	local jitNow = tonumber(state.lastJitter)
@@ -6037,34 +6091,7 @@ local function step()
 					local stalls = m.stalls or 0
 					local bestChain = m.bestChain or 0
 					local kdK = Stats.kickData(Stats.data.kick)
-					local tip = "keep this preset"
-					if (m.outOfPos or 0) > 4 then
-						tip = "stay nearer your goal"
-					elseif (m.aerials or 0) >= 3 and tryRate < 0.5 then
-						tip = "skip aerials, play ground"
-					elseif (m.offCenter or 0) >= 2 and (m.offCenter or 0) * 2 >= stalls then
-						tip = "realign with a small boost before the next stall"
-					elseif stalls >= 2 and bestChain >= 2 then
-						tip = "nice stall chain, keep it"
-					elseif stalls > 0 and bestChain < 2 then
-						tip = "chain the stall: hold jump ~0.2 s then LT"
-					elseif (m.shots or 0) >= 6 and (m.goals or 0) == 0 then
-						tip = "try the Shot Trainer: pick one shot and repeat it"
-					elseif (m.shots or 0) >= 4 and (m.goals or 0) >= 1 then
-						tip = "shots are landing, keep mixing flip and gold"
-					elseif (m.touches or 0) < 4 then
-						tip = "run to the ball sooner"
-					elseif (m.boost or 0) > 60 then
-						tip = "save boost for shots"
-					elseif (m.empty or 0) >= 2 then
-						tip = "you arrived empty, keep 30% boost for the run back"
-					elseif (m.bumps or 0) >= 3 then
-						tip = "keep space from the rival, you got bumped"
-					elseif (kdK.w + kdK.l) >= 4 and kdK.w * 2 < (kdK.w + kdK.l) then
-						tip = "try another kickoff, you lose the kickoff often"
-					elseif (m.goals or 0) >= 2 then
-						tip = "nice goals, keep going"
-					end
+					local tip = Stats.coachTip(m, kdK)
 					local stallTxt = stalls > 0 and string.format("  |  stalls %d (best x%d)", stalls, bestChain) or ""
 					local actsNow = actsFromResult(res)
 					local actTxt = ""
@@ -6080,7 +6107,8 @@ local function step()
 					end
 					local kickTxt = (kdK.w + kdK.l) > 0 and string.format("  |  kickoffs %d/%d", kdK.w, kdK.w + kdK.l) or ""
 					local asTxt = (m.assists or 0) > 0 and string.format("  assists %d", m.assists) or ""
-					local txt = string.format("COACH %s %s  goals %d  saves %d%s  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, asTxt, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, tip)
+					local landTxt = (m.land or 0) > 0 and string.format("  |  landings %d/%d down", m.down or 0, m.land or 0) or ""
+					local txt = string.format("COACH %s %s  goals %d  saves %d%s  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, asTxt, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, landTxt, tip)
 					UI.setCoach(txt)
 					print("[sidestrike-wraith] " .. txt)
 				end
