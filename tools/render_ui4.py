@@ -634,6 +634,11 @@ def page_stats(d, x, y, w):
     txt(d, x + 12, y + 17, "touches 12  ·  kept 30% 10 (83%)  ·  empty 2", "mono", 8.5, TEXT)
     txt(d, x + 12, y + 29, "good reserve, keep it", "mono", 8.5, MUTED)
     y += 46
+    y = section(d, x, y, w, "Learning")
+    card(d, x, y, w, 32)
+    txt(d, x + 12, y + 3, "Learning", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 16, "LEARNED 41 of 192 cells  ·  ground 58%  aerial 51%", "mono", 8.5, MUTED)
+    y += 34
     y = section(d, x, y, w, "Stall Chain Trainer")
     card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Chain 2  ·  Best 3  ·  Last 210 ms", "semi", 11.5, TEXT)
@@ -706,7 +711,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 850, "toggles": 660, "queue": 620, "tune": 778, "train": 560, "stats": 856, "about": 736 }
+PAGE_H = { "home": 850, "toggles": 660, "queue": 620, "tune": 778, "train": 560, "stats": 920, "about": 736 }
 
 
 def main():

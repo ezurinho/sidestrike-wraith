@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.93.0
+# Sidestrike Wraith v4.94.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.93.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.94.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,21 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.94.0:
+- **Learning card values**: the Stats Learning card now shows the
+  average value of ground and aerial from the bandit table, like
+  `LEARNED 41 of 192 cells  ·  ground 58%  aerial 51%`
+  (`Learn.avgs` and `Learn.summary`).
+- **Learning in Copy Stats and Diag**: Copy Stats adds a LEARNING
+  line and Copy Diag adds a `learning` line with the same summary.
+- **Week report tilts**: the day record counts Tilt Guard pauses
+  (`dd.t`) and each week report line adds `T 2` when that day had
+  tilt pauses.
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which existing notes were used.
+- Tests: func_test adds 8 checks. check.py adds 4.94.0 needles.
+  Loader pinned to v4.94.0.
 
 New in 4.93.0:
 - **New Session resets session W/L**: the ALL line in the stats

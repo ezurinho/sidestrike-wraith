@@ -1539,3 +1539,31 @@ What was skipped:
   match_sim (team pass) or have no model to measure (feather boost,
   slow approach, side tackle).
 - Resume Queue button: still redundant with the toggle and the timer.
+
+## Round 4.94.0 research review
+
+No new web search was made this round: the daily web search limit
+returns on 2026-12-30 at 00:00 UTC. The round uses the notes already
+in this file and makes no new claims.
+
+What was adopted (from notes already in this file):
+
+- Learning card values: docs/learning.md says the bandit value of an
+  action is (s + 0.5) / (n + 1) with a small prior. The Stats
+  Learning card only showed how many cells were seen; Learn.avgs and
+  Learn.summary now add the average value of ground and aerial
+  ("ground 58%  aerial 51%"), so the user sees what the bot has
+  learned so far. Copy Stats adds a LEARNING line and Copy Diag adds
+  a "learning" line with the same summary.
+- Week report tilts: the daily record counts Tilt Guard pauses since
+  4.91.0; the day record (Stats.data.days) now counts them too
+  (dd.t) and the week report line adds "  T 2" when that day had
+  tilt pauses.
+
+What was skipped:
+
+- New movement, kickoff or boost rules: all the candidate changes in
+  the 4.85.0 to 4.87.0 notes were either tested and lost in
+  match_sim (team pass) or have no model to measure (feather boost,
+  slow approach, side tackle).
+- Resume Queue button: still redundant with the toggle and the timer.

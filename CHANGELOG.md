@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.94.0
+- Learning card shows ground and aerial average values from the
+  bandit table (Learn.avgs, Learn.summary).
+- Copy Stats adds a LEARNING line and Copy Diag adds a "learning"
+  line with the same summary.
+- Week report lines add "T 2" when that day had Tilt Guard pauses
+  (day record dd.t).
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 8 checks. check.py adds 4.94.0 needles.
+  Loader pinned to v4.94.0.
+
 ## 4.93.0
 - New Session clears Stats.sessionW and Stats.sessionL so the ALL
   line session W/L starts fresh too.

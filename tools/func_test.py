@@ -243,6 +243,15 @@ ok(Stats.dirty == true, "learn marks dirty")
 Learn.reset()
 seen, states = Learn.count()
 ok(seen == 0 and states == 0, "learn reset")
+ok(Learn.avgs().ground == nil and Learn.avgs().aerial == nil, "learn avgs empty")
+ok(Learn.summary() == "LEARNED 0 of 0 cells", "learn summary empty")
+Learn.record("k1", "ground", 1.0)
+Learn.record("k1", "ground", 1.0)
+Learn.record("k2", "aerial", -0.5)
+ok(Learn.avgs().ground == 2.5 / 3, "learn avgs ground")
+ok(Learn.avgs().aerial == 0.0, "learn avgs aerial")
+ok(Learn.summary() == "LEARNED 2 of 4 cells  ·  ground 83%  aerial 0%", "learn summary text")
+Learn.reset()
 
 -- humanizer: off = untouched
 CONFIG.humanizer = false
@@ -733,6 +742,9 @@ ok(wr:find("Last 7 days: 3W 1L 8 goals", 1, true) == 1, "week report totals")
 ok(wr:find(wkey(0) .. "  W 2  L 1  G 5", 1, true) ~= nil, "week report today line")
 ok(wr:find(wkey(1) .. "  W 1  L 0  G 3", 1, true) ~= nil, "week report yesterday line")
 ok(wr:find(wkey(8), 1, true) == nil, "week report skips old days")
+local wrT = weekReport({ [wkey(0)] = { w = 2, l = 1, g = 5, t = 2 }, [wkey(1)] = { w = 1, l = 0, g = 3 } }, nowW)
+ok(wrT:find(wkey(0) .. "  W 2  L 1  G 5  T 2", 1, true) ~= nil, "week report tilts")
+ok(wrT:find(wkey(1) .. "  W 1  L 0  G 3  T", 1, true) == nil, "week report no tilts")
 
 -- progress from profile, xp bar, challenges
 local pf = progressFromProfile({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, xpBoostUntil = 99, season = { tier = 8, id = "s3", premium = true } })

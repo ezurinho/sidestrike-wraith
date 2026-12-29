@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.93.0"
+local VERSION = "4.94.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -264,6 +264,42 @@ function Learn.count()
 	return seen, states
 end
 
+function Learn.avgs()
+	local t = brainTable()
+	local out = {}
+	for _, act in ipairs({ "ground", "aerial" }) do
+		local sum, n = 0, 0
+		for _, row in pairs(t) do
+			if type(row) == "table" then
+				local a = row[act]
+				if type(a) == "table" and (a.n or 0) > 0 then
+					sum = sum + ((a.s or 0) + 0.5) / ((a.n or 0) + 1)
+					n = n + 1
+				end
+			end
+		end
+		out[act] = n > 0 and (sum / n) or nil
+	end
+	return out
+end
+
+function Learn.summary()
+	local seen, states = Learn.count()
+	local txt = string.format("LEARNED %d of %d cells", seen, states * 2)
+	local av = Learn.avgs()
+	local parts = {}
+	if av.ground then
+		parts[#parts + 1] = string.format("ground %d%%", math.floor(av.ground * 100 + 0.5))
+	end
+	if av.aerial then
+		parts[#parts + 1] = string.format("aerial %d%%", math.floor(av.aerial * 100 + 0.5))
+	end
+	if #parts > 0 then
+		txt = txt .. "  ·  " .. table.concat(parts, "  ")
+	end
+	return txt
+end
+
 function Learn.reset()
 	Stats.data.brain = {}
 	pcall(Stats.save)
@@ -447,7 +483,8 @@ local function weekReport(days, nowT)
 				tw = tw + w
 				tl = tl + l
 				tg = tg + g
-				lines[#lines + 1] = string.format("%s  W %d  L %d  G %d", key, w, l, g)
+				local tt = tonumber(rec.t) or 0
+				lines[#lines + 1] = string.format("%s  W %d  L %d  G %d", key, w, l, g) .. (tt > 0 and string.format("  T %d", tt) or "")
 			end
 		end
 	end
@@ -4858,6 +4895,7 @@ local function diagText()
 		add("warmup  " .. wuLast)
 	end
 	add("shots tracked " .. tostring(type(Stats.data.shots) == "table" and next(Stats.data.shots) ~= nil and "yes" or "no"))
+	add("learning  " .. Learn.summary())
 	add("aerial " .. string.gsub(tostring(Stats.aerialText(Stats.data.aerial)), "\n", "  |  "))
 	add("kickoff " .. string.gsub(tostring(Stats.kickText(Stats.data.kick, CONFIG.kickoff)), "\n", "  |  "))
 	add("boost lab " .. string.gsub(tostring(Stats.boostText(Stats.data.boostLab)), "\n", "  |  "))
@@ -6263,9 +6301,14 @@ local function step()
 					if ssTilt then
 						ssTilt.tilts = (ssTilt.tilts or 0) + 1
 					end
+					local dkT = todayKey()
 					local dlTilt = Stats.data.daily
-					if type(dlTilt) == "table" and dlTilt.d == todayKey() then
+					if type(dlTilt) == "table" and dlTilt.d == dkT then
 						dlTilt.t = (dlTilt.t or 0) + 1
+					end
+					local ddTilt = type(Stats.data.days) == "table" and Stats.data.days[dkT] or nil
+					if type(ddTilt) == "table" then
+						ddTilt.t = (ddTilt.t or 0) + 1
 					end
 					if UI and UI.notify then
 						UI.notify(Stats.tiltText(600), false)
@@ -8665,7 +8708,7 @@ local function makeUI()
 					local ssC = state.session or {}
 					local minsC = math.max(0, math.floor((os.clock() - (tonumber(ssC.startedAt) or os.clock())) / 60))
 					local stkC = tonumber(dayStreak(Stats.data.days, os.time())) or 0
-					local tailC = "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "")
+					local tailC = "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary()
 					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0) .. tailC
 					copyText(txt, "STATS COPIED")
 				end)
@@ -9262,7 +9305,11 @@ local function makeUI()
 					if Learn and Learn.count then
 						seenL, statesL = Learn.count()
 					end
-					learnPara:SetDesc(string.format("LEARNED %d of %d cells", seenL, statesL * 2))
+					if Learn and Learn.summary then
+						learnPara:SetDesc(Learn.summary())
+					else
+						learnPara:SetDesc(string.format("LEARNED %d of %d cells", seenL, statesL * 2))
+					end
 					if type(info.rankHist) == "string" then
 						rankHistPara:SetDesc(info.rankHist)
 					end

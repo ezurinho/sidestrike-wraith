@@ -346,6 +346,9 @@ def main():
     "wsum = Stats.warmupLastText(Stats.data.lastWarmup)", "Stats.setupLine",
     "autoQueue %s  groundOnly %s  defenseOnly %s", "add(\"setup \" .. Stats.setupLine(CONFIG))",
     "add(\"warmup  \" .. wuLast)", "Tilt Guard %s  ·  Auto Queue %s",
+    "Learn.avgs", "function Learn.summary", "learnPara:SetDesc(Learn.summary())", "\"\\nLEARNING  \"",
+    "add(\"learning  \" .. Learn.summary())", "local dkT = todayKey()", "ddTilt.t = (ddTilt.t or 0) + 1",
+    "local tt = tonumber(rec.t) or 0", "  T %d",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)
