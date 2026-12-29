@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.90.0"
+local VERSION = "4.91.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4153,7 +4153,11 @@ function Stats.kickText(k, forced)
 	else
 		bestTxt = best ~= "" and ("best " .. string.lower(best) .. "  ·  the bot picks it 2 of 3 kickoffs") or "no best yet"
 	end
-	return string.format("goals %d/%d (%d%%)  ·  %s\n%s", d.w, n, pct, table.concat(parts, "  "), bestTxt)
+	local hint = ""
+	if n >= 6 and d.w * 2 < n then
+		hint = "\nyou lose the kickoff a lot, try another kickoff"
+	end
+	return string.format("goals %d/%d (%d%%)  ·  %s\n%s%s", d.w, n, pct, table.concat(parts, "  "), bestTxt, hint)
 end
 
 function Stats.kickAutoDesc(k, forced)
@@ -4235,6 +4239,29 @@ function Stats.tiltCopy(guardOn, lossRun, left, tilts)
 	local tiltN = math.max(0, math.floor(tonumber(tilts) or 0))
 	return string.format("TILT  guard %s  loss run %d  paused %d:%02d  tilts %d", guardOn == true and "on" or "off", runN, s // 60, s % 60, tiltN)
 end
+function Stats.tiltDesc(guardOn, lossRun, left)
+	local base = "Pauses Auto Queue for 10 minutes after 3 losses in a row."
+	if guardOn ~= true then
+		return base .. " Off now."
+	end
+	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
+	local runN = math.max(0, math.floor(tonumber(lossRun) or 0))
+	if s > 0 then
+		return string.format("Queue paused %d:%02d. Losses in a row: %d.", s // 60, s % 60, runN)
+	end
+	if runN > 0 then
+		return string.format("%s Losses in a row: %d.", base, runN)
+	end
+	return base
+end
+function Stats.dailyText(w, l, g, tilts)
+	local txt = string.format("W %d  ·  L %d  ·  Goals %d", tonumber(w) or 0, tonumber(l) or 0, tonumber(g) or 0)
+	local n = tonumber(tilts) or 0
+	if n > 0 then
+		txt = txt .. string.format("  ·  Tilts %d", n)
+	end
+	return txt
+end
 
 -- Coach tip for the end of a match (pure: match stats, kickoff data and loss run).
 function Stats.coachTip(m, kdK, lossRun)
@@ -4277,6 +4304,33 @@ function Stats.coachTip(m, kdK, lossRun)
 		return "nice goals, keep going"
 	end
 	return "keep this preset"
+end
+
+-- Fresh session record (New Session button) and save to the session list.
+function Stats.blankSession(nowT)
+	return { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, xp = 0, coins = 0, passXp = 0, mvps = 0, w = 0, l = 0, startedAt = tonumber(nowT) or os.clock() }
+end
+function Stats.saveSession(s, nowT)
+	s = type(s) == "table" and s or {}
+	local shots = s.shots or {}
+	local total = 0
+	for _, v in pairs(shots) do
+		total = total + (tonumber(v) or 0)
+	end
+	local now = tonumber(nowT) or os.clock()
+	local mins = math.max(0, math.floor((now - (tonumber(s.startedAt) or now)) / 60))
+	local rec = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, kickW = s.kickW or 0, kickL = s.kickL or 0, assists = s.assists or 0, land = s.land or 0, down = s.down or 0, tilts = s.tilts or 0, mins = mins, at = os.time() }
+	Stats.data.lastSession = rec
+	if type(Stats.data.sessionList) ~= "table" then
+		Stats.data.sessionList = {}
+	end
+	table.insert(Stats.data.sessionList, rec)
+	while #Stats.data.sessionList > 5 do
+		table.remove(Stats.data.sessionList, 1)
+	end
+	Stats.data.sessions = (tonumber(Stats.data.sessions) or 0) + 1
+	Stats.dirty = true
+	return rec
 end
 
 -- ======================= game state reading =======================
@@ -6170,6 +6224,10 @@ local function step()
 					if ssTilt then
 						ssTilt.tilts = (ssTilt.tilts or 0) + 1
 					end
+					local dlTilt = Stats.data.daily
+					if type(dlTilt) == "table" and dlTilt.d == todayKey() then
+						dlTilt.t = (dlTilt.t or 0) + 1
+					end
 					if UI and UI.notify then
 						UI.notify(Stats.tiltText(600), false)
 					end
@@ -7374,6 +7432,13 @@ local function step()
 			UI.setStatus(state.status)
 		end
 	end
+	local tiltDesc = Stats.tiltDesc(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - now)
+	if tiltDesc ~= state.tiltDesc then
+		state.tiltDesc = tiltDesc
+		if UI and UI.setTilt then
+			UI.setTilt(tiltDesc)
+		end
+	end
 end
 
 state.stepClock = { at = 0, every = 1 / 30 }
@@ -7540,6 +7605,7 @@ local function makeUI()
 				fallback = true,
 				setAction = noop,
 				setStatus = noop,
+				setTilt = noop,
 				setGameState = noop,
 				setPing = noop,
 				setClock = noop,
@@ -7873,6 +7939,7 @@ local function makeUI()
 			toggles[key] = function()
 				el:Set(CONFIG[key] == true, false)
 			end
+			toggles[key .. "El"] = el
 			return el
 		end
 		local function addDropdown(tab, key, title, desc, values, onChange, toCfg, fromCfg)
@@ -8121,7 +8188,7 @@ local function makeUI()
 			local goalsToday = (today and tonumber(dl.g)) or 0
 			local streak = dayStreak(Stats.data.days, os.time())
 			local streakTxt = streak > 0 and ("  ·  Streak " .. tostring(streak) .. "d") or ""
-			local todayTxt = string.format("W %d  ·  L %d  ·  Goals %d", wins, losses, goalsToday)
+			local todayTxt = Stats.dailyText(wins, losses, goalsToday, today and tonumber(dl.t) or 0)
 			if goal > 0 then
 				local pct, done = dailyGoalProgress(wins, goal)
 				dailyBar:SetTitle(string.format("Daily goal %d/%d%s", wins, goal, done and "  done" or ""))
@@ -8636,6 +8703,23 @@ local function makeUI()
 			end,
 		})
 		TabAbout:Button({
+			Title = "New Session",
+			Desc = "Save this session to the list and start a new one.",
+			Icon = "repeat",
+			Callback = function()
+				pcall(function()
+					Stats.saveSession(state.session)
+					state.session = Stats.blankSession()
+					state.sessionXp = 0
+					state.sessionCoins = 0
+					state.sessionPassXp = 0
+					lastSessPara:SetDesc(lastSessionText())
+					sessionsPara:SetDesc(sessionsText(Stats.data.sessionList))
+					notify("SESSION SAVED", true)
+				end)
+			end,
+		})
+		TabAbout:Button({
 			Title = "Unload",
 			Desc = "Stop the bot and remove the panel.",
 			Icon = "power",
@@ -8840,6 +8924,13 @@ local function makeUI()
 				pcall(function()
 					curStatus = tostring(txt)
 					refreshLive()
+				end)
+			end,
+			setTilt = function(txt)
+				pcall(function()
+					if toggles.tiltGuardEl then
+						toggles.tiltGuardEl:SetDesc(tostring(txt))
+					end
 				end)
 			end,
 			setGameState = function(txt, title)
@@ -9224,24 +9315,7 @@ stop = function()
 		pcall(UI.destroy)
 	end
 	pcall(function()
-		local s = state.session or {}
-		local shots = s.shots or {}
-		local total = 0
-		for _, v in pairs(shots) do
-			total = total + (tonumber(v) or 0)
-		end
-		local mins = math.floor((os.clock() - (s.startedAt or os.clock())) / 60)
-		local rec = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, kickW = s.kickW or 0, kickL = s.kickL or 0, assists = s.assists or 0, land = s.land or 0, down = s.down or 0, tilts = s.tilts or 0, mins = mins, at = os.time() }
-		Stats.data.lastSession = rec
-		if type(Stats.data.sessionList) ~= "table" then
-			Stats.data.sessionList = {}
-		end
-		table.insert(Stats.data.sessionList, rec)
-		while #Stats.data.sessionList > 5 do
-			table.remove(Stats.data.sessionList, 1)
-		end
-		Stats.data.sessions = (tonumber(Stats.data.sessions) or 0) + 1
-		Stats.dirty = true
+		Stats.saveSession(state.session)
 	end)
 	pcall(Stats.save)
 	pcall(function()

@@ -331,6 +331,14 @@ def main():
     "land = s.land or 0, down = s.down or 0, tilts = s.tilts or 0", "land = ls.land, down = ls.down, tilts = ls.tilts",
     "you land upside down a lot, flip back after the hit",
     "tilts \" .. tostring((state.session and state.session.tilts) or 0)",
+    "you lose the kickoff a lot, try another kickoff", "n >= 6 and d.w * 2 < n",
+    "Stats.tiltDesc", "Queue paused %d:%02d. Losses in a row: %d.", "Off now.", "Losses in a row: %d.",
+    "Stats.dailyText", "Tilts %d", "toggles[key .. \"El\"] = el", "setTilt = function(txt)",
+    "toggles.tiltGuardEl:SetDesc", "state.tiltDesc = tiltDesc",
+    "Stats.tiltDesc(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - now)",
+    "Stats.blankSession", "Stats.saveSession", "Stats.saveSession(state.session)",
+    "state.session = Stats.blankSession()", "\"New Session\"", "Save this session to the list and start a new one.",
+    "dlTilt.t = (dlTilt.t or 0) + 1", "Stats.dailyText(wins, losses, goalsToday, today and tonumber(dl.t) or 0)",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

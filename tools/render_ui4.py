@@ -459,7 +459,7 @@ def page_home(d, x, y, w):
     txt(d, x + 12, y + 16, "W 3-1 +18 MVP  ·  L 1-2 -14  ·  W 2-0 +16  ·  W 4-1 +20  ·  D 2-2 0  ·  L 0-1 -12", "body", 8.8, MUTED)
     y += 34
     y = section(d, x, y, w, "Daily")
-    y = progress_card(d, x, y, w, "Daily goal 3/5", "W 3  ·  L 1  ·  Goals 5  ·  Streak 4d", 0.6, "60%")
+    y = progress_card(d, x, y, w, "Daily goal 3/5", "W 3  ·  L 1  ·  Goals 5  ·  Tilts 1  ·  Streak 4d", 0.6, "60%")
     y = section(d, x, y, w, "Progress")
     y = progress_card(d, x, y, w, "Level 12  ·  XP 340 / 500  ·  XP Boost 1h 20m", "Bolts 1,250  ·  Pass Tier 8 Premium  ·  Daily 2/3  ·  Weekly 4/7  ·  Session +120 XP  ·  Toolboxes 3", 0.68, "68%")
 
@@ -474,7 +474,7 @@ def page_toggles(d, x, y, w):
         ("Humanizer", "Adds human-like delay and mistakes.", "heart", False),
         ("Ground Only", "Never jumps or flies. Stays on the ground.", "foot", False),
         ("Defense Only", "Stays back and defends only.", "shield", False),
-        ("Tilt Guard", "Pauses Auto Queue for 10 minutes after 3 losses in a row.", "alert", False),
+        ("Tilt Guard", "Pauses Auto Queue for 10 minutes after 3 losses in a row. Off now.", "alert", False),
         ("Sounds", "Plays a short ping on goals and hits.", "volume", False),
         ("Training", "Repeats the selected drill.", "dumbbell", False),
         ("Shot Auto Next", "Moves to the next shot after 3 hits in a row.", "skip", False),
@@ -610,11 +610,12 @@ def page_stats(d, x, y, w):
     txt(d, x + 12, y + 41, "you land upside down a lot, flip back after the hit", "mono", 8.5, BLUE)
     y += 58
     y = section(d, x, y, w, "Kickoff Lab")
-    card(d, x, y, w, 44)
+    card(d, x, y, w, 56)
     txt(d, x + 12, y + 3, "Kickoff Lab", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 17, "goals 7/10 (70%)  ·  fake 4/5  gold 2/3  simple 1/2", "mono", 8.5, TEXT)
+    txt(d, x + 12, y + 17, "goals 3/10 (30%)  ·  fake 1/5  gold 1/3  simple 1/2", "mono", 8.5, TEXT)
     txt(d, x + 12, y + 29, "best fake  ·  the bot picks it 2 of 3 kickoffs", "mono", 8.5, MUTED)
-    y += 46
+    txt(d, x + 12, y + 41, "you lose the kickoff a lot, try another kickoff", "mono", 8.5, BLUE)
+    y += 58
     y = section(d, x, y, w, "Boost Lab")
     card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Boost Lab", "semi", 11.5, TEXT)
@@ -661,6 +662,7 @@ def page_about(d, x, y, w):
     y = button_card(d, x, y, w, "Copy Loader", "Copy the loader line to the clipboard.", "copy")
     y = button_card(d, x, y, w, "Copy Repo Link", "Copy the GitHub link.", "github")
     y = button_card(d, x, y, w, "Copy Session", "Copy the last session summary.", "clipboard")
+    y = button_card(d, x, y, w, "New Session", "Save this session to the list and start a new one.", "repeat")
     y = button_card(d, x, y, w, "Unload", "Stop the bot and remove the panel.", "power", ORANGE)
     y = section(d, x, y, w, "Backup")
     y = button_card(d, x, y, w, "Export All", "Copy settings and stats as text.", "download")
@@ -692,7 +694,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 786, "toggles": 594, "queue": 620, "tune": 778, "train": 560, "stats": 844, "about": 700 }
+PAGE_H = { "home": 786, "toggles": 594, "queue": 620, "tune": 778, "train": 560, "stats": 856, "about": 736 }
 
 
 def main():

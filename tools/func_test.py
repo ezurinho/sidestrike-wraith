@@ -160,6 +160,15 @@ ok(kt:find("fake 1/1", 1, true) ~= nil and kt:find("gold 0/1", 1, true) ~= nil, 
 ok(kt:find("best fake", 1, true) ~= nil and kt:find("2 of 3 kickoffs", 1, true) ~= nil, "kick text best")
 ok(Stats.kickText(kd, "GOLD"):find("forced gold", 1, true) ~= nil, "kick text forced")
 ok(Stats.kickText(kd, "Auto"):find("best fake", 1, true) ~= nil, "kick text auto best")
+local kdLow = Stats.kickData(nil)
+for i = 1, 6 do kdLow = Stats.kickRecord(kdLow, "FAKE", i <= 2) end
+ok(Stats.kickText(kdLow):find("you lose the kickoff a lot, try another kickoff", 1, true) ~= nil, "kick text low hint")
+local kdHalf = Stats.kickData(nil)
+for i = 1, 6 do kdHalf = Stats.kickRecord(kdHalf, "FAKE", i <= 3) end
+ok(Stats.kickText(kdHalf):find("lose the kickoff", 1, true) == nil, "kick text half no hint")
+local kdFew = Stats.kickData(nil)
+for i = 1, 5 do kdFew = Stats.kickRecord(kdFew, "FAKE", false) end
+ok(Stats.kickText(kdFew):find("lose the kickoff", 1, true) == nil, "kick text hint waits for six")
 local kd2 = Stats.kickRecord(nil, "SIMPLE", true)
 kd2 = Stats.kickRecord(kd2, "SIMPLE", true)
 kd2 = Stats.kickRecord(kd2, "SIMPLE", true)
@@ -493,6 +502,14 @@ ok(sessionSummary({ w = 1, l = 0 }, 6):find("landings", 1, true) == nil and sess
 local scLand = sessionCopyText({ w = 2, l = 1, land = 4, down = 3, tilts = 2, mins = 9 }, 1)
 ok(scLand:find("landings 3/4  ·  tilts 2", 1, true) ~= nil, "session copy landings and tilts")
 ok(sessionCopyText({ w = 1, l = 1, mins = 5 }, 1):find("landings", 1, true) == nil and sessionCopyText({ w = 1, l = 1, mins = 5 }, 1):find("tilts", 1, true) == nil, "session copy no landings or tilts")
+local bs = Stats.blankSession(100)
+ok(bs.stalls == 0 and bs.w == 0 and bs.l == 0 and bs.startedAt == 100 and type(bs.shots) == "table", "blank session")
+Stats.data = {}
+local recS = Stats.saveSession({ stalls = 2, bestChain = 1, goals = 1, saves = 1, shots = { ["FLIP SHOT"] = 2, ["DASH"] = 1 }, xp = 50, w = 2, l = 1, kickW = 1, kickL = 1, assists = 1, land = 3, down = 2, tilts = 1, startedAt = 100 }, 400)
+ok(recS.shots == 3 and recS.shotList["FLIP SHOT"] == 2 and recS.land == 3 and recS.down == 2 and recS.tilts == 1 and recS.assists == 1 and recS.mins == 5, "save session record")
+ok(Stats.data.lastSession == recS and #Stats.data.sessionList == 1 and Stats.data.sessions == 1, "save session list")
+for i = 1, 6 do Stats.saveSession({ w = 1 }, 10) end
+ok(#Stats.data.sessionList == 5 and Stats.data.sessions == 7 and Stats.data.lastSession.w == 1, "save session keeps five")
 
 -- rank ladder and goal progress
 ok(ladderIndex("Unranked") == 1, "ladder unranked")
@@ -1781,6 +1798,14 @@ ok(Stats.tiltStatus(nil) == "TILT PAUSE 0:00" and Stats.tiltStatus(-5) == "TILT 
 ok(Stats.tiltCopy(true, 3, 599.6, 2) == "TILT  guard on  loss run 3  paused 10:00  tilts 2", "tilt copy paused")
 ok(Stats.tiltCopy(false, 0, 0, 0) == "TILT  guard off  loss run 0  paused 0:00  tilts 0", "tilt copy off")
 ok(Stats.tiltCopy(nil, -2, -5, -1) == "TILT  guard off  loss run 0  paused 0:00  tilts 0", "tilt copy clamps")
+ok(Stats.tiltDesc(true, 0, 0) == "Pauses Auto Queue for 10 minutes after 3 losses in a row.", "tilt desc idle")
+ok(Stats.tiltDesc(false, 2, 0) == "Pauses Auto Queue for 10 minutes after 3 losses in a row. Off now.", "tilt desc off")
+ok(Stats.tiltDesc(nil, -1, -5) == "Pauses Auto Queue for 10 minutes after 3 losses in a row. Off now.", "tilt desc off clamps")
+ok(Stats.tiltDesc(true, 2, 0) == "Pauses Auto Queue for 10 minutes after 3 losses in a row. Losses in a row: 2.", "tilt desc run")
+ok(Stats.tiltDesc(true, 3, 599.6) == "Queue paused 10:00. Losses in a row: 3.", "tilt desc paused")
+ok(Stats.dailyText(3, 1, 5, 0) == "W 3  ·  L 1  ·  Goals 5", "daily text plain")
+ok(Stats.dailyText(3, 1, 5, 2) == "W 3  ·  L 1  ·  Goals 5  ·  Tilts 2", "daily text tilts")
+ok(Stats.dailyText(nil, nil, nil, nil) == "W 0  ·  L 0  ·  Goals 0", "daily text defaults")
 
 -- coach tips
 ok(Stats.coachTip(nil, nil) == "run to the ball sooner", "coach tip nil")

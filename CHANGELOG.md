@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.91.0
+- Kickoff Lab hint: with 6 or more kickoffs and less than half won,
+  the card adds "you lose the kickoff a lot, try another kickoff".
+- Tilt Guard live note: the Toggles row shows the live state (paused
+  time left, losses in a row, or off) from Stats.tiltDesc via
+  UI.setTilt, updated every tick when it changes.
+- New Session button in About: saves the current session to the list
+  and starts a fresh one (Stats.saveSession, Stats.blankSession).
+  Unload now saves through the same function.
+- Daily line on Home adds "Tilts 1" when Tilt Guard paused the queue
+  today (daily t counter + Stats.dailyText).
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 15 checks. ui_mount checks the Tilt Guard
+  live note and the New Session button. check.py adds 4.91.0
+  needles. Loader pinned to v4.91.0.
+
 ## 4.90.0
 - Session landings: aerial landings and wheels down landings are
   counted per session and saved in the session record. The end of

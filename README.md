@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.90.0
+# Sidestrike Wraith v4.91.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.90.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.91.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,26 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.91.0:
+- **Kickoff Lab hint**: with 6 or more kickoffs and less than half
+  won, the Kickoff Lab card adds "you lose the kickoff a lot, try
+  another kickoff".
+- **Tilt Guard live note**: the Tilt Guard row in Toggles now shows
+  the live state: "Queue paused 9:30. Losses in a row: 3." while
+  paused, "Losses in a row: 2." after a loss, or "Off now." when the
+  toggle is off (`Stats.tiltDesc`).
+- **New Session button**: About adds a New Session button. It saves
+  the current session to the session list and starts a fresh one
+  without unloading the script (`Stats.saveSession` and
+  `Stats.blankSession`). Unload now uses the same save function.
+- **Daily tilts**: the Daily line on Home adds "Tilts 1" when Tilt
+  Guard paused the queue today (`Stats.dailyText`).
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which existing notes were used.
+- Tests: func_test adds 15 checks. ui_mount checks the Tilt Guard
+  live note and the New Session button. check.py adds 4.91.0
+  needles. Loader pinned to v4.91.0.
 
 New in 4.90.0:
 - **Session landings**: each aerial landing and each wheels down

@@ -1436,3 +1436,38 @@ What was skipped:
   match_sim (team pass) or have no model to measure (feather boost,
   slow approach, side tackle).
 - Resume Queue button: still redundant with the toggle and the timer.
+
+## Round 4.91.0 research review
+
+No new web search was made this round: the daily web search limit
+returns on 2026-12-30 at 00:00 UTC. The round uses the notes already
+in this file and makes no new claims.
+
+What was adopted (from notes already in this file):
+
+- Kickoff Lab hint: the 4.78.0 kickoff guide notes and the coach
+  kickoff tip ("try another kickoff, you lose the kickoff often")
+  now also show in the Kickoff Lab card: with 6 or more kickoffs
+  and less than half won the card adds "you lose the kickoff a lot,
+  try another kickoff". This matches the hints the Aerial Lab and
+  the Boost Lab already have.
+- Tilt Guard live note: the 4.87.0 ranked guide tilt stop-loss note
+  is the base for Tilt Guard; the Toggles row now shows the live
+  state (paused time left, losses in a row, or off) from the pure
+  function Stats.tiltDesc, updated by UI.setTilt when it changes.
+- New Session button: the session record work from 4.83.0 to 4.90.0
+  (kickoffs, assists, landings, tilts) is now saved through one
+  function, Stats.saveSession, used by Unload and by the new New
+  Session button in About. The button saves the session to the list
+  and starts a fresh one without unloading the script.
+- Daily tilts: the daily record from the 4.39.0 day streak note now
+  counts Tilt Guard pauses (daily t) and the Daily line on Home adds
+  "Tilts 1" through Stats.dailyText.
+
+What was skipped:
+
+- New movement, kickoff or boost rules: all the candidate changes in
+  the 4.85.0 to 4.87.0 notes were either tested and lost in
+  match_sim (team pass) or have no model to measure (feather boost,
+  slow approach, side tackle).
+- Resume Queue button: still redundant with the toggle and the timer.
