@@ -649,7 +649,7 @@ def page_about(d, x, y, w):
     y += 59
     card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Recent sessions", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 17, "12-27 21:04  W 3  L 1  ·  14 min  ·  XP +240", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 17, "12-27 21:04  W 3  L 1  ·  14 min  ·  XP +240  ·  assists 1", "mono", 8.5, MUTED)
     txt(d, x + 12, y + 30, "12-27 19:30  W 1  L 2  ·  9 min  ·  XP +90", "mono", 8.5, MUTED)
     y += 46
     y = section(d, x, y, w, "Earnings")

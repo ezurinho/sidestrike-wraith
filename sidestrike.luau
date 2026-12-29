@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.87.0"
+local VERSION = "4.88.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4224,6 +4224,10 @@ function Stats.tiltText(left)
 	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
 	return string.format("TILT GUARD  queue paused %d:%02d", s // 60, s % 60)
 end
+function Stats.tiltStatus(left)
+	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
+	return string.format("TILT PAUSE %d:%02d", s // 60, s % 60)
+end
 
 -- ======================= game state reading =======================
 
@@ -4487,6 +4491,10 @@ local function sessionsText(list)
 			if kw + kl > 0 then
 				line = line .. string.format("  ·  kickoffs %d/%d", kw, kw + kl)
 			end
+			local asA = tonumber(s.assists) or 0
+			if asA > 0 then
+				line = line .. string.format("  ·  assists %d", asA)
+			end
 			out[#out + 1] = line
 		end
 	end
@@ -4701,7 +4709,11 @@ local function decide(now)
 			sTxt = sessionState(session, type(st) == "table" and st.practice == true)
 		end)
 		if session == nil then
-			state.status = (ClientState.queue ~= nil) and "QUEUE" or ((state.queueBad or state.rankedBad) and "QUEUE PAUSED" or (state.partyWait and "PARTY" or "LOBBY"))
+			if CONFIG.tiltGuard and (state.tiltUntil or 0) > now then
+				state.status = Stats.tiltStatus((state.tiltUntil or 0) - now)
+			else
+				state.status = (ClientState.queue ~= nil) and "QUEUE" or ((state.queueBad or state.rankedBad) and "QUEUE PAUSED" or (state.partyWait and "PARTY" or "LOBBY"))
+			end
 		elseif session.phase ~= "results" and sTxt ~= "" then
 			state.status = sTxt
 			if sTxt == "REPLAY" or sTxt == "SPECTATING" then
@@ -8083,7 +8095,7 @@ local function makeUI()
 		TabToggles:Section({ Title = "Current Setup" })
 		local setupPara = TabToggles:Paragraph({ Title = "Setup", Desc = "" })
 		refreshSetup = function()
-			setupPara:SetDesc(string.format("Profile %s  ·  Rank preset %s  ·  AI Brain %s  ·  Humanizer %s", string.upper(tostring(CONFIG.profile or "Safe")), string.upper(tostring(CONFIG.rankPreset or "Safe")), CONFIG.aiBrain and "ON" or "OFF", CONFIG.humanizer and string.upper(tostring(CONFIG.humanizerLevel or "normal")) or "OFF"))
+			setupPara:SetDesc(string.format("Profile %s  ·  Rank preset %s  ·  AI Brain %s  ·  Humanizer %s  ·  Kickoff %s  ·  Tilt Guard %s", string.upper(tostring(CONFIG.profile or "Safe")), string.upper(tostring(CONFIG.rankPreset or "Safe")), CONFIG.aiBrain and "ON" or "OFF", CONFIG.humanizer and string.upper(tostring(CONFIG.humanizerLevel or "normal")) or "OFF", string.upper(tostring(CONFIG.kickoff or "Auto")), CONFIG.tiltGuard and "ON" or "OFF"))
 		end
 		refreshSetup()
 
@@ -8453,7 +8465,7 @@ local function makeUI()
 			Callback = function()
 				pcall(function()
 					local info = Stats.summary()
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ")
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ")
 					copyText(txt, "STATS COPIED")
 				end)
 			end,

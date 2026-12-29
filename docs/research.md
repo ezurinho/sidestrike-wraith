@@ -1338,3 +1338,33 @@ Sources read for this round:
 - Tackle from the side: the bot does not tackle rivals, it only
   bumps by accident (the bump counter); adding a tackle plan needs a
   car to car collision model the sim does not have.
+
+## Round 4.88.0 research review
+
+No new web search was made this round: the daily web search limit of
+the organization was reached on 2026-12-29 and returns on 2026-12-30
+at 00:00 UTC. This round uses the sources already collected in
+docs/research.md and makes no new claims.
+
+What was adopted (all from notes already in this file):
+
+- Tilt pause status: the Live card shows `TILT PAUSE 9:30` while
+  Tilt Guard holds the queue (ranked guide tilt stop-loss note,
+  4.87.0), so the user sees why Auto Queue is waiting.
+- Recent sessions assists: the session record keeps assists since
+  4.86.0; the Recent sessions list now shows them like kickoffs.
+- Copy Stats AERIALS line: the Aerial Lab (bands, best lead and the
+  4.87.0 landings) was missing from Copy Stats while the Kickoff and
+  Boost labs were there.
+- Toggles setup line: the Setup card lists Kickoff and Tilt Guard so
+  the two queue affecting choices are visible at a glance.
+
+What was skipped:
+
+- Any new movement or kickoff rule: the 4.86.0 and 4.87.0 notes
+  already cover the tested options (team pass lost in match_sim,
+  feather boost and slow approach have no model, kickoff pulse is
+  already at the coast step).
+- New mechanics from memory without a source: the crew rule is to
+  research first; with the search limit reached, the round stays on
+  stats and UI work that follows from existing notes.

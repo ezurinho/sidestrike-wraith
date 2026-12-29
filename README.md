@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.87.0
+# Sidestrike Wraith v4.88.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.87.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.88.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,23 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.88.0:
+- **Tilt pause in the panel**: while Tilt Guard holds the queue, the
+  Live card status shows a countdown like `TILT PAUSE 9:30` instead
+  of `LOBBY`.
+- **Recent sessions assists**: each line in About "Recent sessions"
+  adds `assists 2` when that session had assists.
+- **Copy Stats**: adds an `AERIALS` line with the Aerial Lab text
+  (bands, best lead and landings).
+- **Toggles setup line**: the Setup card adds Kickoff and Tilt Guard.
+- **Research note**: the daily web search limit was reached, so
+  docs/research.md notes that this round builds on the sources
+  already collected and adds no new claims.
+- Tests: func_test adds 5 checks (Tilt status text and rounds, Recent
+  sessions assists with and without assists). The harness TILT phase
+  now also checks the `TILT PAUSE` status. check.py adds 4.88.0
+  needles. Loader pinned to v4.88.0.
 
 New in 4.87.0:
 - **Tilt Guard**: new toggle in Toggles (off by default). After 3

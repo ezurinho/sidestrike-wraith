@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.88.0
+- Tilt pause status: while Tilt Guard holds the queue the Live card
+  shows "TILT PAUSE 9:30" with a countdown.
+- Recent sessions lines add "assists 2" when that session had assists.
+- Copy Stats adds an AERIALS line with the Aerial Lab text.
+- Toggles setup line adds Kickoff and Tilt Guard.
+- Research note: daily web search limit reached; the round builds on
+  the sources already in docs/research.md.
+- Tests: func_test adds 5 checks. The harness TILT phase checks the
+  TILT PAUSE status. check.py adds 4.88.0 needles. Loader pinned to
+  v4.88.0.
+
 ## 4.87.0
 - Tilt Guard: new toggle (off by default). After 3 losses in a row
   Auto Queue pauses for 10 minutes with a TILT GUARD toast; a win or

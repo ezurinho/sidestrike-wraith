@@ -317,6 +317,9 @@ def main():
     "if CONFIG.tiltGuard and now < (state.tiltUntil or 0) then", "add(\"tilt guard \"",
     "Stats.aerialLand", "landings %d/%d wheels down", "bot.aerialFlight = true", "bot.wasAir = true",
     "bot.aerialFlight = false", "aerialFlight = false,",
+    "Stats.tiltStatus", "TILT PAUSE %d:%02d", "state.status = Stats.tiltStatus((state.tiltUntil or 0) - now)",
+    "local asA = tonumber(s.assists) or 0", "line = line .. string.format(\"  ·  assists %d\", asA)",
+    "\"\\nAERIALS  \"", "Kickoff %s  ·  Tilt Guard %s",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

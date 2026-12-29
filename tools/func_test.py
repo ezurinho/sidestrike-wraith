@@ -1712,6 +1712,9 @@ local slKick = sessionsText({ { w = 2, l = 1, mins = 9, xp = 30, at = 0, kickW =
 ok(slKick:find("XP +30  ·  kickoffs 3/4", 1, true) ~= nil, "sessions text kickoffs")
 local _, slKickN = string.gsub(slKick, "kickoffs", "")
 ok(slKickN == 1, "sessions text kickoffs only when played")
+local slAs = sessionsText({ { w = 2, l = 0, mins = 8, xp = 40, at = 0, kickW = 1, kickL = 0, assists = 2 } })
+ok(slAs:find("kickoffs 1/1  ·  assists 2", 1, true) ~= nil, "sessions text assists")
+ok(sessionsText({ { w = 1, l = 0, mins = 3, xp = 5, at = 0 } }):find("assists", 1, true) == nil, "sessions text no assists")
 
 -- kickoff dropdown description
 ok(Stats.kickAutoDesc(nil, "Auto") == "Auto uses the Kickoff Lab best rate. Or force one kickoff.", "kick auto desc empty")
@@ -1752,6 +1755,9 @@ ok(Stats.tiltPause("3", true) == true and Stats.tiltPause(nil, true) == false, "
 ok(Stats.tiltText(600) == "TILT GUARD  queue paused 10:00", "tilt text 10 min")
 ok(Stats.tiltText(59.6) == "TILT GUARD  queue paused 1:00", "tilt text rounds")
 ok(Stats.tiltText(-5) == "TILT GUARD  queue paused 0:00", "tilt text negative")
+ok(Stats.tiltStatus(600) == "TILT PAUSE 10:00", "tilt status 10 min")
+ok(Stats.tiltStatus(59.6) == "TILT PAUSE 1:00", "tilt status rounds")
+ok(Stats.tiltStatus(nil) == "TILT PAUSE 0:00" and Stats.tiltStatus(-5) == "TILT PAUSE 0:00", "tilt status zero")
 
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")

@@ -587,7 +587,7 @@ if api and api.config then
 		if c.name == "playPublic" then tBad = tBad + 1 end
 	end
 	local td = tostring(api.diag())
-	print("TILT act=" .. (tBad == 0 and "none" or "playPublic") .. " paused=" .. tostring(td:find("loss run 3  paused true", 1, true) ~= nil))
+	print("TILT act=" .. (tBad == 0 and "none" or "playPublic") .. " paused=" .. tostring(td:find("loss run 3  paused true", 1, true) ~= nil) .. " status=" .. tostring(td:find("status TILT PAUSE", 1, true) ~= nil))
 	api.config.tiltGuard = false
 	actCalls = {}
 	runTicks(900)
