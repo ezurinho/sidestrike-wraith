@@ -277,6 +277,7 @@ def main():
     "Aerial Lab", "Stats.aerialData", "Stats.aerialBand", "Stats.aerialPick", "Stats.aerialRecord", "Stats.aerialBest",
     "Stats.aerialTune", "Stats.aerialText", "Stats.AERIAL_OFFS", "Reset Aerial Lab", "state.aerialTry", "best lead ",
     "COURSE  map test run, the bot waits", "SHOWCASE  the bot waits", "courseSeen", "showcaseSeen", "hits %d/%d (%d%%)",
+    "Stats.aerialLead", "Stats.aerialBestOf", "lead %s  ·  games %d", "b.cands[ci]",
     "__call = function(_, sx, sy, jp, jh, boost, roll, rroll, sflip)", "state.stepClock = { at = 0, every = 1 / 30 }",
     "Camera %s  ·  Zoom %.1f  ·  Smooth %s  ·  Side %s", "Aim %s  ·  Roll %s  ·  Stick roll %s  ·  Jump boost %s",
     "Effects %s  ·  Low fx %s  ·  Shake %s  ·  Goal fx %s  ·  Music %s",

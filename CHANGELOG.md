@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.72.0
+- Aerial Lab per band: each height band (low, mid, high) has its own lead
+  counts and its own best jump lead. The bot uses the band's best lead 2
+  of every 3 tries and explores the next one on the third. After each
+  match it tunes every band by smoothed hit rate (hits + 1) / (tries + 2).
+- Card text: the STATS Aerial Lab card shows the lead per band:
+  "lead low 0 s  ·  mid +0.08 s  ·  high 0 s  ·  games 3".
+- Tests: func_test adds 8 per band checks (1407 total). check.py adds
+  4.72.0 needles. Loader pinned to v4.72.0.
+
 ## 4.71.0
 - Aerial Lab polish: the STATS card shows the hit rate in percent
   (hits 5/9 (56%) · low 2/4 mid 3/4 high 0/1); the saved table is repaired

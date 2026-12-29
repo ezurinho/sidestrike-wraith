@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.71.0"
+local VERSION = "4.72.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3796,9 +3796,10 @@ end
 
 -- Aerial Lab: aerial hit rate per height band and a small jump lead bandit.
 -- Bands: low < 4 m, mid 4 to 8 m, high > 8 m. Leads: jump later (-0.08 s),
--- same (0 s), jump earlier (+0.08 s). Stats.data.aerial keeps the counts.
--- The bot uses the best lead 2 of every 3 tries and explores the next
--- candidate on the third, so every lead keeps getting data.
+-- same (0 s), jump earlier (+0.08 s). Each band has its own lead counts and
+-- best lead; Stats.data.aerial keeps the counts. The bot uses the band's
+-- best lead 2 of every 3 tries and explores the next candidate on the
+-- third, so every lead keeps getting data.
 Stats.AERIAL_OFFS = { -0.08, 0, 0.08 }
 Stats.AERIAL_NAMES = { "low", "mid", "high" }
 
@@ -3818,6 +3819,20 @@ function Stats.aerialData(d)
 		end
 		b.a = tonumber(b.a) or 0
 		b.h = tonumber(b.h) or 0
+		if type(b.cands) ~= "table" then
+			b.cands = {}
+		end
+		for j = 1, 3 do
+			local c = b.cands[j]
+			if type(c) ~= "table" then
+				c = {}
+				b.cands[j] = c
+			end
+			c.a = tonumber(c.a) or 0
+			c.h = tonumber(c.h) or 0
+		end
+		b.best = clamp(tonumber(b.best) or 2, 1, 3)
+		b.offset = tonumber(b.offset) or 0
 	end
 	if type(a.cands) ~= "table" then
 		a.cands = {}
@@ -3861,23 +3876,25 @@ function Stats.aerialRecord(d, band, cand, hit)
 	local a = Stats.aerialData(d)
 	local bi = clamp(tonumber(band) or 1, 1, 3)
 	local ci = clamp(tonumber(cand) or 2, 1, 3)
-	a.bands[bi].a = a.bands[bi].a + 1
+	local b = a.bands[bi]
+	b.a = b.a + 1
+	b.cands[ci].a = b.cands[ci].a + 1
 	a.cands[ci].a = a.cands[ci].a + 1
 	if hit then
-		a.bands[bi].h = a.bands[bi].h + 1
+		b.h = b.h + 1
+		b.cands[ci].h = b.cands[ci].h + 1
 		a.cands[ci].h = a.cands[ci].h + 1
 	end
 	a.tries = a.tries + 1
 	return a
 end
 
-function Stats.aerialBest(d)
-	local a = Stats.aerialData(d)
-	local order = { a.best, (a.best % 3) + 1, ((a.best + 1) % 3) + 1 }
-	local best = a.best
+function Stats.aerialBestOf(cands, cur)
+	local best = clamp(tonumber(cur) or 2, 1, 3)
+	local order = { best, (best % 3) + 1, ((best + 1) % 3) + 1 }
 	local bestScore = -1
 	for _, i in ipairs(order) do
-		local c = a.cands[i]
+		local c = cands[i]
 		local score = (c.h + 1) / (c.a + 2)
 		if score > bestScore + 1e-9 then
 			best, bestScore = i, score
@@ -3886,9 +3903,25 @@ function Stats.aerialBest(d)
 	return best
 end
 
+function Stats.aerialBest(d)
+	local a = Stats.aerialData(d)
+	return Stats.aerialBestOf(a.cands, a.best)
+end
+
+function Stats.aerialLead(d, band)
+	local a = Stats.aerialData(d)
+	local bi = clamp(tonumber(band) or 1, 1, 3)
+	return Stats.AERIAL_OFFS[a.bands[bi].best]
+end
+
 function Stats.aerialTune(d)
 	local a = Stats.aerialData(d)
-	a.best = Stats.aerialBest(a)
+	for i = 1, 3 do
+		local b = a.bands[i]
+		b.best = Stats.aerialBestOf(b.cands, b.best)
+		b.offset = Stats.AERIAL_OFFS[b.best]
+	end
+	a.best = Stats.aerialBestOf(a.cands, a.best)
 	a.offset = Stats.AERIAL_OFFS[a.best]
 	a.games = a.games + 1
 	return a
@@ -3900,17 +3933,18 @@ function Stats.aerialText(d)
 		return "No aerial tries yet. Turn on AI Brain and jump for a high ball."
 	end
 	local parts = {}
+	local leads = {}
 	local total, hits = 0, 0
 	for i = 1, 3 do
 		local b = a.bands[i]
 		total = total + b.a
 		hits = hits + b.h
 		parts[#parts + 1] = Stats.AERIAL_NAMES[i] .. " " .. tostring(b.h) .. "/" .. tostring(b.a)
+		local off = Stats.AERIAL_OFFS[b.best]
+		leads[#leads + 1] = Stats.AERIAL_NAMES[i] .. " " .. (off == 0 and "0 s" or string.format("%+.2f s", off))
 	end
-	local off = Stats.AERIAL_OFFS[a.best]
-	local offTxt = off == 0 and "0 s" or string.format("%+.2f s", off)
 	local pct = total > 0 and math.floor((hits / total) * 100 + 0.5) or 0
-	return string.format("hits %d/%d (%d%%)  ·  %s\nbest lead %s  ·  games %d", hits, total, pct, table.concat(parts, "  "), offTxt, a.games)
+	return string.format("hits %d/%d (%d%%)  ·  %s\nlead %s  ·  games %d", hits, total, pct, table.concat(parts, "  "), table.concat(leads, "  ·  "), a.games)
 end
 
 Stats.data.aerial = Stats.aerialData(Stats.data.aerial)
@@ -5097,7 +5131,8 @@ local function decide(now)
 			local lead = aerialJumpLead(p, cx, cy, w.mut and w.mut.gravityScale, reach, carSpeed(w.mut), w.mut and w.mut.boostStrengthScale)
 			if lead then
 				local ad = Stats.aerialData(Stats.data.aerial)
-				local cand = Stats.aerialPick(ad.tries, ad.best)
+				local band = Stats.aerialBand(p.y)
+				local cand = Stats.aerialPick(ad.tries, ad.bands[band].best)
 				lead = math.max(0.15, lead + Stats.AERIAL_OFFS[cand])
 				if p.t <= lead and bot.jumpT < 0 and jumpGate(now) then
 					jp = true
@@ -5106,7 +5141,7 @@ local function decide(now)
 					bot.airReset = false
 					bot.stalls = 0
 					jh = true
-					state.aerialTry = { band = Stats.aerialBand(p.y), cand = cand, at = now, done = false }
+					state.aerialTry = { band = band, cand = cand, at = now, done = false }
 				end
 			end
 		elseif shotTrainer and (shotName == "PURPLE SHOT" or shotName == "WHITE SHOT" or shotName == "GOLD SHOT") and bp < 3.0 and bot.jumpT < 0 and (now - bot.flipShotAt) > 0.6 and jumpGate(now) then

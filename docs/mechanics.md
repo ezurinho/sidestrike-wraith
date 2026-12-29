@@ -1025,3 +1025,21 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   like drills and freeplay. Step toasts `COURSE  map test run, the bot
   waits` and `SHOWCASE  the bot waits` once when they open, and the Game
   state line adds `course` and `showcase`.
+
+## Aerial Lab per band (v4.72)
+
+- Each band in `Stats.data.aerial.bands[i]` now has `cands` (three leads
+  with tries and hits), `best` and `offset`. The global `cands`, `best`
+  and `offset` stay for the overall line.
+- `Stats.aerialBestOf(cands, cur)` picks the best lead by smoothed hit
+  rate `(hits + 1) / (tries + 2)` and keeps `cur` on a tie.
+  `Stats.aerialBest(d)` uses it on the global leads; `Stats.aerialTune(d)`
+  uses it on every band and on the global leads.
+- `Stats.aerialLead(d, band)` returns the offset of the band's best lead
+  (clamped to 1..3). The aerial jump uses the band's best lead:
+  `cand = Stats.aerialPick(ad.tries, ad.bands[band].best)` and
+  `lead = max(0.15, lead + Stats.AERIAL_OFFS[cand])`.
+- `Stats.aerialRecord` counts the try and the hit on the band, the band's
+  lead and the global lead.
+- Card: `hits 5/9 (56%)  ·  low 2/4  mid 3/4  high 0/1` and
+  `lead low 0 s  ·  mid +0.08 s  ·  high 0 s  ·  games 3`.

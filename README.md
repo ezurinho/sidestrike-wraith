@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.71.0
+# Sidestrike Wraith v4.72.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.71.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.72.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,17 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.72.0:
+- **Aerial Lab per band**: each height band (`low`, `mid`, `high`) now has
+  its own lead counts and its own best jump lead. The bot uses the band's
+  best lead 2 of every 3 tries and explores the next one on the third.
+  After each match it tunes every band by smoothed hit rate `(hits + 1) /
+  (tries + 2)` and saves the result.
+- **Card text**: the STATS `Aerial Lab` card now shows the lead per band:
+  `lead low 0 s  ·  mid +0.08 s  ·  high 0 s  ·  games 3`.
+- Tests: func_test adds 8 per band checks (1407 total). check.py adds
+  4.72.0 needles. Loader pinned to v4.72.0.
 
 New in 4.71.0:
 - **Aerial Lab polish**: the STATS card now shows the hit rate in percent
@@ -947,7 +958,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.71)
+## Status (v4.72)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -1023,7 +1034,8 @@ tournament / party match notes, the mutators card with gravity-scaled
 keeper jumps and the Season Pass Premium tag, the Game state card with
 OK / WAIT / ERROR and queue / party / tourney / afk / rejoin states, the
 party invite toast, the offline harness end to end auto play check, the
-Aerial Lab card with the jump lead bandit, the course and showcase toasts.
+Aerial Lab card with the jump lead bandit per height band, the course and
+showcase toasts.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.

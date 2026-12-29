@@ -618,3 +618,9 @@ text into the notice, so the bot keeps running.
 - New toasts: `COURSE  map test run, the bot waits` and `SHOWCASE  the bot
   waits`.
 - Game state card: adds `course` and `showcase` when they are open.
+
+## Aerial Lab per band (4.72.0)
+
+- STATS `Aerial Lab` card: second line now shows the tuned lead for each
+  band: `lead low 0 s  ·  mid +0.08 s  ·  high 0 s  ·  games 3`.
+- Stats render: same line in the `Aerial Lab` card; page height stays 702.
