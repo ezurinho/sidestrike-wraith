@@ -612,6 +612,19 @@ ok(Stats.importText("{}") == false, "import needs http")
 Stats.reset()
 ok(#Stats.data.matches == 0, "reset clears matches")
 ok(Stats.data.total.m == 0, "reset clears total")
+-- match extra stores flip resets (fr) and empty-tank concessions (ce)
+Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
+Stats.lastResult = nil
+Stats.matchExtra = { st = 1, bc = 1, fr = 3, ce = 2, mmr0 = 1200 }
+Stats.record(fakeRes(2, 1, 1, 2, 0, 0), { mode = "soccar", teamSize = 2 })
+local eFR = Stats.data.matches[1]
+ok(eFR.fr == 3 and eFR.ce == 2, "match history stores flip resets and empty concessions")
+Stats.matchExtra = { st = 1, bc = 1 }
+Stats.lastResult = nil
+Stats.record(fakeRes(2, 1, 1, 2, 0, 0), { mode = "soccar", teamSize = 2 })
+local eFR0 = Stats.data.matches[2]
+ok(eFR0.fr == 0 and eFR0.ce == 0, "match history defaults flip resets and empty concessions")
+Stats.reset()
 
 -- daily goal progress
 local dp, dd = dailyGoalProgress(0, 0)
@@ -851,6 +864,10 @@ Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, a = 1, st =
 ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  A1  +18 MMR  soccar", "last match assists")
 Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, a = 0, st = 3, m = "soccar" } }
 ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  soccar", "last match zero assists")
+Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, a = 1, fr = 2, st = 3, mmr0 = 1200, mmr1 = 1218, m = "soccar" } }
+ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  A1  FR 2  +18 MMR  soccar", "last match flip resets")
+Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, fr = 0, m = "soccar" } }
+ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  soccar", "last match zero flip resets")
 local rm = Stats.recentMatches({ "a", "b", "c", "d", "e", "f", "g", "h" }, 6)
 ok(#rm == 6 and rm[1] == "h" and rm[6] == "c", "recent matches newest first")
 ok(#Stats.recentMatches(nil, 6) == 0 and #Stats.recentMatches({}, 6) == 0, "recent matches empty")
@@ -859,6 +876,17 @@ ok(Stats.matchLine(nil) == "", "match line nil")
 ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, m = "soccar" }) == "W 3-1  G2 S1 ST3", "match line plain")
 ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, a = 1, st = 3, ot = 1, dur = 272, mvp = 1, mmr0 = 1200, mmr1 = 1218, m = "soccar" }) == "W 3-2  OT  ·  4:32  G2 S1 ST3 A1 +18 MVP", "match line full")
 ok(Stats.matchLine({ w = 0, d = 1, my = 2, op = 2, g = 1, s = 0, st = 1, mmr0 = 1300, mmr1 = 1295, m = "soccar" }) == "D 2-2  G1 S0 ST1 -5", "match line draw")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, fr = 2 }) == "W 3-1  G2 S1 ST3 FR2", "match line flip resets")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, fr = 0 }) == "W 3-1  G2 S1 ST3", "match line zero flip resets")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, ce = 2 }) == "W 3-1  G2 S1 ST3 CE2", "match line empty concessions")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, ce = 0 }) == "W 3-1  G2 S1 ST3", "match line zero empty concessions")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, a = 1, st = 3, fr = 2, ce = 1, mvp = 1, mmr0 = 1200, mmr1 = 1218 }) == "W 3-2  G2 S1 ST3 A1 FR2 CE1 +18 MVP", "match line extras order")
+local ft, fm = Stats.flipTotal({ { fr = 2 }, { fr = 1 }, {}, { fr = nil }, { fr = "3" }, { fr = 0 } })
+ok(ft == 3 and fm == 6, "flip total sums numeric fr and ignores nil")
+ok(Stats.flipTotal(nil) == 0 and Stats.flipTotal({}) == 0, "flip total empty")
+ok(select("#", Stats.flipTotal({})) == 2, "flip total returns total and count")
+local ft20, fm20 = Stats.flipTotal({ { fr = 1 }, { fr = 2 }, { fr = 3 }, { fr = 4 }, { fr = 5 }, { fr = 6 }, { fr = 7 }, { fr = 8 }, { fr = 9 }, { fr = 10 }, { fr = 11 }, { fr = 12 }, { fr = 13 }, { fr = 14 }, { fr = 15 }, { fr = 16 }, { fr = 17 }, { fr = 18 }, { fr = 19 }, { fr = 20 }, { fr = 21 } })
+ok(ft20 == 230 and fm20 == 20, "flip total caps last 20")
 ok(Stats.reactText(120, 100, { 100, 120 }) == "avg 120 ms  ·  last 100 ms  ·  log 100  120", "react text log")
 ok(Stats.reactText(nil, nil, nil) == "avg 0 ms  ·  last 0 ms  ·  log -", "react text nil")
 ok(Stats.reactText(118.6, 104.4, { 1, 2, 3, 4, 5, 6, 7, 8, 9 }) == "avg 119 ms  ·  last 104 ms  ·  log 1  2  3  4  5  6  7  8", "react text cap and round")
@@ -1906,6 +1934,9 @@ ok(Stats.coachTip({ shots = 4, goals = 1 }, nil) == "shots are landing, keep mix
 ok(Stats.coachTip({ touches = 2 }, nil) == "run to the ball sooner", "coach tip few touches")
 ok(Stats.coachTip({ touches = 6, boost = 70 }, nil) == "save boost for shots", "coach tip boost")
 ok(Stats.coachTip({ touches = 6, empty = 2 }, nil) == "you arrived empty, keep 30% boost for the run back", "coach tip empty")
+ok(Stats.coachTip({ touches = 6, concededEmpty = 2 }, nil) == "you conceded on an empty tank, keep 30% to get back", "coach tip empty tank concessions")
+ok(Stats.coachTip({ touches = 6, concededEmpty = 1 }, nil) == "keep this preset", "coach tip empty tank one falls through")
+ok(Stats.coachTip({ touches = 6, empty = 2, concededEmpty = 2 }, nil) == "you arrived empty, keep 30% boost for the run back", "coach tip empty arrivals keep priority")
 ok(Stats.coachTip({ touches = 6, land = 3, down = 1 }, nil) == "land on your wheels, flip back after the hit", "coach tip landing")
 ok(Stats.coachTip({ touches = 6, land = 3, down = 2 }, nil) == "keep this preset", "coach tip landing ok")
 ok(Stats.coachTip({ touches = 6, bumps = 3 }, nil) == "keep space from the rival, you got bumped", "coach tip bumps")

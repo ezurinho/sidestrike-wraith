@@ -1135,3 +1135,29 @@ rival touch first on purpose. Offline table: docs/research.md (FAKE
   42 ms with Auto Queue off, checks `QUEUE PAUSED` is gone and no action is
   sent (`GUARDOFF paused=true cleared=true off=none`), then re-enables Auto
   Queue and checks `playPublic` (`GUARDBACK act=playPublic`).
+
+## Flip resets and empty-tank concessions (v5.3)
+
+- Flip resets: the `fx` handler counts each `flipreset` event for our slot
+  once in `state.match.flipResets` and `state.session.flipResets`. The
+  COACH line adds `  |  flip resets N` after the stalls segment only when
+  `N > 0`. Match history stores `fr` from `Stats.matchExtra`; `Stats.matchLine`
+  appends ` FR%d` when `fr > 0`, and `Stats.lastMatchText` adds `  FR %d`
+  when `fr > 0` (old saves without `fr` read as 0).
+- Copy Stats adds a `FLIPS` section from the pure `Stats.flipTotal(matches)`
+  helper, which sums numeric `fr` over the last 20 stored matches and
+  ignores nil/non-numeric values. The line reads
+  `FLIP RESETS  N in the last M matches` and is omitted when the total is 0.
+- Empty-tank concessions: when the rival score rises, the stats block reads
+  our car boost from `w.cars[c.slot or ClientState.mySlot].boost`, increments
+  `state.match.conceded`, and also increments `state.match.concededEmpty`
+  when boost is 10 or less. `Stats.coachTip` adds the branch
+  `you conceded on an empty tank, keep 30% to get back` after the
+  `m.empty >= 2` branch, so earlier tips keep priority. The COACH line adds
+  `  |  conceded N (empty M)` only when `M > 0`. Match history stores `ce`,
+  and `Stats.matchLine` appends ` CE%d` when `ce > 0`.
+- Tests: `tools/func_test.py` covers `Stats.flipTotal` (numeric-only sum,
+  nil and empty input, 20-match cap), `Stats.matchLine` `FR`/`CE` tokens
+  and zero omission, `Stats.lastMatchText` `FR`, `Stats.coachTip` empty-tank
+  branch/fallthrough/priority, and `Stats.record` storing/defaulting
+  `fr`/`ce`.
