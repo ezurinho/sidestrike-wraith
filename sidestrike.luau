@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.67.0
+	Sidestrike Wraith v5.2.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "5.1.0"
+local VERSION = "5.2.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4444,6 +4444,41 @@ function Stats.matchLine(e)
 	local aTxt = (tonumber(e.a) or 0) > 0 and (" A" .. tostring(tonumber(e.a) or 0)) or ""
 	return string.format("%s %d-%d%s  G%d S%d ST%d%s%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, aTxt, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
 end
+-- Best win in the saved match list: highest goal margin, then the higher
+-- score. Reads at most 200 entries so a hand-edited save cannot stall.
+function Stats.bestWin(list)
+	if type(list) ~= "table" then
+		return nil
+	end
+	local best, bestGap, bestMy = nil, 0, 0
+	local n = math.min(#list, 200)
+	for i = 1, n do
+		local e = list[i]
+		if type(e) == "table" and (e.w == 1 or e.w == true) then
+			local my = tonumber(e.my) or 0
+			local op = tonumber(e.op) or 0
+			local gap = my - op
+			if best == nil or gap > bestGap or (gap == bestGap and my > bestMy) then
+				best, bestGap, bestMy = e, gap, my
+			end
+		end
+	end
+	return best
+end
+function Stats.bestWinText(list)
+	local e = Stats.bestWin(list)
+	if e == nil then
+		return "No wins yet"
+	end
+	local my = math.floor((tonumber(e.my) or 0) + 0.5)
+	local op = math.floor((tonumber(e.op) or 0) + 0.5)
+	local gap = my - op
+	if gap < 0 then
+		gap = 0
+	end
+	local mvpTxt = (tonumber(e.mvp) == 1) and "  MVP" or ""
+	return string.format("%d-%d  ·  +%d  ·  G%d S%d%s", my, op, gap, math.floor((tonumber(e.g) or 0) + 0.5), math.floor((tonumber(e.s) or 0) + 0.5), mvpTxt)
+end
 function Stats.reactText(avg, last, log)
 	local parts = {}
 	if type(log) == "table" then
@@ -5369,6 +5404,7 @@ local function diagText()
 	if #hlD > 0 then
 		add("history  " .. table.concat(hlD, "  |  "))
 	end
+	add("best win " .. Stats.bestWinText(Stats.data.matches))
 	if type(state.lastCoachTxt) == "string" and state.lastCoachTxt ~= "" then
 		add("coach  " .. string.gsub(state.lastCoachTxt, "\n", "  |  "))
 	end
@@ -9261,7 +9297,7 @@ local function makeUI()
 						histC[i] = Stats.matchLine(rlC[i])
 					end
 					local tailC = "\nSETUP  " .. Stats.setupLine(CONFIG) .. (wuC ~= "" and ("\nWARMUP  " .. wuC) or "") .. (coachC ~= "" and ("\nCOACH  " .. string.gsub(coachC, "\n", "  |  ")) or "") .. "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary() .. "\n" .. Stats.agentLine(CONFIG.agent == true, type(Stats.data) == "table" and Stats.data.agent or nil)
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. (type(rcC) == "table" and ("\nREACTION  " .. Stats.reactText(rcC.avg, rcC.last, rcC.log)) or "") .. "\nHISTORY  " .. (#histC > 0 and table.concat(histC, "  |  ") or "No matches yet") .. tailC
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. (type(rcC) == "table" and ("\nREACTION  " .. Stats.reactText(rcC.avg, rcC.last, rcC.log)) or "") .. "\nHISTORY  " .. (#histC > 0 and table.concat(histC, "  |  ") or "No matches yet") .. "\nBEST WIN  " .. Stats.bestWinText(Stats.data.matches) .. tailC
 					copyText(txt, "STATS COPIED")
 				end)
 			end,

@@ -1115,7 +1115,16 @@ Kickoff Lab button; the COACH tip warns when you lose more than half of
 rival touch first on purpose. Offline table: docs/research.md (FAKE
 97%, GOLD and SIMPLE 94%, PANCAKE 33%).
 
-## Auto Queue connection guard pure helpers and off reset (v5.1)
+## Best win stat
+
+Copy Stats adds a `BEST WIN` line and Copy Diag adds `best win ...`
+from `Stats.bestWinText(Stats.data.matches)`. `Stats.bestWin` scans the
+saved match list (last 20, capped at 200 entries) and returns the win
+with the highest goal margin; a tied margin goes to the higher score.
+`Stats.bestWinText` formats it as `4-1  ·  +3  ·  G3 S1` (plus `  MVP`
+when the match was an MVP) or `No wins yet` when the list has no win.
+
+## Auto Queue connection guard pure helpers and off reset (v5.2)
 
 - `Stats.queueGuard(ping, jitter, wasBad)` returns `(bad, event)` with the
   same thresholds as `manageQueue` (pause at ping > 250 ms or jitter > 90 ms,

@@ -859,6 +859,33 @@ ok(Stats.matchLine(nil) == "", "match line nil")
 ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, m = "soccar" }) == "W 3-1  G2 S1 ST3", "match line plain")
 ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, a = 1, st = 3, ot = 1, dur = 272, mvp = 1, mmr0 = 1200, mmr1 = 1218, m = "soccar" }) == "W 3-2  OT  ·  4:32  G2 S1 ST3 A1 +18 MVP", "match line full")
 ok(Stats.matchLine({ w = 0, d = 1, my = 2, op = 2, g = 1, s = 0, st = 1, mmr0 = 1300, mmr1 = 1295, m = "soccar" }) == "D 2-2  G1 S0 ST1 -5", "match line draw")
+-- best win: highest goal margin in the saved match list, then higher score
+ok(Stats.bestWin(nil) == nil and Stats.bestWin({}) == nil, "best win empty")
+ok(Stats.bestWin({ { w = 0, my = 3, op = 0 }, { d = 1, my = 2, op = 2 }, "bad" }) == nil, "best win no wins")
+local bwList = {
+	{ w = 1, my = 3, op = 1, g = 2, s = 1 },
+	{ w = 0, my = 5, op = 4, g = 4, s = 0 },
+	{ w = 1, my = 4, op = 0, g = 3, s = 2, mvp = 1 },
+	{ w = 1, my = 2, op = 1, g = 1, s = 0 },
+}
+ok(Stats.bestWin(bwList) == bwList[3], "best win margin")
+ok(Stats.bestWinText(bwList) == "4-0  ·  +4  ·  G3 S2  MVP", "best win text")
+local bwTie = {
+	{ w = 1, my = 3, op = 1, g = 1, s = 0 },
+	{ w = 1, my = 5, op = 3, g = 2, s = 1 },
+	{ w = 1, my = 4, op = 2, g = 2, s = 0 },
+}
+ok(Stats.bestWin(bwTie) == bwTie[2], "best win tie higher score")
+ok(Stats.bestWinText(bwTie) == "5-3  ·  +2  ·  G2 S1", "best win tie text")
+ok(Stats.bestWinText(nil) == "No wins yet" and Stats.bestWinText({}) == "No wins yet", "best win text empty")
+ok(Stats.bestWinText({ { w = 0, my = 1, op = 2 } }) == "No wins yet", "best win text no wins")
+ok(Stats.bestWinText({ { w = true, my = 2, op = 0 } }) == "2-0  ·  +2  ·  G0 S0", "best win bool flag")
+ok(Stats.bestWinText({ { w = 1, my = "3.4", op = "1" } }) == "3-1  ·  +2  ·  G0 S0", "best win string numbers")
+ok(Stats.bestWinText({ { w = 1, my = 1, op = 3 } }) == "1-3  ·  +0  ·  G0 S0", "best win clamps margin")
+local bwCap = {}
+for i = 1, 250 do bwCap[i] = { w = 1, my = 1, op = 0, g = 1, s = 0 } end
+bwCap[230] = { w = 1, my = 9, op = 0 }
+ok(Stats.bestWin(bwCap) == bwCap[1], "best win scan cap")
 ok(Stats.reactText(120, 100, { 100, 120 }) == "avg 120 ms  ·  last 100 ms  ·  log 100  120", "react text log")
 ok(Stats.reactText(nil, nil, nil) == "avg 0 ms  ·  last 0 ms  ·  log -", "react text nil")
 ok(Stats.reactText(118.6, 104.4, { 1, 2, 3, 4, 5, 6, 7, 8, 9 }) == "avg 119 ms  ·  last 104 ms  ·  log 1  2  3  4  5  6  7  8", "react text cap and round")

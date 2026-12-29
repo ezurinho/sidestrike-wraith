@@ -1,4 +1,4 @@
-# Sidestrike Wraith v5.1.0
+# Sidestrike Wraith v5.2.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v5.1.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v5.2.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -263,6 +263,22 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 5.2.0:
+- **Auto Queue connection guards as pure helpers**:
+  `Stats.queueGuard(ping, jitter, wasBad)` returns `(bad, event)` with
+  hysteresis: pause at ping over 250 ms or jitter over 90 ms, resume only
+  when ping is back at 180 ms or less and jitter at 60 ms or less. `event`
+  is `paused`, `resumed` or empty, so the toasts fire once per transition.
+  `Stats.rankedGuard(ping, jitter, ranked)` flags ranked queues above
+  180 ms ping or 60 ms jitter. `manageQueue` uses both helpers.
+- **Auto Queue off clears paused state**: turning Auto Queue off clears
+  `queueBad`, `rankedBad`, `partySize` and `partyNames`, so the lobby
+  status returns to `LOBBY` instead of staying `QUEUE PAUSED` after the
+  line recovers. Turning Auto Queue back on queues again without a reload.
+- Tests: func_test adds 16 checks (1655 total). The offline harness covers
+  the guard reset and re-enable (`GUARDOFF`, `GUARDBACK`). check.py adds
+  5.2.0 needles. Loader pinned to v5.2.0.
 
 New in 5.1.0:
 - **Autonomous Agent** (Toggles -> Agent, off by default): a small brain with
