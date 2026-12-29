@@ -118,6 +118,15 @@ ok(Stats.aerialBest(ad2) == 3, "aerial best picks the hit")
 ad2 = Stats.aerialTune(ad2)
 ok(ad2.offset == 0.08 and ad2.best == 3, "aerial tune positive offset")
 ok(Stats.aerialText(ad2):find("best lead +0.08 s", 1, true) ~= nil, "aerial text positive lead")
+ok(Stats.aerialText(ad2):find("hits 2/4 (50%)", 1, true) ~= nil, "aerial text percent")
+local ad3 = Stats.aerialData({ bands = { "x" }, cands = { { a = "2", h = "1" } }, best = 9, tries = -4, games = -1 })
+ok(ad3.best == 3 and ad3.tries == 0 and ad3.games == 0, "aerial data repairs numbers")
+ok(ad3.bands[1].a == 0 and ad3.bands[1].h == 0 and #ad3.bands == 3, "aerial data repairs bands")
+ok(ad3.cands[1].a == 2 and ad3.cands[1].h == 1 and #ad3.cands == 3, "aerial data repairs cands")
+ad3 = Stats.aerialRecord(ad3, 99, -5, true)
+ok(ad3.bands[3].a == 1 and ad3.bands[3].h == 1 and ad3.cands[1].a == 3 and ad3.cands[1].h == 2, "aerial record clamps band and cand")
+ok(Stats.aerialText(ad3):find("high 1/1", 1, true) ~= nil, "aerial text clamps band")
+ok(Stats.aerialText(nil):find("No aerial tries yet", 1, true) ~= nil, "aerial text empty after reset")
 
 -- rank presets: every key is copied and the name is saved
 for name, p in pairs(RANK_PRESETS) do

@@ -1012,3 +1012,16 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   and `best lead +0.08 s  ·  games N`. Reset Aerial Lab clears it.
 - Sim: `python tools/match_sim.py --aerial-lab --matches 12` runs the
   three leads with the height jump lead and prints the table.
+
+## Aerial Lab polish and course toasts (v4.71)
+
+- Aerial Lab text: `hits 5/9 (56%)  ·  low 2/4  mid 3/4  high 0/1` and
+  `best lead +0.08 s  ·  games 3`. `Stats.aerialData` repairs a saved
+  table on load: missing bands or leads are created, numbers are read with
+  `tonumber`, `best` is clamped to 1..3 and `tries` / `games` never go
+  below 0. `Stats.aerialRecord` clamps the band and lead index too.
+- Course and showcase: `ClientState.course` (map test run, ClientHUD
+  CourseHUD / "Back To Editor") and `ClientState.showcase` stop the bot
+  like drills and freeplay. Step toasts `COURSE  map test run, the bot
+  waits` and `SHOWCASE  the bot waits` once when they open, and the Game
+  state line adds `course` and `showcase`.

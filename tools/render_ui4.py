@@ -602,7 +602,7 @@ def page_stats(d, x, y, w):
     y = section(d, x, y, w, "Aerial Lab")
     card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Aerial Lab", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 17, "hits 5/9  ·  low 2/4  mid 3/4  high 0/1", "mono", 8.5, TEXT)
+    txt(d, x + 12, y + 17, "hits 5/9 (56%)  ·  low 2/4  mid 3/4  high 0/1", "mono", 8.5, TEXT)
     txt(d, x + 12, y + 29, "best lead +0.08 s  ·  games 3", "mono", 8.5, MUTED)
     y += 46
     y = section(d, x, y, w, "Stall Chain Trainer")

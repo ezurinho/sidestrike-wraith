@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.71.0
+- Aerial Lab polish: the STATS card shows the hit rate in percent
+  (hits 5/9 (56%) · low 2/4 mid 3/4 high 0/1); the saved table is repaired
+  on load (bad numbers, missing bands or leads, negative tries).
+- Course and showcase toasts: "COURSE  map test run, the bot waits" and
+  "SHOWCASE  the bot waits". The Game state card adds course and showcase.
+- Tests: func_test adds 7 Aerial Lab checks (1399 total). check.py adds
+  4.71.0 needles. Loader pinned to v4.71.0.
+
 ## 4.70.0
 - Aerial Lab: new STATS card with aerial hits and tries per height band
   (low < 4 m, mid 4 to 8 m, high > 8 m) and the best jump lead. The bot

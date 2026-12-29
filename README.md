@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.70.0
+# Sidestrike Wraith v4.71.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.70.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.71.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,17 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.71.0:
+- **Aerial Lab polish**: the STATS card now shows the hit rate in percent
+  (`hits 5/9 (56%)  ·  low 2/4  mid 3/4  high 0/1`) and the saved table is
+  repaired on load (bad numbers, missing bands or leads, negative tries).
+- **Course and showcase toasts**: the bot now says `COURSE  map test run,
+  the bot waits` and `SHOWCASE  the bot waits` when the game opens a map
+  test run or a showcase, the same way it already does for freeplay and
+  drills. The Game state card adds `course` and `showcase`.
+- Tests: func_test adds 7 Aerial Lab checks (1399 total). check.py adds
+  4.71.0 needles. Loader pinned to v4.71.0.
 
 New in 4.70.0:
 - **Aerial Lab**: new STATS card that shows aerial hits and tries per
@@ -936,7 +947,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.70)
+## Status (v4.71)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -1011,8 +1022,8 @@ let-it-go play, the overtime status and toast, private / challenge /
 tournament / party match notes, the mutators card with gravity-scaled
 keeper jumps and the Season Pass Premium tag, the Game state card with
 OK / WAIT / ERROR and queue / party / tourney / afk / rejoin states, the
-party invite toast, the offline harness end to end auto play check and the
-Aerial Lab card with the jump lead bandit.
+party invite toast, the offline harness end to end auto play check, the
+Aerial Lab card with the jump lead bandit, the course and showcase toasts.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.

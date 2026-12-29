@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.70.0"
+local VERSION = "4.71.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3833,8 +3833,8 @@ function Stats.aerialData(d)
 	end
 	a.best = clamp(tonumber(a.best) or 2, 1, 3)
 	a.offset = tonumber(a.offset) or 0
-	a.games = tonumber(a.games) or 0
-	a.tries = tonumber(a.tries) or 0
+	a.games = math.max(0, tonumber(a.games) or 0)
+	a.tries = math.max(0, tonumber(a.tries) or 0)
 	return a
 end
 
@@ -3909,7 +3909,8 @@ function Stats.aerialText(d)
 	end
 	local off = Stats.AERIAL_OFFS[a.best]
 	local offTxt = off == 0 and "0 s" or string.format("%+.2f s", off)
-	return string.format("hits %d/%d  ·  %s\nbest lead %s  ·  games %d", hits, total, table.concat(parts, "  "), offTxt, a.games)
+	local pct = total > 0 and math.floor((hits / total) * 100 + 0.5) or 0
+	return string.format("hits %d/%d (%d%%)  ·  %s\nbest lead %s  ·  games %d", hits, total, pct, table.concat(parts, "  "), offTxt, a.games)
 end
 
 Stats.data.aerial = Stats.aerialData(Stats.data.aerial)
@@ -5856,6 +5857,12 @@ local function step()
 			if ClientState.rejoin then
 				parts[#parts + 1] = "rejoin"
 			end
+			if ClientState.course ~= nil then
+				parts[#parts + 1] = "course"
+			end
+			if ClientState.showcase ~= nil then
+				parts[#parts + 1] = "showcase"
+			end
 			if state.lastError then
 				parts[#parts + 1] = "last error " .. tostring(state.lastError)
 			end
@@ -6313,6 +6320,8 @@ local function step()
 		state.partyInviteFx = nil
 		state.partyInviteFxSeen = nil
 		state.aerialTry = nil
+		state.courseSeen = nil
+		state.showcaseSeen = nil
 		state.lostStreakSeen = nil
 		state.starterHintSeen = nil
 		state.phaseSeen = nil
@@ -6385,6 +6394,20 @@ local function step()
 			state.drillSeen = drillNow
 			if drillNow and UI and UI.notify then
 				UI.notify("DRILL  retry shot is in the game menu", false)
+			end
+		end
+		local courseNow = ClientState.course ~= nil
+		if courseNow ~= state.courseSeen then
+			state.courseSeen = courseNow
+			if courseNow and UI and UI.notify then
+				UI.notify("COURSE  map test run, the bot waits", false)
+			end
+		end
+		local showNow = ClientState.showcase ~= nil
+		if showNow ~= state.showcaseSeen then
+			state.showcaseSeen = showNow
+			if showNow and UI and UI.notify then
+				UI.notify("SHOWCASE  the bot waits", false)
 			end
 		end
 		if state.goalFx ~= state.goalFxSeen then

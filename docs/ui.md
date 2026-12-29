@@ -610,3 +610,11 @@ text into the notice, so the bot keeps running.
   bands and the tuned lead and toasts `AERIAL LAB RESET`.
 - Stats render: matching `Aerial Lab` card after Reaction time; page
   height 640 -> 686.
+
+## Aerial Lab percent and course toasts (4.71.0)
+
+- STATS `Aerial Lab` card: first line now shows the hit rate in percent:
+  `hits 5/9 (56%)  ·  low 2/4  mid 3/4  high 0/1`.
+- New toasts: `COURSE  map test run, the bot waits` and `SHOWCASE  the bot
+  waits`.
+- Game state card: adds `course` and `showcase` when they are open.
