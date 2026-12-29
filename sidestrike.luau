@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.99.0"
+local VERSION = "5.0.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -685,10 +685,10 @@ end
 
 -- Panel accent colors.
 local ACCENTS = {
-	Blue = "#2F8CFF",
-	Orange = "#FF6A2B",
-	Green = "#22C55E",
-	Purple = "#A855F7",
+	Blue = "#4D9FFF",
+	Orange = "#FF7A3D",
+	Green = "#2BD576",
+	Purple = "#B06CFF",
 }
 
 local function accentColor(name)
@@ -7852,14 +7852,14 @@ local function makeUI()
 			return
 		end
 
-		-- theme: charcoal plates, accent color, orange danger
+		-- theme: midnight indigo glass, accent color, orange danger
 		local ACCENT = Color3.fromHex(accentColor(CONFIG.accent))
-		local ORANGE = Color3.fromHex("#FF6A2B")
-		local BG = Color3.fromHex("#0B0D10")
-		local PANEL = Color3.fromHex("#12161B")
-		local LINE = Color3.fromHex("#2A323C")
-		local TEXT = Color3.fromHex("#F2F5F8")
-		local MUTED = Color3.fromHex("#8B96A3")
+		local ORANGE = Color3.fromHex("#FF7A3D")
+		local BG = Color3.fromHex("#0A0E1A")
+		local PANEL = Color3.fromHex("#131A2E")
+		local LINE = Color3.fromHex("#283456")
+		local TEXT = Color3.fromHex("#F4F7FF")
+		local MUTED = Color3.fromHex("#9CA8C8")
 		local function addWraithTheme()
 			pcall(function()
 				WindUI:AddTheme({
@@ -7870,7 +7870,7 @@ local function makeUI()
 					Text = TEXT,
 					Placeholder = MUTED,
 					Background = BG,
-					Button = Color3.fromHex("#1A2027"),
+					Button = Color3.fromHex("#1C2646"),
 					Icon = MUTED,
 					Toggle = ACCENT,
 					Slider = ACCENT,
@@ -7879,7 +7879,7 @@ local function makeUI()
 					PanelBackgroundTransparency = 0.95,
 					SliderIcon = MUTED,
 					Primary = ACCENT,
-					LabelBackground = Color3.fromHex("#000000"),
+					LabelBackground = Color3.fromHex("#05070F"),
 					LabelBackgroundTransparency = 0.83,
 					ElementBackground = PANEL,
 					ElementBackgroundTransparency = 0,
@@ -7914,7 +7914,7 @@ local function makeUI()
 			Window:Tag({
 				Title = "v" .. VERSION,
 				Icon = "github",
-				Color = Color3.fromHex("#1c1c1c"),
+				Color = Color3.fromHex("#16203A"),
 				Border = true,
 			})
 		end)
@@ -8704,7 +8704,7 @@ local function makeUI()
 		end)
 		local shotPara = TabTrain:Paragraph({ Title = "FLIP SHOT", Desc = "PICK A SHOT AND PRESS PLAY" })
 		local shotBar = TabTrain:ProgressBar({
-			Title = "Hit rate 0%",
+			Title = "Hit rate",
 			Desc = "HITS 0 / 0  ·  BEST x0  ·  STREAK x0",
 			Value = { Min = 0, Max = 100, Default = 0 },
 			DisplayMode = "Percent",
@@ -8734,7 +8734,7 @@ local function makeUI()
 					local defR = SHOT_DEF[snR] or SHOTS[1]
 					shotPara:SetTitle(snR .. (CONFIG.shotTrainer and "" or "  (off)"))
 					shotPara:SetDesc(string.format("TIMING  %s\nKEYS  %s\n%s\n%s", tostring(defR.timing or "-"), tostring(defR.keys or "-"), tostring(defR.hint or ""), tostring(state.shot.feedback or "")))
-					shotBar:SetTitle("Hit rate 0%")
+					shotBar:SetTitle("Hit rate")
 					shotBar:SetDesc("HITS 0 / 0  ·  BEST x0  ·  STREAK x0")
 					shotBar:Set(0)
 					notify("SHOT STATS RESET", true)
@@ -8747,7 +8747,7 @@ local function makeUI()
 		local TabStats = Window:Tab({ Title = "Stats", Desc = "Wins, rank and coach", Icon = "bar-chart-3" })
 		TabStats:Section({ Title = "This Game" })
 		local winBar = TabStats:ProgressBar({
-			Title = "Win rate 0%",
+			Title = "Win rate",
 			Desc = "W 0  ·  L 0  ·  Streak 0  ·  Best 0  ·  Goals 0  ·  Saves 0  ·  Avg 0",
 			Value = { Min = 0, Max = 100, Default = 0 },
 			DisplayMode = "Percent",
@@ -9313,7 +9313,7 @@ local function makeUI()
 					if pct > 100 then
 						pct = 100
 					end
-					shotBar:SetTitle("Hit rate " .. tostring(pct) .. "%")
+					shotBar:SetTitle("Hit rate")
 					shotBar:SetDesc(string.format("HITS %d / %d  ·  BEST x%d  ·  STREAK x%d", h, a, b, sk))
 					shotBar:Set(pct)
 				end)
@@ -9425,7 +9425,7 @@ local function makeUI()
 					end
 					local v = info.vals
 					local pct = tonumber(string.match(tostring(v[3] or ""), "(%d+)")) or 0
-					winBar:SetTitle("Win rate " .. tostring(pct) .. "%")
+					winBar:SetTitle("Win rate")
 					winBar:SetDesc(string.format("W %s  ·  L %s  ·  Streak %s  ·  Best %s  ·  Goals %s  ·  Saves %s  ·  Avg %s", tostring(v[1] or "0"), tostring(v[2] or "0"), tostring(v[4] or "0"), tostring(v[8] or "0"), tostring(v[5] or "0"), tostring(v[6] or "0"), tostring(v[7] or "0")))
 					winBar:Set(pct)
 					local rankTxt = "Rank  " .. string.upper(tostring(info.rank or "-"))

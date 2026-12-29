@@ -1748,3 +1748,45 @@ What was skipped:
   match_sim (team pass) or have no model to measure (feather boost,
   slow approach, side tackle).
 - Resume Queue button: still redundant with the toggle and the timer.
+
+## Round 5.0.0 research review (design pass)
+
+No new web search was made this round: the daily web search limit
+returns on 2026-12-30 at 00:00 UTC. The round uses the notes already
+in this file and the Captain design skills.
+
+What was adopted:
+
+- Library: WindUI stays. docs/ui.md compared the main Roblox UI
+  libraries in December 2026 (WindUI, Obsidian, Fluent, LinoriaLib,
+  Rayfield) and picked WindUI as the active MIT modern sidebar library;
+  a new library check needs web search, which is still limited.
+- Design skills read from ~/.capy/drive/captain-pepe/skills:
+  anti-slop-ui (direction first, contrast, every state real, no
+  template default), impeccable (precision, verify the rendered
+  surface), frontend-design (distinct identity grounded in the
+  subject), better-colors (one accent ramp, measured contrast),
+  better-layout (group with space, align to shared edges),
+  better-typography (few sizes, hierarchy by weight and size),
+  ui-ux-pro-max and ui-design-principles.
+- Direction: midnight indigo glass for a fast neon car soccer bot.
+  Deep indigo plates (#0A0E1A, #131A2E) with blue-violet accents
+  (#4D9FFF to #8B6CFF), warm orange only for destructive actions
+  (#FF7A3D). No cream background, no pill spam, no fake data.
+- WindUI theme: the Wraith theme colors updated to the new palette and
+  the accent list updated (Blue #4D9FFF, Orange #FF7A3D, Green #2BD576,
+  Purple #B06CFF).
+- Renders: indigo gradient background with soft violet and blue aurora,
+  gradient brand tile and active tab pill, accent tick and letter
+  spaced section labels, card top highlights, gradient toggles, sliders
+  and progress bars, glass mini HUD.
+- Cleanup: Win rate and Hit rate progress bars no longer repeat the
+  percent in the title (the bar already shows the percent).
+
+What was skipped:
+
+- Switching to another UI library: WindUI is the active modern MIT
+  library already integrated and tested; a different library needs a
+  fresh web search (limit returns 2026-12-30 00:00 UTC) and a full
+  remount.
+- New movement, kickoff or boost rules: same reason as 4.98.0.

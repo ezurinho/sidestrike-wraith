@@ -225,7 +225,7 @@ env.queueStatusText = function(queue, elapsed, pop, mode, size, typ)
 	return head .. "\n" .. popTxt
 end
 env.accentColor = function(name)
-	local map = { Blue = "#2F8CFF", Orange = "#FF6A2B", Green = "#22C55E", Purple = "#A855F7" }
+	local map = { Blue = "#4D9FFF", Orange = "#FF7A3D", Green = "#2BD576", Purple = "#B06CFF" }
 	return map[tostring(name or "")] or map.Blue
 end
 env.xpProgress = function(xp, xpThis, xpNext)

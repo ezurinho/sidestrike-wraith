@@ -6,25 +6,28 @@ Run: python tools/render_ui4.py <out_dir>
 """
 import os
 import sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 S = 2
 W, H = 660, 560
 SIDE_W = 200
 TOP_H = 44
 
-BG = (11, 13, 16)
-SIDE = (14, 17, 22)
-CARD = (18, 22, 27)
-CARD2 = (26, 32, 39)
-LINE = (42, 50, 60)
-TEXT = (242, 245, 248)
-MUTED = (139, 150, 163)
-DIM = (90, 100, 112)
-BLUE = (47, 140, 255)
-BLUE_DIM = (28, 58, 96)
-ORANGE = (255, 106, 43)
-ONHERO = (9, 11, 14)
+BG = (10, 14, 26)
+BG_TOP = (15, 21, 42)
+SIDE = (12, 17, 32)
+CARD = (19, 26, 46)
+CARD2 = (28, 38, 66)
+LINE = (40, 52, 86)
+LINE2 = (58, 74, 118)
+TEXT = (244, 247, 255)
+MUTED = (156, 168, 200)
+DIM = (120, 132, 170)
+BLUE = (77, 159, 255)
+BLUE_DIM = (30, 62, 124)
+VIOLET = (139, 108, 255)
+ORANGE = (255, 122, 61)
+ONHERO = (8, 14, 28)
 DOT_R = (255, 95, 87)
 DOT_Y = (254, 188, 46)
 DOT_G = (40, 200, 64)
@@ -76,6 +79,62 @@ def rect(d, x, y, w, h, fill=None, outline=None, width=1):
 
 def rrect(d, x, y, w, h, r, fill=None, outline=None, width=1):
     d.rounded_rectangle([x * S, y * S, (x + w) * S - 1, (y + h) * S - 1], radius=r * S, fill=fill, outline=outline, width=int(width * S) if outline else 0)
+
+
+_IMG = None
+
+
+def spaced_txt(d, x, y, t, font, size, fill, sp=0.9):
+    cx = x
+    for ch in t:
+        txt(d, cx, y, ch, font, size, fill)
+        cx += tw(d, ch, font, size) + sp
+    return cx
+
+
+def paste_grad(x, y, w, h, c1, c2, r=0, vertical=False):
+    img = _IMG
+    if img is None:
+        return
+    gw, gh = max(1, int(round(w * S))), max(1, int(round(h * S)))
+    g = Image.new("RGB", (gw, gh), c1)
+    gp = g.load()
+    if vertical:
+        for j in range(gh):
+            t = j / max(1, gh - 1)
+            col = (int(c1[0] + (c2[0] - c1[0]) * t), int(c1[1] + (c2[1] - c1[1]) * t), int(c1[2] + (c2[2] - c1[2]) * t))
+            for i in range(gw):
+                gp[i, j] = col
+    else:
+        for i in range(gw):
+            t = i / max(1, gw - 1)
+            col = (int(c1[0] + (c2[0] - c1[0]) * t), int(c1[1] + (c2[1] - c1[1]) * t), int(c1[2] + (c2[2] - c1[2]) * t))
+            for j in range(gh):
+                gp[i, j] = col
+    mask = Image.new("L", (gw, gh), 0)
+    md = ImageDraw.Draw(mask)
+    rad = int(r * S)
+    if rad > 0:
+        md.rounded_rectangle([0, 0, gw - 1, gh - 1], radius=rad, fill=255)
+    else:
+        md.rectangle([0, 0, gw - 1, gh - 1], fill=255)
+    img.paste(g, (int(round(x * S)), int(round(y * S))), mask)
+
+
+def make_bg(w, h):
+    img = Image.new("RGB", (w, h), BG)
+    d = ImageDraw.Draw(img)
+    for yy in range(h):
+        t = yy / max(1, h - 1)
+        c = (int(BG_TOP[0] + (BG[0] - BG_TOP[0]) * t), int(BG_TOP[1] + (BG[1] - BG_TOP[1]) * t), int(BG_TOP[2] + (BG[2] - BG_TOP[2]) * t))
+        d.line([(0, yy), (w, yy)], fill=c)
+    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse([w * 0.48, -h * 0.22, w * 1.18, h * 0.42], fill=(118, 88, 255, 74))
+    gd.ellipse([-w * 0.2, h * 0.5, w * 0.5, h * 1.15], fill=(56, 140, 255, 62))
+    glow = glow.filter(ImageFilter.GaussianBlur(radius=60 * S))
+    img = Image.alpha_composite(img.convert("RGBA"), glow).convert("RGB")
+    return img
 
 
 def txt(d, x, y, t, font, size, fill, anchor="la"):
@@ -232,25 +291,30 @@ def icon(d, name, cx, cy, s, col):
 
 
 def section(d, x, y, w, title):
-    txt(d, x + 2, y, title.upper(), "semi", 10, MUTED)
-    rect(d, x, y + 12, w, 1, LINE)
+    rect(d, x, y + 1, 3, 10, BLUE)
+    spaced_txt(d, x + 9, y, title.upper(), "semi", 9.5, MUTED, 0.9)
+    rect(d, x, y + 13, w, 1, LINE)
     return y + 16
 
 
 def card(d, x, y, w, h, fill=CARD):
-    rrect(d, x, y, w, h, 10, fill=fill, outline=LINE)
+    rrect(d, x, y, w, h, 12, fill=fill, outline=LINE)
+    rect(d, x + 14, y + 1, w - 28, 1, LINE2)
     return y + h
 
 
 def toggle_card(d, x, y, w, title, desc, ic, on):
     h = 34
     card(d, x, y, w, h)
-    rrect(d, x + 9, y + 7, 20, 20, 6, fill=CARD2)
+    rrect(d, x + 9, y + 7, 20, 20, 7, fill=BLUE_DIM if on else CARD2, outline=BLUE if on else None)
     icon(d, ic, x + 19, y + 17, 11, BLUE if on else MUTED)
     txt(d, x + 36, y + 4, title, "semi", 11.5, TEXT)
     txt(d, x + 36, y + 17, desc, "body", 8.8, MUTED)
     px = x + w - 44
-    rrect(d, px, y + 9, 32, 16, 8, fill=BLUE if on else CARD2, outline=None if on else LINE)
+    if on:
+        paste_grad(px, y + 9, 32, 16, BLUE, VIOLET, 8)
+    else:
+        rrect(d, px, y + 9, 32, 16, 8, fill=CARD2, outline=LINE)
     kx = px + (32 - 14 if on else 2)
     d.ellipse([(kx) * S, (y + 11) * S, (kx + 13) * S, (y + 24) * S], fill=TEXT if on else MUTED)
     return y + h + 3
@@ -262,7 +326,7 @@ def dropdown_card(d, x, y, w, title, desc, value, h=30):
     txt(d, x + 12, y + 15, desc, "body", 8.8, MUTED)
     pw = max(64, tw(d, value, "semi", 10) + 30)
     px = x + w - pw - 8
-    rrect(d, px, y + (h - 22) // 2, pw, 22, 7, fill=CARD2, outline=LINE)
+    rrect(d, px, y + (h - 22) // 2, pw, 22, 8, fill=CARD2, outline=LINE)
     txt(d, px + 9, y + h // 2, value, "semi", 10, TEXT, anchor="lm")
     icon(d, "chevron", px + pw - 12, y + h // 2, 9, MUTED)
     return y + h + 3
@@ -277,9 +341,11 @@ def slider_card(d, x, y, w, title, desc, frac, value):
     twd = w - 24 - 40
     ty = y + 31
     rrect(d, tx, ty - 2, twd, 4, 2, fill=CARD2)
-    rrect(d, tx, ty - 2, max(4, int(twd * frac)), 4, 2, fill=BLUE)
+    fw = max(4, int(twd * frac))
+    paste_grad(tx, ty - 2, fw, 4, BLUE, VIOLET, 2)
     kx = tx + int(twd * frac)
-    d.ellipse([(kx - 5) * S, (ty - 5) * S, (kx + 5) * S, (ty + 5) * S], fill=TEXT)
+    d.ellipse([(kx - 6) * S, (ty - 6) * S, (kx + 6) * S, (ty + 6) * S], fill=BLUE)
+    d.ellipse([(kx - 4) * S, (ty - 4) * S, (kx + 4) * S, (ty + 4) * S], fill=TEXT)
     txt(d, x + w - 12, ty, value, "mono", 9.5, TEXT, anchor="rm")
     return y + h + 3
 
@@ -290,7 +356,7 @@ def keybind_card(d, x, y, w, title, desc, key):
     txt(d, x + 12, y + 3, title, "semi", 11.5, TEXT)
     txt(d, x + 12, y + 15, desc, "body", 8.8, MUTED)
     kw = max(40, tw(d, key, "mono", 9.5) + 20)
-    rrect(d, x + w - kw - 8, y + 5, kw, 20, 6, fill=CARD2, outline=LINE)
+    rrect(d, x + w - kw - 8, y + 5, kw, 20, 7, fill=CARD2, outline=LINE2)
     txt(d, x + w - kw / 2 - 8, y + 15, key, "mono", 9.5, TEXT, anchor="mm")
     return y + h + 3
 
@@ -311,17 +377,23 @@ def paragraph_card(d, x, y, w, title, desc, lines=2, buttons=None, mono=False, h
         by = yy + n * lh + 3
         for label, ic, col in buttons:
             bw = tw(d, label, "semi", 9.5) + 36
-            rrect(d, bx, by, bw, 24, 7, fill=col)
-            icon(d, ic, bx + 14, by + 12, 10, ONHERO if col != CARD2 else TEXT)
-            txt(d, bx + 24, by + 12, label, "semi", 9.5, ONHERO if col != CARD2 else TEXT, anchor="lm")
+            if col:
+                paste_grad(bx, by, bw, 24, col, VIOLET if col == BLUE else (255, 170, 80), 8)
+            else:
+                rrect(d, bx, by, bw, 24, 8, fill=CARD2, outline=LINE)
+            icon(d, ic, bx + 14, by + 12, 10, ONHERO if col else TEXT)
+            txt(d, bx + 24, by + 12, label, "semi", 9.5, ONHERO if col else TEXT, anchor="lm")
             bx += bw + 8
     return y + h + 3
 
 
 def button_card(d, x, y, w, title, desc, ic, col=None, h=30):
-    fill = col or CARD
-    rrect(d, x, y, w, h, 9, fill=fill, outline=None if col else LINE)
-    rrect(d, x + 7, y + (h - 20) // 2, 20, 20, 6, fill=(255, 255, 255) if col else CARD2)
+    if col:
+        paste_grad(x, y, w, h, col, VIOLET if col == BLUE else (255, 170, 80), 11)
+    else:
+        rrect(d, x, y, w, h, 11, fill=CARD, outline=LINE)
+        rect(d, x + 14, y + 1, w - 28, 1, LINE2)
+    rrect(d, x + 7, y + (h - 20) // 2, 20, 20, 7, fill=(255, 255, 255) if col else BLUE_DIM)
     icon(d, ic, x + 17, y + h // 2, 11, ONHERO if col else BLUE)
     txt(d, x + 34, y + 3, title, "semi", 11, ONHERO if col else TEXT)
     txt(d, x + 34, y + 15, desc, "body", 8.8, (ONHERO if col else MUTED))
@@ -329,9 +401,13 @@ def button_card(d, x, y, w, title, desc, ic, col=None, h=30):
 
 
 def grid_button(d, x, y, w, label, ic, col=None, h=30):
-    rrect(d, x, y, w, h, 8, fill=col or CARD, outline=None if col else LINE)
-    icon(d, ic, x + 16, y + h // 2, 11, ONHERO if col else BLUE)
-    txt(d, x + 29, y + h // 2, label, "semi", 10, ONHERO if col else TEXT, anchor="lm")
+    if col:
+        paste_grad(x, y, w, h, col, (255, 170, 80), 10)
+    else:
+        rrect(d, x, y, w, h, 10, fill=CARD, outline=LINE)
+    rrect(d, x + 8, y + (h - 20) // 2, 20, 20, 7, fill=(255, 255, 255) if col else BLUE_DIM)
+    icon(d, ic, x + 18, y + h // 2, 11, ONHERO if col else BLUE)
+    txt(d, x + 33, y + h // 2, label, "semi", 10, ONHERO if col else TEXT, anchor="lm")
 
 
 def progress_card(d, x, y, w, title, desc, frac, pct):
@@ -341,33 +417,39 @@ def progress_card(d, x, y, w, title, desc, frac, pct):
     txt(d, x + w - 12, y + 5, pct, "mono", 9.5, BLUE, anchor="ra")
     txt(d, x + 12, y + 17, desc, "body", 8.8, MUTED)
     rrect(d, x + 12, y + 32, w - 24, 4, 2, fill=CARD2)
-    rrect(d, x + 12, y + 32, max(4, int((w - 24) * frac)), 4, 2, fill=BLUE)
+    fw = max(4, int((w - 24) * frac))
+    paste_grad(x + 12, y + 32, fw, 4, BLUE, VIOLET, 2)
     return y + h + 3
 
 
 def window(img, d, x0, y0, active, h=None):
+    global _IMG
+    _IMG = img
     hh = h or H
     # shadow + window
-    rrect(d, x0 + 3, y0 + 5, W, hh, 16, fill=(6, 7, 9))
-    rrect(d, x0, y0, W, hh, 16, fill=BG, outline=LINE)
-    # topbar
-    rrect(d, x0, y0, W, TOP_H, 16, fill=CARD)
-    rect(d, x0, y0 + TOP_H - 16, W, 16, CARD)
+    rrect(d, x0 + 4, y0 + 7, W, hh, 18, fill=(4, 6, 12))
+    rrect(d, x0, y0, W, hh, 18, fill=BG, outline=LINE)
+    # topbar gradient
+    paste_grad(x0, y0, W, TOP_H, (21, 30, 58), (14, 20, 40), 18)
+    rect(d, x0, y0 + TOP_H - 18, W, 18, (14, 20, 40))
     rect(d, x0, y0 + TOP_H - 1, W, 1, LINE)
     for i, c in enumerate((DOT_R, DOT_Y, DOT_G)):
         cx = x0 + 20 + i * 17
         d.ellipse([(cx - 5) * S, (y0 + 17) * S, (cx + 5) * S, (y0 + 27) * S], fill=c)
-    icon(d, "trophy", x0 + 78, y0 + 22, 14, BLUE)
-    txt(d, x0 + 92, y0 + 22, "Sidestrike Wraith", "bold", 14, TEXT, anchor="lm")
-    txt(d, x0 + 92 + tw(d, "Sidestrike Wraith", "bold", 14) + 12, y0 + 23, "v" + VERSION + "  free  no key", "body", 10, MUTED, anchor="lm")
-    tagx = x0 + 92 + tw(d, "Sidestrike Wraith", "bold", 14) + 12 + tw(d, "v" + VERSION + "  free  no key", "body", 10) + 14
-    tagw = tw(d, "v" + VERSION, "mono", 8.5) + 36
-    rrect(d, tagx, y0 + 12, tagw, 20, 10, fill=(28, 28, 28), outline=LINE)
-    icon(d, "github", tagx + 13, y0 + 22, 9, MUTED)
-    txt(d, tagx + 23, y0 + 22, "v" + VERSION, "mono", 8.5, TEXT, anchor="lm")
+    paste_grad(x0 + 66, y0 + 10, 24, 24, BLUE, VIOLET, 8)
+    txt(d, x0 + 78, y0 + 22, "W", "bold", 13, (255, 255, 255), anchor="mm")
+    tw_title = tw(d, "Sidestrike Wraith", "bold", 14.5)
+    txt(d, x0 + 98, y0 + 22, "Sidestrike Wraith", "bold", 14.5, TEXT, anchor="lm")
+    sub = "v" + VERSION + "  free  no key"
+    txt(d, x0 + 98 + tw_title + 12, y0 + 23, sub, "body", 10, MUTED, anchor="lm")
+    tagx = x0 + 98 + tw_title + 12 + tw(d, sub, "body", 10) + 14
+    tagw = tw(d, "v" + VERSION, "mono", 8.5) + 38
+    rrect(d, tagx, y0 + 12, tagw, 20, 10, fill=(22, 30, 58), outline=LINE2)
+    icon(d, "github", tagx + 14, y0 + 22, 9, BLUE)
+    txt(d, tagx + 25, y0 + 22, "v" + VERSION, "mono", 8.5, TEXT, anchor="lm")
     # sidebar
-    rrect(d, x0, y0 + TOP_H, SIDE_W, hh - TOP_H, 16, fill=SIDE)
-    rect(d, x0, y0 + TOP_H, SIDE_W, 16, SIDE)
+    rrect(d, x0, y0 + TOP_H, SIDE_W, hh - TOP_H, 18, fill=SIDE)
+    rect(d, x0, y0 + TOP_H, SIDE_W, 18, SIDE)
     rect(d, x0 + SIDE_W - 1, y0 + TOP_H, 1, hh - TOP_H, LINE)
     tabs = [
         ("Home", "house"),
@@ -382,8 +464,9 @@ def window(img, d, x0, y0, active, h=None):
     for name, ic in tabs:
         on = name == active
         if on:
-            rrect(d, x0 + 10, ty, SIDE_W - 20, 38, 11, fill=BLUE_DIM)
-            rect(d, x0 + 10, ty + 9, 3, 20, BLUE)
+            paste_grad(x0 + 10, ty, SIDE_W - 20, 38, (30, 62, 124), (58, 44, 128), 12)
+            rrect(d, x0 + 10, ty, SIDE_W - 20, 38, 12, outline=(64, 100, 170))
+            paste_grad(x0 + 10, ty + 8, 3, 22, BLUE, VIOLET, 1.5, vertical=True)
         icon(d, ic, x0 + 32, ty + 19, 15, BLUE if on else MUTED)
         txt(d, x0 + 50, ty + 19, name, "semi", 12.5, TEXT if on else MUTED, anchor="lm")
         ty += 44
@@ -560,7 +643,7 @@ def page_train(d, x, y, w):
     txt(d, x + 12, y + 51, "jump, then flip into the ball", "body", 9, DIM)
     txt(d, x + 12, y + 63, "HIT!  FLIP SHOT  STREAK x2", "semi", 10.5, TEXT)
     y += 79
-    y = progress_card(d, x, y, w, "Hit rate 60%", "HITS 3 / 5  ·  BEST x2  ·  STREAK x2", 0.6, "60%")
+    y = progress_card(d, x, y, w, "Hit rate", "HITS 3 / 5  ·  BEST x2  ·  STREAK x2", 0.6, "60%")
     card(d, x, y, w, 34)
     txt(d, x + 12, y + 3, "Shot list", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "FLIP SHOT 3/5  ·  PURPLE SHOT 1/4  ·  GOLD SHOT 0/2  ·  AERIAL 2/6  ·  DASH 0/1", "body", 8.8, MUTED)
@@ -571,7 +654,7 @@ def page_train(d, x, y, w):
 
 def page_stats(d, x, y, w):
     y = section(d, x, y, w, "This Game")
-    y = progress_card(d, x, y, w, "Win rate 50%", "W 32  ·  L 16  ·  Streak 3  ·  Best 7  ·  Goals 48  ·  Saves 61  ·  Avg 1.0", 0.5, "50%")
+    y = progress_card(d, x, y, w, "Win rate", "W 32  ·  L 16  ·  Streak 3  ·  Best 7  ·  Goals 48  ·  Saves 61  ·  Avg 1.0", 0.5, "50%")
     card(d, x, y, w, 32)
     txt(d, x + 12, y + 3, "Rank  APEX I  (was HYPERDRIVE III)", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "ALL 48 games  32W 16L  48 goals  |  S 5W 2L  |  LEARNED 41/192", "body", 8.8, MUTED)
@@ -705,13 +788,14 @@ PAGES = {
 
 
 def mini_hud(d, x0, y0):
-    rrect(d, x0, y0, 236, 28, 6, fill=BG, outline=LINE)
-    rect(d, x0 + 2, y0 + 2, 2, 24, BLUE)
-    rrect(d, x0 + 7, y0 + 4, 20, 20, 5, fill=BLUE)
-    txt(d, x0 + 17, y0 + 14, "W", "bold", 11, ONHERO, anchor="mm")
-    txt(d, x0 + 33, y0 + 14, "60 FPS", "mono", 9.5, TEXT, anchor="lm")
-    txt(d, x0 + 83, y0 + 14, "320 MS", "mono", 9.5, ORANGE, anchor="lm")
-    txt(d, x0 + 128, y0 + 14, "9:30", "mono", 9.5, TEXT, anchor="lm")
+    rrect(d, x0 + 2, y0 + 3, 236, 28, 9, fill=(4, 6, 12))
+    rrect(d, x0, y0, 236, 28, 9, fill=(16, 23, 44), outline=LINE)
+    paste_grad(x0 + 2, y0 + 2, 3, 24, BLUE, VIOLET, 1.5, vertical=True)
+    paste_grad(x0 + 8, y0 + 4, 20, 20, BLUE, VIOLET, 6)
+    txt(d, x0 + 18, y0 + 14, "W", "bold", 11, (255, 255, 255), anchor="mm")
+    txt(d, x0 + 34, y0 + 14, "60 FPS", "mono", 9.5, TEXT, anchor="lm")
+    txt(d, x0 + 84, y0 + 14, "320 MS", "mono", 9.5, ORANGE, anchor="lm")
+    txt(d, x0 + 129, y0 + 14, "9:30", "mono", 9.5, BLUE, anchor="lm")
     txt(d, x0 + 212, y0 + 14, "TILT", "bold", 10, BLUE, anchor="rm")
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
@@ -720,11 +804,12 @@ PAGE_H = { "home": 862, "toggles": 705, "queue": 620, "tune": 778, "train": 593,
 
 
 def main():
+    global _IMG
     out = sys.argv[1] if len(sys.argv) > 1 else "docs/renders"
     os.makedirs(out, exist_ok=True)
     for page, (title, fn) in PAGES.items():
         hh = PAGE_H.get(page, H)
-        img = Image.new("RGBA", ((W + 24) * S, (hh + 24) * S), (8, 9, 12, 255))
+        img = make_bg((W + 24) * S, (hh + 24) * S)
         d = ImageDraw.Draw(img)
         x0, y0 = 12, 12
         window(img, d, x0, y0, title, hh)
@@ -732,7 +817,8 @@ def main():
         path = os.path.join(out, "ui-v4-%s.png" % page)
         img.convert("RGB").save(path)
         print("wrote", path)
-    img = Image.new("RGBA", (276 * S, 68 * S), (8, 9, 12, 255))
+    img = make_bg(276 * S, 68 * S)
+    _IMG = img
     d = ImageDraw.Draw(img)
     mini_hud(d, 20, 20)
     path = os.path.join(out, "ui-v4-mini.png")

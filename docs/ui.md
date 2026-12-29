@@ -48,25 +48,35 @@ at load time. That is part of the library.
 
 ## Theme "Wraith"
 
-`WindUI:AddTheme` registers a dark charcoal theme with the same two team
-accents as before (home blue, away orange):
+`WindUI:AddTheme` registers the midnight indigo glass theme (5.0.0): deep
+indigo plates, blue-violet accents and the same two team accents (home
+blue, away orange):
 
 | Token | Value | Use |
 |---|---|---|
-| Accent | #2F8CFF | active tab, accents |
-| Background | #0B0D10 | window background |
-| Dialog / ElementBackground | #12161B | cards, dialogs |
-| Outline | #2A323C | borders |
-| Text | #F2F5F8 | primary text |
-| Placeholder / Icon / SliderIcon | #8B96A3 | secondary text, icons |
-| Button | #1A2027 | buttons, toggle track |
-| Toggle / Slider / Checkbox / Primary | #2F8CFF | on state, slider fill |
+| Accent | #4D9FFF (Blue) | active tab, accents, toggle on |
+| Background | #0A0E1A | window background |
+| Dialog / ElementBackground | #131A2E | cards, dialogs |
+| Outline | #283456 | borders |
+| Text | #F4F7FF | primary text |
+| Placeholder / Icon / SliderIcon | #9CA8C8 | secondary text, icons |
+| Button | #1C2646 | buttons, toggle track |
+| Toggle / Slider / Checkbox / Primary | #4D9FFF | on state, slider fill |
 | PanelBackground | #FFFFFF at 0.95 transparency | panel glass |
-| LabelBackground | #000000 at 0.83 transparency | labels |
+| LabelBackground | #05070F at 0.83 transparency | labels |
 
-Orange `#FF6A2B` is passed as `Color` on the destructive buttons (Unload,
-Reset Stats, Reset Player). `WindUI:SetTheme("Wraith")` is called again
+Accent choices (Tune > Accent): Blue `#4D9FFF`, Orange `#FF7A3D`, Green
+`#2BD576`, Purple `#B06CFF`. Orange `#FF7A3D` is passed as `Color` on the
+destructive buttons (Unload, Reset Stats, Reset Player). The version tag
+uses `#16203A` with a border. `WindUI:SetTheme("Wraith")` is called again
 after the window is created.
+
+The offline renders in `docs/renders/` use the same palette plus the
+preview polish: indigo gradient background with soft violet and blue
+aurora, gradient brand tile and active tab pill, accent tick and letter
+spaced section labels, card top highlight, gradient toggles, sliders and
+progress bars. Progress bar titles no longer repeat the percent label
+(`Win rate`, `Hit rate`; the bar shows the percent).
 
 ## Window
 

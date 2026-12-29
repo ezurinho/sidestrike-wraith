@@ -124,7 +124,7 @@ def main():
     "cdn.jsdelivr.net/gh/Footagesus/WindUI", "CreateWindow", "AddTheme", "SetTheme", "Name = \"Wraith\"",
     "fallbackUI", "UI library failed to load", "WindUI:Notify", "TabHome", "TabToggles", "TabQueue", "TabTune",
     "TabTrain", "TabStats", "TabAbout", "Keybind", "Paragraph", "Dropdown", "Slider", "Type = \"Toggle\"", "miniGui",
-    "OnClose", "OnOpen", "SetDesc", "SetTitle", "OpenButton", "HideSearchBar", "2F8CFF", "FF6A2B", "Copy Last Clip",
+    "OnClose", "OnOpen", "SetDesc", "SetTitle", "OpenButton", "HideSearchBar", "4D9FFF", "FF7A3D", "Copy Last Clip",
     "Export Model", "Import Model", "Copy Stats", "Quick Actions", "Last session", "Match history", "Wraith",
     "dailyGoalProgress", "dayStreak", "MILESTONES", "milestones", "milestoneText", "milestoneReached",
     "Stats.lastMatchText", "Stats.data.days", "dailyGoalHit", "milestoneHits", "sessionMatches", "queueLimitHit",
@@ -134,7 +134,7 @@ def main():
     "dayKeyBack", "weekReport", "MODE_BADGES", "modeWins", "modeBadgeName", "badgeText", "nextMode", "ACCENTS",
     "accentColor", "addWraithTheme", "setQueueMode", "Copy Week Report", "Rotate Modes", "Hat Trick", "The Wall",
     "Playmaker", "Hoops Win", "Heatseeker Win", "Volleyball Win", "10 Wins", "Regular", "100 Goals", "Accent",
-    "22C55E", "A855F7",
+    "2BD576", "B06CFF",
     "progressFromProfile", "xpProgress", "challengeCounts", "challengeText", "rewardText", "rewardUps",
     "earningsText", "PROGRESS_MILESTONES", "progressMilestones", "progressText", "progressMilestoneReached",
     "progressReport", "updateProgress", "refreshProgress", "Copy Progress", "Earnings", "REWARD  ", "LEVEL UP",
@@ -377,6 +377,8 @@ def main():
     "\"\\nHISTORY  \"", "hlD[i] = Stats.matchLine(rlD[i])", "add(\"history  \"",
     "Title = \"Reset Shot Stats\"", "notify(\"SHOT STATS RESET\", true)", "shotBar:SetDesc(\"HITS 0 / 0",
     "Off now.\" .. (totN > 0",
+    "#4D9FFF", "#FF7A3D", "#2BD576", "#B06CFF", "#0A0E1A", "#131A2E", "#283456", "#F4F7FF", "#9CA8C8", "#1C2646", "#16203A",
+    "Title = \"Win rate\"", "Title = \"Hit rate\"",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

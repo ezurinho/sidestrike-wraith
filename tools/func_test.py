@@ -719,12 +719,12 @@ ok(#sv3 == 3 and sv3[1] == "1" and sv3[2] == "2" and sv3[3] == "3", "size values
 local sv2 = sizeValues("hoops")
 ok(#sv2 == 2 and sv2[1] == "1" and sv2[2] == "2", "size values hoops")
 ok(#sizeValues("mutators") == 2 and #sizeValues("nope") == 3, "size values mutators unknown")
-ok(accentColor("Blue") == "#2F8CFF", "accent blue")
-ok(accentColor("Orange") == "#FF6A2B", "accent orange")
-ok(accentColor("Green") == "#22C55E", "accent green")
-ok(accentColor("Purple") == "#A855F7", "accent purple")
-ok(accentColor("Nope") == "#2F8CFF", "accent fallback")
-ok(accentColor(nil) == "#2F8CFF", "accent nil")
+ok(accentColor("Blue") == "#4D9FFF", "accent blue")
+ok(accentColor("Orange") == "#FF7A3D", "accent orange")
+ok(accentColor("Green") == "#2BD576", "accent green")
+ok(accentColor("Purple") == "#B06CFF", "accent purple")
+ok(accentColor("Nope") == "#4D9FFF", "accent fallback")
+ok(accentColor(nil) == "#4D9FFF", "accent nil")
 
 -- week report and day keys
 local nowW = os.time()

@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.0.0
+- New look: midnight indigo glass theme (background #0A0E1A, cards
+  #131A2E, outline #283456, text #F4F7FF, muted #9CA8C8, button #1C2646)
+  and new accent colors (Blue #4D9FFF, Orange #FF7A3D, Green #2BD576,
+  Purple #B06CFF).
+- Renders: indigo gradient background with soft aurora, gradient brand
+  tile and active tab pill, accent tick and letter-spaced section labels,
+  card top highlights, gradient toggles, sliders and progress bars.
+- Win rate and Hit rate bars no longer repeat the percent in the title.
+- Design skills applied: anti-slop-ui, impeccable, frontend-design,
+  better-typography, better-colors, better-layout, ui-ux-pro-max,
+  ui-design-principles.
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md. WindUI stays as the library.
+- Tests: func_test 1575 OK (accent checks updated), ui_mount OK,
+  check.py adds 5.0.0 theme needles. Loader pinned to v5.0.0.
+
 ## 4.99.0
 - Reaction text: Stats.reactText is the pure text for the Reaction time
   card (used by UI.setReact); Copy Stats adds a REACTION line and Copy

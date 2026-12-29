@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.99.0
+# Sidestrike Wraith v5.0.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.99.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v5.0.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -188,12 +188,12 @@ The loader always downloads the newest version, so you paste it only once.
 ![Mini HUD](docs/renders/ui-v4-mini.png)
 
 WindUI panel (see [docs/ui.md](docs/ui.md)): built on **WindUI**
-(Footagesus, MIT). Sidebar tabs with Lucide icons, rounded cards, dark
-charcoal theme with the same two team accents (home blue `#2F8CFF`, away
-orange `#FF6A2B`), toggles, sliders, dropdowns, keybinds, paragraphs with
-buttons and notifications. WindUI is loaded with `pcall` from GitHub, with a
-jsDelivr mirror. If both fail, a small notice frame appears and the bot
-keeps running without a panel.
+(Footagesus, MIT). Sidebar tabs with Lucide icons, rounded cards, midnight
+indigo glass theme (5.0.0) with blue-violet accents (home blue `#4D9FFF`,
+away orange `#FF7A3D`), toggles, sliders, dropdowns, keybinds, paragraphs
+with buttons and notifications. WindUI is loaded with `pcall` from GitHub,
+with a jsDelivr mirror. If both fail, a small notice frame appears and the
+bot keeps running without a panel.
 
 - **Home**: Live card (status with match tag PRIVATE / TOURNAMENT /
   PRACTICE, action, clock when the title has none, score with OT in
@@ -257,6 +257,26 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 5.0.0:
+- **New look: midnight indigo glass.** The panel theme and the renders
+  moved from flat charcoal to a deep indigo palette with blue-violet
+  accents, gradient brand tile, gradient active tab pill, accent ticks
+  and letter-spaced section labels, card top highlights, gradient
+  toggles, sliders and progress bars. New accent values: Blue `#4D9FFF`,
+  Orange `#FF7A3D`, Green `#2BD576`, Purple `#B06CFF`. Destructive
+  buttons use a warm gradient.
+- **Cleaner progress bars**: the Win rate and Hit rate bars no longer
+  repeat the percent in the title (the bar shows the percent label).
+- **Design skills applied**: anti-slop-ui, impeccable, frontend-design,
+  better-typography, better-colors, better-layout, ui-ux-pro-max and
+  ui-design-principles (read from the Captain skills folder).
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which notes and skills were used. WindUI stays as the library:
+  it is the active, MIT, modern sidebar library picked in docs/ui.md.
+- Tests: func_test 1575 OK (accent color checks updated to the new
+  palette). ui_mount OK. check.py adds 5.0.0 theme needles. Loader
+  pinned to v5.0.0.
 
 New in 4.99.0:
 - **Reaction line in Copy Stats and Copy Diag**: `Stats.reactText` is
