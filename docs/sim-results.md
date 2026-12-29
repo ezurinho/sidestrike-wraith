@@ -132,7 +132,7 @@ against) because the bot flipped under the ball and hit it into its own goal.
 
 ## Match simulator (car gravity fix, 24 matches per config)
 
-	ools/match_sim.py now uses car gravity 9.81 m/s^2 in step_car and
+tools/match_sim.py now uses car gravity 9.81 m/s^2 in step_car and
 jump_time_for_height (Tuning.World.gravity, car body gravityScale 1, same
 as jumpTimeForHeight in sidestrike.luau). Only the ball uses 9.81 * 0.9.
 The older match tables above are historical and predate this fix and later

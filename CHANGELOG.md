@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.4.0
+- Match simulator car gravity fix: tools/match_sim.py uses CAR_G = 9.81
+  m/s^2 for step_car and jump_time_for_height, matching Tuning.World.gravity
+  and car gravityScale 1 (same 9.81 as jumpTimeForHeight in sidestrike.luau).
+  The ball keeps 9.81 * 0.9 (BALL gravityScale 0.9).
+- Gravity tests: new tests/test_match_sim.py with 5 checks (high and low
+  jump_time_for_height branches, airborne car fall, held jump rise, ball
+  gravity unchanged). Run: python tests/test_match_sim.py.
+- Docs: docs/sim-results.md adds the 24-match-per-config table after the
+  car gravity fix (safe 21-2-1, ai brain 20-2-2, ai brain no keeper 22-2-0,
+  safe no keeper 15-3-6, ground only 19-3-2, 2v2 safe 16-5-3, 3v3 safe
+  16-5-3); older tables are marked historical.
+- Loader pinned to v5.4.0.
+
 ## 5.3.0
 - Best win stat: `Stats.bestWin(list)` scans the saved matches (capped
   at 200) and returns the win with the highest goal margin, breaking a

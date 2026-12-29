@@ -1,4 +1,4 @@
-# Sidestrike Wraith v5.3.0
+# Sidestrike Wraith v5.4.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v5.3.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v5.4.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -263,6 +263,17 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 5.4.0:
+- **Match sim car gravity fix**: `tools/match_sim.py` now uses car gravity
+  9.81 m/s^2 in `step_car` and `jump_time_for_height` (`CAR_G`, matching
+  Tuning.World.gravity and car gravityScale 1 / `jumpTimeForHeight` in
+  sidestrike.luau); only the ball keeps 9.81 * 0.9. The gravity checks live
+  in tests/test_match_sim.py (5 checks) and docs/sim-results.md adds a
+  fresh 24-match-per-config table (safe, ai brain, no keeper, ground only,
+  2v2 and 3v3).
+- Tests: tests/test_match_sim.py adds 5 gravity checks. Loader pinned to
+  v5.4.0.
 
 New in 5.3.0:
 - **Best win stat**: Copy Stats adds a `BEST WIN` line and Copy Diag adds
