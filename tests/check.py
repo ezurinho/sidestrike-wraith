@@ -335,7 +335,7 @@ def main():
     "Stats.tiltDesc", "Queue paused %d:%02d. Losses in a row: %d.", "Off now.", "Losses in a row: %d.",
     "Stats.dailyText", "Tilts %d", "toggles[key .. \"El\"] = el", "setTilt = function(txt, left)",
     "toggles.tiltGuardEl:SetDesc", "state.tiltDesc = tiltDesc",
-    "Stats.tiltDesc(CONFIG.tiltGuard, state.lossRun, tiltLeft)",
+    "Stats.tiltDesc(CONFIG.tiltGuard, state.lossRun, tiltLeft, tonumber(Stats.data.tilts) or 0)",
     "Stats.blankSession", "Stats.saveSession", "Stats.saveSession(state.session)",
     "state.session = Stats.blankSession()", "\"New Session\"", "Save this session to the list and start a new one.",
     "dlTilt.t = (dlTilt.t or 0) + 1", "Stats.dailyText(wins, losses, goalsToday, today and tonumber(dl.t) or 0)",
@@ -366,6 +366,10 @@ def main():
     "add(\"coach  \" .. string.gsub(state.lastCoachTxt, \"\\n\", \"  |  \"))",
     "Title = \"Copy Setup\"", "copyText(Stats.setupLine(CONFIG), \"SETUP COPIED\")",
     "mvps %d", "  ·  T %d", "ttTot",
+    "function Stats.recentMatches(list, n)", "matchList = Stats.recentMatches(Stats.data.matches, 6)",
+    "renderMatches(Stats.recentMatches(Stats.data.matches, 6))", "  A%d", "local aTxt = (tonumber(e.a) or 0) > 0",
+    "a = assists,", "Pauses so far: %d.", "best chain x%d",
+    "add(\"last session \" .. sessionCopyText(Stats.data.lastSession, Stats.data.sessions))",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

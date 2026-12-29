@@ -519,6 +519,16 @@ env.Stats.sessionLive = function(s, m) return "W 0  L 0  ·  goals 0  ·  saves 
 env.Stats.tiltCopy = function(g, r, l, t, tot) local s = "TILT  guard off  loss run 0  paused 0:00  tilts 0"; if (tonumber(tot) or 0) > 0 then s = s .. "  ·  total " .. tostring(tot) end; return s end
 env.Stats.data.lastWarmup = { secs = 150, hits = 8, attempts = 14, goals = 2, stalls = 5, stallBest = 2 }
 env.Stats.data.tilts = 5
+table.insert(env.Stats.data.matches, { w = 0, d = 0, my = 1, op = 2, g = 0, s = 1, a = 1, st = 1, t = 2 })
+env.Stats.recentMatches = function(list, n)
+	local out = {}
+	if type(list) ~= "table" then return out end
+	for i = 1, math.max(0, math.floor(tonumber(n) or 6)) do
+		local e = list[#list - i + 1]
+		if e ~= nil then out[i] = e end
+	end
+	return out
+end
 env.setclipboard = function(t) env._clip = t end
 env.applyRankPreset = function() end
 env.applyProfile = function() end
@@ -718,7 +728,7 @@ local ok2, err2 = pcall(function()
 env.UI.setStatus("LOBBY")
 env.UI.setPing(nil, nil, nil, nil)
 env.UI.setPing(42, 60, 58, 18)
-env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
+env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, a = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
 	env.UI.notify("HI", true)
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, premium = true, crates = 3, xpBoostUntil = os.time() + 3600, winStreak = 4, lostStreak = 0, matches = 49, wins = 31, goals = 121, assists = 41, saves = 26, shots = 211 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12, crates = 2, blueprints = 1, challenges = 4 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
@@ -945,12 +955,12 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 		error("You map missing: " .. tostring(homeYouPara.opts.Desc))
 	end
 	env.ClientState.session = { phase = "match", mode = "volleyball" }
-	env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
+	env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, a = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
 	if not tostring(homeYouPara.opts.Desc):find("Mode VOLLEYBALL", 1, true) then
 		error("You live mode missing: " .. tostring(homeYouPara.opts.Desc))
 	end
 	env.ClientState.session = nil
-	env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
+	env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, a = 1, st = 3, ot = 1, dur = 272, t = 3 } } })
 	if not tostring(homeYouPara.opts.Desc):find("Mode SOCCAR", 1, true) then
 		error("You queued mode missing: " .. tostring(homeYouPara.opts.Desc))
 	end
@@ -1014,6 +1024,10 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not histPara or not tostring(histPara.opts.Desc):find("OT  ·  4:32", 1, true) then
 		error("Match history overtime: " .. tostring(histPara and histPara.opts.Desc))
+	end
+	local histFirst = string.match(tostring(histPara.opts.Desc), "^([^\n]*)")
+	if histFirst ~= "W 3-2  OT  ·  4:32  G2 S1 ST3 A1" then
+		error("Match history first line: " .. tostring(histFirst))
 	end
 	local sessionsPara
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[7].elements) do

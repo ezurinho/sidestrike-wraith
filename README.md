@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.97.0
+# Sidestrike Wraith v4.98.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.97.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.98.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -257,6 +257,29 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.98.0:
+- **Match history opens newest first**: the panel used to show the 6
+  oldest saved matches at open; `Stats.recentMatches(list, n)` builds
+  the newest-first list and both the open render and `Stats.summary`
+  use it.
+- **Assists in match history and last match**: match records save
+  assists (`a`); the Match history line adds ` A1` when the match had
+  assists and `Stats.lastMatchText` (Copy Last Match, diag) adds
+  `  A1`.
+- **Tilt Guard note shows all-time pauses**: `Stats.tiltDesc` takes
+  the total pauses as a 4th arg and adds ` Pauses so far: N.`; the
+  step passes `Stats.data.tilts`.
+- **Session card best chain**: the Home Session card adds
+  `best chain x2` when the session has a stall chain
+  (`Stats.sessionLive`).
+- **Copy Diag last session line**: Copy Diag adds `last session ...`
+  (`sessionCopyText`) when a session was saved.
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which existing notes were used.
+- Tests: func_test adds 9 checks (1568 total). ui_mount checks the
+  Match history first line with assists. check.py adds 4.98.0
+  needles. Loader pinned to v4.98.0.
 
 New in 4.97.0:
 - **All-time tilt pauses**: every Tilt Guard pause adds to

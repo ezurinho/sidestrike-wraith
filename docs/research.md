@@ -1676,3 +1676,39 @@ What was skipped:
   match_sim (team pass) or have no model to measure (feather boost,
   slow approach, side tackle).
 - Resume Queue button: still redundant with the toggle and the timer.
+
+## Round 4.98.0 research review
+
+No new web search was made this round: the daily web search limit
+returns on 2026-12-30 at 00:00 UTC. The round uses the notes already
+in this file and makes no new claims.
+
+What was adopted (from notes already in this file):
+
+- Match history opens newest first: the match history note from 4.44.0
+  says the card shows the last 6 matches. The panel open call passed
+  Stats.data.matches (oldest first) straight to renderMatches, so the
+  first paint showed the 6 oldest of the 20 saved matches. The new pure
+  function Stats.recentMatches(list, n) builds the newest-first list
+  and both the open call and Stats.summary use it.
+- Assists in match history and last match: assists are counted since
+  4.86.0 in Coach and sessions, but match records did not save them.
+  The record now stores a = assists; the Match history line adds " A1"
+  and Stats.lastMatchText adds "  A1" when the match had assists.
+- Tilt Guard note shows all-time pauses: the total from 4.97.0
+  (Stats.data.tilts) now shows in the Toggles note through
+  Stats.tiltDesc (4th arg, " Pauses so far: N."), updated by the step.
+- Session card best chain: the session record keeps bestChain and the
+  saved session text shows "best chain x2"; the Home Session card from
+  4.92.0 now shows it too (Stats.sessionLive).
+- Copy Diag last session line: Copy Diag from 4.93.0 shows the live
+  session and last match; it now adds "last session ..." from
+  sessionCopyText when a session was saved (4.91.0).
+
+What was skipped:
+
+- New movement, kickoff or boost rules: all the candidate changes in
+  the 4.85.0 to 4.87.0 notes were either tested and lost in
+  match_sim (team pass) or have no model to measure (feather boost,
+  slow approach, side tackle).
+- Resume Queue button: still redundant with the toggle and the timer.

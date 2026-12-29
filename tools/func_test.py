@@ -847,6 +847,14 @@ Stats.data.matches = { { w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, st = 3, ot 
 ok(Stats.lastMatchText() == "W 3-2  OT  ·  4:32  G2 S1 ST3  soccar", "last match overtime duration")
 Stats.data.matches = { { w = 0, d = 0, my = 1, op = 2, g = 0, s = 2, st = 0, dur = 180, m = "hoops" } }
 ok(Stats.lastMatchText() == "L 1-2  3:00  G0 S2 ST0  hoops", "last match duration only")
+Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, a = 1, st = 3, mmr0 = 1200, mmr1 = 1218, m = "soccar" } }
+ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  A1  +18 MMR  soccar", "last match assists")
+Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, a = 0, st = 3, m = "soccar" } }
+ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  soccar", "last match zero assists")
+local rm = Stats.recentMatches({ "a", "b", "c", "d", "e", "f", "g", "h" }, 6)
+ok(#rm == 6 and rm[1] == "h" and rm[6] == "c", "recent matches newest first")
+ok(#Stats.recentMatches(nil, 6) == 0 and #Stats.recentMatches({}, 6) == 0, "recent matches empty")
+ok(#Stats.recentMatches({ "a", "b" }, 6) == 2 and Stats.recentMatches({ "a", "b" }, 6)[1] == "b", "recent matches short")
 
 -- daily goal hit and milestone hits on record
 Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
@@ -1833,6 +1841,9 @@ ok(Stats.tiltDesc(false, 2, 0) == "Pauses Auto Queue for 10 minutes after 3 loss
 ok(Stats.tiltDesc(nil, -1, -5) == "Pauses Auto Queue for 10 minutes after 3 losses in a row. Off now.", "tilt desc off clamps")
 ok(Stats.tiltDesc(true, 2, 0) == "Pauses Auto Queue for 10 minutes after 3 losses in a row. Losses in a row: 2.", "tilt desc run")
 ok(Stats.tiltDesc(true, 3, 599.6) == "Queue paused 10:00. Losses in a row: 3.", "tilt desc paused")
+ok(Stats.tiltDesc(true, 0, 0, 5) == "Pauses Auto Queue for 10 minutes after 3 losses in a row. Pauses so far: 5.", "tilt desc total")
+ok(Stats.tiltDesc(true, 3, 599.6, 2) == "Queue paused 10:00. Losses in a row: 3. Pauses so far: 2.", "tilt desc paused total")
+ok(Stats.tiltDesc(false, 2, 0, 5) == "Pauses Auto Queue for 10 minutes after 3 losses in a row. Off now.", "tilt desc off total")
 ok(Stats.dailyText(3, 1, 5, 0) == "W 3  ·  L 1  ·  Goals 5", "daily text plain")
 ok(Stats.dailyText(3, 1, 5, 2) == "W 3  ·  L 1  ·  Goals 5  ·  Tilts 2", "daily text tilts")
 ok(Stats.dailyText(nil, nil, nil, nil) == "W 0  ·  L 0  ·  Goals 0", "daily text defaults")
@@ -1842,6 +1853,7 @@ ok(Stats.sessionLive({ w = 1, l = 0, goals = 2 }, 5) == "W 1  L 0  ·  goals 2  
 ok(Stats.sessionLive({ w = 2, l = 1, goals = 3, saves = 2, kickW = 4, kickL = 2, assists = 1, stalls = 1 }, 10) == "W 2  L 1  ·  goals 3  ·  saves 2  ·  kickoffs 4/6  ·  assists 1  ·  stalls 1  ·  10 min", "session live kickoffs assists")
 ok(Stats.sessionLive({ w = 1, l = 0, kickW = 0, kickL = 0, assists = 0 }, 3) == "W 1  L 0  ·  goals 0  ·  saves 0  ·  3 min", "session live zero kickoffs")
 ok(Stats.sessionLive({ w = 1, l = 0, goals = 2, mvps = 1, tilts = 1 }, 8) == "W 1  L 0  ·  goals 2  ·  saves 0  ·  tilts 1  ·  mvps 1  ·  8 min", "session live mvps")
+ok(Stats.sessionLive({ w = 1, l = 0, stalls = 3, bestChain = 2 }, 5) == "W 1  L 0  ·  goals 0  ·  saves 0  ·  stalls 3  ·  best chain x2  ·  5 min", "session live best chain")
 ok(Stats.setupLine(nil) == "profile SAFE  rank SAFE  brain off  humanizer off  kickoff AUTO  autoQueue off  groundOnly off  defenseOnly off", "setup line defaults")
 ok(Stats.setupLine({ profile = "Aggro", rankPreset = "Apex II", aiBrain = true, humanizer = true, kickoff = "Gold", autoQueue = true, groundOnly = true, defenseOnly = true }) == "profile AGGRO  rank APEX II  brain on  humanizer on  kickoff GOLD  autoQueue on  groundOnly on  defenseOnly on", "setup line custom")
 

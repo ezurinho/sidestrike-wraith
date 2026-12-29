@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.97.0"
+local VERSION = "4.98.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -2652,6 +2652,9 @@ function Stats.lastMatchText()
 		txt = txt .. "  " .. tt
 	end
 	txt = txt .. string.format("  G%s S%s ST%s", tostring(m.g or 0), tostring(m.s or 0), tostring(m.st or 0))
+	if (tonumber(m.a) or 0) > 0 then
+		txt = txt .. string.format("  A%d", tonumber(m.a) or 0)
+	end
 	if type(m.mmr0) == "number" and type(m.mmr1) == "number" then
 		local diff = math.floor((m.mmr1 - m.mmr0) + 0.5)
 		txt = txt .. string.format("  %s%d MMR", diff >= 0 and "+" or "", diff)
@@ -2924,6 +2927,7 @@ function Stats.record(res, session)
 		m = mode,
 		g = goals,
 		s = saves,
+		a = assists,
 		st = tonumber(extra.st) or 0,
 		bc = tonumber(extra.bc) or 0,
 		ot = res.overtime and 1 or nil,
@@ -3156,12 +3160,7 @@ function Stats.summary()
 	local matchSig = ""
 	if type(Stats.data.matches) == "table" then
 		local n = #Stats.data.matches
-		for i = 1, 6 do
-			local e = Stats.data.matches[n - i + 1]
-			if e then
-				matchList[i] = e
-			end
-		end
+		matchList = Stats.recentMatches(Stats.data.matches, 6)
 		local lastM = Stats.data.matches[n]
 		if type(lastM) == "table" then
 			matchSig = tostring(lastM.t) .. ":" .. tostring(lastM.mmr1) .. ":" .. tostring(n)
@@ -4307,20 +4306,24 @@ function Stats.tiltCopy(guardOn, lossRun, left, tilts, total)
 	end
 	return txt
 end
-function Stats.tiltDesc(guardOn, lossRun, left)
+function Stats.tiltDesc(guardOn, lossRun, left, total)
 	local base = "Pauses Auto Queue for 10 minutes after 3 losses in a row."
 	if guardOn ~= true then
 		return base .. " Off now."
 	end
 	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
 	local runN = math.max(0, math.floor(tonumber(lossRun) or 0))
+	local txt = base
 	if s > 0 then
-		return string.format("Queue paused %d:%02d. Losses in a row: %d.", s // 60, s % 60, runN)
+		txt = string.format("Queue paused %d:%02d. Losses in a row: %d.", s // 60, s % 60, runN)
+	elseif runN > 0 then
+		txt = string.format("%s Losses in a row: %d.", base, runN)
 	end
-	if runN > 0 then
-		return string.format("%s Losses in a row: %d.", base, runN)
+	local totN = math.max(0, math.floor(tonumber(total) or 0))
+	if totN > 0 then
+		txt = txt .. string.format(" Pauses so far: %d.", totN)
 	end
-	return base
+	return txt
 end
 function Stats.dailyText(w, l, g, tilts)
 	local txt = string.format("W %d  ·  L %d  ·  Goals %d", tonumber(w) or 0, tonumber(l) or 0, tonumber(g) or 0)
@@ -4346,6 +4349,9 @@ function Stats.sessionLive(s, mins)
 	end
 	if (tonumber(s.stalls) or 0) > 0 then
 		parts[#parts + 1] = string.format("stalls %d", tonumber(s.stalls) or 0)
+	end
+	if (tonumber(s.bestChain) or 0) > 0 then
+		parts[#parts + 1] = string.format("best chain x%d", tonumber(s.bestChain) or 0)
 	end
 	if (tonumber(s.land) or 0) > 0 then
 		parts[#parts + 1] = string.format("landings %d/%d", tonumber(s.down) or 0, tonumber(s.land) or 0)
@@ -4374,6 +4380,21 @@ end
 function Stats.setupLine(c)
 	c = type(c) == "table" and c or {}
 	return string.format("profile %s  rank %s  brain %s  humanizer %s  kickoff %s  autoQueue %s  groundOnly %s  defenseOnly %s", string.upper(tostring(c.profile or "Safe")), string.upper(tostring(c.rankPreset or "Safe")), c.aiBrain == true and "on" or "off", c.humanizer == true and "on" or "off", string.upper(tostring(c.kickoff or "Auto")), c.autoQueue == true and "on" or "off", c.groundOnly == true and "on" or "off", c.defenseOnly == true and "on" or "off")
+end
+function Stats.recentMatches(list, n)
+	local out = {}
+	if type(list) ~= "table" then
+		return out
+	end
+	local maxN = math.max(0, math.floor(tonumber(n) or 6))
+	local total = #list
+	for i = 1, maxN do
+		local e = list[total - i + 1]
+		if e ~= nil then
+			out[i] = e
+		end
+	end
+	return out
 end
 
 -- Coach tip for the end of a match (pure: match stats, kickoff data and loss run).
@@ -4938,6 +4959,9 @@ local function diagText()
 	end
 	add("shots tracked " .. tostring(type(Stats.data.shots) == "table" and next(Stats.data.shots) ~= nil and "yes" or "no"))
 	add("last match " .. Stats.lastMatchText())
+	if type(Stats.data.lastSession) == "table" then
+		add("last session " .. sessionCopyText(Stats.data.lastSession, Stats.data.sessions))
+	end
 	if type(state.lastCoachTxt) == "string" and state.lastCoachTxt ~= "" then
 		add("coach  " .. string.gsub(state.lastCoachTxt, "\n", "  |  "))
 	end
@@ -7571,7 +7595,7 @@ local function step()
 		end
 	end
 	local tiltLeft = (CONFIG.tiltGuard and (state.tiltUntil or 0) > now) and ((state.tiltUntil or 0) - now) or 0
-	local tiltDesc = Stats.tiltDesc(CONFIG.tiltGuard, state.lossRun, tiltLeft)
+	local tiltDesc = Stats.tiltDesc(CONFIG.tiltGuard, state.lossRun, tiltLeft, tonumber(Stats.data.tilts) or 0)
 	if tiltDesc ~= state.tiltDesc then
 		state.tiltDesc = tiltDesc
 		if UI and UI.setTilt then
@@ -9033,7 +9057,8 @@ local function makeUI()
 						delta = string.format(" %s%d", d >= 0 and "+" or "", math.floor(d + 0.5))
 					end
 					local tt = matchTimeText(e)
-					parts[i] = string.format("%s %d-%d%s  G%d S%d ST%d%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
+					local aTxt = (tonumber(e.a) or 0) > 0 and (" A" .. tostring(tonumber(e.a) or 0)) or ""
+					parts[i] = string.format("%s %d-%d%s  G%d S%d ST%d%s%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, aTxt, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
 				end
 			end
 			local txt = #parts > 0 and table.concat(parts, "  ·  ") or "No matches yet"
@@ -9452,7 +9477,7 @@ local function makeUI()
 			UI.setQueueStatus(queueStatusLine(ClientState.queue, 0, ClientState.population, CONFIG.queueMode, CONFIG.queueSize, CONFIG.queueType, Stats.data.waits))
 			UI.setWarmup(nil, (state.warmup and state.warmup.summary) or "")
 			UI.setRankGoal(CONFIG.rankGoal or "None", "-", nil, 0, "SET A GOAL IN QUEUE")
-			renderMatches(Stats.data.matches)
+			renderMatches(Stats.recentMatches(Stats.data.matches, 6))
 			refreshKeys()
 			refreshLadder((rankInfo() or {}).label)
 		end)

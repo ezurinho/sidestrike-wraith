@@ -411,8 +411,8 @@ def page_home(d, x, y, w):
     y = section(d, x, y, w, "Session")
     card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Session", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 16, "W 2  L 1  ·  goals 3  ·  saves 2  ·  kickoffs 4/6  ·  assists 1", "body", 8.8, MUTED)
-    txt(d, x + 12, y + 28, "stalls 4  ·  landings 4/5  ·  tilts 1  ·  mvps 1  ·  12 min", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 16, "W 2  L 1  ·  goals 3  ·  saves 2  ·  kickoffs 4/6  ·  assists 1  ·  mvps 1", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 28, "stalls 4  ·  best chain x2  ·  landings 4/5  ·  tilts 1  ·  12 min", "body", 8.8, MUTED)
     y += 46
     y = section(d, x, y, w, "Quick Actions")
     bw = (w - 8) // 2
@@ -578,7 +578,7 @@ def page_stats(d, x, y, w):
     card(d, x, y, w, 60)
     txt(d, x + 12, y + 3, "Match history", "semi", 11.5, TEXT)
     rows = [
-        ("W", "3-2", "G2 S1 ST3", "OT 4:32", "+18", BLUE),
+        ("W", "3-2", "G2 S1 ST3 A1", "OT 4:32", "+18", BLUE),
         ("L", "1-2", "G0 S2 ST1", "", "-14", ORANGE),
         ("W", "2-0", "G1 S1 ST2", "", "+16", BLUE),
     ]

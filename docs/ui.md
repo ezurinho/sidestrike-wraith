@@ -680,3 +680,18 @@ text into the notice, so the bot keeps running.
   adds `coach  ...`, with the two Coach lines joined by `  |  `.
 - Copy Week Report: the header adds `  ·  T 2` when the 7 days had
   tilt pauses.
+
+## Match history order, assists and Tilt note total (4.98.0)
+
+- Match history and Form card: the panel open render shows the newest
+  6 matches first (`Stats.recentMatches(list, 6)`), the same order
+  `Stats.summary` uses.
+- Match records save `a = assists`; the Match history line adds ` A1`
+  and `Stats.lastMatchText` (Copy Last Match, Copy Diag) adds `  A1`
+  when the match had assists.
+- Toggles Tilt Guard note: `Stats.tiltDesc` adds ` Pauses so far: N.`
+  from `Stats.data.tilts`.
+- Home Session card: adds `best chain x2` when the session has a
+  stall chain.
+- Copy Diag: adds `last session ...` from `sessionCopyText` when a
+  session was saved.

@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.98.0
+- Match history opens newest first: Stats.recentMatches(list, n) builds
+  the newest-first list; the panel open render and Stats.summary use it.
+- Match records save assists (a); Match history adds " A1" and
+  Stats.lastMatchText (Copy Last Match, diag) adds "  A1".
+- Tilt Guard note shows all-time pauses: Stats.tiltDesc 4th arg total
+  adds " Pauses so far: N."; the step passes Stats.data.tilts.
+- Home Session card adds "best chain x2" when the session has a chain.
+- Copy Diag adds "last session ..." (sessionCopyText) when a session
+  was saved.
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 9 checks (1568 total). ui_mount checks the
+  Match history first line with assists. check.py adds 4.98.0 needles.
+  Loader pinned to v4.98.0.
+
 ## 4.97.0
 - All-time tilt pauses: every Tilt Guard pause adds to Stats.data.tilts;
   Copy Stats TILT line adds "  ·  total 5" (Stats.tiltCopy 5th arg) and
