@@ -1791,7 +1791,33 @@ What was skipped:
   remount.
 - New movement, kickoff or boost rules: same reason as 4.98.0.
 
-## Round 5.1.0 research pass (web, 2026-12-29)
+## 5.1.0: autonomous agent (no LLM)
+
+- Web search: still blocked by the daily org limit (returns 2026-12-30
+  00:00 UTC). No new web search; the round uses the notes already in
+  docs/learning.md (online bandit) and docs/agent.md.
+- Design: a small observe / decide / act / learn loop inside the bot
+  loop, off by default. Observe reads ping, jitter, loss run, win streak,
+  recent form and the weakest shot. Decide maps the situation to a short
+  action list and picks with a bandit. Act changes settings or holds the
+  queue. Learn credits the pending decision with the next match result.
+- Learning rule: value = (s + 0.5) / (n + 1), same Laplace smoothing idea
+  as the online bandit in docs/learning.md: starts at 0.5, one win gives
+  0.75, one loss gives 0.25. Reward: win 1, draw 0.5, loss 0. Exploit the
+  best value, explore a random action when roll < 0.25.
+- Contexts and actions: ping -> hold / keep; tilt -> tilt_on / safe /
+  keep; weak -> train_shot / keep; slump -> safe / defense / keep; hot ->
+  aggro / auto_on / keep; steady -> keep. The first action is the default
+  when memory is empty.
+- Timing: tick every 2 s, decide on context change or every 45 s, hold
+  queue 2:00, Tilt Guard pause 10:00 once per loss run.
+- Why no LLM: the script runs inside the game client with no network or
+  API keys; a table-driven bandit is small, fast and testable offline.
+- What was skipped: live tuning of thresholds (needs a live test);
+  new web search for bandit papers (daily limit); an agent phase in the
+  match simulator (agent defaults off, pure functions cover the logic).
+
+## Round 5.2.0 research pass (web, 2026-12-29)
 
 Fresh web pass. The daily search answered this time. The wiki guide
 pages still return only the navigation menu when fetched, so guide
