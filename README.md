@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.94.0
+# Sidestrike Wraith v4.95.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.94.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.95.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,23 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.95.0:
+- **Tilt pause in Queue status**: while Tilt Guard holds the queue,
+  the Queue status card adds `TILT PAUSE 9:30` (`Stats.queueTilt`).
+- **Auto Queue Limit in Queue status**: when Auto Queue is on and a
+  limit is set, the Queue status card adds `AUTO QUEUE 3/5`
+  (`Stats.autoQueueText`).
+- **Mini HUD tilt countdown**: while Tilt Guard holds the queue, the
+  mini HUD shows the time left instead of the W/L text and `TILT`
+  instead of the win streak (`Stats.tiltClock`), so the pause shows
+  with the panel hidden.
+- **Copy Diag auto queue line**: Copy Diag adds `auto queue on/off
+  matches N limit M`.
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which existing notes were used.
+- Tests: func_test adds 9 checks. check.py adds 4.95.0 needles.
+  Loader pinned to v4.95.0.
 
 New in 4.94.0:
 - **Learning card values**: the Stats Learning card now shows the

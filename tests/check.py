@@ -317,7 +317,7 @@ def main():
     "if CONFIG.tiltGuard and now < (state.tiltUntil or 0) then", "add(\"tilt guard \"",
     "Stats.aerialLand", "landings %d/%d wheels down", "bot.aerialFlight = true", "bot.wasAir = true",
     "bot.aerialFlight = false", "aerialFlight = false,",
-    "Stats.tiltStatus", "TILT PAUSE %d:%02d", "state.status = Stats.tiltStatus((state.tiltUntil or 0) - now)",
+    "Stats.tiltStatus", "function Stats.tiltClock(left)", "state.status = Stats.tiltStatus((state.tiltUntil or 0) - now)",
     "local asA = tonumber(s.assists) or 0", "line = line .. string.format(\"  ·  assists %d\", asA)",
     "\"\\nAERIALS  \"", "Kickoff %s  ·  Tilt Guard %s",
     "Stats.coachTip", "land on your wheels, flip back after the hit", "landTxt", "landings %d/%d down",
@@ -333,9 +333,9 @@ def main():
     "tilts \" .. tostring((state.session and state.session.tilts) or 0)",
     "you lose the kickoff a lot, try another kickoff", "n >= 6 and d.w * 2 < n",
     "Stats.tiltDesc", "Queue paused %d:%02d. Losses in a row: %d.", "Off now.", "Losses in a row: %d.",
-    "Stats.dailyText", "Tilts %d", "toggles[key .. \"El\"] = el", "setTilt = function(txt)",
+    "Stats.dailyText", "Tilts %d", "toggles[key .. \"El\"] = el", "setTilt = function(txt, left)",
     "toggles.tiltGuardEl:SetDesc", "state.tiltDesc = tiltDesc",
-    "Stats.tiltDesc(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - now)",
+    "Stats.tiltDesc(CONFIG.tiltGuard, state.lossRun, tiltLeft)",
     "Stats.blankSession", "Stats.saveSession", "Stats.saveSession(state.session)",
     "state.session = Stats.blankSession()", "\"New Session\"", "Save this session to the list and start a new one.",
     "dlTilt.t = (dlTilt.t or 0) + 1", "Stats.dailyText(wins, losses, goalsToday, today and tonumber(dl.t) or 0)",
@@ -349,6 +349,11 @@ def main():
     "Learn.avgs", "function Learn.summary", "learnPara:SetDesc(Learn.summary())", "\"\\nLEARNING  \"",
     "add(\"learning  \" .. Learn.summary())", "local dkT = todayKey()", "ddTilt.t = (ddTilt.t or 0) + 1",
     "local tt = tonumber(rec.t) or 0", "  T %d",
+    "Stats.tiltClock", "return \"TILT PAUSE \" .. Stats.tiltClock(left)", "Stats.queueTilt", "Stats.autoQueueText",
+    "AUTO QUEUE %d/%d", "Stats.autoQueueText(state.sessionMatches, CONFIG.autoQueueMax, CONFIG.autoQueue)",
+    "Stats.queueTilt(qtxt,", "UI.setTilt(tiltDesc, tiltLeft)", "local tiltLeft = (CONFIG.tiltGuard and (state.tiltUntil or 0) > now)",
+    "Stats.tiltClock(s)", "miniStreak.Text = \"TILT\"", "state.miniWlTxt", "state.miniStreakTxt",
+    "add(\"auto queue \" .. tostring(CONFIG.autoQueue == true)",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

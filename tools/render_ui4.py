@@ -706,8 +706,8 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 17, y0 + 14, "W", "bold", 11, ONHERO, anchor="mm")
     txt(d, x0 + 33, y0 + 14, "60 FPS", "mono", 9.5, TEXT, anchor="lm")
     txt(d, x0 + 83, y0 + 14, "320 MS", "mono", 9.5, ORANGE, anchor="lm")
-    txt(d, x0 + 128, y0 + 14, "32W 16L", "mono", 9.5, TEXT, anchor="lm")
-    txt(d, x0 + 212, y0 + 14, "W3", "bold", 11, BLUE, anchor="rm")
+    txt(d, x0 + 128, y0 + 14, "9:30", "mono", 9.5, TEXT, anchor="lm")
+    txt(d, x0 + 212, y0 + 14, "TILT", "bold", 10, BLUE, anchor="rm")
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 

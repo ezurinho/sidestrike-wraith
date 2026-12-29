@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.95.0
+- Queue status card adds "TILT PAUSE 9:30" while Tilt Guard holds
+  the queue (Stats.queueTilt) and "AUTO QUEUE 3/5" when Auto Queue
+  is on with a limit (Stats.autoQueueText).
+- Mini HUD shows the tilt countdown in place of the W/L text and
+  "TILT" in place of the win streak while paused (Stats.tiltClock,
+  UI.setTilt with the time left; updateStats keeps the labels).
+- Copy Diag adds "auto queue on/off matches N limit M".
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 9 checks. check.py adds 4.95.0 needles.
+  Loader pinned to v4.95.0.
+
 ## 4.94.0
 - Learning card shows ground and aerial average values from the
   bandit table (Learn.avgs, Learn.summary).

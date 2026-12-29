@@ -1567,3 +1567,35 @@ What was skipped:
   match_sim (team pass) or have no model to measure (feather boost,
   slow approach, side tackle).
 - Resume Queue button: still redundant with the toggle and the timer.
+
+## Round 4.95.0 research review
+
+No new web search was made this round: the daily web search limit
+returns on 2026-12-30 at 00:00 UTC. The round uses the notes already
+in this file and makes no new claims.
+
+What was adopted (from notes already in this file):
+
+- Tilt pause in the Queue status card: the Live card shows the Tilt
+  Guard countdown since 4.88.0, but the Queue tab still said "Not in
+  queue" while the guard held the queue. Stats.queueTilt appends
+  "TILT PAUSE 9:30" to the Queue status text while paused.
+- Auto Queue Limit in the Queue status card: the Auto Queue Limit
+  from 4.41.0 counts matches per session (state.sessionMatches); the
+  Queue status text now adds "AUTO QUEUE 3/5" when a limit is set
+  and Auto Queue is on (Stats.autoQueueText).
+- Mini HUD tilt countdown: while Tilt Guard holds the queue, the
+  mini HUD shows the time left in place of the W/L text and "TILT"
+  in place of the win streak (Stats.tiltClock), so the pause is
+  visible with the panel hidden. updateStats stores the W/L text and
+  skips the labels while paused.
+- Copy Diag auto queue line: Copy Diag adds "auto queue on/off
+  matches N limit M" so a copied diag shows the queue limit count.
+
+What was skipped:
+
+- New movement, kickoff or boost rules: all the candidate changes in
+  the 4.85.0 to 4.87.0 notes were either tested and lost in
+  match_sim (team pass) or have no model to measure (feather boost,
+  slow approach, side tackle).
+- Resume Queue button: still redundant with the toggle and the timer.

@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.94.0"
+local VERSION = "4.95.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4266,9 +4266,30 @@ function Stats.tiltText(left)
 	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
 	return string.format("TILT GUARD  queue paused %d:%02d", s // 60, s % 60)
 end
-function Stats.tiltStatus(left)
+function Stats.tiltClock(left)
 	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
-	return string.format("TILT PAUSE %d:%02d", s // 60, s % 60)
+	return string.format("%d:%02d", s // 60, s % 60)
+end
+function Stats.tiltStatus(left)
+	return "TILT PAUSE " .. Stats.tiltClock(left)
+end
+function Stats.queueTilt(qtxt, left)
+	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
+	if s <= 0 then
+		return qtxt
+	end
+	return tostring(qtxt or "") .. "  ·  " .. Stats.tiltStatus(s)
+end
+function Stats.autoQueueText(qn, qmax, on)
+	local m = math.floor(tonumber(qmax) or 0)
+	if on ~= true or m <= 0 then
+		return ""
+	end
+	local n = math.max(0, math.floor(tonumber(qn) or 0))
+	if n > m then
+		n = m
+	end
+	return string.format("AUTO QUEUE %d/%d", n, m)
 end
 function Stats.tiltCopy(guardOn, lossRun, left, tilts)
 	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
@@ -4890,6 +4911,7 @@ local function diagText()
 	add("rank label=" .. tostring(ri.label) .. " raw=" .. tostring(ri.raw) .. " mmr=" .. tostring(ri.mmr) .. " games=" .. tostring(ri.games) .. " placed=" .. tostring(ri.placed))
 	add("rank goal " .. tostring(CONFIG.rankGoal or "None") .. "  jobs " .. tostring(Stats.data.sessions or 0))
 	add("setup " .. Stats.setupLine(CONFIG))
+	add("auto queue " .. tostring(CONFIG.autoQueue == true) .. "  matches " .. tostring(state.sessionMatches or 0) .. "  limit " .. tostring(tonumber(CONFIG.autoQueueMax) or 0))
 	local wuLast = Stats.warmupLastText(Stats.data.lastWarmup)
 	if wuLast ~= "" then
 		add("warmup  " .. wuLast)
@@ -6454,6 +6476,11 @@ local function step()
 			if state.partyWait then
 				qtxt = partyWaitLine(true, state.partySize, state.partyNames) .. qtxt
 			end
+			local qExtra = Stats.autoQueueText(state.sessionMatches, CONFIG.autoQueueMax, CONFIG.autoQueue)
+			if qExtra ~= "" then
+				qtxt = qtxt .. "  ·  " .. qExtra
+			end
+			qtxt = Stats.queueTilt(qtxt, (CONFIG.tiltGuard and (state.tiltUntil or 0) > now) and ((state.tiltUntil or 0) - now) or 0)
 			if qtxt ~= state.queueStatusSig then
 				state.queueStatusSig = qtxt
 				if UI and UI.setQueueStatus then
@@ -7517,11 +7544,12 @@ local function step()
 			UI.setStatus(state.status)
 		end
 	end
-	local tiltDesc = Stats.tiltDesc(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - now)
+	local tiltLeft = (CONFIG.tiltGuard and (state.tiltUntil or 0) > now) and ((state.tiltUntil or 0) - now) or 0
+	local tiltDesc = Stats.tiltDesc(CONFIG.tiltGuard, state.lossRun, tiltLeft)
 	if tiltDesc ~= state.tiltDesc then
 		state.tiltDesc = tiltDesc
 		if UI and UI.setTilt then
-			UI.setTilt(tiltDesc)
+			UI.setTilt(tiltDesc, tiltLeft)
 		end
 	end
 	local sessNow = state.session or {}
@@ -7873,6 +7901,8 @@ local function makeUI()
 		local miniPing = miniLabel(82, 44, "- MS", MUTED)
 		local miniWl = miniLabel(128, 56, "0W 0L", TEXT)
 		local miniStreak = miniLabel(184, 28, "", ACCENT, Enum.TextXAlignment.Right)
+		state.miniWlTxt = "0W 0L"
+		state.miniStreakTxt = ""
 		local miniClose = mk("TextButton", miniHud, {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -2, 0.5, 0),
@@ -9033,10 +9063,20 @@ local function makeUI()
 					refreshLive()
 				end)
 			end,
-			setTilt = function(txt)
+			setTilt = function(txt, left)
 				pcall(function()
 					if toggles.tiltGuardEl then
 						toggles.tiltGuardEl:SetDesc(tostring(txt))
+					end
+				end)
+				pcall(function()
+					local s = tonumber(left) or 0
+					if s > 0 then
+						miniWl.Text = Stats.tiltClock(s)
+						miniStreak.Text = "TILT"
+					else
+						miniWl.Text = state.miniWlTxt or miniWl.Text
+						miniStreak.Text = state.miniStreakTxt or ""
 					end
 				end)
 			end,
@@ -9318,9 +9358,13 @@ local function makeUI()
 					end
 					lastSessPara:SetDesc(lastSessionText())
 					sessionsPara:SetDesc(sessionsText(Stats.data.sessionList))
-					miniWl.Text = tostring(v[1] or "0") .. "W " .. tostring(v[2] or "0") .. "L"
+					state.miniWlTxt = tostring(v[1] or "0") .. "W " .. tostring(v[2] or "0") .. "L"
 					local st = tonumber(v[4]) or 0
-					miniStreak.Text = st > 0 and ("W" .. tostring(st)) or ""
+					state.miniStreakTxt = st > 0 and ("W" .. tostring(st)) or ""
+					if not (CONFIG.tiltGuard and (state.tiltUntil or 0) > os.clock()) then
+						miniWl.Text = state.miniWlTxt
+						miniStreak.Text = state.miniStreakTxt
+					end
 				end)
 			end,
 			destroy = function()
