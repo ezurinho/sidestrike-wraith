@@ -603,11 +603,12 @@ def page_stats(d, x, y, w):
     txt(d, x + 12, y + 15, "avg 118 ms  ·  last 104 ms  ·  log 104 118 96 121", "mono", 8.5, MUTED)
     y += 30
     y = section(d, x, y, w, "Aerial Lab")
-    card(d, x, y, w, 44)
+    card(d, x, y, w, 56)
     txt(d, x + 12, y + 3, "Aerial Lab", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 17, "hits 5/9 (56%)  ·  low 2/4  mid 3/4  high 0/1", "mono", 8.5, TEXT)
-    txt(d, x + 12, y + 29, "lead low 0 s  ·  mid +0.08 s  ·  high 0 s  ·  games 3  ·  landings 4/5 wheels down", "mono", 8.5, MUTED)
-    y += 46
+    txt(d, x + 12, y + 29, "lead low 0 s  ·  mid +0.08 s  ·  high 0 s  ·  games 3  ·  landings 2/5 wheels down", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 41, "you land upside down a lot, flip back after the hit", "mono", 8.5, BLUE)
+    y += 58
     y = section(d, x, y, w, "Kickoff Lab")
     card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Kickoff Lab", "semi", 11.5, TEXT)
@@ -641,17 +642,19 @@ def page_about(d, x, y, w):
     txt(d, x + 12, y + 17, 'loadstring(game:HttpGet(".../main/loader.luau"))()', "mono", 8.5, MUTED)
     txt(d, x + 12, y + 30, "Repo: github.com/ezurinho/sidestrike-wraith", "mono", 8.5, MUTED)
     y += 46
-    card(d, x, y, w, 57)
+    card(d, x, y, w, 70)
     txt(d, x + 12, y + 3, "Last session", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 17, "W 3  L 1  ·  stalls 5  goals 2  saves 3  shots 8  ·  kickoffs 3/4  ·  assists 1  |  14 min", "mono", 8.5, MUTED)
-    txt(d, x + 12, y + 30, "XP +240  Bolts +90  Pass XP +120  MVP x2", "mono", 8.5, MUTED)
-    txt(d, x + 12, y + 43, "Sessions saved: 4", "mono", 8.5, MUTED)
-    y += 59
-    card(d, x, y, w, 44)
+    txt(d, x + 12, y + 17, "W 3  L 1  ·  stalls 5  goals 2  saves 3  shots 8  ·  kickoffs 3/4", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 30, "assists 1  ·  landings 4/5  ·  tilts 1  |  14 min", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 43, "XP +240  Bolts +90  Pass XP +120  MVP x2", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 56, "Sessions saved: 4", "mono", 8.5, MUTED)
+    y += 72
+    card(d, x, y, w, 57)
     txt(d, x + 12, y + 3, "Recent sessions", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 17, "12-27 21:04  W 3  L 1  ·  14 min  ·  XP +240  ·  assists 1", "mono", 8.5, MUTED)
-    txt(d, x + 12, y + 30, "12-27 19:30  W 1  L 2  ·  9 min  ·  XP +90", "mono", 8.5, MUTED)
-    y += 46
+    txt(d, x + 12, y + 17, "12-27 21:04  W 3  L 1  ·  14 min  ·  XP +240  ·  kickoffs 3/4", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 30, "assists 1  ·  landings 4/5  ·  tilts 1", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 43, "12-27 19:30  W 1  L 2  ·  9 min  ·  XP +90", "mono", 8.5, MUTED)
+    y += 59
     y = section(d, x, y, w, "Earnings")
     y = paragraph_card(d, x, y, w, "Earnings", ["Total: 1240 XP  ·  380 Bolts  ·  620 Pass XP  ·  12 matches", "Last: XP +120  ·  BONUS +20  ·  BOLTS +45  ·  BOOST +12  ·  PASS +60  ·  TOOLBOX +1", "Drops: Toolboxes 2  ·  Blueprints 1  ·  Challenges 4"], 3, h=62)
     y = section(d, x, y, w, "Actions")
@@ -689,7 +692,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 786, "toggles": 594, "queue": 620, "tune": 778, "train": 560, "stats": 828, "about": 670 }
+PAGE_H = { "home": 786, "toggles": 594, "queue": 620, "tune": 778, "train": 560, "stats": 844, "about": 700 }
 
 
 def main():

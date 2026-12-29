@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.89.0"
+local VERSION = "4.90.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4029,7 +4029,8 @@ function Stats.aerialText(d)
 	end
 	local pct = total > 0 and math.floor((hits / total) * 100 + 0.5) or 0
 	local landTxt = a.land > 0 and string.format("  ·  landings %d/%d wheels down", a.down, a.land) or ""
-	return string.format("hits %d/%d (%d%%)  ·  %s\nlead %s  ·  games %d%s", hits, total, pct, table.concat(parts, "  "), table.concat(leads, "  ·  "), a.games, landTxt)
+	local landHint = (a.land >= 4 and a.down * 2 < a.land) and "\nyou land upside down a lot, flip back after the hit" or ""
+	return string.format("hits %d/%d (%d%%)  ·  %s\nlead %s  ·  games %d%s%s", hits, total, pct, table.concat(parts, "  "), table.concat(leads, "  ·  "), a.games, landTxt, landHint)
 end
 
 Stats.data.aerial = Stats.aerialData(Stats.data.aerial)
@@ -4228,16 +4229,25 @@ function Stats.tiltStatus(left)
 	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
 	return string.format("TILT PAUSE %d:%02d", s // 60, s % 60)
 end
+function Stats.tiltCopy(guardOn, lossRun, left, tilts)
+	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
+	local runN = math.max(0, math.floor(tonumber(lossRun) or 0))
+	local tiltN = math.max(0, math.floor(tonumber(tilts) or 0))
+	return string.format("TILT  guard %s  loss run %d  paused %d:%02d  tilts %d", guardOn == true and "on" or "off", runN, s // 60, s % 60, tiltN)
+end
 
--- Coach tip for the end of a match (pure: match stats + kickoff data).
-function Stats.coachTip(m, kdK)
+-- Coach tip for the end of a match (pure: match stats, kickoff data and loss run).
+function Stats.coachTip(m, kdK, lossRun)
 	m = type(m) == "table" and m or {}
 	kdK = type(kdK) == "table" and kdK or {}
+	local runN = tonumber(lossRun) or 0
 	local tryRate = (m.aerials or 0) > 0 and ((m.aerialHits or 0) / (m.aerials or 1)) or 1
 	local stalls = m.stalls or 0
 	local bestChain = m.bestChain or 0
 	local kw, kl = tonumber(kdK.w) or 0, tonumber(kdK.l) or 0
-	if (m.outOfPos or 0) > 4 then
+	if runN >= 3 then
+		return "3 losses in a row, take a short break"
+	elseif (m.outOfPos or 0) > 4 then
 		return "stay nearer your goal"
 	elseif (m.aerials or 0) >= 3 and tryRate < 0.5 then
 		return "skip aerials, play ground"
@@ -4441,6 +4451,14 @@ local function sessionSummary(s, mins)
 	if asN > 0 then
 		txt = txt .. string.format("  assists %d", asN)
 	end
+	local landN, downN = tonumber(s.land) or 0, tonumber(s.down) or 0
+	if landN > 0 then
+		txt = txt .. string.format("  landings %d/%d", downN, landN)
+	end
+	local tiltN = tonumber(s.tilts) or 0
+	if tiltN > 0 then
+		txt = txt .. string.format("  tilts %d", tiltN)
+	end
 	if #parts > 0 then
 		txt = txt .. "  [" .. table.concat(parts, ", ") .. "]"
 	end
@@ -4481,6 +4499,14 @@ local function sessionCopyText(ls, total)
 	local asN = tonumber(ls.assists) or 0
 	if asN > 0 then
 		txt = txt .. string.format("  ·  assists %d", asN)
+	end
+	local landN, downN = tonumber(ls.land) or 0, tonumber(ls.down) or 0
+	if landN > 0 then
+		txt = txt .. string.format("  ·  landings %d/%d", downN, landN)
+	end
+	local tiltN = tonumber(ls.tilts) or 0
+	if tiltN > 0 then
+		txt = txt .. string.format("  ·  tilts %d", tiltN)
 	end
 	local gainParts = {}
 	if (tonumber(ls.xp) or 0) > 0 then
@@ -4534,6 +4560,14 @@ local function sessionsText(list)
 			local asA = tonumber(s.assists) or 0
 			if asA > 0 then
 				line = line .. string.format("  ·  assists %d", asA)
+			end
+			local landA, downA = tonumber(s.land) or 0, tonumber(s.down) or 0
+			if landA > 0 then
+				line = line .. string.format("  ·  landings %d/%d", downA, landA)
+			end
+			local tiltA = tonumber(s.tilts) or 0
+			if tiltA > 0 then
+				line = line .. string.format("  ·  tilts %d", tiltA)
 			end
 			out[#out + 1] = line
 		end
@@ -4734,7 +4768,7 @@ local function diagText()
 	add("aerial " .. string.gsub(tostring(Stats.aerialText(Stats.data.aerial)), "\n", "  |  "))
 	add("kickoff " .. string.gsub(tostring(Stats.kickText(Stats.data.kick, CONFIG.kickoff)), "\n", "  |  "))
 	add("boost lab " .. string.gsub(tostring(Stats.boostText(Stats.data.boostLab)), "\n", "  |  "))
-	add("tilt guard " .. tostring(CONFIG.tiltGuard and "on" or "off") .. "  loss run " .. tostring(state.lossRun or 0) .. "  paused " .. tostring((state.tiltUntil or 0) > os.clock()))
+	add("tilt guard " .. tostring(CONFIG.tiltGuard and "on" or "off") .. "  loss run " .. tostring(state.lossRun or 0) .. "  paused " .. tostring((state.tiltUntil or 0) > os.clock()) .. "  tilts " .. tostring((state.session and state.session.tilts) or 0))
 	return table.concat(lines, "\n")
 end
 
@@ -4879,6 +4913,13 @@ local function decide(now)
 					state.match.land = (state.match.land or 0) + 1
 					if downOk then
 						state.match.down = (state.match.down or 0) + 1
+					end
+					local ssLand = state.session
+					if ssLand then
+						ssLand.land = (ssLand.land or 0) + 1
+						if downOk then
+							ssLand.down = (ssLand.down or 0) + 1
+						end
 					end
 				end
 			end
@@ -6083,6 +6124,15 @@ local function step()
 				if dbtxt ~= "" and UI and UI.notify then
 					UI.notify(dbtxt, true)
 				end
+				-- bad run: lower aggression and tell the user
+				if lose then
+					state.lossRun = (state.lossRun or 0) + 1
+				elseif win then
+					state.lossRun = 0
+					state.badRunWarned = false
+					state.tiltOn = false
+					state.tiltUntil = 0
+				end
 				-- coach: match report with detail and a tip
 				local m = state.match
 				if m and UI and UI.setCoach then
@@ -6091,7 +6141,7 @@ local function step()
 					local stalls = m.stalls or 0
 					local bestChain = m.bestChain or 0
 					local kdK = Stats.kickData(Stats.data.kick)
-					local tip = Stats.coachTip(m, kdK)
+					local tip = Stats.coachTip(m, kdK, state.lossRun)
 					local stallTxt = stalls > 0 and string.format("  |  stalls %d (best x%d)", stalls, bestChain) or ""
 					local actsNow = actsFromResult(res)
 					local actTxt = ""
@@ -6112,18 +6162,14 @@ local function step()
 					UI.setCoach(txt)
 					print("[sidestrike-wraith] " .. txt)
 				end
-				-- bad run: lower aggression and tell the user
-				if lose then
-					state.lossRun = (state.lossRun or 0) + 1
-				elseif win then
-					state.lossRun = 0
-					state.badRunWarned = false
-					state.tiltOn = false
-					state.tiltUntil = 0
-				end
+				-- tilt guard: pause Auto Queue after 3 losses in a row
 				if Stats.tiltPause(state.lossRun, CONFIG.tiltGuard) and (not state.tiltOn or now >= (state.tiltUntil or 0)) then
 					state.tiltOn = true
 					state.tiltUntil = now + 600
+					local ssTilt = state.session
+					if ssTilt then
+						ssTilt.tilts = (ssTilt.tilts or 0) + 1
+					end
 					if UI and UI.notify then
 						UI.notify(Stats.tiltText(600), false)
 					end
@@ -8493,7 +8539,7 @@ local function makeUI()
 			Callback = function()
 				pcall(function()
 					local info = Stats.summary()
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ")
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0)
 					copyText(txt, "STATS COPIED")
 				end)
 			end,
@@ -9185,7 +9231,7 @@ stop = function()
 			total = total + (tonumber(v) or 0)
 		end
 		local mins = math.floor((os.clock() - (s.startedAt or os.clock())) / 60)
-		local rec = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, kickW = s.kickW or 0, kickL = s.kickL or 0, assists = s.assists or 0, mins = mins, at = os.time() }
+		local rec = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, kickW = s.kickW or 0, kickL = s.kickL or 0, assists = s.assists or 0, land = s.land or 0, down = s.down or 0, tilts = s.tilts or 0, mins = mins, at = os.time() }
 		Stats.data.lastSession = rec
 		if type(Stats.data.sessionList) ~= "table" then
 			Stats.data.sessionList = {}
@@ -9205,7 +9251,7 @@ stop = function()
 	pcall(function()
 		local ls = Stats.data.lastSession
 		if type(ls) == "table" then
-			print("[sidestrike-wraith] " .. sessionSummary({ stalls = ls.stalls, bestChain = ls.bestChain, goals = ls.goals, saves = ls.saves, shots = ls.shotList, xp = ls.xp, coins = ls.coins, passXp = ls.passXp, mvps = ls.mvps, w = ls.w, l = ls.l, kickW = ls.kickW, kickL = ls.kickL, assists = ls.assists }, ls.mins))
+			print("[sidestrike-wraith] " .. sessionSummary({ stalls = ls.stalls, bestChain = ls.bestChain, goals = ls.goals, saves = ls.saves, shots = ls.shotList, xp = ls.xp, coins = ls.coins, passXp = ls.passXp, mvps = ls.mvps, w = ls.w, l = ls.l, kickW = ls.kickW, kickL = ls.kickL, assists = ls.assists, land = ls.land, down = ls.down, tilts = ls.tilts }, ls.mins))
 		end
 	end)
 	pcall(function()

@@ -85,7 +85,7 @@ def main():
     kick_ok = "KICKOFF won=true" in text and "KICKOFFLOSS won=true" in text
     human_ok = "HUMANIZER moved=true err=true" in text
     force_ok = "KICKOFFFORCE gold=true" in text
-    tilt_ok = "TILT act=none paused=true status=true" in text and "TILTRESUME act=playPublic" in text and "TILT2 act=none" in text and "TILTEND act=playPublic unpaused=true" in text
+    tilt_ok = "TILT act=none paused=true status=true" in text and "TILTRESUME act=playPublic" in text and "TILT2 act=none tilts=true" in text and "TILTEND act=playPublic unpaused=true" in text
     robust_lines = [l for l in text.splitlines() if l.startswith("ROBUST ")]
     robust_ok = len(robust_lines) >= 10 and all(l.endswith("err=none") for l in robust_lines)
     stop_ok = "STOP restored=true" in text

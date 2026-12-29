@@ -113,6 +113,16 @@ al = Stats.aerialLand(al, true)
 al = Stats.aerialLand(al, false)
 ok(al.land == 2 and al.down == 1, "aerial land counts")
 ok(Stats.aerialText(al):find("landings 1/2 wheels down", 1, true) ~= nil, "aerial text landings")
+ok(Stats.aerialText(al):find("upside down", 1, true) == nil, "aerial text landings hint waits for 4")
+local alh = Stats.aerialData(nil)
+alh = Stats.aerialRecord(alh, 2, 2, true)
+for i = 1, 5 do alh = Stats.aerialLand(alh, i <= 2) end
+ok(Stats.aerialText(alh):find("landings 2/5 wheels down", 1, true) ~= nil, "aerial text landings low count")
+ok(Stats.aerialText(alh):find("you land upside down a lot, flip back after the hit", 1, true) ~= nil, "aerial text landings hint")
+local alh2 = Stats.aerialData(nil)
+alh2 = Stats.aerialRecord(alh2, 2, 2, true)
+for i = 1, 4 do alh2 = Stats.aerialLand(alh2, i <= 2) end
+ok(Stats.aerialText(alh2):find("upside down", 1, true) == nil, "aerial text landings hint ok half")
 local ad2 = Stats.aerialData(nil)
 ok(Stats.aerialBest(ad2) == 2, "aerial best tie keeps middle")
 ad2 = Stats.aerialRecord(ad2, 1, 1, false)
@@ -477,6 +487,12 @@ ok(sessionSummary({ w = 1, l = 0 }, 6):find("assists", 1, true) == nil, "session
 local scAs = sessionCopyText({ w = 1, l = 1, assists = 3, mins = 5 }, 1)
 ok(scAs:find("assists 3", 1, true) ~= nil, "session copy assists")
 ok(sessionCopyText({ w = 1, l = 1, mins = 5 }, 1):find("assists", 1, true) == nil, "session copy no assists")
+local ssLand = sessionSummary({ w = 1, l = 0, assists = 1, land = 5, down = 4, tilts = 1 }, 6)
+ok(ssLand:find("assists 1  landings 4/5  tilts 1", 1, true) ~= nil, "session summary landings and tilts")
+ok(sessionSummary({ w = 1, l = 0 }, 6):find("landings", 1, true) == nil and sessionSummary({ w = 1, l = 0 }, 6):find("tilts", 1, true) == nil, "session summary no landings or tilts")
+local scLand = sessionCopyText({ w = 2, l = 1, land = 4, down = 3, tilts = 2, mins = 9 }, 1)
+ok(scLand:find("landings 3/4  ·  tilts 2", 1, true) ~= nil, "session copy landings and tilts")
+ok(sessionCopyText({ w = 1, l = 1, mins = 5 }, 1):find("landings", 1, true) == nil and sessionCopyText({ w = 1, l = 1, mins = 5 }, 1):find("tilts", 1, true) == nil, "session copy no landings or tilts")
 
 -- rank ladder and goal progress
 ok(ladderIndex("Unranked") == 1, "ladder unranked")
@@ -1715,6 +1731,10 @@ ok(slKickN == 1, "sessions text kickoffs only when played")
 local slAs = sessionsText({ { w = 2, l = 0, mins = 8, xp = 40, at = 0, kickW = 1, kickL = 0, assists = 2 } })
 ok(slAs:find("kickoffs 1/1  ·  assists 2", 1, true) ~= nil, "sessions text assists")
 ok(sessionsText({ { w = 1, l = 0, mins = 3, xp = 5, at = 0 } }):find("assists", 1, true) == nil, "sessions text no assists")
+local slLand = sessionsText({ { w = 2, l = 0, mins = 8, xp = 40, at = 0, assists = 1, land = 5, down = 2, tilts = 1 } })
+ok(slLand:find("assists 1  ·  landings 2/5  ·  tilts 1", 1, true) ~= nil, "sessions text landings and tilts")
+local slLandNo = sessionsText({ { w = 1, l = 0, mins = 3, xp = 5, at = 0 } })
+ok(slLandNo:find("landings", 1, true) == nil and slLandNo:find("tilts", 1, true) == nil, "sessions text no landings or tilts")
 
 -- kickoff dropdown description
 ok(Stats.kickAutoDesc(nil, "Auto") == "Auto uses the Kickoff Lab best rate. Or force one kickoff.", "kick auto desc empty")
@@ -1758,6 +1778,9 @@ ok(Stats.tiltText(-5) == "TILT GUARD  queue paused 0:00", "tilt text negative")
 ok(Stats.tiltStatus(600) == "TILT PAUSE 10:00", "tilt status 10 min")
 ok(Stats.tiltStatus(59.6) == "TILT PAUSE 1:00", "tilt status rounds")
 ok(Stats.tiltStatus(nil) == "TILT PAUSE 0:00" and Stats.tiltStatus(-5) == "TILT PAUSE 0:00", "tilt status zero")
+ok(Stats.tiltCopy(true, 3, 599.6, 2) == "TILT  guard on  loss run 3  paused 10:00  tilts 2", "tilt copy paused")
+ok(Stats.tiltCopy(false, 0, 0, 0) == "TILT  guard off  loss run 0  paused 0:00  tilts 0", "tilt copy off")
+ok(Stats.tiltCopy(nil, -2, -5, -1) == "TILT  guard off  loss run 0  paused 0:00  tilts 0", "tilt copy clamps")
 
 -- coach tips
 ok(Stats.coachTip(nil, nil) == "run to the ball sooner", "coach tip nil")
@@ -1779,6 +1802,9 @@ ok(Stats.coachTip({ touches = 6, bumps = 3 }, nil) == "keep space from the rival
 ok(Stats.coachTip({ touches = 6 }, { w = 1, l = 4 }) == "try another kickoff, you lose the kickoff often", "coach tip kickoffs")
 ok(Stats.coachTip({ touches = 6 }, { w = 3, l = 1 }) == "keep this preset", "coach tip kickoffs ok")
 ok(Stats.coachTip({ touches = 6, goals = 2 }, nil) == "nice goals, keep going", "coach tip goals")
+ok(Stats.coachTip({ touches = 6, goals = 2 }, nil, 3) == "3 losses in a row, take a short break", "coach tip loss run")
+ok(Stats.coachTip({ outOfPos = 5 }, nil, 4) == "3 losses in a row, take a short break", "coach tip loss run first")
+ok(Stats.coachTip({ touches = 6, goals = 2 }, nil, 2) == "nice goals, keep going", "coach tip loss run short")
 
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")

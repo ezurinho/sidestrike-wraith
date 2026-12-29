@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.89.0
+# Sidestrike Wraith v4.90.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.89.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.90.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,28 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.90.0:
+- **Session landings**: each aerial landing and each wheels down
+  landing is counted per session and saved in the session record.
+  The end of session line, Copy Session and About add
+  `landings 4/5` when the session had landings.
+- **Tilt pauses counted**: every Tilt Guard pause adds one to the
+  session and the record. The session lines add `tilts 1` when the
+  guard paused the queue.
+- **Copy Stats TILT line**: Copy Stats adds a TILT line with the
+  guard state, the loss run, the pause time left and the session
+  tilts (`Stats.tiltCopy`).
+- **Coach loss run tip**: after 3 losses in a row the Coach tip is
+  "3 losses in a row, take a short break" before the other tips.
+- **Aerial Lab landing hint**: with 4 or more landings and less
+  than half on the wheels, the Aerial Lab card adds "you land
+  upside down a lot, flip back after the hit".
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which existing notes were used.
+- Tests: func_test adds 16 checks. The harness TILT2 line checks the
+  session tilt count (diag adds `tilts N`). check.py adds 4.90.0
+  needles. Loader pinned to v4.90.0.
 
 New in 4.89.0:
 - **Tilt Guard timer**: when the 10 minute pause ends by itself the

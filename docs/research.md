@@ -1402,3 +1402,37 @@ What was skipped:
 - Resume Queue button: turning the Tilt Guard toggle off already
   resumes at once and the timer resumes by itself, so a third way to
   clear the pause would be redundant.
+
+## Round 4.90.0 research review
+
+No new web search was made this round: the daily web search limit
+returns on 2026-12-30 at 00:00 UTC. The round uses the notes already
+in this file and makes no new claims.
+
+What was adopted (from notes already in this file):
+
+- Session landings: the 4.87.0 Skills note says the landing is part
+  of the skill ("try to finish with the wheels on the ground"). The
+  per match landing count from 4.89.0 is now also counted per
+  session and saved in the session record, so the end of session
+  line, Copy Session and About show `landings 4/5`.
+- Tilt pauses counted: the 4.87.0 ranked guide tilt stop-loss note
+  is the base for Tilt Guard; every pause now adds one to the
+  session and the record, shown as `tilts 1` in the session lines.
+- Copy Stats TILT line: the guard state, loss run, pause time left
+  and session tilts were only in the panel and diag; Copy Stats now
+  has a TILT line from Stats.tiltCopy (pure function with tests).
+- Coach loss run tip: the same ranked guide note says to stop after
+  a losing run, so after 3 losses in a row the Coach tip is "3
+  losses in a row, take a short break" before the other tips.
+- Aerial Lab landing hint: with 4 or more landings and less than
+  half on the wheels the Aerial Lab card adds "you land upside down
+  a lot, flip back after the hit".
+
+What was skipped:
+
+- New movement, kickoff or boost rules: all the candidate changes in
+  the 4.85.0 to 4.87.0 notes were either tested and lost in
+  match_sim (team pass) or have no model to measure (feather boost,
+  slow approach, side tackle).
+- Resume Queue button: still redundant with the toggle and the timer.

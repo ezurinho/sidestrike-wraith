@@ -607,7 +607,8 @@ if api and api.config then
 	for _, c in ipairs(actCalls) do
 		if c.name == "playPublic" then t2Bad = t2Bad + 1 end
 	end
-	print("TILT2 act=" .. (t2Bad == 0 and "none" or "playPublic"))
+	local t2d = tostring(api.diag())
+	print("TILT2 act=" .. (t2Bad == 0 and "none" or "playPublic") .. " tilts=" .. tostring(t2d:find("tilts 2", 1, true) ~= nil))
 	actCalls = {}
 	runTicks(37000)
 	local tEnd = ""

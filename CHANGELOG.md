@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.90.0
+- Session landings: aerial landings and wheels down landings are
+  counted per session and saved in the session record. The end of
+  session line, Copy Session, About "Last session" and "Recent
+  sessions" add "landings 4/5" when the session had landings.
+- Tilt pauses counted: each Tilt Guard pause adds one to the session
+  and the record. Session lines add "tilts 1" when it paused.
+- Copy Stats adds a TILT line: guard on/off, loss run, pause time
+  left and session tilts (Stats.tiltCopy).
+- Coach tip: after 3 losses in a row the tip is "3 losses in a row,
+  take a short break".
+- Aerial Lab: with 4 or more landings and less than half on the
+  wheels the card adds "you land upside down a lot, flip back after
+  the hit".
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 16 checks. The harness TILT2 line checks the
+  session tilt count. check.py adds 4.90.0 needles. Loader pinned to
+  v4.90.0.
+
 ## 4.89.0
 - Tilt Guard timer: when the 10 minute pause ends the queue resumes
   and the panel shows "TILT GUARD  queue resumed".

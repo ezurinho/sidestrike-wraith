@@ -323,6 +323,14 @@ def main():
     "Stats.coachTip", "land on your wheels, flip back after the hit", "landTxt", "landings %d/%d down",
     "TILT GUARD  queue resumed", "state.match.land = (state.match.land or 0) + 1",
     "state.match.down = (state.match.down or 0) + 1", "local downOk = me.us == 1",
+    "Stats.tiltCopy", "TILT  guard %s  loss run %d  paused %d:%02d  tilts %d",
+    "3 losses in a row, take a short break", "Stats.coachTip(m, kdK, state.lossRun)",
+    "ssLand.land = (ssLand.land or 0) + 1", "ssTilt.tilts = (ssTilt.tilts or 0) + 1",
+    "local landN, downN = tonumber(s.land) or 0, tonumber(s.down) or 0", "local tiltN = tonumber(s.tilts) or 0",
+    "local landA, downA = tonumber(s.land) or 0, tonumber(s.down) or 0", "local tiltA = tonumber(s.tilts) or 0",
+    "land = s.land or 0, down = s.down or 0, tilts = s.tilts or 0", "land = ls.land, down = ls.down, tilts = ls.tilts",
+    "you land upside down a lot, flip back after the hit",
+    "tilts \" .. tostring((state.session and state.session.tilts) or 0)",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)
