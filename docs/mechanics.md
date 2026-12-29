@@ -1114,3 +1114,12 @@ Kickoff Lab button; the COACH tip warns when you lose more than half of
 4 or more kickoffs. First touch is not used: the FAKE kickoff lets the
 rival touch first on purpose. Offline table: docs/research.md (FAKE
 97%, GOLD and SIMPLE 94%, PANCAKE 33%).
+
+## Best win stat
+
+Copy Stats adds a `BEST WIN` line and Copy Diag adds `best win ...`
+from `Stats.bestWinText(Stats.data.matches)`. `Stats.bestWin` scans the
+saved match list (last 20, capped at 200 entries) and returns the win
+with the highest goal margin; a tied margin goes to the higher score.
+`Stats.bestWinText` formats it as `4-1  ·  +3  ·  G3 S1` (plus `  MVP`
+when the match was an MVP) or `No wins yet` when the list has no win.

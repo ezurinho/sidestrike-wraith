@@ -553,6 +553,30 @@ env.Stats.reactText = function(avg, last, log)
 	end
 	return string.format("avg %d ms  ·  last %d ms  ·  log %s", math.floor((tonumber(avg) or 0) + 0.5), math.floor((tonumber(last) or 0) + 0.5), #parts > 0 and table.concat(parts, "  ") or "-")
 end
+env.Stats.bestWin = function(list)
+	if type(list) ~= "table" then return nil end
+	local best, bestGap, bestMy = nil, 0, 0
+	for i = 1, math.min(#list, 200) do
+		local e = list[i]
+		if type(e) == "table" and (e.w == 1 or e.w == true) then
+			local my = tonumber(e.my) or 0
+			local op = tonumber(e.op) or 0
+			local gap = my - op
+			if best == nil or gap > bestGap or (gap == bestGap and my > bestMy) then best, bestGap, bestMy = e, gap, my end
+		end
+	end
+	return best
+end
+env.Stats.bestWinText = function(list)
+	local e = env.Stats.bestWin(list)
+	if e == nil then return "No wins yet" end
+	local my = math.floor((tonumber(e.my) or 0) + 0.5)
+	local op = math.floor((tonumber(e.op) or 0) + 0.5)
+	local gap = my - op
+	if gap < 0 then gap = 0 end
+	local mvpTxt = (tonumber(e.mvp) == 1) and "  MVP" or ""
+	return string.format("%d-%d  ·  +%d  ·  G%d S%d%s", my, op, gap, math.floor((tonumber(e.g) or 0) + 0.5), math.floor((tonumber(e.s) or 0) + 0.5), mvpTxt)
+end
 env.setclipboard = function(t) env._clip = t end
 env.applyRankPreset = function() end
 env.applyProfile = function() end
@@ -878,6 +902,9 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not clipStats:find("HISTORY  L 1-2  G0 S1 ST1 A1  |  W 3-1  G2 S1 ST3 +18", 1, true) then
 		error("Copy Stats HISTORY line: " .. clipStats)
+	end
+	if not clipStats:find("BEST WIN  3-1  ·  +2  ·  G2 S1", 1, true) then
+		error("Copy Stats BEST WIN line: " .. clipStats)
 	end
 	local trainTab = env.WINDUI_MOCK.window.tabs[5]
 	local resetShotBtn
