@@ -1123,3 +1123,24 @@ saved match list (last 20, capped at 200 entries) and returns the win
 with the highest goal margin; a tied margin goes to the higher score.
 `Stats.bestWinText` formats it as `4-1  ·  +3  ·  G3 S1` (plus `  MVP`
 when the match was an MVP) or `No wins yet` when the list has no win.
+
+## Auto Queue connection guard pure helpers and off reset (v5.1)
+
+- `Stats.queueGuard(ping, jitter, wasBad)` returns `(bad, event)` with the
+  same thresholds as `manageQueue` (pause at ping > 250 ms or jitter > 90 ms,
+  resume at ping <= 180 ms and jitter <= 60 ms). `event` is `"paused"`,
+  `"resumed"` or `""` so the caller only toasts on the transition. Nil or
+  string numbers are handled with `tonumber`; no data never pauses.
+- `Stats.rankedGuard(ping, jitter, ranked)` returns true only when `ranked`
+  is exactly true and ping > 180 ms or jitter > 60 ms.
+- Turning Auto Queue off while `state.queueBad` or `state.rankedBad` is set
+  now clears both flags (plus `state.partySize` / `state.partyNames`) in
+  `step`, so the lobby status returns to `LOBBY` instead of staying on
+  `QUEUE PAUSED` after the line recovers. Turning Auto Queue back on queues
+  again without restarting the script.
+- Tests: `tools/func_test.py` covers `Stats.queueGuard` and
+  `Stats.rankedGuard` (thresholds, boundaries, hysteresis, nil and string
+  inputs). `tools/offline_harness.lua` pauses with ping 400 ms, recovers at
+  42 ms with Auto Queue off, checks `QUEUE PAUSED` is gone and no action is
+  sent (`GUARDOFF paused=true cleared=true off=none`), then re-enables Auto
+  Queue and checks `playPublic` (`GUARDBACK act=playPublic`).
