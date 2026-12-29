@@ -1816,3 +1816,195 @@ What was skipped:
 - What was skipped: live tuning of thresholds (needs a live test);
   new web search for bandit papers (daily limit); an agent phase in the
   match simulator (agent defaults off, pure functions cover the logic).
+
+## Round 5.2.0 research pass (web, 2026-12-29)
+
+Fresh web pass. The daily search answered this time. The wiki guide
+pages still return only the navigation menu when fetched, so guide
+details below come from the wiki hub descriptions and the search
+snippets, not from the guide bodies.
+
+Sources read:
+
+- Bloxdex updates page (bloxdex.gg/games/sidestrike-soccer/updates):
+  latest version published Dec 29, 2026 (17 hours before the fetch),
+  3 versions in the last 7 days, title changed to "[🥳] Sidestrike
+  Soccer" Dec 26 after "[⌛] Sidestrike Soccer", event "NEW SEASON"
+  announced Dec 26.
+- Bloxdex game page (search snapshot, same day): 2,860 to 4,142
+  playing now, 84% liked, 52.1M visits; "NEW SEASON" listed under
+  coming events with "Starts in 4d 17h", so it was not live yet.
+- Bloxstatus update log (bloxstatus.com/games/sideswipe-soccer/updates):
+  37 recorded updates since Nov 9, 2026; last logged publish Dec 26,
+  2026 13:37 UTC; average gap 1.3 days, median 19 hours; Roblox does
+  not post patch notes there, so the game itself and the developer
+  group carry the notes.
+- Sideswipe Soccer wiki hub and guide pages
+  (sideswipesoccer.wiki/guides plus kickoffs, speed-goals, flip-resets,
+  boost-and-aerials, defense-and-saves, ranked, controls, minigames,
+  car customization, how-to-score): pages fetched returned navigation
+  only; hub lists the guides and mentions the "Beginner Mistakes" page
+  (ball chasing, bad kickoffs, early Ranked, cosmetics FOMO, script
+  temptation) and a car tier list.
+- Search snippets: bloxnew guide (flip reset = all four wheels touch
+  the ball or a surface in the air, gives another dodge; about 38% of
+  players have earned the First Flip Reset badge; casual and ranked
+  1v1/2v2/3v3; rotate and keep a boost reserve), Reddit r/RLSideSwipe
+  beginner guide (more car friction than Rocket League, air resistance;
+  a flip reset lands on any surface including the ball and refills
+  about 25% boost; the car flashes white), Roblox page (still titled
+  "[UPD] Sidestrike Soccer", description unchanged).
+
+What is new since the 5.0.0 notes:
+
+- A new game version on Dec 29, 2026 (no public patch notes; the
+  update log only records publish times). The New Year update on
+  Dec 26 stays the last named event and the presentation refresh note
+  at the top of this file still stands.
+- "NEW SEASON" is scheduled, not live: bloxdex showed it starting in
+  about 4 days 17 hours from the Dec 29 snapshot (early January 2027).
+  The bot needs no change for it; the season pass tier and rewards
+  already read from profile.season and profile.rewards.
+- Update pace: the game ships most days (37 publishes since Nov 9,
+  median gap 19 hours). Nothing in the Dec 26 or Dec 29 publish logs
+  names a mechanics change.
+
+What matches the bot (no change needed):
+
+- Kickoff drills, boost meter budget (keep about a third after a
+  touch), flip reset as a dodge refill and "keep boost for the run
+  back" are already in the Kick Lab, Boost Lab, Aerial Lab, support
+  rotation and boost governor.
+- Speed goal badges (Rocket Shot 60 km/h, Thunderbolt 80 km/h, Sound
+  Barrier 95 km/h) were listed as untraceable at the top of this file;
+  the goal toast already reads the goal speed from the game's "goal"
+  fx event (goalSpeedText, speed in m/s times 3.6), so they can be
+  tracked now (proposal 3 below).
+- Roll, optional jump, replays, 3v3 ranked keys "3" and Faster Stalls
+  are already handled from the Nov 30 update.
+
+### Proposal 1: top ball speed in Coach and match history
+
+The "hit" fx handler already saves two numbers per match: topHit
+(approach speed, shown in Coach as "top N m/s") and topBall (ball
+speed, saved in state.match.topBall at line 3474). topBall is never
+shown or stored.
+
+- hitText (line 2254): add "  |  ball top N m/s" when
+  (m.topBall or 0) >= 8, rounded with math.floor(v + 0.5). Coach line
+  (line 6396) already calls hitText, so one change covers it.
+- Match history: Stats.matchExtra (line 6231) adds
+  tb = math.floor((state.match.topBall or 0) + 0.5). Stats.record
+  (match entry, line 2922) stores tb = tonumber(extra.tb) or 0.
+  Stats.matchLine (line 4399) appends " TB%d" only when tb >= 8;
+  Stats.lastMatchText appends "  TB %d m/s" when tb is present. Copy
+  Stats HISTORY and Copy Diag history pick it up through matchLine.
+- Threshold 8 m/s is the same floor hitText uses before any hit is
+  shown; below that no token is added, so old saves and quiet matches
+  read the same as before.
+- Tests: matchLine with tb = 27 ends " TB27"; tb = 0 has no TB;
+  hitText / Coach text has "ball top 27 m/s".
+
+### Proposal 2: flip reset counter in Coach, history and Copy Stats
+
+The fx handler listens for "flipreset" (line 3487) but only sets
+state.fxResetAt for stall timing. It does not count resets.
+
+- fx handler, ev == "flipreset" and a == mySlot: increment
+  state.match.flipResets and, when state.session exists,
+  state.session.flipResets. The event comes from the game's own
+  car ballreset (Vehicle.applyBallReset) and is already filtered to
+  our slot, so it counts once per reset; no 0.25 s dedupe is needed.
+- Coach line: add "  |  flip resets N" only when N > 0 (after stalls),
+  reading m.flipResets.
+- History: matchExtra adds fr = tonumber(state.match.flipResets) or 0;
+  Stats.record stores fr = tonumber(extra.fr) or 0; Stats.matchLine
+  appends " FR%d" when fr > 0; Stats.lastMatchText appends "  FR %d".
+- Copy Stats: new FLIPS line using a pure Stats.flipTotal(matches)
+  that sums fr over the stored matches (last 20):
+  "FLIP RESETS  N in the last M matches" (nothing when total is 0).
+- Tests: matchLine with fr = 2 ends " FR2"; fr = 0 omits FR;
+  flipTotal sums only numeric fr values and ignores nil.
+
+### Proposal 3: goal speed record and the three speed badges
+
+goalFx.speed is captured on every goal (line 3500). goalSpeedText
+(line 1653) converts it with math.floor(speed * 3.6 + 0.5) km/h, but
+the value is thrown away after the toast. That leaves Rocket Shot
+(60 km/h), Thunderbolt (80 km/h) and Sound Barrier (95 km/h) as the
+only badge milestones the bot cannot track (top of this file).
+
+- Goal handler (line 7203): when not ownNow, goalFx.team == myTeamNow,
+  modeNow is not "hoops" or "volleyball", and speed > 0: kmh =
+  math.floor(speed * 3.6 + 0.5). Update
+  Stats.data.speed = { best = max(best, kmh), last = kmh } and set
+  m.topGoalKmh = max(m.topGoalKmh or 0, kmh).
+- Badges: in Stats.record, check the best against 60, 80 and 95 and
+  add each unseen name to hits (the existing MILESTONE toast path at
+  line 6314): "Rocket Shot" at 60+, "Thunderbolt" at 80+, "Sound
+  Barrier" at 95+. Store seen flags in Stats.data.speed.badges
+  ({ rocket, thunder, barrier }) so each fires once; the existing
+  hatTrick flag style. Stats.reset clears Stats.data.speed.
+- Display: COACH line adds "  |  top goal N km/h" when m.topGoalKmh
+  is above 0; matchExtra adds gs = m.topGoalKmh or 0 and Stats.record
+  stores it as gs; matchLine appends " GS%d" when gs >= 60.
+- Copy Stats adds a SPEED line when Stats.data.speed.best is set:
+  "SPEED  best N km/h  ·  last N km/h  ·  Rocket Shot done  ·
+  Thunderbolt 0/1  ·  Sound Barrier 0/1".
+- Tests: pure helper checks 59 -> no Rocket Shot, 60 -> Rocket Shot,
+  79 -> no Thunderbolt, 80 -> Thunderbolt, 95 -> Sound Barrier; seen
+  flags make a repeat 96 km/h goal fire no second toast; hoops and
+  own goals record nothing.
+
+### Proposal 4: empty tank on concessions
+
+The Boost Lab already counts touches with 10 or less fuel as "empty"
+(Stats.boostRecord, line 4236; 30% reserve rule 30 fuel). Nothing
+checks the fuel left when the rival scores, which is the mirror of
+the "keep a third for the run back" rule.
+
+- Rival score block (line 7345, if state.lastOpScore and
+  op > state.lastOpScore): it runs once per rival goal. Read our car
+  boost from the same world table already in hand (w.cars[c.slot or
+  ClientState.mySlot].boost, the same field the touch check reads at
+  line 7411). Increment state.match.conceded; if boost <= 10 also
+  increment state.match.concededEmpty. Own goals by us count as a
+  rival goal through the same score change, which is correct.
+- Coach tip (Stats.coachTip, line 4424): insert after the existing
+  m.empty >= 2 branch: "elseif (m.concededEmpty or 0) >= 2 then
+  return "you conceded on an empty tank, keep 30% to get back"".
+  Earlier tips keep priority, so nothing that fires today disappears.
+- COACH line adds "  |  conceded N (empty M)" only when M > 0.
+  matchExtra adds ce = m.concededEmpty or 0; Stats.record stores
+  ce = tonumber(extra.ce) or 0; matchLine appends " CE%d" when ce > 0.
+- Tests: coachTip({ concededEmpty = 2 }) returns the empty-tank line;
+  concededEmpty = 1 falls through to the next rule; matchLine with
+  ce = 2 includes " CE2".
+
+What was skipped:
+
+- Movement, kickoff or boost rule changes: still no offline model for
+  the new claims and the tested ones (team pass, slow kickoff, tempo)
+  lost in match_sim. Nothing in the Dec 26 or Dec 29 logs names a
+  mechanics change.
+- NEW SEASON prep (event page, pass reset, cosmetic tier list): no
+  game data shape to read yet and the bot already reads profile.season
+  and profile.rewards live; revisit after the event goes live.
+- Wiki "Beginner Mistakes" script-temptation note and cosmetics FOMO:
+  editorial advice, no build item.
+
+Suggested CHANGELOG bullets (for the round that ships the above):
+
+- Coach hit line adds top ball speed; Match history and Copy Last Match
+  save "TB" (top ball m/s) when it is 8 m/s or more.
+- Flip resets are counted from the game's flipreset fx event and shown
+  in Coach, Match history ("FR"), Copy Last Match and Copy Stats.
+- Goal speed record and speed badges: best and last goal speed in
+  Copy Stats, "GS" in Match history at 60 km/h or more, and one-time
+  MILESTONE toasts for Rocket Shot (60 km/h), Thunderbolt (80 km/h) and
+  Sound Barrier (95 km/h).
+- Concessions on an empty tank are tracked (boost 10 or less when the
+  rival scores), shown in Coach and Match history ("CE"), with a new
+  Coach tip after two.
+- Research note: fresh web pass 2026-12-29; Dec 29 version, NEW SEASON
+  event scheduled, wiki guide bodies not readable (nav only).
