@@ -637,3 +637,9 @@ text into the notice, so the bot keeps running.
   120 ms` and `AUTO QUEUE RESUMED`.
 - Live card: shows `QUEUE PAUSED` while Auto Queue waits for a better
   connection.
+
+## Ranked guard toasts (4.75.0)
+
+- New toasts: `RANKED PAUSED  ping 200 ms`, `RANKED PAUSED  jitter 80 ms`
+  and `RANKED RESUMED`.
+- Live card: `QUEUE PAUSED` also shows while the ranked guard waits.

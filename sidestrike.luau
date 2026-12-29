@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.74.0"
+local VERSION = "4.75.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4405,7 +4405,7 @@ local function decide(now)
 			sTxt = sessionState(session, type(st) == "table" and st.practice == true)
 		end)
 		if session == nil then
-			state.status = (ClientState.queue ~= nil) and "QUEUE" or (state.queueBad and "QUEUE PAUSED" or (state.partyWait and "PARTY" or "LOBBY"))
+			state.status = (ClientState.queue ~= nil) and "QUEUE" or ((state.queueBad or state.rankedBad) and "QUEUE PAUSED" or (state.partyWait and "PARTY" or "LOBBY"))
 		elseif session.phase ~= "results" and sTxt ~= "" then
 			state.status = sTxt
 			if sTxt == "REPLAY" or sTxt == "SPECTATING" then
@@ -5317,6 +5317,30 @@ local function manageQueue(now)
 			end
 		end
 		return
+	end
+	-- game ready guard: wait until the client modules have data
+	if ClientState.profile == nil and ClientState.remotes == nil and NetBridge.client == nil then
+		return
+	end
+	-- ranked guard: do not join a ranked queue while ping or jitter is high
+	local rankedBad = CONFIG.queueType == "ranked" and ((pingNow ~= nil and pingNow > 180) or (jitNow ~= nil and jitNow > 60))
+	if rankedBad then
+		if not state.rankedBad then
+			state.rankedBad = true
+			if UI and UI.notify then
+				if pingNow ~= nil and pingNow > 180 then
+					UI.notify("RANKED PAUSED  ping " .. tostring(math.floor(pingNow)) .. " ms", false)
+				else
+					UI.notify("RANKED PAUSED  jitter " .. tostring(math.floor(jitNow or 0)) .. " ms", false)
+				end
+			end
+		end
+		return
+	elseif state.rankedBad then
+		state.rankedBad = false
+		if UI and UI.notify then
+			UI.notify("RANKED RESUMED", true)
+		end
 	end
 	local qmax = tonumber(CONFIG.autoQueueMax) or 0
 	if qmax > 0 and (state.sessionMatches or 0) >= qmax then

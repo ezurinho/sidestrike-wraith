@@ -280,6 +280,7 @@ def main():
     "Stats.aerialLead", "Stats.aerialBestOf", "lead %s  ·  games %d", "b.cands[ci]",
     'ev == "bump"', "bumps %d", "keep space from the rival, you got bumped", "bumps = 0",
     "AUTO QUEUE PAUSED  ping ", "AUTO QUEUE PAUSED  jitter ", "AUTO QUEUE RESUMED", "queueBad", "QUEUE PAUSED",
+    "RANKED PAUSED  ping ", "RANKED PAUSED  jitter ", "RANKED RESUMED", "rankedBad", "game ready guard",
     "__call = function(_, sx, sy, jp, jh, boost, roll, rroll, sflip)", "state.stepClock = { at = 0, every = 1 / 30 }",
     "Camera %s  ·  Zoom %.1f  ·  Smooth %s  ·  Side %s", "Aim %s  ·  Roll %s  ·  Stick roll %s  ·  Jump boost %s",
     "Effects %s  ·  Low fx %s  ·  Shake %s  ·  Goal fx %s  ·  Music %s",

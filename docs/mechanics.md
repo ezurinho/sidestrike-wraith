@@ -1069,3 +1069,17 @@ With the brain the rotation clearly pays: fewer goals against in both modes
 - Harness: `tools/offline_harness.lua` sets the mock ping to 400 ms and
   checks that Auto Queue sends nothing (`QUEUEBAD act=none`), then back to
   42 ms and checks `playPublic` is called again.
+
+## Auto Queue guards: game ready and ranked (v4.75)
+
+- Game ready: `manageQueue` returns early while `ClientState.profile`,
+  `ClientState.remotes` and `NetBridge.client` are all nil, so the bot
+  never calls `ClientState.act` before the game modules have data.
+- Ranked guard: when `CONFIG.queueType == "ranked"`, `manageQueue` pauses
+  if ping > 180 ms or jitter > 60 ms (toast `RANKED PAUSED  ping <ms> ms`
+  or `jitter <ms> ms`, once) and resumes with `RANKED RESUMED` when the
+  line is clean. Casual keeps the 250 ms / 90 ms limits from 4.74.
+- Live card: `QUEUE PAUSED` shows while either guard holds the queue.
+- Harness: ping 200 ms with ranked -> no act (`RANKEDBAD act=none`), ping
+  42 ms -> `playRanked`; empty modules -> no act (`READYBAD act=none`),
+  modules back -> `playPublic`.

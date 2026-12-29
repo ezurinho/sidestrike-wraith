@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.74.0
+# Sidestrike Wraith v4.75.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.74.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.75.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,20 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.75.0:
+- **Auto Queue waits for the game**: Auto Queue no longer calls the queue
+  while the client modules are empty (no profile, no remotes and no
+  NetBridge client). It waits until the game is loaded, then queues.
+- **Ranked guard**: ranked queue is stricter than casual. It pauses when
+  ping is over 180 ms or jitter is over 60 ms (toast `RANKED PAUSED  ping
+  200 ms` or `jitter 80 ms`), shows `QUEUE PAUSED` in the Live card, and
+  resumes with `RANKED RESUMED` when the line is clean again. Casual
+  keeps the 250 ms / 90 ms limits.
+- **Harness**: checks the ranked guard (ping 200 ms -> no act, ping 42 ms
+  -> `playRanked`) and the game ready guard (empty modules -> no act,
+  modules back -> `playPublic`).
+- Tests: check.py adds 4.75.0 needles. Loader pinned to v4.75.0.
 
 New in 4.74.0:
 - **Auto Queue connection guard**: Auto Queue no longer joins a new queue
@@ -979,7 +993,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.74)
+## Status (v4.75)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -1056,7 +1070,8 @@ keeper jumps and the Season Pass Premium tag, the Game state card with
 OK / WAIT / ERROR and queue / party / tourney / afk / rejoin states, the
 party invite toast, the offline harness end to end auto play check, the
 Aerial Lab card with the jump lead bandit per height band, the course and
-showcase toasts, the bump counter, the bump coach tip and the Auto Queue connection guard.
+showcase toasts, the bump counter, the bump coach tip, the Auto Queue connection guard, the
+ranked guard and the game ready guard.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.

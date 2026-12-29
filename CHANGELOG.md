@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.75.0
+- Auto Queue waits for the game: no queue call while ClientState.profile,
+  ClientState.remotes and NetBridge.client are all nil.
+- Ranked guard: ranked queue pauses when ping is over 180 ms or jitter is
+  over 60 ms (toast "RANKED PAUSED  ping 200 ms" / "jitter 80 ms", Live
+  card QUEUE PAUSED) and resumes with "RANKED RESUMED". Casual keeps the
+  250 ms / 90 ms limits.
+- Harness: checks the ranked guard and the game ready guard.
+- Tests: check.py adds 4.75.0 needles. Loader pinned to v4.75.0.
+
 ## 4.74.0
 - Auto Queue connection guard: Auto Queue pauses when ping is over 250 ms
   or jitter is over 90 ms (toast "AUTO QUEUE PAUSED  ping 320 ms" or

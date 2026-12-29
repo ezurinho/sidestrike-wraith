@@ -469,12 +469,50 @@ if api and api.config then
 	print("QUEUEBAD act=" .. (badAct == 0 and "none" or "playPublic"))
 	pingValue = 42
 	runTicks(150)
-	api.config.autoQueue = false
 	local qAct = ""
 	for _, c in ipairs(actCalls) do
 		if c.name == "playPublic" then qAct = "playPublic" end
 	end
 	print("QUEUE act=" .. (qAct ~= "" and qAct or "none") .. " calls=" .. tostring(#actCalls))
+
+	-- ranked guard: ping 200 ms pauses ranked queue, ping 42 ms resumes
+	actCalls = {}
+	api.config.queueType = "ranked"
+	pingValue = 200
+	runTicks(90)
+	runTicks(150)
+	local rBad = 0
+	for _, c in ipairs(actCalls) do
+		if c.name == "playRanked" or c.name == "playPublic" then rBad = rBad + 1 end
+	end
+	print("RANKEDBAD act=" .. (rBad == 0 and "none" or "act"))
+	pingValue = 42
+	runTicks(240)
+	local rAct = ""
+	for _, c in ipairs(actCalls) do
+		if c.name == "playRanked" then rAct = "playRanked" end
+	end
+	print("RANKED act=" .. (rAct ~= "" and rAct or "none"))
+	api.config.queueType = "casual"
+
+	-- game ready guard: no queue while the client modules are empty
+	local keepProfile, keepRemotes, keepClient = ClientState.profile, ClientState.remotes, NetBridge.client
+	ClientState.profile = nil
+	ClientState.remotes = nil
+	NetBridge.client = nil
+	actCalls = {}
+	runTicks(150)
+	print("READYBAD act=" .. (#actCalls == 0 and "none" or "act"))
+	ClientState.profile = keepProfile
+	ClientState.remotes = keepRemotes
+	NetBridge.client = keepClient
+	runTicks(240)
+	local gOk = 0
+	for _, c in ipairs(actCalls) do
+		if c.name == "playPublic" then gOk = gOk + 1 end
+	end
+	print("READY act=" .. (gOk > 0 and "playPublic" or "none"))
+	api.config.autoQueue = false
 	ClientState.session = keepSession
 end
 
