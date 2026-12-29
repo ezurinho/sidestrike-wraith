@@ -474,6 +474,7 @@ def page_toggles(d, x, y, w):
         ("Humanizer", "Adds human-like delay and mistakes.", "heart", False),
         ("Ground Only", "Never jumps or flies. Stays on the ground.", "foot", False),
         ("Defense Only", "Stays back and defends only.", "shield", False),
+        ("Tilt Guard", "Pauses Auto Queue for 10 minutes after 3 losses in a row.", "alert", False),
         ("Sounds", "Plays a short ping on goals and hits.", "volume", False),
         ("Training", "Repeats the selected drill.", "dumbbell", False),
         ("Shot Auto Next", "Moves to the next shot after 3 hits in a row.", "skip", False),
@@ -605,7 +606,7 @@ def page_stats(d, x, y, w):
     card(d, x, y, w, 44)
     txt(d, x + 12, y + 3, "Aerial Lab", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 17, "hits 5/9 (56%)  ·  low 2/4  mid 3/4  high 0/1", "mono", 8.5, TEXT)
-    txt(d, x + 12, y + 29, "lead low 0 s  ·  mid +0.08 s  ·  high 0 s  ·  games 3", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 29, "lead low 0 s  ·  mid +0.08 s  ·  high 0 s  ·  games 3  ·  landings 4/5 wheels down", "mono", 8.5, MUTED)
     y += 46
     y = section(d, x, y, w, "Kickoff Lab")
     card(d, x, y, w, 44)
@@ -688,7 +689,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 786, "toggles": 560, "queue": 620, "tune": 778, "train": 560, "stats": 828, "about": 670 }
+PAGE_H = { "home": 786, "toggles": 594, "queue": 620, "tune": 778, "train": 560, "stats": 828, "about": 670 }
 
 
 def main():

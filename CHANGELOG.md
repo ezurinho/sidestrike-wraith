@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.87.0
+- Tilt Guard: new toggle (off by default). After 3 losses in a row
+  Auto Queue pauses for 10 minutes with a TILT GUARD toast; a win or
+  turning the toggle off resumes the queue. Diag adds a tilt guard
+  line.
+- Aerial landings: the Aerial Lab counts aerial landings and wheels
+  down landings ("landings 4/5 wheels down").
+- Research review in docs/research.md (Sidestrike Soccer Skills,
+  Sidestrike Soccer Mechanics, GINX dribbling, Rocket Boost).
+- Tests: func_test adds 9 checks. The harness adds a TILT phase.
+  check.py adds 4.87.0 needles. Loader pinned to v4.87.0.
+
 ## 4.86.0
 - Session assists: results assists count in the session; the session
   summary, Copy Session, About "Last session" and the saved session

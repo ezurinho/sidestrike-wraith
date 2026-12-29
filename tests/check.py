@@ -312,6 +312,11 @@ def main():
     "local asN = tonumber(s.assists) or 0", "local asN = tonumber(ls.assists) or 0",
     "txt = txt .. string.format(\"  ·  assists %d\", asN)",
     "local myRes = type(res.players) == \"table\" and res.mySlot and res.players[res.mySlot] or nil",
+    "Stats.tiltPause", "Stats.tiltText", "TILT GUARD  queue paused %d:%02d", "tiltGuard = false", "Tilt Guard",
+    "Pauses Auto Queue for 10 minutes after 3 losses in a row.", "state.tiltUntil = now + 600",
+    "if CONFIG.tiltGuard and now < (state.tiltUntil or 0) then", "add(\"tilt guard \"",
+    "Stats.aerialLand", "landings %d/%d wheels down", "bot.aerialFlight = true", "bot.wasAir = true",
+    "bot.aerialFlight = false", "aerialFlight = false,",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)
@@ -340,6 +345,7 @@ def main():
             "mechLevel": "0",
             "dailyGoal": "0",
             "autoQueueMax": "0",
+            "tiltGuard": "false",
             "soundVolume": "0.6",
             "uiScale": "1",
             "rotateModes": "false",

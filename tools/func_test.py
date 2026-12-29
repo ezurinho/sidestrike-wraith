@@ -106,6 +106,13 @@ local at = Stats.aerialText(ad)
 ok(at:find("hits 2/3", 1, true) ~= nil, "aerial text hits")
 ok(at:find("mid 2/2", 1, true) ~= nil and at:find("high 0/1", 1, true) ~= nil, "aerial text bands")
 ok(at:find("mid -0.08 s", 1, true) ~= nil and at:find("games 1", 1, true) ~= nil, "aerial text best")
+ok(at:find("landings", 1, true) == nil, "aerial text no landings")
+local al = Stats.aerialData(nil)
+al = Stats.aerialRecord(al, 2, 2, true)
+al = Stats.aerialLand(al, true)
+al = Stats.aerialLand(al, false)
+ok(al.land == 2 and al.down == 1, "aerial land counts")
+ok(Stats.aerialText(al):find("landings 1/2 wheels down", 1, true) ~= nil, "aerial text landings")
 local ad2 = Stats.aerialData(nil)
 ok(Stats.aerialBest(ad2) == 2, "aerial best tie keeps middle")
 ad2 = Stats.aerialRecord(ad2, 1, 1, false)
@@ -1737,6 +1744,14 @@ bdL = Stats.boostRecord(bdL, 40)
 for i = 1, 3 do bdL = Stats.boostRecord(bdL, 20) end
 ok(Stats.boostText(bdL):find("keep a third of boost after each touch", 1, true) ~= nil, "boost text low keep hint")
 ok(Stats.boostRecord(bdL, nil).n == 4, "boost record nil boost")
+
+-- tilt guard
+ok(Stats.tiltPause(3, true) == true and Stats.tiltPause(2, true) == false, "tilt pause losses")
+ok(Stats.tiltPause(5, false) == false and Stats.tiltPause(5, nil) == false, "tilt pause off")
+ok(Stats.tiltPause("3", true) == true and Stats.tiltPause(nil, true) == false, "tilt pause numbers")
+ok(Stats.tiltText(600) == "TILT GUARD  queue paused 10:00", "tilt text 10 min")
+ok(Stats.tiltText(59.6) == "TILT GUARD  queue paused 1:00", "tilt text rounds")
+ok(Stats.tiltText(-5) == "TILT GUARD  queue paused 0:00", "tilt text negative")
 
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")

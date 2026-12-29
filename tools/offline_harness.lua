@@ -564,6 +564,38 @@ if api and api.config then
 		if c.name == "playPublic" then gOk = gOk + 1 end
 	end
 	print("READY act=" .. (gOk > 0 and "playPublic" or "none"))
+
+	-- tilt guard: 3 losses in a row pause Auto Queue; turning it off resumes
+	api.config.tiltGuard = true
+	local function fakeLoss(idx)
+		local res = { winner = 2, myTeam = 1, score = { 0, 1 }, mySlot = 1, mode = "soccar", teamSize = 1, ranked = false, players = { [1] = { goals = 0, saves = 0, assists = 0, points = 0 } } }
+		local keepSess = ClientState.session
+		ClientState.session = { kind = "public", phase = "results", mode = "soccar", sid = "sidloss" .. tostring(idx), teamSize = 1, ranked = false, spectating = false, replay = false, testDrive = false, tutorial = false, map = "standard" }
+		ClientState.results = res
+		runTicks(3)
+		ClientState.session = keepSess
+		ClientState.results = nil
+		runTicks(2)
+	end
+	for i = 1, 3 do
+		fakeLoss(i)
+	end
+	actCalls = {}
+	runTicks(150)
+	local tBad = 0
+	for _, c in ipairs(actCalls) do
+		if c.name == "playPublic" then tBad = tBad + 1 end
+	end
+	local td = tostring(api.diag())
+	print("TILT act=" .. (tBad == 0 and "none" or "playPublic") .. " paused=" .. tostring(td:find("loss run 3  paused true", 1, true) ~= nil))
+	api.config.tiltGuard = false
+	actCalls = {}
+	runTicks(900)
+	local tAct = ""
+	for _, c in ipairs(actCalls) do
+		if c.name == "playPublic" then tAct = "playPublic" end
+	end
+	print("TILTRESUME act=" .. (tAct ~= "" and tAct or "none"))
 	api.config.autoQueue = false
 	ClientState.session = keepSession
 end

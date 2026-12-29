@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.86.0
+# Sidestrike Wraith v4.87.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.86.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.87.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,23 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.87.0:
+- **Tilt Guard**: new toggle in Toggles (off by default). After 3
+  losses in a row it pauses Auto Queue for 10 minutes and shows
+  `TILT GUARD  queue paused 10:00`. A win or turning the toggle off
+  resumes the queue. The diag text adds a tilt guard line.
+- **Aerial landings**: the Aerial Lab now counts aerial landings and
+  how many landed with the wheels down (`landings 4/5 wheels down`),
+  so the landing is measured like the hit rate.
+- **Research review**: docs/research.md has the 4.87.0 search notes
+  (Sidestrike Soccer Skills, Sidestrike Soccer Mechanics, GINX
+  dribbling, Rocket Boost on Sideswipe) and why no new movement rule
+  shipped.
+- Tests: func_test adds 9 checks (Tilt Guard pause and text, Aerial
+  Lab landings). The harness adds a TILT phase (3 losses pause the
+  queue, turning the toggle off resumes) and prints tilt=True. check.py
+  adds 4.87.0 needles. Loader pinned to v4.87.0.
 
 New in 4.86.0:
 - **Session assists**: the results screen assists now count in the

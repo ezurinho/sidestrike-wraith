@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.86.0"
+local VERSION = "4.87.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -21,6 +21,7 @@ local CONFIG = {
 	aimPost = false,
 	autoQueue = false,
 	autoQueueMax = 0,
+	tiltGuard = false,
 	rotateModes = false,
 	aiBrain = false,
 	learn = false,
@@ -3547,6 +3548,8 @@ local bot = {
 	fakeUntil = 0,
 	pancakeUntil = 0,
 	goldUntil = 0,
+	wasAir = false,
+	aerialFlight = false,
 }
 
 local pw = nil
@@ -3920,6 +3923,8 @@ function Stats.aerialData(d)
 	a.offset = tonumber(a.offset) or 0
 	a.games = math.max(0, tonumber(a.games) or 0)
 	a.tries = math.max(0, tonumber(a.tries) or 0)
+	a.land = math.max(0, tonumber(a.land) or 0)
+	a.down = math.max(0, tonumber(a.down) or 0)
 	return a
 end
 
@@ -3956,6 +3961,15 @@ function Stats.aerialRecord(d, band, cand, hit)
 		a.cands[ci].h = a.cands[ci].h + 1
 	end
 	a.tries = a.tries + 1
+	return a
+end
+
+function Stats.aerialLand(d, down)
+	local a = Stats.aerialData(d)
+	a.land = a.land + 1
+	if down then
+		a.down = a.down + 1
+	end
 	return a
 end
 
@@ -4014,7 +4028,8 @@ function Stats.aerialText(d)
 		leads[#leads + 1] = Stats.AERIAL_NAMES[i] .. " " .. (off == 0 and "0 s" or string.format("%+.2f s", off))
 	end
 	local pct = total > 0 and math.floor((hits / total) * 100 + 0.5) or 0
-	return string.format("hits %d/%d (%d%%)  ·  %s\nlead %s  ·  games %d", hits, total, pct, table.concat(parts, "  "), table.concat(leads, "  ·  "), a.games)
+	local landTxt = a.land > 0 and string.format("  ·  landings %d/%d wheels down", a.down, a.land) or ""
+	return string.format("hits %d/%d (%d%%)  ·  %s\nlead %s  ·  games %d%s", hits, total, pct, table.concat(parts, "  "), table.concat(leads, "  ·  "), a.games, landTxt)
 end
 
 Stats.data.aerial = Stats.aerialData(Stats.data.aerial)
@@ -4200,6 +4215,15 @@ end
 Stats.data.boostLab = Stats.boostData(Stats.data.boostLab)
 
 Stats.data.kick = Stats.kickData(Stats.data.kick)
+
+-- Tilt Guard: after 3 losses in a row, pause Auto Queue for 10 minutes.
+function Stats.tiltPause(lossRun, guardOn)
+	return (guardOn == true) and (tonumber(lossRun) or 0) >= 3
+end
+function Stats.tiltText(left)
+	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
+	return string.format("TILT GUARD  queue paused %d:%02d", s // 60, s % 60)
+end
 
 -- ======================= game state reading =======================
 
@@ -4662,6 +4686,7 @@ local function diagText()
 	add("aerial " .. string.gsub(tostring(Stats.aerialText(Stats.data.aerial)), "\n", "  |  "))
 	add("kickoff " .. string.gsub(tostring(Stats.kickText(Stats.data.kick, CONFIG.kickoff)), "\n", "  |  "))
 	add("boost lab " .. string.gsub(tostring(Stats.boostText(Stats.data.boostLab)), "\n", "  |  "))
+	add("tilt guard " .. tostring(CONFIG.tiltGuard and "on" or "off") .. "  loss run " .. tostring(state.lossRun or 0) .. "  paused " .. tostring((state.tiltUntil or 0) > os.clock()))
 	return table.concat(lines, "\n")
 end
 
@@ -4763,6 +4788,8 @@ local function decide(now)
 		bot.targetSetAt = 0
 		bot.airReset = false
 		bot.stallUntil = 0
+		bot.wasAir = false
+		bot.aerialFlight = false
 	end
 
 	if now - bot.targetSetAt > 4.0 or bot.targetSetAt == 0 then
@@ -4789,8 +4816,18 @@ local function decide(now)
 		bot.stalls = 0
 	end
 	if grounded then
+		if bot.wasAir then
+			bot.wasAir = false
+			if bot.aerialFlight then
+				bot.aerialFlight = false
+				Stats.data.aerial = Stats.aerialLand(Stats.data.aerial, me.us == 1)
+				Stats.dirty = true
+			end
+		end
 		bot.lastJumps = me.jumps or 0
 		bot.lastDodges = me.dodges or 0
+	else
+		bot.wasAir = true
 	end
 
 	if state.hesitateUntil > now then
@@ -5432,6 +5469,7 @@ local function decide(now)
 					bot.airReset = false
 					bot.stalls = 0
 					jh = true
+					bot.aerialFlight = true
 					state.aerialTry = { band = band, cand = cand, at = now, done = false }
 				end
 			end
@@ -5578,6 +5616,10 @@ end
 
 local function manageQueue(now)
 	if CONFIG.training then
+		return
+	end
+	-- tilt guard: pause Auto Queue after 3 losses in a row
+	if CONFIG.tiltGuard and now < (state.tiltUntil or 0) then
 		return
 	end
 	-- connection guard: do not join a new queue while ping or jitter is bad
@@ -6036,6 +6078,15 @@ local function step()
 				elseif win then
 					state.lossRun = 0
 					state.badRunWarned = false
+					state.tiltOn = false
+					state.tiltUntil = 0
+				end
+				if Stats.tiltPause(state.lossRun, CONFIG.tiltGuard) and (not state.tiltOn or now >= (state.tiltUntil or 0)) then
+					state.tiltOn = true
+					state.tiltUntil = now + 600
+					if UI and UI.notify then
+						UI.notify(Stats.tiltText(600), false)
+					end
 				end
 				if (state.lossRun or 0) >= 4 and not state.badRunWarned then
 					state.badRunWarned = true
@@ -8017,6 +8068,7 @@ local function makeUI()
 			{ "humanizer", "Humanizer", "Adds human-like delay, stick curve and mistakes.", "heart-pulse" },
 			{ "groundOnly", "Ground Only", "Never jumps or flies. Stays on the ground.", "footprints" },
 			{ "defenseOnly", "Defense Only", "Stays back and defends only.", "shield-check" },
+			{ "tiltGuard", "Tilt Guard", "Pauses Auto Queue for 10 minutes after 3 losses in a row.", "alert-triangle" },
 			{ "sound", "Sounds", "Plays a short ping on goals and hits.", "volume-2" },
 			{ "training", "Training", "Repeats the selected drill.", "dumbbell" },
 			{ "shotAutoNext", "Shot Auto Next", "Moves to the next shot after 3 hits in a row.", "skip-forward" },

@@ -1279,3 +1279,62 @@ the bot does not pass on purpose. The option stays in the sim behind
   stops below 30 fuel; a shorter pulse would slow every chase.
 - Wall flip changes: the bot already has WALL PINCH and BACKBOARD
   plans in the shot catalog.
+
+## Round 4.87.0 research review (deep search first)
+
+Note: the daily web search limit was reached during this round, so
+the pages below were the ones already fetched plus search snippets.
+The ranked guide page itself could not be opened.
+
+Sources read for this round:
+
+- Sidestrike Soccer Skills (sidestrike-soccer.wiki/skills): skills
+  are tools for space, possession and finishing. Short boost bursts
+  are the safer habit; holding boost continuously takes fuel away
+  from the final approach or the recovery after a miss. "The landing
+  is part of the skill. Try to finish with the wheels on the ground
+  and the vehicle aligned with the next play."
+- Sidestrike Soccer Mechanics (sidestrike-soccer.wiki/mechanics):
+  ball control starts before contact (angle, speed, contact point).
+  Approach slowly and keep the ball close. Dribbling uses short
+  movements and brief boost bursts. Tackling approaches from the
+  side and recovers at once. Goalkeeping holds a useful position
+  before chasing.
+- Search snippet, Sideswipe Soccer Ranked guide: covers playlist
+  choice, tilt stop-losses, party roles and lasting climb habits.
+- Search snippet, GINX "How to dribble in Rocket League Sideswipe":
+  dribbling keeps the ball on the hood of the car.
+- Search snippet, Rocket Boost (Sideswipe wiki): there are no boost
+  pads in Sideswipe; boost regenerates while the bottom of the car
+  touches the ground.
+
+### What was adopted
+
+- Tilt Guard (off by default): after 3 losses in a row, Auto Queue
+  pauses for 10 minutes and shows a TILT GUARD toast. This is the
+  tilt stop-loss habit from the ranked guide, and it extends the
+  existing BAD RUN rule (aggro down after 4 losses) with a real
+  break. A win or turning the toggle off resumes the queue at once.
+- Aerial landings: the Aerial Lab now counts each aerial landing and
+  whether the car landed with the wheels down, from the Skills guide
+  line that the landing is part of the skill.
+- The rest of the guides match the bot: boost regenerates on the
+  ground (boostTokens regen and the 30% reserve), short boost bursts
+  (the token bucket stops long burns), slow approach near the ball
+  (steerBehind and the 1.5 unit coast).
+
+### What was skipped
+
+- Feather boost in the air (pulsing boost every few ticks): the boost
+  governor already stops the burn when the car is faster than 22 m/s
+  along the boost and stops under 30 fuel; match_sim has no fuel
+  pulse model to measure a pulse change.
+- Dribble on the hood: the game is a 2D side view and the bot has no
+  dribble input (the ball rolls off the hood in one tick); DRIBBLE
+  FLICK is the closest shot and already exists.
+- Slow approach everywhere: the chase already coasts inside 1.5
+  units and the keeper stops boosting inside 3.5 units; lowering
+  chase speed everywhere would lose races in match_sim.
+- Tackle from the side: the bot does not tackle rivals, it only
+  bumps by accident (the bump counter); adding a tackle plan needs a
+  car to car collision model the sim does not have.
