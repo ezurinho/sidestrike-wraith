@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.82.0
+# Sidestrike Wraith v4.83.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.82.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.83.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,21 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.83.0:
+- **Session kickoffs**: the session summary (About "Last session", Copy
+  Session and the session toast) now shows `kickoffs 3/4` when there
+  are kickoff results in the session.
+- **Ex-Gaussian reaction**: the jump reaction delay is now a normal
+  part (-20 to +20 ms) plus an exponential tail (mean 30 ms), like real
+  player reaction times (Vera: reaction time is a distribution).
+- **Research review**: docs/research.md has the 4.83.0 search notes
+  (Vera ex-Gaussian reaction time, Sidestrike Soccer kickoff guide and
+  practice guide) and why the kickoff boost burst, delayed challenge
+  and angled deflection were skipped.
+- Tests: func_test adds 6 checks (session kickoffs in summary and copy
+  text, ex-Gaussian reaction mean, tail cap and rare tail). check.py
+  adds 4.83.0 needles. Loader pinned to v4.83.0.
 
 New in 4.82.0:
 - **Band-limited tremor**: the humanizer tremor is now smoothed noise

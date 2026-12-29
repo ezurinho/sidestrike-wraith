@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.83.0
+- Session kickoffs: session summary, Copy Session and the About "Last
+  session" card show kickoffs when there are kickoff results.
+- Ex-Gaussian jump reaction: normal part (-20 to +20 ms) plus an
+  exponential tail (mean 30 ms).
+- Research review in docs/research.md (Vera ex-Gaussian reaction time,
+  Sidestrike Soccer kickoff and practice guides).
+- Tests: func_test adds 6 checks. check.py adds 4.83.0 needles. Loader
+  pinned to v4.83.0.
+
 ## 4.82.0
 - Band-limited tremor: humanizer tremor is smoothed noise (about 8 Hz)
   instead of white noise, amplitude drops by half at full stick and

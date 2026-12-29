@@ -356,7 +356,7 @@ CONFIG.reaction = 0.3
 CONFIG.failRate = 0.0
 Human.jumpBlockedUntil = 0
 ok(jumpGate(10, false) == true, "jump gate first press")
-ok(Human.jumpBlockedUntil > 10 and Human.jumpBlockedUntil <= 10 + 0.3 + 0.12, "jump gate delay range")
+ok(Human.jumpBlockedUntil > 10 and Human.jumpBlockedUntil <= 10 + 0.3 + 0.5, "jump gate delay range")
 ok(jumpGate(10.01, false) == false, "jump gate blocked during delay")
 ok(jumpGate(11, false) == true, "jump gate open after delay")
 Human.jumpBlockedUntil = 100
@@ -366,6 +366,26 @@ CONFIG.failRate = 1.0
 Human.jumpBlockedUntil = 0
 ok(jumpGate(200, false) == false, "jump gate miss at failRate 1")
 CONFIG.failRate = 0.0
+
+-- humanizer reaction is ex-Gaussian: normal part plus an exponential tail
+math.randomseed(21)
+CONFIG.humanizer = true
+CONFIG.humanizerLevel = "normal"
+CONFIG.reaction = 0.2
+CONFIG.failRate = 0.0
+local rSum, rN, rMax, rSlow = 0, 0, 0, 0
+for i = 1, 300 do
+	Human.jumpBlockedUntil = 0
+	jumpGate(1000 + i, false)
+	local d = Human.jumpBlockedUntil - (1000 + i)
+	rSum = rSum + d
+	rN = rN + 1
+	if d > rMax then rMax = d end
+	if d > 0.28 then rSlow = rSlow + 1 end
+end
+ok(rSum / rN > 0.215 and rSum / rN < 0.26, "humanizer reaction mean")
+ok(rMax < 0.6, "humanizer reaction tail cap")
+ok(rSlow > 0 and rSlow < 90, "humanizer reaction tail rare")
 
 -- clip text
 Stats.data = { highlights = {} }
@@ -438,6 +458,11 @@ ok(ssXp:find("XP +50  Bolts +0", 1, true) ~= nil and ssXp:find("Pass XP", 1, tru
 local ssWl = sessionSummary({ w = 3, l = 1, stalls = 2, bestChain = 1, goals = 1, saves = 0, shots = {} }, 10)
 ok(ssWl:find("SESSION  10m  W 3  L 1", 1, true) == 1, "session summary wl")
 ok(sessionSummary(nil, 0):find("W 0  L 0", 1, true) ~= nil, "session summary wl zero")
+local ssKick = sessionSummary({ w = 2, l = 1, kickW = 3, kickL = 1 }, 9)
+ok(ssKick:find("kickoffs 3/4", 1, true) ~= nil, "session summary kickoffs")
+ok(sessionSummary({ w = 1, l = 0 }, 5):find("kickoffs", 1, true) == nil, "session summary no kickoffs")
+local scKick = sessionCopyText({ w = 2, l = 1, kickW = 2, kickL = 2, mins = 9 }, 1)
+ok(scKick:find("kickoffs 2/4", 1, true) ~= nil, "session copy kickoffs")
 
 -- rank ladder and goal progress
 ok(ladderIndex("Unranked") == 1, "ladder unranked")

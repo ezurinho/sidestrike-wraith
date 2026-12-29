@@ -636,7 +636,7 @@ def page_about(d, x, y, w):
     y += 46
     card(d, x, y, w, 57)
     txt(d, x + 12, y + 3, "Last session", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 17, "W 3  L 1  ·  stalls 5 (best chain x2)  goals 2  saves 3  shots 8  |  14 min", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 17, "W 3  L 1  ·  stalls 5 (best chain x2)  goals 2  saves 3  shots 8  ·  kickoffs 3/4  |  14 min", "mono", 8.5, MUTED)
     txt(d, x + 12, y + 30, "XP +240  Bolts +90  Pass XP +120  MVP x2", "mono", 8.5, MUTED)
     txt(d, x + 12, y + 43, "Sessions saved: 4", "mono", 8.5, MUTED)
     y += 59

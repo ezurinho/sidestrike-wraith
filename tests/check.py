@@ -293,6 +293,7 @@ def main():
     "right skewed like real players", "kickoffs %d/%d", "KICKOFFS  ", "span * 0.45", "span * 0.55",
     "kickoff = \"Auto\"", "set Kickoff to Auto to use the best rate", "KICKOFF  auto", 'addDropdown(TabTune, "kickoff"', "kForce == \"FAKE\"",
     "tremorX", "band-limited hand tremor", "proprioceptive damping", "Human.tremorX = (Human.tremorX or 0) * 0.55",
+    "state.session.kickW = (state.session.kickW or 0) + 1", "state.session.kickL = (state.session.kickL or 0) + 1", "ex-Gaussian like real players", "math.log(u)",
     "interpText", "interpText(ClientState and ClientState.interp)", "Interp %s", "ClientState.interp",
     "ownNow", "OWN GOAL",
 ):

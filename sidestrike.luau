@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.82.0"
+local VERSION = "4.83.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3253,12 +3253,10 @@ local function jumpGate(now, isFlip)
 		if now < Human.jumpBlockedUntil then
 			return false
 		end
-		-- reaction time is right skewed in real players: mostly near the base
-		-- value, a little slower half the time, and an odd slow trial
-		local d = hp.react + rand(-0.025, 0.05)
-		if math.random() < 0.05 then
-			d = d + rand(0.06, 0.12)
-		end
+		-- reaction time is ex-Gaussian like real players: a normal part plus
+		-- an exponential tail (Vera: reaction time is a distribution)
+		local u = math.max(1e-6, 1 - math.random())
+		local d = hp.react + rand(-0.02, 0.02) - 0.03 * math.log(u)
 		Human.jumpBlockedUntil = now + math.max(0.09, d)
 	end
 	Human.lastJumpAt = now
@@ -4301,6 +4299,10 @@ local function sessionSummary(s, mins)
 		end
 	end
 	local txt = string.format("SESSION  %dm  W %d  L %d  stalls %d (best chain x%d)  goals %d  saves %d  shots %d", tonumber(mins) or 0, tonumber(s.w) or 0, tonumber(s.l) or 0, tonumber(s.stalls) or 0, tonumber(s.bestChain) or 0, tonumber(s.goals) or 0, tonumber(s.saves) or 0, total)
+	local kw, kl = tonumber(s.kickW) or 0, tonumber(s.kickL) or 0
+	if kw + kl > 0 then
+		txt = txt .. string.format("  kickoffs %d/%d", kw, kw + kl)
+	end
 	if #parts > 0 then
 		txt = txt .. "  [" .. table.concat(parts, ", ") .. "]"
 	end
@@ -4334,6 +4336,10 @@ local function sessionCopyText(ls, total)
 		end
 	end
 	local txt = string.format("W %d  L %d  ·  stalls %d (best chain x%d)  goals %d  saves %d  shots %d  |  %d min", tonumber(ls.w) or 0, tonumber(ls.l) or 0, tonumber(ls.stalls) or 0, tonumber(ls.bestChain) or 0, tonumber(ls.goals) or 0, tonumber(ls.saves) or 0, tonumber(ls.shots) or 0, tonumber(ls.mins) or 0)
+	local kw, kl = tonumber(ls.kickW) or 0, tonumber(ls.kickL) or 0
+	if kw + kl > 0 then
+		txt = txt .. string.format("  ·  kickoffs %d/%d", kw, kw + kl)
+	end
 	local gainParts = {}
 	if (tonumber(ls.xp) or 0) > 0 then
 		gainParts[#gainParts + 1] = "XP +" .. tostring(tonumber(ls.xp) or 0)
@@ -6861,6 +6867,9 @@ local function step()
 					state.kick.done = true
 					Stats.data.kick = Stats.kickRecord(Stats.data.kick, state.kick.strat, false)
 					Stats.dirty = true
+					if state.session then
+						state.session.kickL = (state.session.kickL or 0) + 1
+					end
 				end
 			end
 			if state.lastOpScore and op > state.lastOpScore and bestId then
@@ -6884,6 +6893,9 @@ local function step()
 					state.kick.done = true
 					Stats.data.kick = Stats.kickRecord(Stats.data.kick, state.kick.strat, true)
 					Stats.dirty = true
+					if state.session then
+						state.session.kickW = (state.session.kickW or 0) + 1
+					end
 				end
 				Stats.addHighlight("GOAL", tostring(myNow) .. "-" .. tostring(opNow), modeNow, "")
 				state.match.goals = (state.match.goals or 0) + 1

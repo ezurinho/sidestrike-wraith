@@ -43,10 +43,13 @@ Toggle **Humanizer** and the **Legit Level** selector (low / normal / high):
   when Humanizer is off).
 - When Humanizer is on, the Home hero line shows "HUMANIZER LOW / NORMAL /
   HIGH" in place of the keeper state.
-- Reaction delay per ground jump: the rank preset value (150 - 300 ms) with a
-  right skewed spread like real players: base + (-25 .. +50 ms), and 5% of the
-  trials add another 60 - 120 ms (slow trial). The brain asks `jumpGate(now)`
-  before it commits a jump, so a blocked press never marks the jump as done.
+- Reaction delay per ground jump: the rank preset value (150 - 300 ms) with
+  an ex-Gaussian spread like real players: base + (-20 .. +20 ms) plus an
+  exponential tail with mean 30 ms (a few slow reactions). Source: Vera
+  "What If Your Inputs Could Vouch for You?" (reaction time is a
+  distribution, Gaussian plus exponential tail). The brain asks
+  `jumpGate(now)` before it commits a jump, so a blocked press never marks
+  the jump as done.
 - Flip presses in the air skip the reaction cooldown: the delay is for the
   first jump only, so the bot still flips at the ball. The stall jump uses the
   same gate, so a blocked press never starts a stall.

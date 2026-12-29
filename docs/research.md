@@ -1077,3 +1077,40 @@ Sources read for this round:
   as the best values.
 - Kickoff first touch: the Kickoff Lab counts the next goal within 8 s
   because the FAKE kickoff lets the rival touch first on purpose.
+
+## Round 4.83.0 research review (deep search first)
+
+Sources read for this round:
+
+- Vera "What If Your Inputs Could Vouch for You?": reaction time is not
+  a number, it is a distribution, and its shape is the tell. Human
+  reaction times fit an ex-Gaussian: a Gaussian part plus an exponential
+  tail (mu, sigma, tau).
+- Sidestrike Soccer Wiki "Kickoff Guide: Win the First Touch Every
+  Match": assign roles (challenger, support, cover), use a short boost
+  burst off the line, angle beats power, keep a third of boost for the
+  second ball, recover toward your own half first.
+- Sidestrike Soccer Wiki "Practice Guide": pick one focus per session,
+  review one repeated mistake after each match, boost discipline first,
+  jump timing before boost.
+
+### What shipped
+
+- Session kickoffs: the session summary (About "Last session", Copy
+  Session and the session toast) adds `kickoffs 3/4` when the session
+  has kickoff results. The kickoff win and loss blocks now also count
+  `state.session.kickW` and `kickL`.
+- Ex-Gaussian jump reaction: the jump reaction delay is now a normal
+  part (-20 to +20 ms) plus an exponential tail with mean 30 ms, so
+  most reactions are near the base and a few are slow, like real
+  players. Tests check the mean, the tail cap and that the tail is rare.
+
+### What was skipped
+
+- Kickoff boost burst: Esteban's rule is no boost on the ground without
+  a purpose and the boost governor only allows boost in AERIAL and
+  KEEPER states, so a kickoff burst would fight the governor.
+- Delayed challenge (Slow kickoff): tested in match_sim in v4.80.0 and
+  lost every kickoff (0%).
+- Angled deflection toward a flank: the game is 2D on a vertical plane,
+  there is no flank to aim at.
