@@ -696,6 +696,29 @@ local function accentColor(name)
 	return ACCENTS[tostring(name or "")] or ACCENTS.Blue
 end
 
+-- UI formatting helpers live on ACCENTS so they add no top-level locals
+-- (the main chunk sits at the 200-register limit).
+ACCENTS.toastDuration = function(text)
+	local n = #tostring(text or "")
+	local secs = 2.2 + math.max(0, n - 32) * 0.03
+	if secs > 4.2 then
+		secs = 4.2
+	end
+	return secs
+end
+ACCENTS.toastLine = function(text, max)
+	local s = string.gsub(tostring(text or ""), "%s+", " ")
+	s = string.match(s, "^%s*(.-)%s*$") or ""
+	max = math.max(4, math.floor(tonumber(max) or 56))
+	if #s > max then
+		s = string.sub(s, 1, max) .. "..."
+	end
+	return s
+end
+ACCENTS.seq = function(c)
+	return ColorSequence.new(ColorSequenceKeypoint.new(0, c), ColorSequenceKeypoint.new(1, Color3.fromHex("#8B6CFF")))
+end
+
 -- Progress from the game profile: level, xp, bolts, season pass tier.
 local function progressFromProfile(prof)
 	local out = { level = 0, xp = 0, xpThis = 0, xpNext = 0, coins = 0, passTier = 0, passId = "", premium = false, xpBoostUntil = 0, boostUntil = 0, crates = 0, winStreak = 0, lostStreak = 0, matches = 0, wins = 0, goals = 0, assists = 0, saves = 0, shots = 0 }
@@ -8172,8 +8195,18 @@ local function makeUI()
 			end)
 		end
 
+		-- midnight indigo glass palette, shared by the fallback notice and the mini HUD
+		local ACCENT = Color3.fromHex(accentColor(CONFIG.accent))
+		local ORANGE = Color3.fromHex("#FF7A3D")
+		local BG = Color3.fromHex("#0A0E1A")
+		local PANEL = Color3.fromHex("#131A2E")
+		local LINE = Color3.fromHex("#283456")
+		local TEXT = Color3.fromHex("#F4F7FF")
+		local MUTED = Color3.fromHex("#9CA8C8")
+
 		local function fallbackUI(reason)
 			warn("[sidestrike-wraith] WindUI failed: " .. tostring(reason) .. " - panel off, bot keeps running")
+			local goodCol = Color3.fromHex("#2BD576")
 			local gui = Instance.new("ScreenGui")
 			gui.Name = "SidestrikeWraith"
 			gui.ResetOnSpawn = false
@@ -8181,55 +8214,108 @@ local function makeUI()
 			gui.DisplayOrder = 999
 			gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 			local box = Instance.new("Frame")
+			box.Name = "FallbackCard"
 			box.AnchorPoint = Vector2.new(1, 0)
 			box.Position = UDim2.new(1, -18, 0, 18)
-			box.Size = UDim2.new(0, 320, 0, 74)
-			box.BackgroundColor3 = Color3.fromRGB(17, 21, 26)
+			box.Size = UDim2.new(0, 336, 0, 100)
+			box.BackgroundColor3 = BG
 			box.BorderSizePixel = 0
+			box.ClipsDescendants = true
 			box.Parent = gui
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 12)
+			corner.Parent = box
 			local stroke = Instance.new("UIStroke")
-			stroke.Color = Color3.fromRGB(42, 50, 60)
+			stroke.Color = LINE
 			stroke.Thickness = 1
 			stroke.Parent = box
 			local bar = Instance.new("Frame")
-			bar.Size = UDim2.new(0, 3, 1, 0)
-			bar.BackgroundColor3 = Color3.fromRGB(255, 106, 43)
+			bar.Name = "AccentBar"
+			bar.Position = UDim2.new(0, 2, 0, 2)
+			bar.Size = UDim2.new(0, 3, 1, -4)
+			bar.BackgroundColor3 = ACCENT
 			bar.BorderSizePixel = 0
 			bar.Parent = box
+			local barCorner = Instance.new("UICorner")
+			barCorner.CornerRadius = UDim.new(1, 0)
+			barCorner.Parent = bar
+			local barGrad = Instance.new("UIGradient")
+			barGrad.Rotation = 90
+			barGrad.Color = ACCENTS.seq(ACCENT)
+			barGrad.Parent = bar
+			local tile = Instance.new("Frame")
+			tile.Name = "BrandTile"
+			tile.Position = UDim2.new(0, 12, 0, 11)
+			tile.Size = UDim2.new(0, 20, 0, 20)
+			tile.BackgroundColor3 = ACCENT
+			tile.BorderSizePixel = 0
+			tile.Parent = box
+			local tileCorner = Instance.new("UICorner")
+			tileCorner.CornerRadius = UDim.new(0, 6)
+			tileCorner.Parent = tile
+			local tileGrad = Instance.new("UIGradient")
+			tileGrad.Color = ACCENTS.seq(ACCENT)
+			tileGrad.Parent = tile
+			local mark = Instance.new("TextLabel")
+			mark.Size = UDim2.fromScale(1, 1)
+			mark.BackgroundTransparency = 1
+			mark.Text = "W"
+			mark.Font = Enum.Font.GothamBold
+			mark.TextSize = 11
+			mark.TextColor3 = TEXT
+			mark.Parent = tile
 			local title = Instance.new("TextLabel")
-			title.Position = UDim2.new(0, 14, 0, 8)
-			title.Size = UDim2.new(1, -84, 0, 18)
+			title.Name = "Heading"
+			title.Position = UDim2.new(0, 38, 0, 11)
+			title.Size = UDim2.new(1, -104, 0, 20)
 			title.BackgroundTransparency = 1
 			title.Text = "SIDESTRIKE WRAITH  v" .. VERSION
 			title.Font = Enum.Font.GothamBold
 			title.TextSize = 12
-			title.TextColor3 = Color3.fromRGB(242, 245, 248)
+			title.TextColor3 = TEXT
 			title.TextXAlignment = Enum.TextXAlignment.Left
 			title.Parent = box
-			local note = Instance.new("TextLabel")
-			note.Position = UDim2.new(0, 14, 0, 28)
-			note.Size = UDim2.new(1, -24, 0, 40)
-			note.BackgroundTransparency = 1
-			note.Text = "UI library failed to load. The bot is still running. Press End to unload."
-			note.Font = Enum.Font.Gotham
-			note.TextSize = 11
-			note.TextColor3 = Color3.fromRGB(139, 150, 163)
-			note.TextWrapped = true
-			note.TextXAlignment = Enum.TextXAlignment.Left
-			note.TextYAlignment = Enum.TextYAlignment.Top
-			note.Parent = box
 			local unload = Instance.new("TextButton")
 			unload.AnchorPoint = Vector2.new(1, 0)
-			unload.Position = UDim2.new(1, -10, 0, 8)
-			unload.Size = UDim2.new(0, 58, 0, 22)
-			unload.BackgroundColor3 = Color3.fromRGB(255, 106, 43)
+			unload.Position = UDim2.new(1, -10, 0, 10)
+			unload.Size = UDim2.new(0, 62, 0, 22)
+			unload.BackgroundColor3 = ORANGE
 			unload.BorderSizePixel = 0
 			unload.Text = "UNLOAD"
 			unload.Font = Enum.Font.GothamBold
 			unload.TextSize = 10
-			unload.TextColor3 = Color3.fromRGB(9, 11, 14)
+			unload.TextColor3 = BG
 			unload.AutoButtonColor = false
 			unload.Parent = box
+			local unloadCorner = Instance.new("UICorner")
+			unloadCorner.CornerRadius = UDim.new(0, 7)
+			unloadCorner.Parent = unload
+			local note = Instance.new("TextLabel")
+			note.Name = "Note"
+			note.Position = UDim2.new(0, 12, 0, 36)
+			note.Size = UDim2.new(1, -24, 0, 38)
+			note.BackgroundTransparency = 1
+			note.Text = "UI library failed to load. The bot is still running. Press End to unload."
+			note.Font = Enum.Font.Gotham
+			note.TextSize = 11
+			note.TextColor3 = MUTED
+			note.TextWrapped = true
+			note.TextXAlignment = Enum.TextXAlignment.Left
+			note.TextYAlignment = Enum.TextYAlignment.Top
+			note.Parent = box
+			-- toasts land on their own line so the failure note is never overwritten
+			local toast = Instance.new("TextLabel")
+			toast.Name = "ToastLine"
+			toast.Position = UDim2.new(0, 12, 0, 78)
+			toast.Size = UDim2.new(1, -24, 0, 16)
+			toast.BackgroundTransparency = 1
+			toast.Text = ""
+			toast.Font = Enum.Font.GothamMedium
+			toast.TextSize = 10
+			toast.TextColor3 = ACCENT
+			toast.TextXAlignment = Enum.TextXAlignment.Left
+			toast.TextTruncate = Enum.TextTruncate.AtEnd
+			toast.Parent = box
 			unload.MouseButton1Click:Connect(function()
 				pcall(function()
 					stop()
@@ -8266,9 +8352,10 @@ local function makeUI()
 				setHeat = noop,
 				setBoost = noop,
 				updateStats = noop,
-				notify = function(text)
+				notify = function(text, good)
 					pcall(function()
-						note.Text = tostring(text)
+						toast.Text = ACCENTS.toastLine(text, 56)
+						toast.TextColor3 = good and goodCol or ORANGE
 					end)
 				end,
 				destroy = function()
@@ -8285,13 +8372,6 @@ local function makeUI()
 		end
 
 		-- theme: midnight indigo glass, accent color, orange danger
-		local ACCENT = Color3.fromHex(accentColor(CONFIG.accent))
-		local ORANGE = Color3.fromHex("#FF7A3D")
-		local BG = Color3.fromHex("#0A0E1A")
-		local PANEL = Color3.fromHex("#131A2E")
-		local LINE = Color3.fromHex("#283456")
-		local TEXT = Color3.fromHex("#F4F7FF")
-		local MUTED = Color3.fromHex("#9CA8C8")
 		local function addWraithTheme()
 			pcall(function()
 				WindUI:AddTheme({
@@ -8378,29 +8458,45 @@ local function makeUI()
 			BorderSizePixel = 0,
 			Text = "",
 			AutoButtonColor = false,
+			ClipsDescendants = true,
 			Visible = false,
 		})
+		mk("UICorner", miniHud, { CornerRadius = UDim.new(0, 9) })
 		mk("UIStroke", miniHud, { Color = LINE, Transparency = 0, Thickness = 1 })
 		local miniBar = mk("Frame", miniHud, {
-			Position = UDim2.new(0, 0, 0, 0),
-			Size = UDim2.new(0, 2, 1, 0),
+			Name = "AccentBar",
+			Position = UDim2.new(0, 2, 0, 2),
+			Size = UDim2.new(0, 3, 1, -4),
 			BackgroundColor3 = ACCENT,
 			BorderSizePixel = 0,
 		})
+		mk("UICorner", miniBar, { CornerRadius = UDim.new(1, 0) })
+		local miniBarGrad = mk("UIGradient", miniBar, { Rotation = 90, Color = ACCENTS.seq(ACCENT) })
 		local miniLogo = mk("Frame", miniHud, {
-			Position = UDim2.new(0, 6, 0, 4),
+			Name = "BrandTile",
+			Position = UDim2.new(0, 8, 0, 4),
 			Size = UDim2.new(0, 20, 0, 20),
 			BackgroundColor3 = ACCENT,
 			BorderSizePixel = 0,
 		})
+		mk("UICorner", miniLogo, { CornerRadius = UDim.new(0, 6) })
+		local miniLogoGrad = mk("UIGradient", miniLogo, { Color = ACCENTS.seq(ACCENT) })
 		mk("TextLabel", miniLogo, {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 			Text = "W",
 			Font = Enum.Font.GothamBold,
 			TextSize = 12,
-			TextColor3 = Color3.fromRGB(9, 11, 14),
+			TextColor3 = TEXT,
 		})
+		for _, sx in ipairs({ 79, 125 }) do
+			mk("Frame", miniHud, {
+				Position = UDim2.new(0, sx, 0, 8),
+				Size = UDim2.new(0, 1, 0, 12),
+				BackgroundColor3 = LINE,
+				BorderSizePixel = 0,
+			})
+		end
 		local function miniLabel(x, w, text, col, align)
 			return mk("TextLabel", miniHud, {
 				Position = UDim2.new(0, x, 0, 5),
@@ -8413,8 +8509,8 @@ local function makeUI()
 				TextXAlignment = align or Enum.TextXAlignment.Left,
 			})
 		end
-		local miniFps = miniLabel(32, 48, "0 FPS", TEXT)
-		local miniPing = miniLabel(82, 44, "- MS", MUTED)
+		local miniFps = miniLabel(32, 46, "0 FPS", TEXT)
+		local miniPing = miniLabel(82, 42, "- MS", MUTED)
 		local miniWl = miniLabel(128, 56, "0W 0L", TEXT)
 		local miniStreak = miniLabel(184, 28, "", ACCENT, Enum.TextXAlignment.Right)
 		state.miniWlTxt = "0W 0L"
@@ -8431,6 +8527,18 @@ local function makeUI()
 			TextColor3 = MUTED,
 			AutoButtonColor = false,
 		})
+		miniHud.MouseEnter:Connect(function()
+			miniHud.BackgroundColor3 = PANEL
+		end)
+		miniHud.MouseLeave:Connect(function()
+			miniHud.BackgroundColor3 = BG
+		end)
+		miniClose.MouseEnter:Connect(function()
+			miniClose.TextColor3 = TEXT
+		end)
+		miniClose.MouseLeave:Connect(function()
+			miniClose.TextColor3 = MUTED
+		end)
 
 		local mode = "panel"
 		local setMode
@@ -8489,7 +8597,7 @@ local function makeUI()
 					Title = "Sidestrike Wraith",
 					Content = tostring(text),
 					Icon = good and "check" or "circle-alert",
-					Duration = 2.2,
+					Duration = ACCENTS.toastDuration(text),
 				})
 			end)
 		end
@@ -9015,7 +9123,9 @@ local function makeUI()
 			end)
 			pcall(function()
 				miniBar.BackgroundColor3 = ACCENT
+				miniBarGrad.Color = ACCENTS.seq(ACCENT)
 				miniLogo.BackgroundColor3 = ACCENT
+				miniLogoGrad.Color = ACCENTS.seq(ACCENT)
 				miniStreak.TextColor3 = ACCENT
 			end)
 			notify("ACCENT  " .. string.upper(tostring(v)), true)

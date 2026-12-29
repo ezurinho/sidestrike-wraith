@@ -38,10 +38,12 @@ Sources:
 3. The source must be a string of at least 10 KB and `loadstring` must
    return a function. The result must be a table with `CreateWindow`.
 4. Everything runs inside `pcall`. If both sources fail, the script warns in
-   the console and shows a small fallback notice (charcoal box, orange bar,
-   "UI library failed to load. The bot is still running. Press End to
-   unload." and an UNLOAD button). The bot keeps playing with a no-op UI
-   table, so no feature breaks.
+   the console and shows the fallback notice: a 336 x 100 midnight indigo
+   glass card (`#0A0E1A` fill, r12, `#283456` outline, blue-violet accent
+   bar and brand tile), the version heading, the note "UI library failed to
+   load. The bot is still running. Press End to unload.", an orange
+   `UNLOAD` button, and a toast line under the note. The bot keeps playing
+   with a no-op UI table, so no feature breaks.
 
 WindUI also downloads its icon set (Lucide) from the Footagesus/Icons repo
 at load time. That is part of the library.
@@ -76,7 +78,9 @@ preview polish: indigo gradient background with soft violet and blue
 aurora, gradient brand tile and active tab pill, accent tick and letter
 spaced section labels, card top highlight, gradient toggles, sliders and
 progress bars. Progress bar titles no longer repeat the percent label
-(`Win rate`, `Hit rate`; the bar shows the percent).
+(`Win rate`, `Hit rate`; the bar shows the percent). `ui-v4-mini.png` and
+`ui-v4-fallback.png` mirror the live mini HUD and fallback notice (same
+sizes, radii, colors and text positions).
 
 ## Window
 
@@ -124,8 +128,12 @@ window's own close button is used.
 
 The mini HUD stays custom because WindUI has no compact strip. It lives in
 its own ScreenGui (`SidestrikeWraithMini`, DisplayOrder 1000) as a 236 x 28
-charcoal strip: blue bar, W mark, FPS, ping, W-L, streak and a small x.
-Click the strip to open the window; x hides it.
+midnight indigo glass strip: `#0A0E1A` fill, r9 corners, `#283456` outline,
+3 px accent-to-violet bar (`#8B6CFF` end), gradient `W` brand tile, two
+1 px separators between FPS / ping / W-L, streak and a small x. Hovering
+the strip lifts the fill to `#131A2E`; hovering x lifts it to `#F4F7FF`.
+Click the strip to open the window; x hides it. Changing the accent in Tune
+recolors the bar gradient, tile gradient and streak.
 
 Keys: Hide Panel (default `RightShift`) cycles panel -> mini -> hidden,
 Mini HUD (default `F2`) toggles mini / panel, Warmup (default `F3`), Auto
@@ -134,9 +142,16 @@ Play (default `LeftShift`) and `End` to unload.
 ## Notifications
 
 `UI.notify` calls `WindUI:Notify` with title "Sidestrike Wraith", the text
-as content, icon `check` (good) or `circle-alert` (bad) and a 2.2 s
-duration. The short ping sound still plays when Sounds is on, at the volume
+as content, icon `check` (good) or `circle-alert` (bad) and a duration from
+`ACCENTS.toastDuration(text)`: 2.2 s up to 32 characters, +0.03 s per extra
+character, capped at 4.2 s, so long lines (forfeit votes, badges) stay
+readable. The short ping sound still plays when Sounds is on, at the volume
 set by the Sound Volume slider (0 = silent).
+
+In fallback mode `UI.notify(text, good)` writes `ACCENTS.toastLine(text, 56)` on the
+card's toast line (whitespace collapsed, 56 chars plus `...` max), colored
+green `#2BD576` for good and orange `#FF7A3D` for bad. The failure note
+above it is never overwritten by a toast.
 
 ## Heatseeker, overtime, mutators and premium (4.46.0)
 
@@ -719,6 +734,48 @@ text into the notice, so the bot keeps running.
 - Toggles Tilt Guard note: `Pauses so far: N.` also shows when the
   toggle is off.
 
+## Fallback notice, glass mini HUD and toast timing (5.0.0 theme pass)
+
+The 5.0.0 theme stopped at the WindUI panel. The two surfaces that do not
+go through WindUI, the fallback notice and the mini HUD, still used the old
+charcoal palette and flat shapes, and the renders showed a rounded glass
+mini HUD the game did not build. This pass brings them onto the same
+midnight indigo glass tokens.
+
+- Shared palette block in `makeUI`: `ACCENT` from `accentColor(CONFIG.accent)`,
+  `INDIGO #8B6CFF` (gradient end), `ORANGE #FF7A3D`, `GREEN #2BD576`,
+  `BG #0A0E1A`, `PANEL #131A2E`, `BUTTON #1C2646`, `LINE #283456`,
+  `TEXT #F4F7FF`, `MUTED #9CA8C8`. The pure helpers hang off the existing
+  `ACCENTS` table (`ACCENTS.seq(c)`, `ACCENTS.toastDuration(text)`,
+  `ACCENTS.toastLine(text, max)`) so they add no top-level locals; the main
+  chunk is at Luau's 200-register limit. `ACCENTS.seq(c)` builds the
+  blue-violet gradient used by both surfaces.
+- Fallback notice (`fallbackUI`): 336 x 100 card, r12 corners,
+  `ClipsDescendants`, `#283456` outline, 3 px r1.5 accent bar and 20 x 20 r6
+  brand tile with gradient and `W` in `#F4F7FF`, heading in `#F4F7FF`, note
+  in `#9CA8C8`, orange r7 `UNLOAD` button with `#0A0E1A` text. A separate
+  toast line at the card bottom shows the last notification; the failure
+  note is no longer overwritten by toasts.
+- Mini HUD: `#0A0E1A` fill, r9 corners, `#283456` outline, clipped; 3 px
+  accent bar at x=2 (`y 2..26`), gradient brand tile at x=8, separators at
+  x=79 and x=125, FPS at x=32, ping at x=82, W-L (or tilt clock) at x=128,
+  streak right-aligned to x=212, close at x=226. Hovering the strip swaps
+  fill to `#131A2E`; hovering x lifts it to `#F4F7FF`. The Accent dropdown
+  recolors both gradients, not just the flat background.
+- Toasts: pure helper `ACCENTS.toastDuration(text)` = 2.2 s up to 32
+  characters, +0.03 s per extra character, capped at 4.2 s; `notify` passes
+  it to `WindUI:Notify.Duration`. Pure helper `ACCENTS.toastLine(text, max)`
+  collapses whitespace and caps at `max` (default 56) plus `...` for the
+  fallback toast line.
+- Renders: `tools/render_ui4.py` mini HUD redrawn to match the live strip
+  (same fill, separators, x offsets) and a new `ui-v4-fallback.png` renders
+  the fallback card. All renders regenerated into `docs/renders/`.
+- Tests: `tools/func_test.py` adds 10 checks for `ACCENTS.toastDuration` /
+  `ACCENTS.toastLine`; `tools/ui_mount.py` records every `Instance` with parent
+  links and asserts the mini HUD glass tokens, gradients, separators and
+  accent-change propagation, toast durations for short/long/capped lines,
+  and the fallback card structure, colors, preserved note and toast line
+  (good, bad, whitespace collapse, cap).
 ## Autonomous agent (5.1.0)
 
 - Home: new section **Agent** after Session with an Agent card. The card
