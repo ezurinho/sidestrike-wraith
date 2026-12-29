@@ -370,6 +370,13 @@ def main():
     "renderMatches(Stats.recentMatches(Stats.data.matches, 6))", "  A%d", "local aTxt = (tonumber(e.a) or 0) > 0",
     "a = assists,", "Pauses so far: %d.", "best chain x%d",
     "add(\"last session \" .. sessionCopyText(Stats.data.lastSession, Stats.data.sessions))",
+    "function Stats.reactText(avg, last, log)", "reactPara:SetDesc(Stats.reactText(avg, last, log))",
+    "\"\\nREACTION  \" .. Stats.reactText(rcC.avg, rcC.last, rcC.log)",
+    "add(\"reaction  \" .. Stats.reactText(Stats.data.react.avg, Stats.data.react.last, Stats.data.react.log))",
+    "function Stats.matchLine(e)", "parts[i] = Stats.matchLine(e)", "histC[i] = Stats.matchLine(rlC[i])",
+    "\"\\nHISTORY  \"", "hlD[i] = Stats.matchLine(rlD[i])", "add(\"history  \"",
+    "Title = \"Reset Shot Stats\"", "notify(\"SHOT STATS RESET\", true)", "shotBar:SetDesc(\"HITS 0 / 0",
+    "Off now.\" .. (totN > 0",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

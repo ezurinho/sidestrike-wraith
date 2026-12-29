@@ -565,6 +565,7 @@ def page_train(d, x, y, w):
     txt(d, x + 12, y + 3, "Shot list", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 16, "FLIP SHOT 3/5  ·  PURPLE SHOT 1/4  ·  GOLD SHOT 0/2  ·  AERIAL 2/6  ·  DASH 0/1", "body", 8.8, MUTED)
     y += 36
+    y = button_card(d, x, y, w, "Reset Shot Stats", "Clear the hit and attempt counts of every shot.", "trash")
     y = dropdown_card(d, x, y, w, "Drill", "Drill used by Training.", "free")
 
 
@@ -715,7 +716,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 862, "toggles": 705, "queue": 620, "tune": 778, "train": 560, "stats": 920, "about": 736 }
+PAGE_H = { "home": 862, "toggles": 705, "queue": 620, "tune": 778, "train": 593, "stats": 920, "about": 736 }
 
 
 def main():

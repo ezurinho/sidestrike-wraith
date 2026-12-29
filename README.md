@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.98.0
+# Sidestrike Wraith v4.99.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.98.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.99.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -228,8 +228,8 @@ keeps running without a panel.
 - **Train**: Warmup card with Start / Stop Warmup button (countdown and last
   warmup summary), Shot Trainer toggle, Shot dropdown, the shot card (name,
   timing, keys, hint, live feedback), the Hit rate progress bar (hits /
-  attempts, best, streak), the Shot list card with saved hits / attempts and
-  the Drill dropdown.
+  attempts, best, streak), the Shot list card with saved hits / attempts,
+  a Reset Shot Stats button and the Drill dropdown.
 - **Stats**: Win rate progress bar (W / L / streak / best / goals / saves /
   avg), Rank card, Match history card (last 6: W/L/D, score, goals / saves /
   stalls, overtime, duration, MMR change), Mode records card (wins and
@@ -257,6 +257,27 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.99.0:
+- **Reaction line in Copy Stats and Copy Diag**: `Stats.reactText` is
+  the pure text for the Reaction time card (used by `UI.setReact`);
+  Copy Stats adds a `REACTION` line and Copy Diag adds `reaction ...`
+  when reaction times were logged.
+- **Reset Shot Stats button**: Train adds a Reset Shot Stats button
+  under the Shot list. It clears every shot's hits, attempts and best
+  and resets the card, hit rate bar and streak.
+- **Tilt Guard note total when off**: the Toggles note now shows
+  `Pauses so far: N.` also when the toggle is off.
+- **Match line and history in Copy Stats and Copy Diag**:
+  `Stats.matchLine` formats one match (used by the Match history
+  card); Copy Stats adds a `HISTORY` line with the last 6 matches and
+  Copy Diag adds `history ...`.
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which existing notes were used.
+- Tests: func_test adds 7 checks (1575 total). ui_mount checks the
+  Reaction time card, Copy Stats REACTION and HISTORY lines and the
+  Reset Shot Stats button. check.py adds 4.99.0 needles. Loader pinned
+  to v4.99.0.
 
 New in 4.98.0:
 - **Match history opens newest first**: the panel used to show the 6

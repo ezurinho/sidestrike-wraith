@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.98.0"
+local VERSION = "4.99.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4308,8 +4308,9 @@ function Stats.tiltCopy(guardOn, lossRun, left, tilts, total)
 end
 function Stats.tiltDesc(guardOn, lossRun, left, total)
 	local base = "Pauses Auto Queue for 10 minutes after 3 losses in a row."
+	local totN = math.max(0, math.floor(tonumber(total) or 0))
 	if guardOn ~= true then
-		return base .. " Off now."
+		return base .. " Off now." .. (totN > 0 and string.format(" Pauses so far: %d.", totN) or "")
 	end
 	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
 	local runN = math.max(0, math.floor(tonumber(lossRun) or 0))
@@ -4319,7 +4320,6 @@ function Stats.tiltDesc(guardOn, lossRun, left, total)
 	elseif runN > 0 then
 		txt = string.format("%s Losses in a row: %d.", base, runN)
 	end
-	local totN = math.max(0, math.floor(tonumber(total) or 0))
 	if totN > 0 then
 		txt = txt .. string.format(" Pauses so far: %d.", totN)
 	end
@@ -4395,6 +4395,29 @@ function Stats.recentMatches(list, n)
 		end
 	end
 	return out
+end
+function Stats.matchLine(e)
+	if type(e) ~= "table" then
+		return ""
+	end
+	local tag = e.w == 1 and "W" or ((e.d == 1) and "D" or "L")
+	local delta = ""
+	if tonumber(e.mmr0) and tonumber(e.mmr1) then
+		local d = tonumber(e.mmr1) - tonumber(e.mmr0)
+		delta = string.format(" %s%d", d >= 0 and "+" or "", math.floor(d + 0.5))
+	end
+	local tt = matchTimeText(e)
+	local aTxt = (tonumber(e.a) or 0) > 0 and (" A" .. tostring(tonumber(e.a) or 0)) or ""
+	return string.format("%s %d-%d%s  G%d S%d ST%d%s%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, aTxt, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
+end
+function Stats.reactText(avg, last, log)
+	local parts = {}
+	if type(log) == "table" then
+		for i = 1, math.min(#log, 8) do
+			parts[i] = tostring(math.floor(tonumber(log[i]) or 0))
+		end
+	end
+	return string.format("avg %d ms  ·  last %d ms  ·  log %s", math.floor((tonumber(avg) or 0) + 0.5), math.floor((tonumber(last) or 0) + 0.5), #parts > 0 and table.concat(parts, "  ") or "-")
 end
 
 -- Coach tip for the end of a match (pure: match stats, kickoff data and loss run).
@@ -4961,6 +4984,17 @@ local function diagText()
 	add("last match " .. Stats.lastMatchText())
 	if type(Stats.data.lastSession) == "table" then
 		add("last session " .. sessionCopyText(Stats.data.lastSession, Stats.data.sessions))
+	end
+	if type(Stats.data.react) == "table" then
+		add("reaction  " .. Stats.reactText(Stats.data.react.avg, Stats.data.react.last, Stats.data.react.log))
+	end
+	local hlD = {}
+	local rlD = Stats.recentMatches(Stats.data.matches, 6)
+	for i = 1, #rlD do
+		hlD[i] = Stats.matchLine(rlD[i])
+	end
+	if #hlD > 0 then
+		add("history  " .. table.concat(hlD, "  |  "))
 	end
 	if type(state.lastCoachTxt) == "string" and state.lastCoachTxt ~= "" then
 		add("coach  " .. string.gsub(state.lastCoachTxt, "\n", "  |  "))
@@ -8686,6 +8720,27 @@ local function makeUI()
 			catalogPara:SetDesc(table.concat(parts, "  ·  "))
 		end
 		refreshShotCatalog()
+		TabTrain:Button({
+			Title = "Reset Shot Stats",
+			Desc = "Clear the hit and attempt counts of every shot.",
+			Icon = "trash-2",
+			Callback = function()
+				pcall(function()
+					Stats.data.shots = nil
+					state.shot.streak = 0
+					Stats.dirty = true
+					refreshShotCatalog()
+					local snR = tostring(CONFIG.shot or SHOT_NAMES[1])
+					local defR = SHOT_DEF[snR] or SHOTS[1]
+					shotPara:SetTitle(snR .. (CONFIG.shotTrainer and "" or "  (off)"))
+					shotPara:SetDesc(string.format("TIMING  %s\nKEYS  %s\n%s\n%s", tostring(defR.timing or "-"), tostring(defR.keys or "-"), tostring(defR.hint or ""), tostring(state.shot.feedback or "")))
+					shotBar:SetTitle("Hit rate 0%")
+					shotBar:SetDesc("HITS 0 / 0  ·  BEST x0  ·  STREAK x0")
+					shotBar:Set(0)
+					notify("SHOT STATS RESET", true)
+				end)
+			end,
+		})
 		addDropdown(TabTrain, "drill", "Drill", "Drill used by Training.", DRILLS)
 
 		-- ===== STATS =====
@@ -8800,8 +8855,14 @@ local function makeUI()
 					local stkC = tonumber(dayStreak(Stats.data.days, os.time())) or 0
 					local wuC = Stats.warmupLastText(Stats.data.lastWarmup)
 					local coachC = tostring(state.lastCoachTxt or "")
+					local rcC = Stats.data.react
+					local histC = {}
+					local rlC = Stats.recentMatches(Stats.data.matches, 6)
+					for i = 1, #rlC do
+						histC[i] = Stats.matchLine(rlC[i])
+					end
 					local tailC = "\nSETUP  " .. Stats.setupLine(CONFIG) .. (wuC ~= "" and ("\nWARMUP  " .. wuC) or "") .. (coachC ~= "" and ("\nCOACH  " .. string.gsub(coachC, "\n", "  |  ")) or "") .. "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary()
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. tailC
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. (type(rcC) == "table" and ("\nREACTION  " .. Stats.reactText(rcC.avg, rcC.last, rcC.log)) or "") .. "\nHISTORY  " .. (#histC > 0 and table.concat(histC, "  |  ") or "No matches yet") .. tailC
 					copyText(txt, "STATS COPIED")
 				end)
 			end,
@@ -9050,15 +9111,7 @@ local function makeUI()
 			for i = 1, 6 do
 				local e = type(list) == "table" and list[i] or nil
 				if e then
-					local tag = e.w == 1 and "W" or ((e.d == 1) and "D" or "L")
-					local delta = ""
-					if tonumber(e.mmr0) and tonumber(e.mmr1) then
-						local d = tonumber(e.mmr1) - tonumber(e.mmr0)
-						delta = string.format(" %s%d", d >= 0 and "+" or "", math.floor(d + 0.5))
-					end
-					local tt = matchTimeText(e)
-					local aTxt = (tonumber(e.a) or 0) > 0 and (" A" .. tostring(tonumber(e.a) or 0)) or ""
-					parts[i] = string.format("%s %d-%d%s  G%d S%d ST%d%s%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, aTxt, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
+					parts[i] = Stats.matchLine(e)
 				end
 			end
 			local txt = #parts > 0 and table.concat(parts, "  ·  ") or "No matches yet"
@@ -9236,13 +9289,7 @@ local function makeUI()
 			end,
 			setReact = function(avg, last, log)
 				pcall(function()
-					local parts = {}
-					if type(log) == "table" then
-						for i = 1, math.min(#log, 8) do
-							parts[i] = tostring(math.floor(tonumber(log[i]) or 0))
-						end
-					end
-					reactPara:SetDesc(string.format("avg %d ms  ·  last %d ms  ·  log %s", tonumber(avg) or 0, tonumber(last) or 0, #parts > 0 and table.concat(parts, "  ") or "-"))
+					reactPara:SetDesc(Stats.reactText(avg, last, log))
 				end)
 			end,
 			setStall = function(chain, best, lastMs, feedback, total, perfect, offCenter)

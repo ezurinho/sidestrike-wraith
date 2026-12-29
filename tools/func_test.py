@@ -855,6 +855,13 @@ local rm = Stats.recentMatches({ "a", "b", "c", "d", "e", "f", "g", "h" }, 6)
 ok(#rm == 6 and rm[1] == "h" and rm[6] == "c", "recent matches newest first")
 ok(#Stats.recentMatches(nil, 6) == 0 and #Stats.recentMatches({}, 6) == 0, "recent matches empty")
 ok(#Stats.recentMatches({ "a", "b" }, 6) == 2 and Stats.recentMatches({ "a", "b" }, 6)[1] == "b", "recent matches short")
+ok(Stats.matchLine(nil) == "", "match line nil")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, m = "soccar" }) == "W 3-1  G2 S1 ST3", "match line plain")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, a = 1, st = 3, ot = 1, dur = 272, mvp = 1, mmr0 = 1200, mmr1 = 1218, m = "soccar" }) == "W 3-2  OT  ·  4:32  G2 S1 ST3 A1 +18 MVP", "match line full")
+ok(Stats.matchLine({ w = 0, d = 1, my = 2, op = 2, g = 1, s = 0, st = 1, mmr0 = 1300, mmr1 = 1295, m = "soccar" }) == "D 2-2  G1 S0 ST1 -5", "match line draw")
+ok(Stats.reactText(120, 100, { 100, 120 }) == "avg 120 ms  ·  last 100 ms  ·  log 100  120", "react text log")
+ok(Stats.reactText(nil, nil, nil) == "avg 0 ms  ·  last 0 ms  ·  log -", "react text nil")
+ok(Stats.reactText(118.6, 104.4, { 1, 2, 3, 4, 5, 6, 7, 8, 9 }) == "avg 119 ms  ·  last 104 ms  ·  log 1  2  3  4  5  6  7  8", "react text cap and round")
 
 -- daily goal hit and milestone hits on record
 Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
@@ -1843,7 +1850,7 @@ ok(Stats.tiltDesc(true, 2, 0) == "Pauses Auto Queue for 10 minutes after 3 losse
 ok(Stats.tiltDesc(true, 3, 599.6) == "Queue paused 10:00. Losses in a row: 3.", "tilt desc paused")
 ok(Stats.tiltDesc(true, 0, 0, 5) == "Pauses Auto Queue for 10 minutes after 3 losses in a row. Pauses so far: 5.", "tilt desc total")
 ok(Stats.tiltDesc(true, 3, 599.6, 2) == "Queue paused 10:00. Losses in a row: 3. Pauses so far: 2.", "tilt desc paused total")
-ok(Stats.tiltDesc(false, 2, 0, 5) == "Pauses Auto Queue for 10 minutes after 3 losses in a row. Off now.", "tilt desc off total")
+ok(Stats.tiltDesc(false, 2, 0, 5) == "Pauses Auto Queue for 10 minutes after 3 losses in a row. Off now. Pauses so far: 5.", "tilt desc off total")
 ok(Stats.dailyText(3, 1, 5, 0) == "W 3  ·  L 1  ·  Goals 5", "daily text plain")
 ok(Stats.dailyText(3, 1, 5, 2) == "W 3  ·  L 1  ·  Goals 5  ·  Tilts 2", "daily text tilts")
 ok(Stats.dailyText(nil, nil, nil, nil) == "W 0  ·  L 0  ·  Goals 0", "daily text defaults")

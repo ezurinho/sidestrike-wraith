@@ -695,3 +695,16 @@ text into the notice, so the bot keeps running.
   stall chain.
 - Copy Diag: adds `last session ...` from `sessionCopyText` when a
   session was saved.
+
+## Reaction, match line and shot reset (4.99.0)
+
+- Reaction time card: `UI.setReact` uses `Stats.reactText(avg, last,
+  log)` (`avg 120 ms  ·  last 100 ms  ·  log 100  120`).
+- Copy Stats: adds a `REACTION` line and a `HISTORY` line with the last
+  6 matches (`Stats.matchLine` joined by `  |  `). Copy Diag adds
+  `reaction ...` and `history ...`.
+- Train: a Reset Shot Stats button under the Shot list clears
+  `Stats.data.shots`, resets the streak and refreshes the shot card,
+  hit rate bar and Shot list (toast `SHOT STATS RESET`).
+- Toggles Tilt Guard note: `Pauses so far: N.` also shows when the
+  toggle is off.

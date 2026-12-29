@@ -508,7 +508,7 @@ env.SHOTS = {
 }
 env.SHOT_NAMES = { "FLIP SHOT", "DASH" }
 env.SHOT_DEF = { ["FLIP SHOT"] = env.SHOTS[1], ["DASH"] = env.SHOTS[2] }
-env.shotPeek = function(name) return { a = 0, h = 0, best = 0 } end
+env.shotPeek = function(name) local s = type(env.Stats) == "table" and type(env.Stats.data.shots) == "table" and env.Stats.data.shots[name] or nil; if type(s) == "table" then return s end; return { a = 0, h = 0, best = 0 } end
 env.shotRec = function(name) return { a = 0, h = 0, best = 0 } end
 env.state = { status = "LOBBY", action = "IDLE", running = true, startedAt = 0, stall = { chain = 0, best = 0, lastMs = 0, feedback = "HOLD JUMP ~0.2 s, THEN LT" }, shot = { name = "", on = false, active = false, hit = false, streak = 0, feedback = "PICK A SHOT AND PRESS PLAY" }, session = { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, startedAt = 0 }, warmup = { active = false, summary = "" } }
 env.Stats = { data = { total = { m = 3 }, days = {}, progress = { level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, winStreak = 3, lostStreak = 0, matches = 48, wins = 30, goals = 120, assists = 40, saves = 25, shots = 210 }, modes = { ["soccar:2:casual"] = { w = 5, l = 3, m = 8 } }, acts = { shot = 12, powershot = 2, fliphit = 5, aerial = 3, assist = 1 }, sessionList = { { w = 3, l = 1, mins = 14, xp = 240, at = 1 } }, waits = { ["soccar:2:casual"] = { n = 3, t = 126 } }, rewards = { xp = 1240, coins = 380, passXp = 620, matches = 12 }, lastReward = { xp = 120, coins = 45, passXp = 60 }, react = { avg = 120, last = 100, log = { 100, 120 } }, matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, mmr0 = 1200, mmr1 = 1218, t = 1 } } }, save = function() end, reset = function() end, clipText = function() return nil end, lastMatchText = function() return "W 3-1  G2 S1 ST3  +18 MMR  soccar" end, aerialText = function() return "hits 5/9  ·  low 2/4  mid 3/4  high 0/1\nbest lead +0.08 s  ·  games 3" end, kickText = function() return "goals 7/10 (70%)  ·  fake 4/5  gold 2/3  simple 1/2\nbest fake  ·  the bot picks it 2 of 3 kickoffs" end, kickData = function(d) return d or { w = 0, l = 0, by = {}, best = "", tries = 0 } end, kickAutoDesc = function() return "Auto uses fake (75% in 4 kickoffs). Or force one kickoff." end, boostText = function() return "touches 12  ·  kept 30% 10 (83%)  ·  empty 2\ngood reserve, keep it" end, boostData = function(d) return d or { n = 0, keep = 0, empty = 0 } end, dailyText = function(w, l, g, t) local txt = string.format("W %d  ·  L %d  ·  Goals %d", tonumber(w) or 0, tonumber(l) or 0, tonumber(g) or 0); if (tonumber(t) or 0) > 0 then txt = txt .. string.format("  ·  Tilts %d", tonumber(t)) end; return txt end, saveSession = function(s) env._savedSession = s; return {} end, blankSession = function() return { stalls = 0, bestChain = 0, goals = 0, saves = 0, shots = {}, xp = 0, coins = 0, passXp = 0, mvps = 0, w = 0, l = 0, startedAt = 123 } end, summary = function() return { vals = {}, hist = {} } end, exportText = function() return "{}" end, importText = function() return true end }
@@ -528,6 +528,30 @@ env.Stats.recentMatches = function(list, n)
 		if e ~= nil then out[i] = e end
 	end
 	return out
+end
+env.Stats.matchLine = function(e)
+	if type(e) ~= "table" then return "" end
+	local tag = e.w == 1 and "W" or ((e.d == 1) and "D" or "L")
+	local delta = ""
+	if tonumber(e.mmr0) and tonumber(e.mmr1) then
+		local d = tonumber(e.mmr1) - tonumber(e.mmr0)
+		delta = string.format(" %s%d", d >= 0 and "+" or "", math.floor(d + 0.5))
+	end
+	local tt = ""
+	if e.ot == 1 then
+		tt = string.format("OT  ·  %d:%02d", math.floor((tonumber(e.dur) or 0) / 60), math.floor((tonumber(e.dur) or 0) % 60))
+	elseif (tonumber(e.dur) or 0) > 0 then
+		tt = string.format("%d:%02d", math.floor((tonumber(e.dur) or 0) / 60), math.floor((tonumber(e.dur) or 0) % 60))
+	end
+	local aTxt = (tonumber(e.a) or 0) > 0 and (" A" .. tostring(tonumber(e.a) or 0)) or ""
+	return string.format("%s %d-%d%s  G%d S%d ST%d%s%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, aTxt, delta, (tonumber(e.mvp) == 1 and " MVP" or ""))
+end
+env.Stats.reactText = function(avg, last, log)
+	local parts = {}
+	if type(log) == "table" then
+		for i = 1, math.min(#log, 8) do parts[i] = tostring(math.floor(tonumber(log[i]) or 0)) end
+	end
+	return string.format("avg %d ms  ·  last %d ms  ·  log %s", math.floor((tonumber(avg) or 0) + 0.5), math.floor((tonumber(last) or 0) + 0.5), #parts > 0 and table.concat(parts, "  ") or "-")
 end
 env.setclipboard = function(t) env._clip = t end
 env.applyRankPreset = function() end
@@ -849,6 +873,40 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not clipStats:find("TILT  guard off  loss run 0  paused 0:00  tilts 0  ·  total 5", 1, true) then
 		error("Copy Stats TILT line: " .. clipStats)
 	end
+	if not clipStats:find("REACTION  avg 120 ms  ·  last 100 ms  ·  log 100  120", 1, true) then
+		error("Copy Stats REACTION line: " .. clipStats)
+	end
+	if not clipStats:find("HISTORY  L 1-2  G0 S1 ST1 A1  |  W 3-1  G2 S1 ST3 +18", 1, true) then
+		error("Copy Stats HISTORY line: " .. clipStats)
+	end
+	local trainTab = env.WINDUI_MOCK.window.tabs[5]
+	local resetShotBtn
+	for _, e in ipairs(trainTab.elements) do
+		if e.__type == "Button" and e.opts.Title == "Reset Shot Stats" then
+			resetShotBtn = e
+		end
+	end
+	if not resetShotBtn then
+		error("Reset Shot Stats button missing")
+	end
+	env.Stats.data.shots = { ["FLIP SHOT"] = { a = 5, h = 3, best = 2 } }
+	env.state.shot.streak = 2
+	resetShotBtn.opts.Callback()
+	if env.Stats.data.shots ~= nil then
+		error("Reset Shot Stats did not clear shots")
+	end
+	if env.state.shot.streak ~= 0 then
+		error("Reset Shot Stats did not clear streak: " .. tostring(env.state.shot.streak))
+	end
+	local shotListPara
+	for _, e in ipairs(trainTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Shot list" then
+			shotListPara = e
+		end
+	end
+	if not shotListPara or shotListPara.opts.Desc ~= "FLIP SHOT 0/0  ·  DASH 0/0" then
+		error("Shot list after reset: " .. tostring(shotListPara and shotListPara.opts.Desc))
+	end
 	local copySetupBtn
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[2].elements) do
 		if e.__type == "Button" and e.opts.Title == "Copy Setup" then
@@ -1028,6 +1086,15 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	local histFirst = string.match(tostring(histPara.opts.Desc), "^([^\n]*)")
 	if histFirst ~= "W 3-2  OT  ·  4:32  G2 S1 ST3 A1" then
 		error("Match history first line: " .. tostring(histFirst))
+	end
+	local reactPara
+	for _, e in ipairs(statsTab.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Reaction time" then
+			reactPara = e
+		end
+	end
+	if not reactPara or reactPara.opts.Desc ~= "avg 120 ms  ·  last 100 ms  ·  log 100  120" then
+		error("Reaction time desc: " .. tostring(reactPara and reactPara.opts.Desc))
 	end
 	local sessionsPara
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[7].elements) do

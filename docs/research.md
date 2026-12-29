@@ -1712,3 +1712,39 @@ What was skipped:
   match_sim (team pass) or have no model to measure (feather boost,
   slow approach, side tackle).
 - Resume Queue button: still redundant with the toggle and the timer.
+
+## Round 4.99.0 research review
+
+No new web search was made this round: the daily web search limit
+returns on 2026-12-30 at 00:00 UTC. The round uses the notes already
+in this file and makes no new claims.
+
+What was adopted (from notes already in this file):
+
+- Reaction line in Copy Stats and Copy Diag: the Reaction time card
+  (reaction log note from 4.44.0) built its text inline in UI.setReact.
+  The pure function Stats.reactText now builds the text (UI.setReact
+  uses it), Copy Stats adds a REACTION line and Copy Diag adds
+  "reaction ..." when reaction times were logged.
+- Reset Shot Stats button: the Shot Trainer notes (4.71.0 to 4.80.0)
+  save hits, attempts and best per shot (Stats.data.shots); there was
+  no way to clear them. Train adds a Reset Shot Stats button that
+  clears Stats.data.shots, resets the streak and refreshes the shot
+  card, hit rate bar and Shot list.
+- Tilt Guard note total when off: the total pauses from 4.97.0 and the
+  Toggles note from 4.98.0 now show "Pauses so far: N." also when the
+  toggle is off, so turning the guard off still shows how often it
+  paused.
+- Match line and history in Copy Stats and Copy Diag: the Match
+  history line format lived inline in renderMatches. The pure function
+  Stats.matchLine formats one match (renderMatches uses it); Copy
+  Stats adds a HISTORY line with the last 6 matches (newest first via
+  Stats.recentMatches from 4.98.0) and Copy Diag adds "history ...".
+
+What was skipped:
+
+- New movement, kickoff or boost rules: all the candidate changes in
+  the 4.85.0 to 4.87.0 notes were either tested and lost in
+  match_sim (team pass) or have no model to measure (feather boost,
+  slow approach, side tackle).
+- Resume Queue button: still redundant with the toggle and the timer.

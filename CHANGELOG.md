@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.99.0
+- Reaction text: Stats.reactText is the pure text for the Reaction time
+  card (used by UI.setReact); Copy Stats adds a REACTION line and Copy
+  Diag adds "reaction ..." when reaction times were logged.
+- Train adds a Reset Shot Stats button: clears every shot's hits,
+  attempts and best, resets the shot card, hit rate bar and streak.
+- Toggles Tilt Guard note shows "Pauses so far: N." also when off.
+- Stats.matchLine formats one match (used by Match history); Copy Stats
+  adds a HISTORY line with the last 6 matches and Copy Diag adds
+  "history ...".
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 7 checks (1575 total). ui_mount checks the
+  Reaction time card, Copy Stats REACTION/HISTORY lines and the Reset
+  Shot Stats button. check.py adds 4.99.0 needles. Loader pinned to
+  v4.99.0.
+
 ## 4.98.0
 - Match history opens newest first: Stats.recentMatches(list, n) builds
   the newest-first list; the panel open render and Stats.summary use it.
