@@ -1,5 +1,21 @@
 # Changelog
 
+## 5.2.0
+- Auto Queue connection guards are pure helpers:
+  `Stats.queueGuard(ping, jitter, wasBad)` returns `(bad, event)` with
+  hysteresis (pause at ping > 250 ms or jitter > 90 ms; resume only at
+  ping <= 180 ms and jitter <= 60 ms; event is paused, resumed or empty).
+  `Stats.rankedGuard(ping, jitter, ranked)` flags ranked queues above
+  180 ms ping or 60 ms jitter. `manageQueue` uses both helpers and the
+  toasts fire only on transitions.
+- Turning Auto Queue off clears `state.queueBad`, `state.rankedBad`,
+  `state.partySize` and `state.partyNames`, so the lobby status returns
+  to `LOBBY` instead of staying `QUEUE PAUSED` after the line recovers.
+- Docs: docs/mechanics.md adds the Auto Queue guard helpers and off reset.
+- Tests: func_test adds 16 checks (1655 total). offline_harness and
+  run_harness add GUARDOFF / GUARDBACK checks. check.py adds 5.2.0
+  needles. Loader pinned to v5.2.0.
+
 ## 5.1.0
 - New autonomous Agent toggle (off by default): no LLM. Observes ping,
   jitter, loss streak, win streak, recent form and weak shot; decides

@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v4.67.0
+	Sidestrike Wraith v5.2.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "5.1.0"
+local VERSION = "5.2.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.

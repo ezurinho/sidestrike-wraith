@@ -1115,7 +1115,7 @@ Kickoff Lab button; the COACH tip warns when you lose more than half of
 rival touch first on purpose. Offline table: docs/research.md (FAKE
 97%, GOLD and SIMPLE 94%, PANCAKE 33%).
 
-## Auto Queue connection guard pure helpers and off reset (v5.1)
+## Auto Queue connection guard pure helpers and off reset (v5.2)
 
 - `Stats.queueGuard(ping, jitter, wasBad)` returns `(bad, event)` with the
   same thresholds as `manageQueue` (pause at ping > 250 ms or jitter > 90 ms,

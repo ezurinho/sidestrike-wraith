@@ -393,6 +393,8 @@ def main():
     "if (state.agentHoldUntil or 0) > now then", "Agent: ON  ·  last: ",
     "Agent: OFF  ·  turn on in Toggles", "AGENT  \" .. Stats.agentActText(act)",
     "Stats.tiltDo(now)", "Stats.data.agent = nil", "dec.agent",
+    "function Stats.queueGuard(ping, jitter, wasBad)", "function Stats.rankedGuard(ping, jitter, ranked)",
+    "state.queueBad = false",
     "#4D9FFF", "#FF7A3D", "#2BD576", "#B06CFF", "#0A0E1A", "#131A2E", "#283456", "#F4F7FF", "#9CA8C8", "#1C2646", "#16203A",
     "Title = \"Win rate\"", "Title = \"Hit rate\"",
 ):
