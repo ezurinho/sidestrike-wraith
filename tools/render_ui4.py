@@ -588,7 +588,7 @@ def page_stats(d, x, y, w):
     card(d, x, y, w, 54)
     txt(d, x + 12, y + 3, "Coach", "semi", 11.5, TEXT)
     txt(d, x + 12, y + 17, "WIN 3-1  ·  goals 2  ·  saves 1  ·  hits 5  top 38 m/s", "mono", 8.5, TEXT)
-    txt(d, x + 12, y + 29, "event pts 190  ·  dodges 4  ·  power 2  flip 5", "mono", 8.5, MUTED)
+    txt(d, x + 12, y + 29, "event pts 190  ·  dodges 4  ·  power 2  flip 5  ·  bumps 2", "mono", 8.5, MUTED)
     txt(d, x + 12, y + 41, "TIP  chain the stall with jump ~0.2 s + LT", "mono", 8.5, BLUE)
     y += 56
     card(d, x, y, w, 28)

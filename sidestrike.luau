@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.72.0"
+local VERSION = "4.73.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3381,6 +3381,11 @@ if type(ClientState.on) == "function" then
 				if m then
 					m.dodges = (m.dodges or 0) + 1
 				end
+			elseif ev == "bump" and mySlot ~= nil and (d == mySlot or e == mySlot) then
+				local m = state.match
+				if m then
+					m.bumps = (m.bumps or 0) + 1
+				end
 			elseif ev == "flipreset" and mySlot ~= nil and a == mySlot then
 				state.fxResetAt = os.clock()
 			elseif ev == "save" and mySlot ~= nil and a ~= nil then
@@ -5651,6 +5656,8 @@ local function step()
 						tip = "run to the ball sooner"
 					elseif (m.boost or 0) > 60 then
 						tip = "save boost for shots"
+					elseif (m.bumps or 0) >= 3 then
+						tip = "keep space from the rival, you got bumped"
 					elseif (m.goals or 0) >= 2 then
 						tip = "nice goals, keep going"
 					end
@@ -5663,6 +5670,9 @@ local function step()
 					local ptsTxt = (m.points or 0) > 0 and string.format("  |  event pts %d", m.points) or ""
 					if (m.dodges or 0) > 0 then
 						ptsTxt = ptsTxt .. string.format("  |  dodges %d", m.dodges)
+					end
+					if (m.bumps or 0) > 0 then
+						ptsTxt = ptsTxt .. string.format("  |  bumps %d", m.bumps)
 					end
 					local txt = string.format("COACH %s %s  goals %d  saves %d  |  aerials %d/%d%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, m.aerialHits or 0, m.aerials or 0, stallTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, tip)
 					UI.setCoach(txt)
@@ -6333,7 +6343,7 @@ local function step()
 		end
 		state.queueWait = nil
 		state.queueWaitKey = nil
-		state.match = { boost = 0, aerials = 0, aerialHits = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, heat = { 0, 0, 0, 0, 0, 0 }, at = now }
+		state.match = { boost = 0, aerials = 0, aerialHits = 0, bumps = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, heat = { 0, 0, 0, 0, 0, 0 }, at = now }
 		state.lastMyScore = nil
 		state.lastMySaves = nil
 		state.wasNearBall = false
@@ -6528,7 +6538,7 @@ local function step()
 		state.partyToast = false
 	end
 	if not state.match then
-		state.match = { boost = 0, aerials = 0, aerialHits = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, at = now }
+		state.match = { boost = 0, aerials = 0, aerialHits = 0, bumps = 0, touches = 0, goals = 0, saves = 0, outOfPos = 0, stalls = 0, bestChain = 0, offCenter = 0, shots = 0, at = now }
 	end
 	if jp and action == "AERIAL" and state.brainState ~= "AERIAL" then
 		state.match.aerials = (state.match.aerials or 0) + 1

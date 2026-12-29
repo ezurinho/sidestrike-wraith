@@ -624,3 +624,9 @@ text into the notice, so the bot keeps running.
 - STATS `Aerial Lab` card: second line now shows the tuned lead for each
   band: `lead low 0 s  ·  mid +0.08 s  ·  high 0 s  ·  games 3`.
 - Stats render: same line in the `Aerial Lab` card; page height stays 702.
+
+## Bump counter (4.73.0)
+
+- STATS Coach card: second line adds `bumps 2` when the match had bumps.
+- Coach render: `event pts 190  ·  dodges 4  ·  power 2  flip 5  ·  bumps 2`.
+- New TIP text: `keep space from the rival, you got bumped`.

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.72.0
+# Sidestrike Wraith v4.73.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.72.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.73.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,15 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.73.0:
+- **Bump counter**: the bot now reads the game `bump` fx event (car bump
+  between two cars, ActionPredict.lua `carbump`). Every bump that involves
+  your car counts for the match and shows in the COACH line as `bumps N`.
+- **Coach tip**: when the rival bumps you 3 times or more in a match, the
+  TIP says `keep space from the rival, you got bumped`.
+- **Render**: the Coach card second line adds `bumps 2`.
+- Tests: check.py adds 4.73.0 needles. Loader pinned to v4.73.0.
 
 New in 4.72.0:
 - **Aerial Lab per band**: each height band (`low`, `mid`, `high`) now has
@@ -958,7 +967,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.72)
+## Status (v4.73)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -1035,7 +1044,7 @@ keeper jumps and the Season Pass Premium tag, the Game state card with
 OK / WAIT / ERROR and queue / party / tourney / afk / rejoin states, the
 party invite toast, the offline harness end to end auto play check, the
 Aerial Lab card with the jump lead bandit per height band, the course and
-showcase toasts.
+showcase toasts, the bump counter and the bump coach tip.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.

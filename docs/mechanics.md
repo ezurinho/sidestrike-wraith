@@ -1043,3 +1043,14 @@ With the brain the rotation clearly pays: fewer goals against in both modes
   lead and the global lead.
 - Card: `hits 5/9 (56%)  ·  low 2/4  mid 3/4  high 0/1` and
   `lead low 0 s  ·  mid +0.08 s  ·  high 0 s  ·  games 3`.
+
+## Bump counter and coach tip (v4.73)
+
+- Game event: ActionPredict.lua `carbump` plays `bump` with (x, y, 20,
+  slotA, slotB); `slotOf("bump", ...)` returns my slot when either car is
+  mine, so the client only sends bumps that involve the local player.
+- Bot: the fx listener adds `m.bumps` for `ev == "bump"` when `d` or `e`
+  is my slot. The match table starts with `bumps = 0`.
+- COACH: the second line adds `bumps N` when N > 0 (after dodges).
+- TIP: when `bumps >= 3` the tip is `keep space from the rival, you got
+  bumped` (after the boost tip, before the goals tip).

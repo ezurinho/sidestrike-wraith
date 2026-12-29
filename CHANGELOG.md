@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.73.0
+- Bump counter: the bot reads the game bump fx event (car bump between two
+  cars, ActionPredict.lua carbump). Every bump that involves your car
+  counts for the match and shows in the COACH line as bumps N.
+- Coach tip: when the rival bumps you 3 times or more in a match, the TIP
+  says "keep space from the rival, you got bumped".
+- Render: the Coach card second line adds bumps 2.
+- Tests: check.py adds 4.73.0 needles. Loader pinned to v4.73.0.
+
 ## 4.72.0
 - Aerial Lab per band: each height band (low, mid, high) has its own lead
   counts and its own best jump lead. The bot uses the band's best lead 2
