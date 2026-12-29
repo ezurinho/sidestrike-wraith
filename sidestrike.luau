@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.73.0"
+local VERSION = "4.74.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4405,7 +4405,7 @@ local function decide(now)
 			sTxt = sessionState(session, type(st) == "table" and st.practice == true)
 		end)
 		if session == nil then
-			state.status = (ClientState.queue ~= nil) and "QUEUE" or (state.partyWait and "PARTY" or "LOBBY")
+			state.status = (ClientState.queue ~= nil) and "QUEUE" or (state.queueBad and "QUEUE PAUSED" or (state.partyWait and "PARTY" or "LOBBY"))
 		elseif session.phase ~= "results" and sTxt ~= "" then
 			state.status = sTxt
 			if sTxt == "REPLAY" or sTxt == "SPECTATING" then
@@ -5292,6 +5292,30 @@ end
 
 local function manageQueue(now)
 	if CONFIG.training then
+		return
+	end
+	-- connection guard: do not join a new queue while ping or jitter is bad
+	local pingNow = tonumber(state.lastPing)
+	local jitNow = tonumber(state.lastJitter)
+	local badNow = (pingNow ~= nil and pingNow > 250) or (jitNow ~= nil and jitNow > 90)
+	if state.queueBad then
+		if not badNow and (pingNow == nil or pingNow <= 180) and (jitNow == nil or jitNow <= 60) then
+			state.queueBad = false
+			if UI and UI.notify then
+				UI.notify("AUTO QUEUE RESUMED", true)
+			end
+		else
+			return
+		end
+	elseif badNow then
+		state.queueBad = true
+		if UI and UI.notify then
+			if pingNow ~= nil and pingNow > 250 then
+				UI.notify("AUTO QUEUE PAUSED  ping " .. tostring(math.floor(pingNow)) .. " ms", false)
+			else
+				UI.notify("AUTO QUEUE PAUSED  jitter " .. tostring(math.floor(jitNow or 0)) .. " ms", false)
+			end
+		end
 		return
 	end
 	local qmax = tonumber(CONFIG.autoQueueMax) or 0

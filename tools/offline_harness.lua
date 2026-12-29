@@ -310,7 +310,8 @@ local HttpService = {
 	JSONDecode = function(self, s) return {} end,
 }
 local SoundService = {}
-local StatsService = { Network = { ServerStatsItem = { ["Data Ping"] = { GetValue = function() return 42 end } } } }
+local pingValue = 42
+local StatsService = { Network = { ServerStatsItem = { ["Data Ping"] = { GetValue = function() return pingValue end } } } }
 local services = {
 	Players = Players,
 	ReplicatedStorage = ReplicatedStorage,
@@ -457,7 +458,16 @@ if api and api.config then
 	ClientState.session = nil
 	ClientState.queue = nil
 	actCalls = {}
+	pingValue = 400
+	runTicks(90)
 	api.config.autoQueue = true
+	runTicks(150)
+	local badAct = 0
+	for _, c in ipairs(actCalls) do
+		if c.name == "playPublic" then badAct = badAct + 1 end
+	end
+	print("QUEUEBAD act=" .. (badAct == 0 and "none" or "playPublic"))
+	pingValue = 42
 	runTicks(150)
 	api.config.autoQueue = false
 	local qAct = ""

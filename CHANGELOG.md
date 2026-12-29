@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.74.0
+- Auto Queue connection guard: Auto Queue pauses when ping is over 250 ms
+  or jitter is over 90 ms (toast "AUTO QUEUE PAUSED  ping 320 ms" or
+  "jitter 120 ms", Live card shows QUEUE PAUSED) and resumes when ping is
+  180 ms or less and jitter 60 ms or less (toast "AUTO QUEUE RESUMED").
+- Harness: checks the guard too (ping 400 ms -> no playPublic, ping 42 ms
+  -> playPublic).
+- Tests: check.py adds 4.74.0 needles. Loader pinned to v4.74.0.
+
 ## 4.73.0
 - Bump counter: the bot reads the game bump fx event (car bump between two
   cars, ActionPredict.lua carbump). Every bump that involves your car

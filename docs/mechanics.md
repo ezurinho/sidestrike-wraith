@@ -1054,3 +1054,18 @@ With the brain the rotation clearly pays: fewer goals against in both modes
 - COACH: the second line adds `bumps N` when N > 0 (after dodges).
 - TIP: when `bumps >= 3` the tip is `keep space from the rival, you got
   bumped` (after the boost tip, before the goals tip).
+
+## Auto Queue connection guard (v4.74)
+
+- `manageQueue(now)` reads `state.lastPing` (readPing: NetStats Data Ping
+  or ClientState.netRtt) and `state.lastJitter` (pingJitter of
+  ClientState.jitterWindow), both refreshed every second in step.
+- Pause: ping > 250 ms or jitter > 90 ms. The first time it toasts
+  `AUTO QUEUE PAUSED  ping <ms> ms` (or `jitter <ms> ms`) and returns
+  before any `ClientState.act` call, so no queue is joined.
+- Resume: ping <= 180 ms and jitter <= 60 ms (hysteresis so a shaky line
+  does not flap). It toasts `AUTO QUEUE RESUMED` and queues again.
+- Live card: while paused and not in a queue, the status is `QUEUE PAUSED`.
+- Harness: `tools/offline_harness.lua` sets the mock ping to 400 ms and
+  checks that Auto Queue sends nothing (`QUEUEBAD act=none`), then back to
+  42 ms and checks `playPublic` is called again.

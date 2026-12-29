@@ -630,3 +630,10 @@ text into the notice, so the bot keeps running.
 - STATS Coach card: second line adds `bumps 2` when the match had bumps.
 - Coach render: `event pts 190  ·  dodges 4  ·  power 2  flip 5  ·  bumps 2`.
 - New TIP text: `keep space from the rival, you got bumped`.
+
+## Auto Queue connection guard (4.74.0)
+
+- New toasts: `AUTO QUEUE PAUSED  ping 320 ms`, `AUTO QUEUE PAUSED  jitter
+  120 ms` and `AUTO QUEUE RESUMED`.
+- Live card: shows `QUEUE PAUSED` while Auto Queue waits for a better
+  connection.

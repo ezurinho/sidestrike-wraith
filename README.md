@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.73.0
+# Sidestrike Wraith v4.74.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.73.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.74.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,18 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.74.0:
+- **Auto Queue connection guard**: Auto Queue no longer joins a new queue
+  while the connection is bad. It pauses when ping is over 250 ms or
+  jitter is over 90 ms, toasts `AUTO QUEUE PAUSED  ping 320 ms` (or
+  `jitter 120 ms`), and the Live card shows `QUEUE PAUSED`. It resumes
+  when ping is back to 180 ms or less and jitter to 60 ms or less, with
+  the toast `AUTO QUEUE RESUMED`.
+- **Harness**: the offline harness now checks the guard too: with ping
+  400 ms Auto Queue sends nothing (`QUEUEBAD act=none`), with ping 42 ms
+  it calls `playPublic` again.
+- Tests: check.py adds 4.74.0 needles. Loader pinned to v4.74.0.
 
 New in 4.73.0:
 - **Bump counter**: the bot now reads the game `bump` fx event (car bump
@@ -967,7 +979,7 @@ New in 4.38.0:
 
 Every toggle is explained in [docs/toggles.md](docs/toggles.md).
 
-## Status (v4.73)
+## Status (v4.74)
 
 Everything below is checked offline: the Lua parser, the real Luau compiler
 (`luau-compile`), functional tests of the pure logic (`tools/func_test.py`),
@@ -1044,7 +1056,7 @@ keeper jumps and the Season Pass Premium tag, the Game state card with
 OK / WAIT / ERROR and queue / party / tourney / afk / rejoin states, the
 party invite toast, the offline harness end to end auto play check, the
 Aerial Lab card with the jump lead bandit per height band, the course and
-showcase toasts, the bump counter and the bump coach tip.
+showcase toasts, the bump counter, the bump coach tip and the Auto Queue connection guard.
 
 Still to polish:
 - Live matches: the sim is a model. Everything needs a real match check.
