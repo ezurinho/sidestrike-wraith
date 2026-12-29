@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.83.0
+# Sidestrike Wraith v4.84.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.83.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.84.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,23 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.84.0:
+- **Saved session kickoffs**: the saved session record now keeps the
+  kickoff wins and losses, so About "Last session", Copy Session and
+  Recent sessions show `kickoffs 3/4` after a reload too.
+- **Recent sessions kickoffs**: each line in About "Recent sessions"
+  adds `kickoffs 3/4` when that session played kickoffs.
+- **Live Kickoff Lab card**: the Kickoff Lab card and the Kickoff
+  dropdown in Tune now update while you play, not only after a reset.
+- **Kickoff dropdown hint**: the Kickoff dropdown in Tune shows the
+  current auto pick, like "Auto uses fake (75% in 4 kickoffs)".
+- **Research review**: docs/research.md has the 4.84.0 search notes
+  (GINX best 2v2 kickoffs, TechRaptor Sideswipe tips, Path of Botting
+  movement, Synthar changelog) and why no new mechanic was added.
+- Tests: func_test adds 7 checks (Recent sessions kickoffs, Kickoff
+  dropdown hint empty, best, forced and simple only). check.py adds
+  4.84.0 needles. Loader pinned to v4.84.0.
 
 New in 4.83.0:
 - **Session kickoffs**: the session summary (About "Last session", Copy

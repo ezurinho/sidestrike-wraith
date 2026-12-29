@@ -1114,3 +1114,49 @@ Sources read for this round:
   lost every kickoff (0%).
 - Angled deflection toward a flank: the game is 2D on a vertical plane,
   there is no flank to aim at.
+
+## Round 4.84.0 research review (deep search first)
+
+Sources read for this round:
+
+- GINX "Best 2v2 kickoffs in Rocket League Sideswipe": there is nothing
+  wrong with a classic kickoff; let the first man go and have the
+  second man sit back until the ball is settled.
+- TechRaptor "Rocket League Sideswipe Tips and Beginner's Guide":
+  watch your partner. If they push forward, sit further back toward
+  your own goal.
+- Path of Botting "Movement & Positioning": the cursor glides to its
+  target on a smooth curved path at a hand's speed, then clicks; it
+  never snaps from point to point.
+- Synthar changelog (v60): EMA smoothing is a real control with its
+  own toggle and strength slider; movement paths each move their own
+  way.
+- Tribot "April 2026 Update: Acting Like a Human": mouse movement
+  follows natural curves and spline paths instead of simple offsets.
+
+### What was adopted
+
+- The 2v2 support rule matches the GINX and TechRaptor advice: when
+  the partner is closer to the ball, the bot already holds 4 units
+  behind the ball toward its own goal at height 2.0 (SUPPORT). No
+  change needed.
+- Smooth stick movement (stickStep in v4.77.0, band-limited tremor in
+  v4.82.0) already covers the Path of Botting, Synthar and Tribot
+  notes about gliding, smoothing and curved paths. A spline path would
+  add lag to a game where the stick is a direction, not a cursor.
+- Session records now save the kickoff wins and losses, so the kickoff
+  line that 4.83.0 added to the summary survives a reload and shows
+  up in Recent sessions.
+- The Kickoff Lab card and the Tune Kickoff dropdown now refresh
+  during play, and the dropdown hint shows the current auto pick.
+
+### What was skipped
+
+- Sitting further back in SUPPORT (larger than 4 units): the current
+  hold is already behind the ball and match_sim shows the 2v2 brain
+  wins 8-2; moving it back would leave the second ball unclaimed.
+- Cursor spline paths and click settle timers: this bot drives a
+  virtual stick, not a mouse; there is no click to settle.
+- EMA strength slider: the stick step is already tied to the Humanizer
+  level (normal 0.5, high 0.42, low 0.6) and a second slider would
+  only duplicate the Legit Level dropdown.

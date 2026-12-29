@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.84.0
+- Saved session kickoffs: the session record keeps kickoff wins and
+  losses, so About "Last session", Copy Session, Recent sessions and
+  the end-of-session print show kickoffs after a reload.
+- Recent sessions lines add "kickoffs 3/4" when that session played
+  kickoffs.
+- Live Kickoff Lab card: the Kickoff Lab card and the Tune Kickoff
+  dropdown update while you play.
+- Kickoff dropdown hint: shows the current auto pick ("Auto uses fake
+  (75% in 4 kickoffs). Or force one kickoff.") and the forced pick.
+- Research review in docs/research.md (GINX best 2v2 kickoffs,
+  TechRaptor Sideswipe tips, Path of Botting movement, Synthar
+  changelog).
+- Tests: func_test adds 7 checks. check.py adds 4.84.0 needles. Loader
+  pinned to v4.84.0.
+
 ## 4.83.0
 - Session kickoffs: session summary, Copy Session and the About "Last
   session" card show kickoffs when there are kickoff results.

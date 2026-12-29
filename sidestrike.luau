@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.83.0"
+local VERSION = "4.84.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3123,6 +3123,8 @@ function Stats.summary()
 			matchSig = tostring(lastM.t) .. ":" .. tostring(lastM.mmr1) .. ":" .. tostring(n)
 		end
 	end
+	local kdS = Stats.kickData(Stats.data.kick)
+	local kdSig = tostring(kdS.w) .. ":" .. tostring(kdS.l) .. ":" .. tostring(Stats.kickBest(kdS))
 	return {
 		vals = vals,
 		line = line,
@@ -3134,7 +3136,7 @@ function Stats.summary()
 		acts = actsText(Stats.data.acts),
 		rankHist = rankHist,
 		matches = matchList,
-		sig = table.concat(vals, "|") .. "|" .. line .. "|" .. rk .. "|" .. all .. "|" .. table.concat(hist, ",") .. "|" .. mapsTxt .. "|" .. rankHist .. "|" .. matchSig,
+		sig = table.concat(vals, "|") .. "|" .. line .. "|" .. rk .. "|" .. all .. "|" .. table.concat(hist, ",") .. "|" .. mapsTxt .. "|" .. rankHist .. "|" .. matchSig .. "|" .. kdSig,
 	}
 end
 
@@ -4133,6 +4135,22 @@ function Stats.kickText(k, forced)
 	return string.format("goals %d/%d (%d%%)  ·  %s\n%s", d.w, n, pct, table.concat(parts, "  "), bestTxt)
 end
 
+function Stats.kickAutoDesc(k, forced)
+	local d = Stats.kickData(k)
+	local best = Stats.kickBest(d)
+	local f = tostring(forced or "Auto")
+	if f ~= "Auto" and f ~= "" then
+		return "Forced " .. string.lower(f) .. ". Set Kickoff to Auto to use the best rate."
+	end
+	local b = (best == "FAKE" or best == "GOLD") and d.by[best] or nil
+	if b and (b.w + b.l) > 0 then
+		local n = b.w + b.l
+		local pct = math.floor((b.w / n) * 100 + 0.5)
+		return string.format("Auto uses %s (%d%% in %d kickoffs). Or force one kickoff.", string.lower(best), pct, n)
+	end
+	return "Auto uses the Kickoff Lab best rate. Or force one kickoff."
+end
+
 Stats.data.kick = Stats.kickData(Stats.data.kick)
 
 -- ======================= game state reading =======================
@@ -4384,7 +4402,12 @@ local function sessionsText(list)
 					stamp = t
 				end
 			end
-			out[#out + 1] = string.format("%s  W %d  L %d  ·  %d min  ·  XP +%d", stamp, tonumber(s.w) or 0, tonumber(s.l) or 0, tonumber(s.mins) or 0, tonumber(s.xp) or 0)
+			local line = string.format("%s  W %d  L %d  ·  %d min  ·  XP +%d", stamp, tonumber(s.w) or 0, tonumber(s.l) or 0, tonumber(s.mins) or 0, tonumber(s.xp) or 0)
+			local kw, kl = tonumber(s.kickW) or 0, tonumber(s.kickL) or 0
+			if kw + kl > 0 then
+				line = line .. string.format("  ·  kickoffs %d/%d", kw, kw + kl)
+			end
+			out[#out + 1] = line
 		end
 	end
 	if #out == 0 then
@@ -8027,8 +8050,12 @@ local function makeUI()
 		addSlider(TabTune, "stickPower", "Stick Power", "How far the stick goes. 100% is full power.", 0.4, 1, 0.01)
 		addSlider(TabTune, "stickSpeed", "Stick Speed", "How fast the bot moves the stick.", 0.2, 1, 0.01)
 		TabTune:Section({ Title = "Kickoff" })
-		addDropdown(TabTune, "kickoff", "Kickoff", "Auto uses the Kickoff Lab best rate. Or force one kickoff.", { "Auto", "FAKE", "GOLD", "SIMPLE" }, function(v)
+		local kickDrop
+		kickDrop = addDropdown(TabTune, "kickoff", "Kickoff", Stats.kickAutoDesc(Stats.data.kick, CONFIG.kickoff), { "Auto", "FAKE", "GOLD", "SIMPLE" }, function(v)
 			state.statsSig = nil
+			pcall(function()
+				kickDrop:SetDesc(Stats.kickAutoDesc(Stats.data.kick, CONFIG.kickoff))
+			end)
 			notify(v == "Auto" and "KICKOFF  auto" or ("KICKOFF  " .. string.lower(tostring(v))), true)
 		end)
 		TabTune:Section({ Title = "Audio" })
@@ -8831,6 +8858,10 @@ local function makeUI()
 					modesPara:SetDesc(modesText(Stats.data.modes))
 					actsPara:SetDesc(actsText(Stats.data.acts))
 					aerialPara:SetDesc(Stats.aerialText(Stats.data.aerial))
+					kickPara:SetDesc(Stats.kickText(Stats.data.kick, CONFIG.kickoff))
+					pcall(function()
+						kickDrop:SetDesc(Stats.kickAutoDesc(Stats.data.kick, CONFIG.kickoff))
+					end)
 					milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(Stats.data.progress))
 					earnPara:SetDesc(earningsText(Stats.data.rewards, Stats.data.lastReward))
 					refreshDaily()
@@ -8967,7 +8998,7 @@ stop = function()
 			total = total + (tonumber(v) or 0)
 		end
 		local mins = math.floor((os.clock() - (s.startedAt or os.clock())) / 60)
-		local rec = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, mins = mins, at = os.time() }
+		local rec = { stalls = s.stalls or 0, bestChain = s.bestChain or 0, goals = s.goals or 0, saves = s.saves or 0, shots = total, shotList = shots, xp = s.xp or 0, coins = s.coins or 0, passXp = s.passXp or 0, mvps = s.mvps or 0, w = s.w or 0, l = s.l or 0, kickW = s.kickW or 0, kickL = s.kickL or 0, mins = mins, at = os.time() }
 		Stats.data.lastSession = rec
 		if type(Stats.data.sessionList) ~= "table" then
 			Stats.data.sessionList = {}
@@ -8987,7 +9018,7 @@ stop = function()
 	pcall(function()
 		local ls = Stats.data.lastSession
 		if type(ls) == "table" then
-			print("[sidestrike-wraith] " .. sessionSummary({ stalls = ls.stalls, bestChain = ls.bestChain, goals = ls.goals, saves = ls.saves, shots = ls.shotList, xp = ls.xp, coins = ls.coins, passXp = ls.passXp, mvps = ls.mvps, w = ls.w, l = ls.l }, ls.mins))
+			print("[sidestrike-wraith] " .. sessionSummary({ stalls = ls.stalls, bestChain = ls.bestChain, goals = ls.goals, saves = ls.saves, shots = ls.shotList, xp = ls.xp, coins = ls.coins, passXp = ls.passXp, mvps = ls.mvps, w = ls.w, l = ls.l, kickW = ls.kickW, kickL = ls.kickL }, ls.mins))
 		end
 	end)
 	pcall(function()

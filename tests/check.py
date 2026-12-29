@@ -296,6 +296,11 @@ def main():
     "state.session.kickW = (state.session.kickW or 0) + 1", "state.session.kickL = (state.session.kickL or 0) + 1", "ex-Gaussian like real players", "math.log(u)",
     "interpText", "interpText(ClientState and ClientState.interp)", "Interp %s", "ClientState.interp",
     "ownNow", "OWN GOAL",
+    "Stats.kickAutoDesc", "Auto uses %s (%d%% in %d kickoffs). Or force one kickoff.",
+    "Set Kickoff to Auto to use the best rate.", "kickDrop:SetDesc(Stats.kickAutoDesc(Stats.data.kick, CONFIG.kickoff))",
+    "kickPara:SetDesc(Stats.kickText(Stats.data.kick, CONFIG.kickoff))",
+    "kickW = s.kickW or 0, kickL = s.kickL or 0", "kickW = ls.kickW, kickL = ls.kickL",
+    "line = line .. string.format(\"  ·  kickoffs %d/%d\", kw, kw + kl)", "kdSig",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

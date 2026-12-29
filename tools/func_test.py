@@ -1694,6 +1694,23 @@ ok(sl1:find("\n", 1, true) ~= nil, "sessions text two lines")
 ok(sl1:find("?  W", 1, true) == nil, "sessions text has a time")
 ok(sessionsText({ { w = 2, l = 0, mins = 7, xp = 50 } }):find("?  W 2  L 0", 1, true) == 1, "sessions text no time")
 ok(sessionsText({ "bad", { w = 1, l = 1, mins = 1, xp = 0, at = 0 } }):find("W 1  L 1", 1, true) ~= nil, "sessions text skips bad")
+local slKick = sessionsText({ { w = 2, l = 1, mins = 9, xp = 30, at = 0, kickW = 3, kickL = 1 }, { w = 1, l = 0, mins = 4, xp = 10, at = 0 } })
+ok(slKick:find("XP +30  ·  kickoffs 3/4", 1, true) ~= nil, "sessions text kickoffs")
+local _, slKickN = string.gsub(slKick, "kickoffs", "")
+ok(slKickN == 1, "sessions text kickoffs only when played")
+
+-- kickoff dropdown description
+ok(Stats.kickAutoDesc(nil, "Auto") == "Auto uses the Kickoff Lab best rate. Or force one kickoff.", "kick auto desc empty")
+local kdD = Stats.kickData(nil)
+kdD = Stats.kickRecord(kdD, "FAKE", true)
+kdD = Stats.kickRecord(kdD, "FAKE", true)
+kdD = Stats.kickRecord(kdD, "FAKE", true)
+kdD = Stats.kickRecord(kdD, "FAKE", false)
+ok(Stats.kickAutoDesc(kdD, "Auto") == "Auto uses fake (75% in 4 kickoffs). Or force one kickoff.", "kick auto desc best")
+ok(Stats.kickAutoDesc(kdD, "GOLD") == "Forced gold. Set Kickoff to Auto to use the best rate.", "kick auto desc forced")
+local kdOnlySimple = Stats.kickRecord(Stats.kickData(nil), "SIMPLE", true)
+ok(Stats.kickAutoDesc(kdOnlySimple, "Auto") == "Auto uses the Kickoff Lab best rate. Or force one kickoff.", "kick auto desc simple")
+ok(Stats.kickAutoDesc(kdOnlySimple, "Auto"):find("simple", 1, true) == nil, "kick auto desc hides simple")
 
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
