@@ -776,3 +776,16 @@ midnight indigo glass tokens.
   accent-change propagation, toast durations for short/long/capped lines,
   and the fallback card structure, colors, preserved note and toast line
   (good, bad, whitespace collapse, cap).
+## Autonomous agent (5.1.0)
+
+- Home: new section **Agent** after Session with an Agent card. The card
+  text comes from `Stats.agentLine(CONFIG.agent == true, Stats.data.agent)`
+  and updates through `UI.setAgent(txt)` (step loop, 1 s throttle).
+- Toggles: new **Agent** toggle after AI Brain (`bot` icon, default off,
+  saved to disk). `UI.syncConfig` re-syncs toggles, sliders, dropdowns,
+  Live and Setup after the agent changes a setting.
+- Stats: new **Reset Agent** button after Reset Stats (clears
+  `Stats.data.agent` and the pending decision, toast `AGENT RESET`).
+- Copy Stats adds the agent line; Copy Diag adds `agent ...`.
+- Renders: Home adds the Agent card, Toggles adds the Agent toggle, About
+  Backup adds Reset Agent. PAGE_H: home 924, toggles 742, about 769.

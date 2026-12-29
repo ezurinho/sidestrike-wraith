@@ -1,5 +1,29 @@
 # Changelog
 
+## 5.1.0
+- New autonomous Agent toggle (off by default): no LLM. Observes ping,
+  jitter, loss streak, win streak, recent form and weak shot; decides
+  pause queue, Tilt Guard, profile Safe / Defense / Aggro, Auto Queue on,
+  Shot Trainer on the weak shot or keep setup; acts and syncs the panel;
+  and learns from the next match result.
+- Learning: every decision is stored as pending; on match end the reward
+  (win 1, draw 0.5, loss 0) updates `pol[context][action]` (n, s) and the
+  value `(s + 0.5) / (n + 1)`. Exploits the best value, explores 25%.
+  Memory saves to the stats file and survives reloads.
+- Home adds an Agent card with the last action, why, result and memory.
+- Toggles adds Agent with a bot icon. Stats adds Reset Agent.
+- Queue: AGENT HOLD countdown in Queue status; queue paused while held.
+- Tilt Guard pause moved to `Stats.tiltDo(now)` so the step and the agent
+  share one path.
+- Copy Stats adds the agent line; Copy Diag adds `agent ...`.
+- Docs: new docs/agent.md; README, docs/ui.md and docs/research.md
+  updated. Renders updated (Home, Toggles, About) with new PAGE_H.
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 64 checks (1639 total). ui_mount checks the Agent
+  card, toggle, Reset Agent and Copy Stats line. check.py adds 5.1.0
+  needles. Loader pinned to v5.1.0.
+
 ## 5.0.0
 - New look: midnight indigo glass theme (background #0A0E1A, cards
   #131A2E, outline #283456, text #F4F7FF, muted #9CA8C8, button #1C2646)
