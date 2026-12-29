@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.81.0"
+local VERSION = "4.82.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3199,6 +3199,8 @@ local Human = {
 	lastStick = { x = 0, y = 0 },
 	lastTarget = { x = 0, y = 0 },
 	holdUntil = 0,
+	tremorX = 0,
+	tremorY = 0,
 }
 
 local function humanizerParams()
@@ -3271,10 +3273,19 @@ local function humanize(now, sx, sy, jp, jh, boost, roll, rroll)
 		return sx, sy, jp, jh, boost, roll, rroll
 	end
 	local hp = humanizerParams()
-	-- stick: tiny hand tremor only while the stick is in use
-	if len(sx, sy) > 0.05 then
-		sx = clamp(sx + rand(-hp.jitter, hp.jitter), -1, 1)
-		sy = clamp(sy + rand(-hp.jitter, hp.jitter), -1, 1)
+	-- stick: band-limited hand tremor (about 8 Hz) instead of white noise,
+	-- only while the stick is in use; amplitude drops when the stick moves
+	-- fast (proprioceptive damping, SigmaDrift) and decays when idle
+	local mag = math.min(1, len(sx, sy))
+	if mag > 0.05 then
+		local amp = hp.jitter * (1 - 0.5 * mag)
+		Human.tremorX = (Human.tremorX or 0) * 0.55 + rand(-amp, amp) * 0.8
+		Human.tremorY = (Human.tremorY or 0) * 0.55 + rand(-amp, amp) * 0.8
+		sx = clamp(sx + Human.tremorX, -1, 1)
+		sy = clamp(sy + Human.tremorY, -1, 1)
+	else
+		Human.tremorX = (Human.tremorX or 0) * 0.55
+		Human.tremorY = (Human.tremorY or 0) * 0.55
 	end
 	-- reaction hold: a big stick change (new target) waits 80 to 150 ms
 	-- before the stick moves, like a real thumb (game-input-bypass humanizer)

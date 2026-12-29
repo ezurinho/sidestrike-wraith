@@ -17,8 +17,12 @@ Game bots are usually caught by behaviour, not by one single input:
 
 Toggle **Humanizer** and the **Legit Level** selector (low / normal / high):
 
-- Stick tremor: small noise added to the stick while it is in use, values are
-  never the same twice (0.018 - 0.045 depending on level). Idle stick stays 0.
+- Stick tremor: band-limited noise (about 8 Hz, smoothed instead of white
+  noise) added to the stick while it is in use, values are never the same
+  twice (0.018 - 0.045 depending on level). The amplitude drops by half at
+  full stick (proprioceptive damping) and decays to zero when idle. Sources:
+  Vectree aim kinematics (white noise looks different from real tremor),
+  SigmaDrift (tremor damped during fast movement).
 - Stick smoothing: the stick moves toward the target along a short curve
   instead of snapping (0.5 per tick normal, 0.42 high, 0.6 low). A full
   reversal takes 2 ticks (about 0.07 s). Source: tateware "AI Aim Assist

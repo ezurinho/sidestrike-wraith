@@ -12,7 +12,7 @@ Auto Play and Auto Keeper are on.
 | AI Brain | OFF | Advanced play: aerials, flip shots, dashes, kickoff plays, stalls, pinches, wall pinch, shadow defense. Off = simple ground chase and hit. |
 | Aim At Post | OFF | Look at the keeper and aim at the open post. Off = aim at the middle of the goal. |
 | Learning | OFF | Online bandit that learns which play works in each situation. Needs AI Brain. |
-| Humanizer | OFF | Reaction delay, stick tremor, stick smoothing, reaction hold on big stick changes, random misses, pauses, stall roll delay and stall chain cap. See `docs/humanizer.md`. |
+| Humanizer | OFF | Reaction delay, band-limited stick tremor, stick smoothing, reaction hold on big stick changes, random misses, pauses, stall roll delay and stall chain cap. See `docs/humanizer.md`. |
 | Ground Only | OFF | Never jump, never boost. |
 | Defense Only | OFF | Stay in front of your goal and only defend. |
 | Sounds | OFF | Play a short ping on every panel toast (win, loss, goal). |

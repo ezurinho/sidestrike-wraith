@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.82.0
+- Band-limited tremor: humanizer tremor is smoothed noise (about 8 Hz)
+  instead of white noise, amplitude drops by half at full stick and
+  decays to zero when idle.
+- Research review in docs/research.md (Vectree aim kinematics, SigmaDrift
+  tremor damping, game-input-bypass OU tremor, Sidestrike Soccer 1v1).
+- Tests: func_test adds 2 checks. check.py adds 4.82.0 needles. Loader
+  pinned to v4.82.0.
+
 ## 4.81.0
 - Kickoff selector in Tune: Auto (Kickoff Lab picker, default), FAKE,
   GOLD or SIMPLE. Forced kickoff shows in the Kickoff Lab card, the diag

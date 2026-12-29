@@ -287,6 +287,42 @@ ok(sm4x > 0.3 and sm4x < 0.7, "humanize stick releases smoothly")
 local sm5x = humanize(0.7, 0, 0, false, false, false, false, false)
 ok(math.abs(sm5x) < 0.01, "humanize stick settles")
 
+-- humanizer tremor is band limited (smooth), not white noise
+math.randomseed(11)
+Human.lastStick.x, Human.lastStick.y = 0.5, 0
+Human.lastTarget.x, Human.lastTarget.y = 0.5, 0
+Human.holdUntil = 0
+Human.tremorX, Human.tremorY = 0, 0
+local prevT, diffSum, tN = nil, 0, 0
+for i = 1, 200 do
+	local tx = humanize(0, 0.5, 0, false, false, false, false, false)
+	if prevT then
+		diffSum = diffSum + math.abs(tx - prevT)
+		tN = tN + 1
+	end
+	prevT = tx
+end
+ok(diffSum / tN < 0.017, "humanize tremor is smooth")
+-- tremor is smaller on a fast stick than on a slow stick
+local function tremorStd(sx)
+	math.randomseed(13)
+	Human.lastStick.x, Human.lastStick.y = sx, 0
+	Human.lastTarget.x, Human.lastTarget.y = sx, 0
+	Human.holdUntil = 0
+	Human.tremorX, Human.tremorY = 0, 0
+	local sum, sum2, n = 0, 0, 0
+	for i = 1, 200 do
+		local tx = humanize(0, sx, 0, false, false, false, false, false)
+		local d = tx - sx
+		sum = sum + d
+		sum2 = sum2 + d * d
+		n = n + 1
+	end
+	local mean = sum / n
+	return math.sqrt(math.max(0, sum2 / n - mean * mean))
+end
+ok(tremorStd(0.2) > tremorStd(0.8) * 1.15, "humanize tremor drops on fast stick")
+
 -- humanizer stall timing: low is slower and chains less, high is faster and chains more
 CONFIG.humanizerLevel = "low"
 local sl = humanizerParams()

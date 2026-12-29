@@ -1042,3 +1042,38 @@ Sources read for this round:
 - Wave dash, super jump, wall catch, ceiling flick: the bot has no
   offline model for them and the sim cannot measure them.
 - Shadow speed matching: the sim does not model SHADOW.
+
+## Round 4.82.0 research review (deep search first)
+
+Sources read for this round:
+
+- Vectree "How view-angle telemetry and mouse movement kinematics
+  distinguish aimbots from human aim": naive humanizers add white noise
+  (flat spectrum) or a sine wobble, and both look different from real
+  tremor in the frequency domain.
+- SigmaDrift (ckoi.dev): physiological tremor is damped during fast
+  ballistic movement and returns to full amplitude during slow
+  corrections and at rest.
+- 0xDI/game-input-bypass humanizer.py: tremor as an Ornstein-Uhlenbeck
+  process at about 8 Hz, amplitude 0.006 stick units.
+- Sidestrike Soccer Wiki 1v1 guide and Vectree RL Sideswipe: kickoffs
+  set the tone, defence is positional (sit slightly off the goal line,
+  backflip saves and goal-line clears).
+
+### What shipped
+
+- Band-limited tremor: the humanizer tremor is now a smoothed noise
+  (0.55 decay per tick, about 8 Hz at 30 Hz) instead of white noise,
+  and the amplitude drops by half at full stick (proprioceptive
+  damping). It still only applies while the stick is in use and decays
+  to zero when idle. Tests check the mean step between samples (smooth,
+  not white noise) and that the tremor is smaller at 0.8 stick than at
+  0.2 stick.
+
+### What was skipped
+
+- Keeper off the goal line: the keeper already moves out for close
+  shots (KEEPER block) and the sim sweep in v4.9 picked 7 m and 2.5 m
+  as the best values.
+- Kickoff first touch: the Kickoff Lab counts the next goal within 8 s
+  because the FAKE kickoff lets the rival touch first on purpose.
