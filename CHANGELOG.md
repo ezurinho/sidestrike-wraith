@@ -1,5 +1,28 @@
 # Changelog
 
+## 5.5.0
+- Flip reset counter: the fx handler counts each `flipreset` event for our
+  slot once in `state.match.flipResets` and `state.session.flipResets`.
+  COACH appends `| flip resets N` when N > 0; match history stores `fr`
+  and `Stats.matchLine` appends ` FR%d`, Copy Last Match adds `FR N`, and
+  Copy Stats adds a `FLIP RESETS N in the last M matches` line via the pure
+  `Stats.flipTotal(matches)` helper (last 20 matches, numeric only).
+- Empty-tank concessions: when the rival score rises, the stats block reads
+  our car boost from `w.cars[c.slot or ClientState.mySlot].boost`, counts
+  `state.match.conceded`, and counts `concededEmpty` when boost <= 10.
+  `Stats.coachTip` adds `you conceded on an empty tank, keep 30% to get back`
+  after the `m.empty >= 2` branch; COACH appends `| conceded N (empty M)`
+  when M > 0; match history stores `ce` and `Stats.matchLine` appends ` CE%d`.
+- Goal speed record and speed badges: our non-hoops/volleyball goals save
+  `Stats.data.speed` (`best`, `last`, `badges`) in km/h via `Stats.speedKmh`
+  / `Stats.goalSpeed`; Rocket Shot (60), Thunderbolt (80) and Sound Barrier
+  (95) fire one MILESTONE toast each via `Stats.speedBadges`; COACH adds
+  `| top goal N km/h`; history stores `gs` and `Stats.matchLine` appends
+  ` GS%d` at 60+; Copy Stats adds a `SPEED` line (`Stats.speedText`);
+  Reset Stats clears the record and badges.
+- Tests: func_test 1722 checks (flip resets, concessions, speed badges and
+  helpers; ui_mount SPEED fixture and assertion). Loader pinned to v5.5.0.
+
 ## 5.4.0
 - Match simulator car gravity fix: tools/match_sim.py uses CAR_G = 9.81
   m/s^2 for step_car and jump_time_for_height, matching Tuning.World.gravity

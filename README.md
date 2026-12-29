@@ -1,4 +1,4 @@
-# Sidestrike Wraith v5.4.0
+# Sidestrike Wraith v5.5.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v5.4.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v5.5.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -263,6 +263,24 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 5.5.0:
+- **Flip reset counter**: the `fx` handler counts each `flipreset` event once
+  per match and session. COACH adds `| flip resets N`; match history stores
+  `fr` (shown as `FR N` in Copy Stats via `Stats.flipTotal` over the last
+  20 matches); `Stats.matchLine` appends ` FR%d` and Copy Last Match adds
+  `FR N`.
+- **Empty-tank concessions**: rival goals count our boost at the moment of
+  the concession; at 10 or less it counts as an empty-tank goal. Copy Coach
+  adds `| conceded N (empty M)`, the Coach tip says
+  `you conceded on an empty tank, keep 30% to get back`, and match history
+  stores `ce` shown as `CE N`.
+- **Goal speed record + speed badges**: our goals save best/last km/h in
+  `Stats.data.speed`; Rocket Shot (60 km/h), Thunderbolt (80) and Sound
+  Barrier (95) fire one MILESTONE toast each; COACH adds
+  `| top goal N km/h`, history stores `gs` shown as ` GS%d` at 60+ and
+  Copy Stats adds a `SPEED` line. Reset Stats clears it.
+- Tests: func_test grows to 1722 checks. Loader pinned to v5.5.0.
 
 New in 5.4.0:
 - **Match sim car gravity fix**: `tools/match_sim.py` now uses car gravity
