@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.92.0
+- Home Session card: live session counters (W/L, goals, saves,
+  stalls, landings, tilts, minutes) from Stats.sessionLive, updated
+  by UI.setSession when the text changes.
+- Copy Stats adds SESSION and DAILY lines (daily line includes the
+  day streak).
+- Copy Diag adds a "session live ..." line; the harness TILT phase
+  checks it after 3 fake losses.
+- New Session resets state.sessionMatches and queueLimitHit so the
+  Auto Queue Limit starts fresh for the new session.
+- Research note: no new web search (daily limit); the round uses the
+  notes already in docs/research.md.
+- Tests: func_test adds 3 checks. ui_mount checks the Home Session
+  card text. The harness TILT line checks the diag session line.
+  check.py adds 4.92.0 needles. Loader pinned to v4.92.0.
+
 ## 4.91.0
 - Kickoff Lab hint: with 6 or more kickoffs and less than half won,
   the card adds "you lose the kickoff a lot, try another kickoff".

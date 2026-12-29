@@ -339,6 +339,9 @@ def main():
     "Stats.blankSession", "Stats.saveSession", "Stats.saveSession(state.session)",
     "state.session = Stats.blankSession()", "\"New Session\"", "Save this session to the list and start a new one.",
     "dlTilt.t = (dlTilt.t or 0) + 1", "Stats.dailyText(wins, losses, goalsToday, today and tonumber(dl.t) or 0)",
+    "Stats.sessionLive", "session live  ", "local homeSession = TabHome:Paragraph", "setSession = function(txt)",
+    "homeSession:SetDesc", "state.sessionLiveTxt = sessTxt", "Stats.sessionLive(sessNow, sessMin)",
+    "Stats.sessionLive(ssC, minsC)", "tailC", "Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0)",
 ):
         if needle not in script:
             fail("missing feature: %s" % needle)

@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.91.0"
+local VERSION = "4.92.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -4262,6 +4262,25 @@ function Stats.dailyText(w, l, g, tilts)
 	end
 	return txt
 end
+function Stats.sessionLive(s, mins)
+	s = type(s) == "table" and s or {}
+	local parts = {
+		string.format("W %d  L %d", tonumber(s.w) or 0, tonumber(s.l) or 0),
+		string.format("goals %d", tonumber(s.goals) or 0),
+		string.format("saves %d", tonumber(s.saves) or 0),
+	}
+	if (tonumber(s.stalls) or 0) > 0 then
+		parts[#parts + 1] = string.format("stalls %d", tonumber(s.stalls) or 0)
+	end
+	if (tonumber(s.land) or 0) > 0 then
+		parts[#parts + 1] = string.format("landings %d/%d", tonumber(s.down) or 0, tonumber(s.land) or 0)
+	end
+	if (tonumber(s.tilts) or 0) > 0 then
+		parts[#parts + 1] = string.format("tilts %d", tonumber(s.tilts) or 0)
+	end
+	parts[#parts + 1] = string.format("%d min", math.max(0, math.floor(tonumber(mins) or 0)))
+	return table.concat(parts, "  ·  ")
+end
 
 -- Coach tip for the end of a match (pure: match stats, kickoff data and loss run).
 function Stats.coachTip(m, kdK, lossRun)
@@ -4770,6 +4789,11 @@ local function diagText()
 	end
 	add("Sidestrike Wraith v" .. VERSION .. "  diag")
 	add("status " .. tostring(state.status or "-") .. "  action " .. tostring(state.action or "-"))
+	pcall(function()
+		local s = state.session or {}
+		local mins = math.max(0, math.floor((os.clock() - (tonumber(s.startedAt) or os.clock())) / 60))
+		add("session live  " .. Stats.sessionLive(s, mins))
+	end)
 	pcall(function()
 		local sess = ClientState.session
 		if sess then
@@ -7439,6 +7463,15 @@ local function step()
 			UI.setTilt(tiltDesc)
 		end
 	end
+	local sessNow = state.session or {}
+	local sessMin = math.max(0, math.floor((now - (tonumber(sessNow.startedAt) or now)) / 60))
+	local sessTxt = Stats.sessionLive(sessNow, sessMin)
+	if sessTxt ~= state.sessionLiveTxt then
+		state.sessionLiveTxt = sessTxt
+		if UI and UI.setSession then
+			UI.setSession(sessTxt)
+		end
+	end
 end
 
 state.stepClock = { at = 0, every = 1 / 30 }
@@ -7606,6 +7639,7 @@ local function makeUI()
 				setAction = noop,
 				setStatus = noop,
 				setTilt = noop,
+				setSession = noop,
 				setGameState = noop,
 				setPing = noop,
 				setClock = noop,
@@ -8050,6 +8084,8 @@ local function makeUI()
 		TabHome:Section({ Title = "Live" })
 		local homeLive = TabHome:Paragraph({ Title = curStatus, Desc = curAction })
 		local homeGame = TabHome:Paragraph({ Title = "Game state  ·  OK", Desc = "session match  ·  state Play  ·  world ok  ·  car ok  ·  ball -0.5 1.5" })
+		TabHome:Section({ Title = "Session" })
+		local homeSession = TabHome:Paragraph({ Title = "Session", Desc = "W 0  L 0  ·  goals 0  ·  saves 0  ·  0 min" })
 		refreshLive = function()
 			homeLive:SetTitle(curStatus)
 			local parts = {}
@@ -8606,7 +8642,13 @@ local function makeUI()
 			Callback = function()
 				pcall(function()
 					local info = Stats.summary()
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0)
+					local dlC = type(Stats.data.daily) == "table" and Stats.data.daily or {}
+					local dlOk = dlC.d == todayKey()
+					local ssC = state.session or {}
+					local minsC = math.max(0, math.floor((os.clock() - (tonumber(ssC.startedAt) or os.clock())) / 60))
+					local stkC = tonumber(dayStreak(Stats.data.days, os.time())) or 0
+					local tailC = "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "")
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0) .. tailC
 					copyText(txt, "STATS COPIED")
 				end)
 			end,
@@ -8713,6 +8755,8 @@ local function makeUI()
 					state.sessionXp = 0
 					state.sessionCoins = 0
 					state.sessionPassXp = 0
+					state.sessionMatches = 0
+					state.queueLimitHit = nil
 					lastSessPara:SetDesc(lastSessionText())
 					sessionsPara:SetDesc(sessionsText(Stats.data.sessionList))
 					notify("SESSION SAVED", true)
@@ -8931,6 +8975,11 @@ local function makeUI()
 					if toggles.tiltGuardEl then
 						toggles.tiltGuardEl:SetDesc(tostring(txt))
 					end
+				end)
+			end,
+			setSession = function(txt)
+				pcall(function()
+					homeSession:SetDesc(tostring(txt))
 				end)
 			end,
 			setGameState = function(txt, title)

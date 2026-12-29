@@ -997,6 +997,19 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if tiltToggle.opts.Desc ~= "Queue paused 9:30. Losses in a row: 3." then
 		error("Tilt Guard desc: " .. tostring(tiltToggle.opts.Desc))
 	end
+	local sessPara
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[1].elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Session" then
+			sessPara = e
+		end
+	end
+	if not sessPara then
+		error("Home Session paragraph missing")
+	end
+	env.UI.setSession("W 2  L 1  ·  goals 3  ·  saves 2  ·  stalls 4  ·  landings 4/5  ·  tilts 1  ·  12 min")
+	if sessPara.opts.Desc ~= "W 2  L 1  ·  goals 3  ·  saves 2  ·  stalls 4  ·  landings 4/5  ·  tilts 1  ·  12 min" then
+		error("Home Session desc: " .. tostring(sessPara.opts.Desc))
+	end
 	local newSessBtn
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[7].elements) do
 		if e.__type == "Button" and e.opts.Title == "New Session" then

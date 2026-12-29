@@ -408,6 +408,11 @@ def page_home(d, x, y, w):
     d.ellipse([(x + w - 45) * S, (y + 12) * S, (x + w - 38) * S, (y + 19) * S], fill=DOT_G)
     txt(d, x + w - 33, y + 15, "OK", "semi", 8.5, TEXT, anchor="lm")
     y += 34
+    y = section(d, x, y, w, "Session")
+    card(d, x, y, w, 32)
+    txt(d, x + 12, y + 3, "Session", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 16, "W 2  L 1  ·  goals 3  ·  saves 2  ·  stalls 4  ·  landings 4/5  ·  tilts 1  ·  12 min", "body", 8.8, MUTED)
+    y += 34
     y = section(d, x, y, w, "Quick Actions")
     bw = (w - 8) // 2
     grid_button(d, x, y, bw, "Copy Loader", "copy")
@@ -694,7 +699,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 786, "toggles": 594, "queue": 620, "tune": 778, "train": 560, "stats": 856, "about": 736 }
+PAGE_H = { "home": 850, "toggles": 594, "queue": 620, "tune": 778, "train": 560, "stats": 856, "about": 736 }
 
 
 def main():

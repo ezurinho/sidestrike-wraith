@@ -1806,6 +1806,9 @@ ok(Stats.tiltDesc(true, 3, 599.6) == "Queue paused 10:00. Losses in a row: 3.", 
 ok(Stats.dailyText(3, 1, 5, 0) == "W 3  ·  L 1  ·  Goals 5", "daily text plain")
 ok(Stats.dailyText(3, 1, 5, 2) == "W 3  ·  L 1  ·  Goals 5  ·  Tilts 2", "daily text tilts")
 ok(Stats.dailyText(nil, nil, nil, nil) == "W 0  ·  L 0  ·  Goals 0", "daily text defaults")
+ok(Stats.sessionLive(nil, 0) == "W 0  L 0  ·  goals 0  ·  saves 0  ·  0 min", "session live empty")
+ok(Stats.sessionLive({ w = 2, l = 1, goals = 3, saves = 2, stalls = 4, land = 5, down = 4, tilts = 1 }, 12) == "W 2  L 1  ·  goals 3  ·  saves 2  ·  stalls 4  ·  landings 4/5  ·  tilts 1  ·  12 min", "session live full")
+ok(Stats.sessionLive({ w = 1, l = 0, goals = 2 }, 5) == "W 1  L 0  ·  goals 2  ·  saves 0  ·  5 min", "session live skips zero extras")
 
 -- coach tips
 ok(Stats.coachTip(nil, nil) == "run to the ball sooner", "coach tip nil")

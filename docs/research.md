@@ -1471,3 +1471,38 @@ What was skipped:
   match_sim (team pass) or have no model to measure (feather boost,
   slow approach, side tackle).
 - Resume Queue button: still redundant with the toggle and the timer.
+
+## Round 4.92.0 research review
+
+No new web search was made this round: the daily web search limit
+returns on 2026-12-30 at 00:00 UTC. The round uses the notes already
+in this file and makes no new claims.
+
+What was adopted (from notes already in this file):
+
+- Home Session card: the session record now counts kickoffs,
+  assists, landings and tilts (4.83.0 to 4.90.0) but the live panel
+  only showed saved sessions in About. The Home tab has a Session
+  card with the live counters (W/L, goals, saves, stalls, landings,
+  tilts, minutes) from the pure function Stats.sessionLive, updated
+  by UI.setSession when the text changes (same pattern as the Tilt
+  Guard live note from 4.91.0).
+- Copy Stats session and daily lines: Copy Stats adds a SESSION line
+  (Stats.sessionLive) and a DAILY line (Stats.dailyText plus the day
+  streak from 4.39.0), so a copied stats dump shows the current
+  session and today at a glance.
+- Diag session line: Copy Diag adds "session live ..." so a live
+  check shows the session counters without the panel. The harness
+  TILT phase checks it after 3 fake losses (W 0 L 3).
+- New Session resets the Auto Queue limit: the Auto Queue Limit from
+  4.41.0 counts matches per session (state.sessionMatches); New
+  Session now clears it and queueLimitHit so the new session starts
+  with a fresh queue limit.
+
+What was skipped:
+
+- New movement, kickoff or boost rules: all the candidate changes in
+  the 4.85.0 to 4.87.0 notes were either tested and lost in
+  match_sim (team pass) or have no model to measure (feather boost,
+  slow approach, side tackle).
+- Resume Queue button: still redundant with the toggle and the timer.

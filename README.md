@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.91.0
+# Sidestrike Wraith v4.92.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.91.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.92.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,24 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.92.0:
+- **Home Session card**: the Home tab has a Session card with the
+  live session counters: W/L, goals, saves, stalls, landings, tilts
+  and minutes (`Stats.sessionLive`, updated by `UI.setSession`).
+- **Copy Stats session and daily lines**: Copy Stats adds a SESSION
+  line and a DAILY line (with the day streak), so a copied stats
+  dump shows the current session and today.
+- **Diag session line**: Copy Diag adds `session live ...` with the
+  session counters; the harness TILT phase checks it after 3 losses.
+- **New Session resets the queue limit**: the New Session button
+  clears the Auto Queue Limit count (`state.sessionMatches`) and the
+  limit flag so the new session starts with a fresh queue limit.
+- **Research note**: no new web search (daily limit); docs/research.md
+  says which existing notes were used.
+- Tests: func_test adds 3 checks. ui_mount checks the Home Session
+  card text. The harness TILT line checks the diag session line.
+  check.py adds 4.92.0 needles. Loader pinned to v4.92.0.
 
 New in 4.91.0:
 - **Kickoff Lab hint**: with 6 or more kickoffs and less than half
