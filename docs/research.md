@@ -918,3 +918,52 @@ Lab counts that. FAKE is the best kickoff (97%), GOLD and SIMPLE are
 close (94%), and PANCAKE loses (33%), which matches the v4.10 kickoff
 sweep. The bot picks the best of FAKE / GOLD 2 of every 3 kickoffs and
 tries the other one on the third, so both keep getting data.
+
+## Round 4.79.0 research review (deep search first)
+
+Sources read for this round:
+
+- 0xDI/game-input-bypass `humanizer.py`: five layers that make stick
+  output look human: (1) reaction delay, when the input changes by more
+  than a trigger the output stick is held for a uniform 80 to 150 ms;
+  (2) exponential easing, a first-order low-pass with tau ~80 ms;
+  (3) physiological tremor, an Ornstein-Uhlenbeck process at ~8 Hz with
+  amplitude 0.006; (4) overshoot + correction, 8% for 35 ms on big
+  snaps; (5) idle drift, the tremor keeps emitting when idle.
+- rapidbot `crates/human/src/mouse.rs`: aiming is a sequence of
+  ballistic submovements: nothing happens for a reaction time after the
+  goal changes, then a stroke with a bell-shaped speed profile, then a
+  short pause.
+- Thesis "Transformer-Based Classifiers that Distinguish Human Aim from
+  Smooth and Humanised Aimbot Trajectories": humanised aim adds a longer
+  reaction delay, distance gain, probabilistic overshoot and
+  low-frequency drift.
+- Sideswipe guides (sideswipesoccer.wiki kickoffs, defense and saves;
+  aoeah defense guide; exitlag 2026): win the second ball after the
+  first touch, shadow defense without committing early, keep the car
+  between the ball and your goal, collect boost on the way back.
+
+### What was adopted
+
+Reaction hold on big stick changes: when the stick target jumps by more
+than 0.8 (a new direction, e.g. the ball bounces the other way), the
+stick stays where it was for a random 80 to 150 ms (low 60 to 110 ms,
+high 100 to 180 ms) before the smoothing starts. This is layer 1 of the
+game-input-bypass humanizer and the reaction time in the rapidbot
+mouse. The bot already had stick smoothing (4.77.0) and jump reaction
+delay, so this closes the last gap in the stick path. Off when
+Humanizer is off.
+
+### What was skipped
+
+- Exponential easing (tau 80 ms): at 30 Hz it moves 34% of the way per
+  tick, so a full reversal takes ~0.2 s. The current smoothing (0.5 per
+  tick, ~0.07 s) is faster and still curved, so it stays.
+- Overshoot 8% for 35 ms: the stick is clamped to [-1, 1] and most
+  targets are full deflection, so the amplified target is the same
+  value. No visible effect.
+- Idle drift: the bot keeps the stick at exactly 0 when idle on
+  purpose (the zero stick test and the keeper wait), and a tiny drift
+  would move the car during a wait. Skipped.
+- Shadow defense speed matching: the bot already has SHADOW (moves to a
+  point 6 m toward our goal from the predicted ball point) and KEEPER.

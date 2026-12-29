@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "4.78.0"
+local VERSION = "4.79.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3196,6 +3196,8 @@ local Human = {
 	lastJumpAt = -99,
 	nextPauseAt = 0,
 	lastStick = { x = 0, y = 0 },
+	lastTarget = { x = 0, y = 0 },
+	holdUntil = 0,
 }
 
 local function humanizerParams()
@@ -3205,18 +3207,21 @@ local function humanizerParams()
 	local reactScale, errScale = 1.0, 1.0
 	local stallDelay, stallMax = 0.04, 2
 	local stickStep = 0.5
+	local holdMin, holdMax = 0.08, 0.15
 	if lvl == "high" then
 		jitter = 0.045
 		pauseMin, pauseMax = 14, 30
 		reactScale, errScale = 1.1, 1.2
 		stallDelay, stallMax = 0.02, 3
 		stickStep = 0.42
+		holdMin, holdMax = 0.10, 0.18
 	elseif lvl == "low" then
 		jitter = 0.018
 		pauseMin, pauseMax = 60, 120
 		reactScale, errScale = 0.9, 0.8
 		stallDelay, stallMax = 0.06, 1
 		stickStep = 0.6
+		holdMin, holdMax = 0.06, 0.11
 	end
 	return {
 		react = (CONFIG.reaction or 0.19) * reactScale,
@@ -3227,6 +3232,8 @@ local function humanizerParams()
 		stallDelay = stallDelay,
 		stallMax = stallMax,
 		stickStep = stickStep,
+		holdMin = holdMin,
+		holdMax = holdMax,
 	}
 end
 
@@ -3267,6 +3274,17 @@ local function humanize(now, sx, sy, jp, jh, boost, roll, rroll)
 	if len(sx, sy) > 0.05 then
 		sx = clamp(sx + rand(-hp.jitter, hp.jitter), -1, 1)
 		sy = clamp(sy + rand(-hp.jitter, hp.jitter), -1, 1)
+	end
+	-- reaction hold: a big stick change (new target) waits 80 to 150 ms
+	-- before the stick moves, like a real thumb (game-input-bypass humanizer)
+	local tx, ty = Human.lastTarget.x or 0, Human.lastTarget.y or 0
+	local jump = math.sqrt((sx - tx) * (sx - tx) + (sy - ty) * (sy - ty))
+	if jump > 0.8 then
+		Human.holdUntil = now + rand(hp.holdMin, hp.holdMax)
+	end
+	Human.lastTarget.x, Human.lastTarget.y = sx, sy
+	if now < (Human.holdUntil or 0) then
+		return Human.lastStick.x or 0, Human.lastStick.y or 0, jp, jh, boost, roll, rroll
 	end
 	-- stick smoothing: the stick moves toward the target along a short curve
 	-- instead of snapping, like a real thumb (aim smoothing idea)
@@ -7854,7 +7872,7 @@ local function makeUI()
 			{ "aiBrain", "AI Brain", "Full plan search: aerials, stalls, pinches.", "brain" },
 			{ "aimPost", "Aim At Post", "Aims shots at the open post.", "crosshair" },
 			{ "learn", "Learning", "Learns online from every match and saves it.", "graduation-cap" },
-			{ "humanizer", "Humanizer", "Adds human-like delay and mistakes.", "heart-pulse" },
+			{ "humanizer", "Humanizer", "Adds human-like delay, stick curve and mistakes.", "heart-pulse" },
 			{ "groundOnly", "Ground Only", "Never jumps or flies. Stays on the ground.", "footprints" },
 			{ "defenseOnly", "Defense Only", "Stays back and defends only.", "shield-check" },
 			{ "sound", "Sounds", "Plays a short ping on goals and hits.", "volume-2" },

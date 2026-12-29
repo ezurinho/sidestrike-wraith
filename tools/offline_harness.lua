@@ -486,6 +486,19 @@ if api and api.config then
 	world.ball.vy = 2
 	runTicks(10)
 
+	-- humanizer on: the bot still moves and never errors
+	api.config.humanizer = true
+	world.ball.x = 8
+	world.ball.y = 1.5
+	world.ball.vx = 0
+	world.ball.vy = 0
+	runTicks(30)
+	local hzMoved = runTicks(60)
+	local hzDiag = tostring(api.diag())
+	print("HUMANIZER moved=" .. tostring(hzMoved > 0) .. " err=" .. tostring(hzDiag:find("last error none", 1, true) ~= nil))
+	api.config.humanizer = false
+	runTicks(10)
+
 	-- autoQueue in the lobby: the bot must call playPublic
 	local keepSession = ClientState.session
 	ClientState.session = nil

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v4.78.0
+# Sidestrike Wraith v4.79.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v4.78.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v4.79.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -254,6 +254,21 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 4.79.0:
+- **Humanizer reaction hold**: when the stick target jumps to a new
+  direction (more than 0.8), the stick stays where it was for a random
+  80 to 150 ms before the smoothing starts (low 60 to 110 ms, high 100
+  to 180 ms). This is the reaction time layer from the game-input-bypass
+  humanizer. Off when Humanizer is off.
+- **Humanizer toggle text**: now says "Adds human-like delay, stick
+  curve and mistakes."
+- **Research review**: docs/research.md has the 4.79.0 search notes
+  (reaction hold adopted; exponential easing, overshoot and idle drift
+  skipped with reasons).
+- Tests: func_test adds 4 humanizer hold checks, the harness turns the
+  Humanizer on and checks the bot still moves with no error. check.py
+  adds 4.79.0 needles. Loader pinned to v4.79.0.
 
 New in 4.78.0:
 - **Kickoff Lab**: the bot now counts the next goal within 8 s after

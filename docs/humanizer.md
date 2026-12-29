@@ -23,6 +23,10 @@ Toggle **Humanizer** and the **Legit Level** selector (low / normal / high):
   instead of snapping (0.5 per tick normal, 0.42 high, 0.6 low). A full
   reversal takes 2 ticks (about 0.07 s). Source: tateware "AI Aim Assist
   vs Traditional Aimbot 2026" (smoothing curve instead of a snap).
+- Reaction hold: when the stick target jumps to a new direction (more than
+  0.8), the stick stays where it was for a random 80 to 150 ms (low 60 to
+  110 ms, high 100 to 180 ms) before the smoothing starts. Source:
+  0xDI/game-input-bypass humanizer.py (reaction delay layer, 80 to 150 ms).
 - Legit Level scales everything: low = 0.9x reaction, 0.8x fail rate, tremor
   0.018, pause every 60-120 s; normal = 1.0x / 1.0x, tremor 0.03, pause every
   28-60 s; high = 1.1x / 1.2x, tremor 0.045, pause every 14-30 s.

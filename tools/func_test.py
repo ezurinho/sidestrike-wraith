@@ -237,22 +237,36 @@ local hl = humanizerParams()
 ok(hl.react < hn.react and hl.err < hn.err and hl.jitter < hn.jitter, "humanizer low scales down")
 ok(hl.pauseMin > hn.pauseMin and hl.pauseMax > hn.pauseMax, "humanizer low pauses less")
 ok(hh.stickStep < hn.stickStep and hn.stickStep < hl.stickStep, "humanizer stick step scales")
+ok(hh.holdMin > hn.holdMin and hn.holdMin > hl.holdMin and hh.holdMax > hn.holdMax and hn.holdMax > hl.holdMax, "humanizer hold scales")
 CONFIG.humanizerLevel = "high"
 CONFIG.failRate = 0.6
 ok(humanizerParams().err == 0.6, "humanizer error cap")
 CONFIG.failRate = 0.2
 CONFIG.humanizerLevel = "normal"
 
+-- humanizer stick reaction hold: a big stick change waits 80 to 150 ms
+Human.lastStick.x, Human.lastStick.y = 0, 0
+Human.lastTarget.x, Human.lastTarget.y = 0, 0
+Human.holdUntil = 0
+local h0x = humanize(0, 1, 0, false, false, false, false, false)
+ok(h0x == 0, "humanize stick hold on big change")
+local h1x = humanize(0.2, 1, 0, false, false, false, false, false)
+ok(h1x > 0.4 and h1x < 0.6, "humanize stick moves after hold")
+
 -- humanizer stick smoothing: the stick moves toward the target along a curve
 Human.lastStick.x, Human.lastStick.y = 0, 0
+Human.lastTarget.x, Human.lastTarget.y = 1, 0
+Human.holdUntil = 0
 local sm1x, sm1y = humanize(0, 1, 0, false, false, false, false, false)
 ok(sm1x > 0.4 and sm1x < 0.6 and math.abs(sm1y) < 0.1, "humanize stick first step")
 local sm2x = humanize(0, 1, 0, false, false, false, false, false)
 ok(sm2x > sm1x and sm2x > 0.9, "humanize stick reaches target")
-local sm3x = humanize(0, 0, 0, false, false, false, false, false)
-ok(sm3x > 0.3 and sm3x < 0.7, "humanize stick releases smoothly")
-local sm4x = humanize(0, 0, 0, false, false, false, false, false)
-ok(math.abs(sm4x) < 0.01, "humanize stick settles")
+local sm3x = humanize(0.2, 0, 0, false, false, false, false, false)
+ok(sm3x > 0.9, "humanize stick holds on release")
+local sm4x = humanize(0.5, 0, 0, false, false, false, false, false)
+ok(sm4x > 0.3 and sm4x < 0.7, "humanize stick releases smoothly")
+local sm5x = humanize(0.7, 0, 0, false, false, false, false, false)
+ok(math.abs(sm5x) < 0.01, "humanize stick settles")
 
 -- humanizer stall timing: low is slower and chains less, high is faster and chains more
 CONFIG.humanizerLevel = "low"

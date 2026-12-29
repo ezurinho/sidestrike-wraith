@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.79.0
+- Humanizer reaction hold: a big stick change (new direction, jump over
+  0.8) holds the stick for a random 80 to 150 ms (low 60 to 110 ms, high
+  100 to 180 ms) before the smoothing starts.
+- Humanizer toggle text mentions the stick curve.
+- Research review in docs/research.md (reaction hold adopted; easing,
+  overshoot and idle drift skipped with reasons).
+- Tests: func_test adds 4 checks, harness runs with Humanizer on.
+  check.py adds 4.79.0 needles. Loader pinned to v4.79.0.
+
 ## 4.78.0
 - Kickoff Lab: counts the next goal within 8 s after each kickoff, per
   kickoff strategy (FAKE, GOLD, PANCAKE, SIMPLE). New STATS card and a
