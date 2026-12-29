@@ -19,7 +19,8 @@ import sys
 
 import sim
 
-G = 9.81 * 0.9
+G = 9.81 * 0.9  # ball body gravityScale 0.9
+CAR_G = 9.81  # Tuning.World.gravity; car body gravityScale is 1 (jumpTimeForHeight)
 DT = 1.0 / 30.0
 SUB = 2  # physics substeps per tick
 GOAL_X = 25.6
@@ -212,13 +213,13 @@ def jump_time_for_height(y):
     if y <= CAR_Y:
         return 0.0
     t1 = 0.233
-    a1 = 24.0 + 21.5 - G
+    a1 = 24.0 + 21.5 - CAR_G
     y1 = CAR_Y + 4.0 * t1 + 0.5 * a1 * t1 * t1
     v1 = 4.0 + a1 * t1
     if y <= y1:
         disc = 16.0 + 2.0 * a1 * (y - CAR_Y)
         return (-4.0 + math.sqrt(disc)) / a1
-    a2 = 21.5 - G
+    a2 = 21.5 - CAR_G
     disc = v1 * v1 + 2.0 * a2 * (y - y1)
     if disc < 0:
         return None
@@ -590,7 +591,7 @@ def decide_rival(car, ball, path, now, rng, skill=1.0, style="chaser"):
 def step_car(car, sx, sy, jp, jh, boost, now, dt, tokens_on=True):
     # Tuning.lua: jumpImpulseScale 4, jumpForceScale 24, jumpForceTime 0.233,
     # maxDriveSpeed 14.5, boostForceScale 21.5, maxBoostSpeed 22, boostBurnRate 40,
-    # boostRegenRate 45 on the ground, gravity 9.81 * 0.9.
+    # boostRegenRate 45 on the ground, car gravity 9.81 (ball is 9.81 * 0.9).
     if jp:
         if car.grounded:
             car.vy = 4.0
@@ -614,7 +615,7 @@ def step_car(car, sx, sy, jp, jh, boost, now, dt, tokens_on=True):
         car.y = CAR_Y
         car.boost = min(100.0, car.boost + 45.0 * dt)
     else:
-        car.vy -= G * dt
+        car.vy -= CAR_G * dt
         if jh and (now - car.jumpT) <= 0.233:
             car.vy += 24.0 * dt
         car.vx += sx * 12.0 * dt
