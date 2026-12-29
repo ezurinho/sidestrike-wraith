@@ -238,6 +238,13 @@ def icon(d, name, cx, cy, s, col):
         rect(d, cx - h * 0.08, cy - h * 0.6, h * 0.16, h * 1.2, col)
         rect(d, cx - h * 0.5, cy - h * 0.2, h * 0.42, h * 0.14, col)
         rect(d, cx + h * 0.08, cy + h * 0.1, h * 0.42, h * 0.14, col)
+    elif name == "bot":
+        rrect(d, cx - h * 0.85, cy - h * 0.5, h * 1.7, h * 1.3, h * 0.32, outline=col, width=lw)
+        rect(d, cx - h * 0.5, cy - h * 0.02, h * 0.3, h * 0.3, col)
+        rect(d, cx + h * 0.2, cy - h * 0.02, h * 0.3, h * 0.3, col)
+        rect(d, cx - h * 0.08, cy - h * 0.88, h * 0.16, h * 0.38, col)
+        d.ellipse([(cx - h * 0.18) * S, (cy - h * 1.05) * S, (cx + h * 0.18) * S, (cy - h * 0.7) * S], fill=col)
+        rect(d, cx - h * 0.4, cy + h * 0.42, h * 0.8, h * 0.12, col)
     elif name == "crosshair":
         d.ellipse([(cx - h * 0.8) * S, (cy - h * 0.8) * S, (cx + h * 0.8) * S, (cy + h * 0.8) * S], outline=col, width=lw)
         rect(d, cx - h, cy - h * 0.08, h * 2, h * 0.16, col)
@@ -497,6 +504,12 @@ def page_home(d, x, y, w):
     txt(d, x + 12, y + 16, "W 2  L 1  ·  goals 3  ·  saves 2  ·  kickoffs 4/6  ·  assists 1  ·  mvps 1", "body", 8.8, MUTED)
     txt(d, x + 12, y + 28, "stalls 4  ·  best chain x2  ·  landings 4/5  ·  tilts 1  ·  12 min", "body", 8.8, MUTED)
     y += 46
+    y = section(d, x, y, w, "Agent")
+    card(d, x, y, w, 44)
+    txt(d, x + 12, y + 3, "Agent", "semi", 11.5, TEXT)
+    txt(d, x + 12, y + 16, "Agent: ON  ·  last: profile Defense  ·  why: form 1W 3L  ·  W", "body", 8.8, MUTED)
+    txt(d, x + 12, y + 28, "decisions 12  ·  wins 8 (67%)  ·  learns from results", "body", 8.8, MUTED)
+    y += 46
     y = section(d, x, y, w, "Quick Actions")
     bw = (w - 8) // 2
     grid_button(d, x, y, bw, "Copy Loader", "copy")
@@ -558,6 +571,7 @@ def page_toggles(d, x, y, w):
         ("Auto Play", "Plays matches by itself. Basic feature.", "play", True),
         ("Auto Keeper", "Moves the keeper to block shots.", "shield", True),
         ("AI Brain", "Full plan search: aerials, stalls, pinches.", "brain", False),
+        ("Agent", "Autonomous brain: watches, decides and learns from results.", "bot", False),
         ("Aim At Post", "Aims shots at the open post.", "crosshair", False),
         ("Learning", "Learns online from every match and saves it.", "cap", False),
         ("Humanizer", "Adds human-like delay and mistakes.", "heart", False),
@@ -773,6 +787,7 @@ def page_about(d, x, y, w):
     y = button_card(d, x, y, w, "Export All", "Copy settings and stats as text.", "download")
     y = button_card(d, x, y, w, "Import All", "Load settings and stats from the clipboard.", "upload")
     y = button_card(d, x, y, w, "Reset Player", "Clear this player's file. Asks first.", "trash", ORANGE)
+    y = button_card(d, x, y, w, "Reset Agent", "Clear the agent memory and decisions.", "trash", ORANGE)
     y = button_card(d, x, y, w, "Copy Diag", "Copy the diagnostic text for bug reports.", "clipboard")
 
 
@@ -800,7 +815,7 @@ def mini_hud(d, x0, y0):
     txt(d, x0 + 228, y0 + 13, "x", "semi", 11, DIM, anchor="mm")
 
 
-PAGE_H = { "home": 862, "toggles": 705, "queue": 620, "tune": 778, "train": 593, "stats": 920, "about": 736 }
+PAGE_H = { "home": 924, "toggles": 742, "queue": 620, "tune": 778, "train": 593, "stats": 920, "about": 769 }
 
 
 def main():

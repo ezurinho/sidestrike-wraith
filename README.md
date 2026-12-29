@@ -1,4 +1,4 @@
-# Sidestrike Wraith v5.0.0
+# Sidestrike Wraith v5.1.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v5.0.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v5.1.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -40,6 +40,11 @@ The loader always downloads the newest version, so you paste it only once.
   plays, stalls, pinches, wall pinch and shadow defense. In the air the bot
   goes around the ball to get behind it and only flips when the hit points at
   the goal. Off = simple ground chase and hit toward the goal.
+- **Agent** (off): autonomous brain with no LLM. Watches ping, jitter, loss
+  and win streaks, form and weak shots; decides a preset, Tilt Guard, queue
+  hold, Auto Queue or Shot Trainer; and learns from every match result
+  (wins raise an action's value). The Home Agent card shows the last action
+  and why. See `docs/agent.md`.
 - **Stall chain** (AI Brain + mechanics 2+): jump, hold jump ~0.2 s and half
   roll with the side flip (the default Roll button, `sflip`) so the wheels
   face the ball. On the wheel touch (reset) the bot half rolls back up and
@@ -199,6 +204,7 @@ bot keeps running without a panel.
   PRACTICE, action, clock when the title has none, score with OT in
   overtime, profile / AI Brain / keeper line), Session card (live W/L,
   goals, saves, kickoffs, assists, stalls, landings, tilts, minutes),
+  Agent card (agent state, last action and why, decisions and wins),
   Quick Actions (Copy Loader,
   GitHub, Mini HUD, Unload), Server card (players, ping with the game's
   Too high to play warning, jitter, FPS, boost used, running for), You
@@ -210,7 +216,7 @@ bot keeps running without a panel.
   daily goal with today's wins, losses, goals and the day streak) and the
   Progress card (level, XP bar, Bolts, Season Pass tier with Premium,
   daily and weekly challenges, session XP).
-- **Toggles**: Auto Play, Auto Keeper, AI Brain, Aim At Post, Learning,
+- **Toggles**: Auto Play, Auto Keeper, AI Brain, Agent, Aim At Post, Learning,
   Humanizer, Ground Only, Defense Only, Sounds, Training, Shot Auto Next,
   with icons and one-line descriptions, a Safe defaults note and a Current
   Setup card (profile, rank preset, AI Brain, Humanizer, Kickoff, Tilt
@@ -242,14 +248,14 @@ bot keeps running without a panel.
   Wall, Win Streak, plus Hoops Win, Heatseeker Win, Volleyball Win and Hat
   Trick, plus Level 10, Level 25, Level 50, Season Pass Tier 20 and Tier
   40) and Actions (Copy Last Clip, Copy Stats, Copy Last Match, Copy Week
-  Report, Copy Progress, Reset Stats).
+  Report, Copy Progress, Reset Agent, Reset Stats).
 - **About**: version and update check, Loader card, Last session card
   (stalls, best chain, goals, saves, shots, minutes, shots used, sessions
   saved), Recent sessions card (last 5 sessions with time, W/L, minutes
   and XP), Earnings card (total XP, Bolts, Pass XP, matches and the last
   match reward), Actions (Copy Loader, Copy Repo Link, Copy Session,
   Unload), Backup
-  (Export All, Import All, Reset Player, Copy Diag) and a Note card.
+  (Export All, Import All, Reset Player, Reset Agent, Copy Diag) and a Note card.
 
 Keys: Auto Play (default `LeftShift`), Hide Panel (default `RightShift`),
 Mini HUD (default `F2`), Warmup (default `F3`) and `End` to unload the
@@ -257,6 +263,36 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 5.1.0:
+- **Autonomous Agent** (Toggles -> Agent, off by default): a small brain with
+  no LLM that runs inside the bot loop. It observes ping, jitter, loss and
+  win streaks, recent form and the weakest shot; decides one action per
+  situation (pause queue, Tilt Guard, profile Safe / Defense / Aggro, Auto
+  Queue on, Shot Trainer on the weak shot, or keep setup); acts on the bot
+  settings and the queue; and learns from the next match result.
+- **Learns from results**: each decision is saved as pending with its
+  context and action. On match end it gets a reward (win 1, draw 0.5,
+  loss 0) and updates `pol[context][action]` (n and sum). Value is
+  `(s + 0.5) / (n + 1)`, starting at 0.5. The agent exploits the best value
+  and explores a random action 25% of the time, so it keeps learning which
+  action wins more in each situation. Memory is saved to disk.
+- **Home Agent card**: `Agent: ON  ·  last: profile Defense  ·  why: form 1W 3L  ·  W  ·  decisions 12  ·  wins 8 (67%)`.
+  The card updates from the step loop through `UI.setAgent`.
+- **Queue hold and Tilt Guard**: while ping is bad the agent holds the
+  queue for 2:00 (`AGENT HOLD 1:30` in Queue status, queue paused). On a
+  tilt run it turns Tilt Guard on and pauses 10:00 once per loss run.
+- **Reset Agent** button (Stats tab): clears the agent memory and pending
+  decision. Copy Stats adds the agent line; Copy Diag adds `agent ...`.
+- **Panel and renders**: Home adds the Agent card, Toggles adds the Agent
+  toggle with a bot icon, Stats adds Reset Agent; new renders for Home,
+  Toggles and About (Reset Agent in Backup).
+- **Research note**: no new web search (daily limit); docs/research.md says
+  which existing notes were used (docs/learning.md bandit, docs/agent.md).
+- Tests: func_test adds 64 checks (1639 total). ui_mount checks the Home
+  Agent card, the Agent toggle default off, Reset Agent and the Copy Stats
+  agent line. check.py adds 5.1.0 needles and the agent default false.
+  Loader pinned to v5.1.0.
 
 New in 5.0.0:
 - **New look: midnight indigo glass.** The panel theme and the renders

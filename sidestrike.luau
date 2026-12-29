@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "5.0.0"
+local VERSION = "5.1.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -24,6 +24,7 @@ local CONFIG = {
 	tiltGuard = false,
 	rotateModes = false,
 	aiBrain = false,
+	agent = false,
 	learn = false,
 	humanizer = false,
 	humanizerLevel = "normal",
@@ -2767,6 +2768,9 @@ function Stats.init()
 					if type(dec.boostLab) == "table" then
 						Stats.data.boostLab = dec.boostLab
 					end
+					if type(dec.agent) == "table" then
+						Stats.data.agent = dec.agent
+					end
 					-- Config version 2 = safe defaults. Older files keep the new defaults.
 					if (tonumber(dec.cv) or 0) >= 2 and type(dec.config) == "table" then
 						for k, v in pairs(dec.config) do
@@ -3005,6 +3009,7 @@ function Stats.reset()
 	Stats.data.aerial = nil
 	Stats.data.kick = nil
 	Stats.data.boostLab = nil
+	Stats.data.agent = nil
 	Stats.data.acts = nil
 	Stats.data.lastWarmup = nil
 	Stats.data.rankGoal = nil
@@ -4525,6 +4530,345 @@ function Stats.saveSession(s, nowT)
 	return rec
 end
 
+-- Autonomous agent: observes, decides, acts and learns from match results.
+-- Memory: Stats.data.agent = { v, pol = { ctx = { act = { n, s } } }, pending, last, hist, n, wins }
+function Stats.agentVal(pol, ctx, act)
+	local row = type(pol) == "table" and type(pol[ctx]) == "table" and pol[ctx][act] or nil
+	if type(row) ~= "table" then
+		return 0.5
+	end
+	return ((tonumber(row.s) or 0) + 0.5) / ((tonumber(row.n) or 0) + 1)
+end
+function Stats.agentActs(ctx)
+	if ctx == "ping" then
+		return { "hold", "keep" }
+	elseif ctx == "tilt" then
+		return { "tilt_on", "safe", "keep" }
+	elseif ctx == "weak" then
+		return { "train_shot", "keep" }
+	elseif ctx == "slump" then
+		return { "safe", "defense", "keep" }
+	elseif ctx == "hot" then
+		return { "aggro", "auto_on", "keep" }
+	end
+	return { "keep" }
+end
+function Stats.agentPick(pol, ctx, roll, acts)
+	acts = type(acts) == "table" and acts or Stats.agentActs(ctx)
+	if #acts <= 1 then
+		return acts[1] or "keep"
+	end
+	local r = tonumber(roll) or 0
+	if r < 0.25 then
+		local idx = 1 + math.floor((r / 0.25) * #acts)
+		if idx < 1 then
+			idx = 1
+		elseif idx > #acts then
+			idx = #acts
+		end
+		return acts[idx]
+	end
+	local bestAct, bestVal = acts[1], -1
+	for i = 1, #acts do
+		local v = Stats.agentVal(pol, ctx, acts[i])
+		if v > bestVal then
+			bestAct, bestVal = acts[i], v
+		end
+	end
+	return bestAct
+end
+function Stats.agentObserve(o)
+	o = type(o) == "table" and o or {}
+	local ping = tonumber(o.ping) or 0
+	local jitter = tonumber(o.jitter) or 0
+	if ping >= 250 or jitter >= 100 then
+		if ping >= 250 then
+			return "ping", string.format("ping %d ms", math.floor(ping + 0.5))
+		end
+		return "ping", string.format("jitter %d ms", math.floor(jitter + 0.5))
+	end
+	local lossRun = tonumber(o.lossRun) or 0
+	if lossRun >= 3 then
+		return "tilt", string.format("%d losses in a row", math.floor(lossRun + 0.5))
+	end
+	if type(o.weakShot) == "string" and o.weakShot ~= "" then
+		return "weak", string.format("%s %d/%d", o.weakShot, math.floor(tonumber(o.weakHits) or 0), math.floor(tonumber(o.weakTries) or 0))
+	end
+	if o.slump == true then
+		local why = tostring(o.slumpWhy or "")
+		return "slump", why ~= "" and why or "form is down"
+	end
+	local ws = tonumber(o.winStreak) or 0
+	if ws >= 2 then
+		return "hot", string.format("win streak %d", math.floor(ws + 0.5))
+	end
+	return "steady", "all normal"
+end
+function Stats.agentActText(act)
+	if act == "hold" then
+		return "pause queue 2:00"
+	elseif act == "tilt_on" then
+		return "Tilt Guard on, queue paused 10:00"
+	elseif act == "safe" then
+		return "profile Safe"
+	elseif act == "defense" then
+		return "profile Defense"
+	elseif act == "aggro" then
+		return "profile Aggro"
+	elseif act == "auto_on" then
+		return "Auto Queue on"
+	elseif act == "train_shot" then
+		return "Shot Trainer on"
+	end
+	return "keep setup"
+end
+function Stats.agentWeakShot(shots)
+	if type(shots) ~= "table" then
+		return nil, 0, 0
+	end
+	local bestName, bestRate, bestH, bestA = nil, 0.5, 0, 0
+	for name, rec in pairs(shots) do
+		if type(rec) == "table" then
+			local a = tonumber(rec.a) or 0
+			local h = tonumber(rec.h) or 0
+			if a >= 4 then
+				local rate = h / a
+				if rate < bestRate then
+					bestRate, bestName, bestH, bestA = rate, tostring(name), h, a
+				end
+			end
+		end
+	end
+	return bestName, bestH, bestA
+end
+function Stats.agentCredit(reward)
+	local a = type(Stats.data) == "table" and type(Stats.data.agent) == "table" and Stats.data.agent or nil
+	if not a then
+		return nil
+	end
+	local p = a.pending
+	if type(p) ~= "table" then
+		return nil
+	end
+	local r = tonumber(reward) or 0
+	if r < 0 then
+		r = 0
+	elseif r > 1 then
+		r = 1
+	end
+	if type(a.pol) ~= "table" then
+		a.pol = {}
+	end
+	if type(a.pol[p.ctx]) ~= "table" then
+		a.pol[p.ctx] = {}
+	end
+	local row = a.pol[p.ctx][p.act]
+	if type(row) ~= "table" then
+		row = { n = 0, s = 0 }
+		a.pol[p.ctx][p.act] = row
+	end
+	row.n = (tonumber(row.n) or 0) + 1
+	row.s = (tonumber(row.s) or 0) + r
+	a.n = (tonumber(a.n) or 0) + 1
+	local resTxt = r >= 0.5 and "W" or "L"
+	if r >= 0.5 then
+		a.wins = (tonumber(a.wins) or 0) + 1
+	end
+	a.pending = nil
+	if type(a.last) == "table" and a.last.act == p.act and a.last.ctx == p.ctx then
+		a.last.res = resTxt
+	end
+	if type(a.hist) ~= "table" then
+		a.hist = {}
+	end
+	table.insert(a.hist, { act = p.act, ctx = p.ctx, why = p.why, res = resTxt })
+	while #a.hist > 8 do
+		table.remove(a.hist, 1)
+	end
+	Stats.dirty = true
+	return resTxt
+end
+function Stats.agentLine(agentOn, a)
+	local mem = type(a) == "table" and a or {}
+	local n = math.max(0, math.floor(tonumber(mem.n) or 0))
+	local wins = math.max(0, math.floor(tonumber(mem.wins) or 0))
+	local sumTxt = n > 0 and string.format("decisions %d  ·  wins %d (%d%%)", n, wins, math.floor((wins / n) * 100 + 0.5)) or "no decisions yet"
+	if agentOn ~= true then
+		if n > 0 then
+			return "Agent: OFF  ·  " .. sumTxt .. "  ·  turn on in Toggles"
+		end
+		return "Agent: OFF  ·  turn on in Toggles"
+	end
+	local last = type(mem.last) == "table" and mem.last or nil
+	if last and last.act then
+		local resTxt = type(last.res) == "string" and ("  ·  " .. last.res) or ""
+		return "Agent: ON  ·  last: " .. Stats.agentActText(last.act) .. "  ·  why: " .. tostring(last.why or "-") .. resTxt .. "  ·  " .. sumTxt
+	end
+	return "Agent: ON  ·  watching  ·  " .. sumTxt
+end
+function Stats.queueAgent(qtxt, left)
+	local s = math.max(0, math.floor((tonumber(left) or 0) + 0.5))
+	if s <= 0 then
+		return qtxt
+	end
+	return tostring(qtxt or "") .. "  ·  AGENT HOLD " .. Stats.tiltClock(s)
+end
+function Stats.tiltDo(now)
+	state.tiltOn = true
+	state.tiltUntil = now + 600
+	local ssTilt = state.session
+	if ssTilt then
+		ssTilt.tilts = (ssTilt.tilts or 0) + 1
+	end
+	local dkT = todayKey()
+	local dlTilt = Stats.data.daily
+	if type(dlTilt) == "table" and dlTilt.d == dkT then
+		dlTilt.t = (dlTilt.t or 0) + 1
+	end
+	local ddTilt = type(Stats.data.days) == "table" and Stats.data.days[dkT] or nil
+	if type(ddTilt) == "table" then
+		ddTilt.t = (ddTilt.t or 0) + 1
+	end
+	Stats.data.tilts = (tonumber(Stats.data.tilts) or 0) + 1
+	Stats.dirty = true
+end
+function Stats.agentApply(act, now, a, weakName)
+	local applied = false
+	if act == "hold" then
+		state.agentHoldUntil = now + 120
+		state.agentHoldPing = true
+		applied = true
+	elseif act == "tilt_on" then
+		if (state.tiltUntil or 0) <= now and state.agentTiltRun ~= state.lossRun then
+			CONFIG.tiltGuard = true
+			state.agentTiltRun = state.lossRun
+			Stats.tiltDo(now)
+			applied = true
+		end
+	elseif act == "safe" then
+		applyProfile("Safe")
+		applied = true
+	elseif act == "defense" then
+		applyProfile("Defense")
+		applied = true
+	elseif act == "aggro" then
+		applyProfile("Aggro")
+		applied = true
+	elseif act == "auto_on" then
+		if CONFIG.autoQueue ~= true and state.queueLimitHit ~= true then
+			CONFIG.autoQueue = true
+			applied = true
+		end
+	elseif act == "train_shot" then
+		CONFIG.shotTrainer = true
+		CONFIG.training = false
+		if type(weakName) == "string" and weakName ~= "" then
+			CONFIG.shot = weakName
+		end
+		applied = true
+	end
+	if applied then
+		Stats.dirty = true
+		pcall(Stats.save)
+	end
+	return applied
+end
+function Stats.agentTick(now, rollArg)
+	now = tonumber(now) or os.clock()
+	if CONFIG.agent ~= true then
+		state.agentHoldUntil = 0
+		state.agentHoldPing = false
+		state.agentCtx = nil
+		state.agentAt = 0
+		return
+	end
+	if now - (state.agentAt or 0) < 2 then
+		return
+	end
+	state.agentAt = now
+	if type(Stats.data) ~= "table" then
+		Stats.data = {}
+	end
+	if type(Stats.data.agent) ~= "table" then
+		Stats.data.agent = { v = 1, pol = {}, hist = {}, n = 0, wins = 0 }
+	end
+	local a = Stats.data.agent
+	local recent = Stats.recentMatches(Stats.data.matches, 4)
+	local rw, rl = 0, 0
+	for i = 1, #recent do
+		local e = recent[i]
+		if type(e) == "table" then
+			if tonumber(e.w) == 1 then
+				rw = rw + 1
+			elseif tonumber(e.d) ~= 1 then
+				rl = rl + 1
+			end
+		end
+	end
+	local tot = type(Stats.data.total) == "table" and Stats.data.total or {}
+	local tm = tonumber(tot.m) or 0
+	local tw = tonumber(tot.w) or 0
+	local wr = tm >= 10 and (tw / tm) or nil
+	local badForm = #recent >= 4 and rl >= 3
+	local slump = badForm or (wr ~= nil and wr < 0.4)
+	local slumpWhy = ""
+	if badForm then
+		slumpWhy = string.format("form %dW %dL", rw, rl)
+	elseif slump then
+		slumpWhy = string.format("win rate %d%%", math.floor(wr * 100 + 0.5))
+	end
+	local weakName, weakH, weakA = Stats.agentWeakShot(Stats.data.shots)
+	local obs = {
+		ping = state.lastPing,
+		jitter = state.lastJitter,
+		lossRun = state.lossRun,
+		winStreak = tonumber(tot.streak) or 0,
+		slump = slump,
+		slumpWhy = slumpWhy,
+		weakShot = weakName,
+		weakHits = weakH,
+		weakTries = weakA,
+	}
+	local ctx, why = Stats.agentObserve(obs)
+	if ctx ~= "ping" and state.agentHoldPing then
+		state.agentHoldUntil = 0
+		state.agentHoldPing = false
+	end
+	if ctx == "tilt" and (state.tiltUntil or 0) > now then
+		return
+	end
+	if ctx == state.agentCtx and now - (state.agentDecideAt or 0) < 45 then
+		return
+	end
+	state.agentCtx = ctx
+	state.agentDecideAt = now
+	local acts = Stats.agentActs(ctx)
+	local roll = tonumber(rollArg) or math.random()
+	local explore = roll < 0.25
+	local act = Stats.agentPick(a.pol, ctx, roll, acts)
+	local whyFull = why
+	if explore and #acts > 1 then
+		whyFull = why .. " (try)"
+	end
+	local applied = Stats.agentApply(act, now, a, weakName)
+	if act ~= "keep" and not applied then
+		act = "keep"
+	end
+	local same = type(a.pending) == "table" and a.pending.ctx == ctx and a.pending.act == act
+	local prevRes = same and type(a.last) == "table" and a.last.res or nil
+	a.last = { act = act, ctx = ctx, why = whyFull, at = os.time(), res = prevRes }
+	if not same then
+		a.pending = { act = act, ctx = ctx, why = whyFull, at = os.time() }
+	end
+	Stats.dirty = true
+	if applied and UI and UI.notify then
+		UI.notify("AGENT  " .. Stats.agentActText(act) .. "  ·  " .. whyFull, act ~= "hold")
+	end
+	if UI and UI.syncConfig then
+		UI.syncConfig()
+	end
+end
+
 -- ======================= game state reading =======================
 
 local function readEnv(now)
@@ -5036,6 +5380,7 @@ local function diagText()
 		add("coach  " .. string.gsub(state.lastCoachTxt, "\n", "  |  "))
 	end
 	add("learning  " .. Learn.summary())
+	add("agent  " .. Stats.agentLine(CONFIG.agent == true, type(Stats.data) == "table" and Stats.data.agent or nil))
 	add("aerial " .. string.gsub(tostring(Stats.aerialText(Stats.data.aerial)), "\n", "  |  "))
 	add("kickoff " .. string.gsub(tostring(Stats.kickText(Stats.data.kick, CONFIG.kickoff)), "\n", "  |  "))
 	add("boost lab " .. string.gsub(tostring(Stats.boostText(Stats.data.boostLab)), "\n", "  |  "))
@@ -5057,7 +5402,7 @@ local function decide(now)
 			if CONFIG.tiltGuard and (state.tiltUntil or 0) > now then
 				state.status = Stats.tiltStatus((state.tiltUntil or 0) - now)
 			else
-				state.status = (ClientState.queue ~= nil) and "QUEUE" or ((state.queueBad or state.rankedBad) and "QUEUE PAUSED" or (state.partyWait and "PARTY" or "LOBBY"))
+				state.status = (ClientState.queue ~= nil) and "QUEUE" or ((state.queueBad or state.rankedBad or ((state.agentHoldUntil or 0) > now)) and "QUEUE PAUSED" or (state.partyWait and "PARTY" or "LOBBY"))
 			end
 		elseif session.phase ~= "results" and sTxt ~= "" then
 			state.status = sTxt
@@ -5993,6 +6338,9 @@ local function manageQueue(now)
 	if CONFIG.tiltGuard and now < (state.tiltUntil or 0) then
 		return
 	end
+	if (state.agentHoldUntil or 0) > now then
+		return
+	end
 	if state.tiltOn then
 		state.tiltOn = false
 		state.tiltUntil = 0
@@ -6271,6 +6619,7 @@ local function step()
 				local win = res.winner ~= nil and res.winner ~= 0 and res.winner == res.myTeam
 				local lose = res.winner ~= nil and res.winner ~= 0 and res.winner ~= res.myTeam
 				local draw = res.winner == 0
+				pcall(Stats.agentCredit, win and 1 or (draw and 0.5 or 0))
 				local myRes = type(res.players) == "table" and res.mySlot and res.players[res.mySlot] or nil
 				local asNow = myRes and tonumber(myRes.assists) or 0
 				if asNow > 0 then
@@ -6601,6 +6950,7 @@ local function step()
 				qtxt = qtxt .. "  ·  " .. qExtra
 			end
 			qtxt = Stats.queueTilt(qtxt, (CONFIG.tiltGuard and (state.tiltUntil or 0) > now) and ((state.tiltUntil or 0) - now) or 0)
+			qtxt = Stats.queueAgent(qtxt, (state.agentHoldUntil or 0) > now and ((state.agentHoldUntil or 0) - now) or 0)
 			if qtxt ~= state.queueStatusSig then
 				state.queueStatusSig = qtxt
 				if UI and UI.setQueueStatus then
@@ -7658,6 +8008,17 @@ local function step()
 			UI.setPing(state.lastPing, state.fps, state.fpsMin, state.lastJitter)
 		end
 	end
+	pcall(Stats.agentTick, now)
+	if now - (state.lastAgentUiAt or 0) > 1 then
+		state.lastAgentUiAt = now
+		local agentTxt = Stats.agentLine(CONFIG.agent == true, Stats.data.agent)
+		if agentTxt ~= state.agentTxt then
+			state.agentTxt = agentTxt
+			if UI and UI.setAgent then
+				UI.setAgent(agentTxt)
+			end
+		end
+	end
 	if state.lastStatus ~= state.status then
 		state.lastStatus = state.status
 		if UI and UI.setStatus then
@@ -7849,6 +8210,8 @@ local function makeUI()
 				setStatus = noop,
 				setTilt = noop,
 				setSession = noop,
+				setAgent = noop,
+				syncConfig = noop,
 				setGameState = noop,
 				setPing = noop,
 				setClock = noop,
@@ -8297,6 +8660,8 @@ local function makeUI()
 		local homeGame = TabHome:Paragraph({ Title = "Game state  ·  OK", Desc = "session match  ·  state Play  ·  world ok  ·  car ok  ·  ball -0.5 1.5" })
 		TabHome:Section({ Title = "Session" })
 		local homeSession = TabHome:Paragraph({ Title = "Session", Desc = "W 0  L 0  ·  goals 0  ·  saves 0  ·  0 min" })
+		TabHome:Section({ Title = "Agent" })
+		local homeAgent = TabHome:Paragraph({ Title = "Agent", Desc = Stats.agentLine(CONFIG.agent == true, type(Stats.data) == "table" and Stats.data.agent or nil) })
 		refreshLive = function()
 			homeLive:SetTitle(curStatus)
 			local parts = {}
@@ -8463,6 +8828,7 @@ local function makeUI()
 			{ "autoPlay", "Auto Play", "Plays matches by itself. Basic feature.", "play" },
 			{ "autoKeeper", "Auto Keeper", "Moves the keeper to block shots.", "shield" },
 			{ "aiBrain", "AI Brain", "Full plan search: aerials, stalls, pinches.", "brain" },
+			{ "agent", "Agent", "Autonomous brain: watches, decides and learns from results.", "bot" },
 			{ "aimPost", "Aim At Post", "Aims shots at the open post.", "crosshair" },
 			{ "learn", "Learning", "Learns online from every match and saves it.", "graduation-cap" },
 			{ "humanizer", "Humanizer", "Adds human-like delay, stick curve and mistakes.", "heart-pulse" },
@@ -8897,7 +9263,7 @@ local function makeUI()
 					for i = 1, #rlC do
 						histC[i] = Stats.matchLine(rlC[i])
 					end
-					local tailC = "\nSETUP  " .. Stats.setupLine(CONFIG) .. (wuC ~= "" and ("\nWARMUP  " .. wuC) or "") .. (coachC ~= "" and ("\nCOACH  " .. string.gsub(coachC, "\n", "  |  ")) or "") .. "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary()
+					local tailC = "\nSETUP  " .. Stats.setupLine(CONFIG) .. (wuC ~= "" and ("\nWARMUP  " .. wuC) or "") .. (coachC ~= "" and ("\nCOACH  " .. string.gsub(coachC, "\n", "  |  ")) or "") .. "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary() .. "\n" .. Stats.agentLine(CONFIG.agent == true, type(Stats.data) == "table" and Stats.data.agent or nil)
 					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. (type(rcC) == "table" and ("\nREACTION  " .. Stats.reactText(rcC.avg, rcC.last, rcC.log)) or "") .. "\nHISTORY  " .. (#histC > 0 and table.concat(histC, "  |  ") or "No matches yet") .. "\nBEST WIN  " .. Stats.bestWinText(Stats.data.matches) .. tailC
 					copyText(txt, "STATS COPIED")
 				end)
@@ -8947,6 +9313,31 @@ local function makeUI()
 			Color = ORANGE,
 			Callback = function()
 				confirmReset(Stats.reset, "STATS RESET")
+			end,
+		})
+		TabStats:Button({
+			Title = "Reset Agent",
+			Desc = "Clear the agent memory and decisions.",
+			Icon = "trash-2",
+			Color = ORANGE,
+			Callback = function()
+				pcall(function()
+					if type(Stats.data) == "table" then
+						Stats.data.agent = nil
+					end
+					state.agentCtx = nil
+					state.agentHoldUntil = 0
+					state.agentHoldPing = false
+					state.agentTiltRun = nil
+					state.agentAt = 0
+					state.agentDecideAt = 0
+					Stats.dirty = true
+					Stats.save()
+					local txt = Stats.agentLine(CONFIG.agent == true, type(Stats.data) == "table" and Stats.data.agent or nil)
+					state.agentTxt = txt
+					homeAgent:SetDesc(txt)
+					notify("AGENT RESET", true)
+				end)
 			end,
 		})
 
@@ -9235,6 +9626,30 @@ local function makeUI()
 			setSession = function(txt)
 				pcall(function()
 					homeSession:SetDesc(tostring(txt))
+				end)
+			end,
+			setAgent = function(txt)
+				pcall(function()
+					homeAgent:SetDesc(tostring(txt))
+				end)
+			end,
+			syncConfig = function()
+				pcall(function()
+					for _, fn in pairs(toggles) do
+						fn(true)
+					end
+					for k, fn in pairs(sliders) do
+						fn(CONFIG[k])
+					end
+					for _, fn in pairs(refreshers) do
+						fn()
+					end
+					if refreshLive then
+						refreshLive()
+					end
+					if refreshSetup then
+						refreshSetup()
+					end
 				end)
 			end,
 			setGameState = function(txt, title)

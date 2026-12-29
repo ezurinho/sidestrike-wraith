@@ -1915,6 +1915,139 @@ ok(Stats.coachTip({ touches = 6, goals = 2 }, nil, 3) == "3 losses in a row, tak
 ok(Stats.coachTip({ outOfPos = 5 }, nil, 4) == "3 losses in a row, take a short break", "coach tip loss run first")
 ok(Stats.coachTip({ touches = 6, goals = 2 }, nil, 2) == "nice goals, keep going", "coach tip loss run short")
 
+-- autonomous agent: observe, decide, act, learn
+local agPol = {}
+ok(Stats.agentVal(agPol, "tilt", "tilt_on") == 0.5, "agent val prior")
+ok(Stats.agentVal(nil, "tilt", "tilt_on") == 0.5, "agent val nil pol")
+ok(Stats.agentVal({ tilt = { safe = { n = 1, s = 1 } } }, "tilt", "safe") == 0.75, "agent val one win")
+ok(Stats.agentVal({ tilt = { safe = { n = 1, s = 0 } } }, "tilt", "safe") == 0.25, "agent val one loss")
+ok(Stats.agentVal({ tilt = { safe = { n = 2, s = 1 } } }, "tilt", "safe") == 0.5, "agent val win loss")
+ok(#Stats.agentActs("ping") == 2 and Stats.agentActs("ping")[1] == "hold", "agent acts ping")
+ok(#Stats.agentActs("tilt") == 3 and Stats.agentActs("tilt")[1] == "tilt_on", "agent acts tilt")
+ok(Stats.agentActs("weak")[1] == "train_shot" and Stats.agentActs("slump")[1] == "safe", "agent acts weak slump")
+ok(Stats.agentActs("hot")[1] == "aggro" and #Stats.agentActs("steady") == 1 and Stats.agentActs("steady")[1] == "keep", "agent acts hot steady")
+ok(Stats.agentActs("nope")[1] == "keep", "agent acts unknown")
+ok(Stats.agentPick(agPol, "tilt", 0.9, { "tilt_on", "safe", "keep" }) == "tilt_on", "agent pick default first")
+ok(Stats.agentPick({ tilt = { safe = { n = 1, s = 1 } } }, "tilt", 0.9, { "tilt_on", "safe", "keep" }) == "safe", "agent pick learned best")
+ok(Stats.agentPick({ tilt = { safe = { n = 1, s = 1 }, keep = { n = 1, s = 1 } } }, "tilt", 0.9, { "tilt_on", "safe", "keep" }) == "safe", "agent pick tie keeps first")
+ok(Stats.agentPick(agPol, "steady", 0.01, { "keep" }) == "keep", "agent pick single act")
+ok(Stats.agentPick(agPol, "ping", 0.01, { "hold", "keep" }) == "hold", "agent pick explore low")
+ok(Stats.agentPick(agPol, "ping", 0.24, { "hold", "keep" }) == "keep", "agent pick explore high")
+ok(Stats.agentPick(agPol, "tilt", 0.10, { "tilt_on", "safe", "keep" }) == "safe", "agent pick explore middle")
+local o1, w1 = Stats.agentObserve({ ping = 300, jitter = 20 })
+ok(o1 == "ping" and w1 == "ping 300 ms", "agent observe ping")
+local o2, w2 = Stats.agentObserve({ ping = 40, jitter = 120 })
+ok(o2 == "ping" and w2 == "jitter 120 ms", "agent observe jitter")
+local o3, w3 = Stats.agentObserve({ ping = 40, lossRun = 3 })
+ok(o3 == "tilt" and w3 == "3 losses in a row", "agent observe tilt")
+local o4, w4 = Stats.agentObserve({ ping = 40, weakShot = "FLIP SHOT", weakHits = 1, weakTries = 6 })
+ok(o4 == "weak" and w4 == "FLIP SHOT 1/6", "agent observe weak shot")
+local o5, w5 = Stats.agentObserve({ ping = 40, slump = true, slumpWhy = "form 1W 3L" })
+ok(o5 == "slump" and w5 == "form 1W 3L", "agent observe slump")
+local o6, w6 = Stats.agentObserve({ ping = 40, slump = true })
+ok(o6 == "slump" and w6 == "form is down", "agent observe slump no why")
+local o7, w7 = Stats.agentObserve({ ping = 40, winStreak = 2 })
+ok(o7 == "hot" and w7 == "win streak 2", "agent observe hot")
+local o8, w8 = Stats.agentObserve({})
+ok(o8 == "steady" and w8 == "all normal", "agent observe steady")
+local wn, wh, wa = Stats.agentWeakShot({ ["FLIP SHOT"] = { a = 6, h = 1 }, ["GOLD SHOT"] = { a = 5, h = 4 }, ["DASH"] = { a = 3, h = 0 } })
+ok(wn == "FLIP SHOT" and wh == 1 and wa == 6, "agent weak shot pick")
+local wn2 = Stats.agentWeakShot({ ["FLIP SHOT"] = { a = 5, h = 4 } })
+ok(wn2 == nil, "agent weak shot none when strong")
+local wn3 = Stats.agentWeakShot(nil)
+ok(wn3 == nil, "agent weak shot nil")
+ok(Stats.agentActText("hold") == "pause queue 2:00" and Stats.agentActText("tilt_on") == "Tilt Guard on, queue paused 10:00", "agent act text ping tilt")
+ok(Stats.agentActText("safe") == "profile Safe" and Stats.agentActText("defense") == "profile Defense" and Stats.agentActText("aggro") == "profile Aggro", "agent act text profiles")
+ok(Stats.agentActText("auto_on") == "Auto Queue on" and Stats.agentActText("train_shot") == "Shot Trainer on" and Stats.agentActText("keep") == "keep setup" and Stats.agentActText("zzz") == "keep setup", "agent act text rest")
+ok(Stats.agentLine(false, nil) == "Agent: OFF  ·  turn on in Toggles", "agent line off")
+ok(Stats.agentLine(false, { n = 3, wins = 2 }) == "Agent: OFF  ·  decisions 3  ·  wins 2 (67%)  ·  turn on in Toggles", "agent line off memory")
+ok(Stats.agentLine(true, nil) == "Agent: ON  ·  watching  ·  no decisions yet", "agent line on watching")
+ok(Stats.agentLine(true, { n = 2, wins = 1, last = { act = "safe", ctx = "slump", why = "form 1W 3L", res = "W" } }) == "Agent: ON  ·  last: profile Safe  ·  why: form 1W 3L  ·  W  ·  decisions 2  ·  wins 1 (50%)", "agent line on last")
+ok(Stats.queueAgent("Not in queue", 0) == "Not in queue" and Stats.queueAgent("Q", -3) == "Q", "queue agent none")
+ok(Stats.queueAgent("Not in queue", 119.6) == "Not in queue  ·  AGENT HOLD 2:00", "queue agent hold")
+-- learning: credit pending decision and update memory
+Stats.data = { agent = { v = 1, pol = {}, hist = {}, n = 0, wins = 0, pending = { act = "safe", ctx = "slump", why = "form 1W 3L" }, last = { act = "safe", ctx = "slump", why = "form 1W 3L" } } }
+ok(Stats.agentCredit(1) == "W", "agent credit win res")
+local ag1 = Stats.data.agent
+ok(ag1.pol.slump.safe.n == 1 and ag1.pol.slump.safe.s == 1 and ag1.n == 1 and ag1.wins == 1, "agent credit win memory")
+ok(ag1.pending == nil and ag1.last.res == "W" and #ag1.hist == 1 and ag1.hist[1].act == "safe" and ag1.hist[1].res == "W", "agent credit win hist")
+ok(Stats.agentVal(ag1.pol, "slump", "safe") == 0.75, "agent credit raises value")
+ok(Stats.agentCredit(1) == nil, "agent credit no pending")
+Stats.data.agent.pending = { act = "safe", ctx = "slump", why = "form 1W 3L" }
+ok(Stats.agentCredit(0) == "L", "agent credit loss res")
+local ag2 = Stats.data.agent
+ok(ag2.pol.slump.safe.n == 2 and ag2.pol.slump.safe.s == 1 and ag2.n == 2 and ag2.wins == 1, "agent credit loss memory")
+ok(Stats.agentVal(ag2.pol, "slump", "safe") == 0.5, "agent credit loss value")
+Stats.data.agent.pending = { act = "safe", ctx = "slump", why = "x" }
+ok(Stats.agentCredit(0.5) == "W", "agent credit draw counts win")
+Stats.data.agent.pending = { act = "safe", ctx = "slump", why = "x" }
+Stats.agentCredit(1)
+ok(#Stats.data.agent.hist == 4, "agent credit hist grows")
+for i = 1, 10 do
+	Stats.data.agent.pending = { act = "safe", ctx = "slump", why = "x" }
+	Stats.agentCredit(0)
+end
+ok(#Stats.data.agent.hist == 8, "agent credit hist cap")
+ok(Stats.agentCredit(1) == nil, "agent credit no agent data")
+Stats.data = {}
+ok(Stats.agentCredit(1) == nil, "agent credit nil data")
+-- agent tick end to end: observe, decide, act, release
+CONFIG.agent = true
+Stats.data = { agent = { v = 1, pol = {}, hist = {}, n = 0, wins = 0 }, matches = {}, total = { m = 0, w = 0, streak = 0 } }
+state.lastPing = 400
+state.lastJitter = 0
+state.lossRun = 0
+state.agentAt = 0
+state.agentCtx = nil
+state.agentDecideAt = 0
+state.agentHoldUntil = 0
+state.agentHoldPing = false
+state.tiltOn = false
+state.tiltUntil = 0
+Stats.agentTick(1000, 0.9)
+ok(Stats.data.agent.last ~= nil and Stats.data.agent.last.act == "hold", "agent tick ping holds")
+ok((state.agentHoldUntil or 0) == 1120, "agent tick hold window")
+local holdLine = Stats.queueAgent("QUEUE", state.agentHoldUntil - 1000)
+ok(holdLine == "QUEUE  ·  AGENT HOLD 2:00", "agent hold queue text")
+state.lastPing = 40
+Stats.agentTick(1001, 0.9)
+ok(state.agentCtx == "ping", "agent tick throttled 2s")
+Stats.agentTick(1006, 0.9)
+ok(state.agentCtx == "steady" and state.agentHoldUntil == 0, "agent tick releases hold on good ping")
+ok(Stats.data.agent.last.act == "keep", "agent tick steady keeps setup")
+Stats.agentTick(1010, 0.9)
+ok(Stats.data.agent.last.act == "keep", "agent tick re-decide cooldown")
+Stats.agentCredit(1)
+ok(Stats.data.agent.pol.steady.keep.n == 1, "agent tick pending credited")
+state.lossRun = 3
+state.agentCtx = nil
+state.agentDecideAt = 0
+state.agentAt = 0
+Stats.agentTick(2000, 0.9)
+ok(state.tiltUntil == 2600 and state.tiltOn == true and CONFIG.tiltGuard == true, "agent tick tilt pauses")
+ok(Stats.data.agent.pol.tilt == nil, "agent tilt pending not yet credited")
+ok(Stats.data.agent.last.ctx == "tilt", "agent tilt last ctx")
+CONFIG.agent = true
+CONFIG.shot = "FLIP SHOT"
+CONFIG.shotTrainer = false
+CONFIG.training = true
+state.lossRun = 0
+state.tiltOn = false
+state.tiltUntil = 0
+state.agentCtx = nil
+state.agentDecideAt = 0
+state.agentAt = 0
+Stats.data.shots = { ["GOLD SHOT"] = { a = 6, h = 1, best = 0 } }
+Stats.data.agent.pol = {}
+Stats.agentTick(3000, 0.9)
+ok(Stats.data.agent.last.ctx == "weak" and Stats.data.agent.last.act == "train_shot", "agent tick weak trains")
+ok(CONFIG.shotTrainer == true and CONFIG.training == false and CONFIG.shot == "GOLD SHOT", "agent tick trains weak shot")
+CONFIG.agent = false
+state.agentHoldUntil = 5000
+state.agentCtx = "ping"
+Stats.agentTick(3002, 0.9)
+ok(state.agentHoldUntil == 0 and state.agentCtx == nil, "agent off clears state")
+
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
 ok(sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256 abc")
