@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "5.6.0"
+local VERSION = "5.7.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -3288,6 +3288,69 @@ local function rankedRanksText(ranked)
 	local parts = {}
 	for i = 1, #keys do
 		parts[#parts + 1] = keys[i][2] .. " " .. string.upper(rankEntryLabel(r[keys[i][1]]))
+	end
+	return table.concat(parts, "  ·  ")
+end
+
+-- Season rollover: the game profile carries season.id, season.tier,
+-- season.premium and season.endsAt. When the id or the end time changes,
+-- the season that just ended is saved as a small recap (lastSeason and a
+-- list of the last 5 seasons in seasons).
+function Stats.seasonRoll(pr)
+	if type(pr) ~= "table" then
+		return nil
+	end
+	local id = tostring(pr.passId or "")
+	local endsAt = tonumber(pr.seasonEndsAt) or 0
+	local now = {
+		id = id,
+		endsAt = endsAt,
+		tier = tonumber(pr.passTier) or 0,
+		premium = pr.premium == true,
+		level = tonumber(pr.level) or 0,
+	}
+	local last = type(Stats.data.seasonNow) == "table" and Stats.data.seasonNow or nil
+	Stats.data.seasonNow = now
+	if not last then
+		return nil
+	end
+	local idChanged = id ~= "" and tostring(last.id or "") ~= "" and id ~= tostring(last.id)
+	local endChanged = endsAt > 0 and tonumber(last.endsAt or 0) > 0 and endsAt ~= tonumber(last.endsAt)
+	if not idChanged and not endChanged then
+		return nil
+	end
+	local rec = {
+		id = tostring(last.id or ""),
+		tier = tonumber(last.tier) or 0,
+		premium = last.premium == true,
+		level = tonumber(last.level) or 0,
+		endedAt = tonumber(last.endsAt) or 0,
+		at = os.time(),
+	}
+	Stats.data.lastSeason = rec
+	local list = type(Stats.data.seasons) == "table" and Stats.data.seasons or {}
+	list[#list + 1] = rec
+	while #list > 5 do
+		table.remove(list, 1)
+	end
+	Stats.data.seasons = list
+	Stats.dirty = true
+	return rec
+end
+
+-- One line for the season that just ended: level, pass tier, premium pass.
+function Stats.seasonRecapLine(rec)
+	if type(rec) ~= "table" then
+		return ""
+	end
+	local parts = {}
+	local lvl = tonumber(rec.level) or 0
+	if lvl > 0 then
+		parts[#parts + 1] = "level " .. tostring(math.floor(lvl))
+	end
+	parts[#parts + 1] = "pass tier " .. tostring(math.floor(tonumber(rec.tier) or 0))
+	if rec.premium == true then
+		parts[#parts + 1] = "premium pass"
 	end
 	return table.concat(parts, "  ·  ")
 end
@@ -7040,6 +7103,10 @@ local function step()
 				local pr = progressFromProfile(prof)
 				local prev = type(Stats.data.progress) == "table" and Stats.data.progress or nil
 				Stats.data.progress = pr
+				local rolled = Stats.seasonRoll(pr)
+				if rolled and UI and UI.notify then
+					UI.notify("SEASON RECAP  " .. Stats.seasonRecapLine(rolled), true)
+				end
 				state.progress = pr
 				state.challenges = prof.challenges
 				if prev then
@@ -8280,34 +8347,35 @@ local function makeUI()
 	local RANKS = { "Safe", "Unranked", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 	local RANK_GOALS = { "None", "Hyperdrive II", "Hyperdrive III", "Apex I", "Apex II", "Apex III", "Rush Legend" }
 	local ok, err = pcall(function()
-		-- ===== WINDUI PANEL =====
-		-- The panel runs on WindUI (Footagesus, MIT): sidebar tabs with Lucide
-		-- icons, rounded cards, toggles, sliders, dropdowns, keybinds,
-		-- paragraphs and notifications. The library is loaded with pcall from
-		-- GitHub, with a jsDelivr mirror. If both fail, a small notice frame
-		-- is shown and the bot keeps running without a panel.
+		-- ===== WRAITH UI PANEL =====
+		-- The panel is Wraith UI, the hand-made match sheet library in this
+		-- repo (wraith-ui.luau): cream paper, ink rules and one accent block.
+		-- It is fetched from the release tag, with a jsDelivr mirror. If both
+		-- fail, a small notice frame is shown and the bot keeps running
+		-- without a panel.
 		local LOADER_LINE = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/main/loader.luau"))()'
 		local REPO_LINK = "https://github.com/ezurinho/sidestrike-wraith"
-		local WINDUI_URLS = {
-			"https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua",
-			"https://cdn.jsdelivr.net/gh/Footagesus/WindUI@main/dist/main.lua",
+		local UI_TAG = "v" .. VERSION
+		local WRAITH_UI_URLS = {
+			"https://raw.githubusercontent.com/ezurinho/sidestrike-wraith/" .. UI_TAG .. "/wraith-ui.luau",
+			"https://cdn.jsdelivr.net/gh/ezurinho/sidestrike-wraith@" .. UI_TAG .. "/wraith-ui.luau",
 		}
-		local WindUI = nil
+		local WraithUI = nil
 		local windErr = "not loaded"
-		for _, url in ipairs(WINDUI_URLS) do
+		for _, url in ipairs(WRAITH_UI_URLS) do
 			local okW, lib = pcall(function()
 				local src = game:HttpGet(url)
 				if type(src) ~= "string" or #src < 10000 then
 					error("empty download")
 				end
-				local fn = loadstring(src, "WindUI")
+				local fn = loadstring(src, "WraithUI")
 				if type(fn) ~= "function" then
 					error("compile failed")
 				end
 				return fn()
 			end)
 			if okW and type(lib) == "table" and type(lib.CreateWindow) == "function" then
-				WindUI = lib
+				WraithUI = lib
 				break
 			end
 			windErr = tostring(lib)
@@ -8356,18 +8424,19 @@ local function makeUI()
 			end)
 		end
 
-		-- midnight indigo glass palette, shared by the fallback notice and the mini HUD
+		-- match sheet palette: paper, ink, rule and one accent block. Shared by
+		-- the fallback notice and the mini HUD.
 		local ACCENT = Color3.fromHex(accentColor(CONFIG.accent))
-		local ORANGE = Color3.fromHex("#FF7A3D")
-		local BG = Color3.fromHex("#0A0E1A")
-		local PANEL = Color3.fromHex("#131A2E")
-		local LINE = Color3.fromHex("#283456")
-		local TEXT = Color3.fromHex("#F4F7FF")
-		local MUTED = Color3.fromHex("#9CA8C8")
+		local ORANGE = Color3.fromHex("#C63A1F")
+		local BG = Color3.fromHex("#F3EEE3")
+		local PANEL = Color3.fromHex("#FBF8F0")
+		local LINE = Color3.fromHex("#CFC5B0")
+		local TEXT = Color3.fromHex("#191712")
+		local MUTED = Color3.fromHex("#6C6557")
 
 		local function fallbackUI(reason)
-			warn("[sidestrike-wraith] WindUI failed: " .. tostring(reason) .. " - panel off, bot keeps running")
-			local goodCol = Color3.fromHex("#2BD576")
+			warn("[sidestrike-wraith] Wraith UI failed: " .. tostring(reason) .. " - panel off, bot keeps running")
+			local goodCol = Color3.fromHex("#1F8A4C")
 			local gui = Instance.new("ScreenGui")
 			gui.Name = "SidestrikeWraith"
 			gui.ResetOnSpawn = false
@@ -8384,55 +8453,43 @@ local function makeUI()
 			box.ClipsDescendants = true
 			box.Parent = gui
 			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0, 12)
+			corner.CornerRadius = UDim.new(0, 0)
 			corner.Parent = box
 			local stroke = Instance.new("UIStroke")
-			stroke.Color = LINE
+			stroke.Color = TEXT
 			stroke.Thickness = 1
+			stroke.Transparency = 0.25
 			stroke.Parent = box
 			local bar = Instance.new("Frame")
 			bar.Name = "AccentBar"
-			bar.Position = UDim2.new(0, 2, 0, 2)
-			bar.Size = UDim2.new(0, 3, 1, -4)
+			bar.Position = UDim2.new(0, 0, 0, 0)
+			bar.Size = UDim2.new(0, 4, 1, 0)
 			bar.BackgroundColor3 = ACCENT
 			bar.BorderSizePixel = 0
 			bar.Parent = box
-			local barCorner = Instance.new("UICorner")
-			barCorner.CornerRadius = UDim.new(1, 0)
-			barCorner.Parent = bar
-			local barGrad = Instance.new("UIGradient")
-			barGrad.Rotation = 90
-			barGrad.Color = ACCENTS.seq(ACCENT)
-			barGrad.Parent = bar
 			local tile = Instance.new("Frame")
 			tile.Name = "BrandTile"
-			tile.Position = UDim2.new(0, 12, 0, 11)
-			tile.Size = UDim2.new(0, 20, 0, 20)
-			tile.BackgroundColor3 = ACCENT
+			tile.Position = UDim2.new(0, 14, 0, 11)
+			tile.Size = UDim2.new(0, 22, 0, 22)
+			tile.BackgroundColor3 = TEXT
 			tile.BorderSizePixel = 0
 			tile.Parent = box
-			local tileCorner = Instance.new("UICorner")
-			tileCorner.CornerRadius = UDim.new(0, 6)
-			tileCorner.Parent = tile
-			local tileGrad = Instance.new("UIGradient")
-			tileGrad.Color = ACCENTS.seq(ACCENT)
-			tileGrad.Parent = tile
 			local mark = Instance.new("TextLabel")
 			mark.Size = UDim2.fromScale(1, 1)
 			mark.BackgroundTransparency = 1
 			mark.Text = "W"
-			mark.Font = Enum.Font.GothamBold
-			mark.TextSize = 11
-			mark.TextColor3 = TEXT
+			mark.Font = Enum.Font.SpecialElite
+			mark.TextSize = 14
+			mark.TextColor3 = BG
 			mark.Parent = tile
 			local title = Instance.new("TextLabel")
 			title.Name = "Heading"
-			title.Position = UDim2.new(0, 38, 0, 11)
-			title.Size = UDim2.new(1, -104, 0, 20)
+			title.Position = UDim2.new(0, 44, 0, 11)
+			title.Size = UDim2.new(1, -110, 0, 20)
 			title.BackgroundTransparency = 1
 			title.Text = "SIDESTRIKE WRAITH  v" .. VERSION
-			title.Font = Enum.Font.GothamBold
-			title.TextSize = 12
+			title.Font = Enum.Font.Oswald
+			title.TextSize = 14
 			title.TextColor3 = TEXT
 			title.TextXAlignment = Enum.TextXAlignment.Left
 			title.Parent = box
@@ -8443,13 +8500,13 @@ local function makeUI()
 			unload.BackgroundColor3 = ORANGE
 			unload.BorderSizePixel = 0
 			unload.Text = "UNLOAD"
-			unload.Font = Enum.Font.GothamBold
-			unload.TextSize = 10
+			unload.Font = Enum.Font.Oswald
+			unload.TextSize = 11
 			unload.TextColor3 = BG
 			unload.AutoButtonColor = false
 			unload.Parent = box
 			local unloadCorner = Instance.new("UICorner")
-			unloadCorner.CornerRadius = UDim.new(0, 7)
+			unloadCorner.CornerRadius = UDim.new(0, 0)
 			unloadCorner.Parent = unload
 			local note = Instance.new("TextLabel")
 			note.Name = "Note"
@@ -8457,7 +8514,7 @@ local function makeUI()
 			note.Size = UDim2.new(1, -24, 0, 38)
 			note.BackgroundTransparency = 1
 			note.Text = "UI library failed to load. The bot is still running. Press End to unload."
-			note.Font = Enum.Font.Gotham
+			note.Font = Enum.Font.RobotoMono
 			note.TextSize = 11
 			note.TextColor3 = MUTED
 			note.TextWrapped = true
@@ -8471,7 +8528,7 @@ local function makeUI()
 			toast.Size = UDim2.new(1, -24, 0, 16)
 			toast.BackgroundTransparency = 1
 			toast.Text = ""
-			toast.Font = Enum.Font.GothamMedium
+			toast.Font = Enum.Font.RobotoMono
 			toast.TextSize = 10
 			toast.TextColor3 = ACCENT
 			toast.TextXAlignment = Enum.TextXAlignment.Left
@@ -8527,7 +8584,7 @@ local function makeUI()
 			}
 		end
 
-		if not WindUI then
+		if not WraithUI then
 			fallbackUI(windErr)
 			return
 		end
@@ -8535,37 +8592,26 @@ local function makeUI()
 		-- theme: midnight indigo glass, accent color, orange danger
 		local function addWraithTheme()
 			pcall(function()
-				WindUI:AddTheme({
+				WraithUI:AddTheme({
 					Name = "Wraith",
 					Accent = ACCENT,
-					Dialog = PANEL,
-					Outline = LINE,
-					Text = TEXT,
-					Placeholder = MUTED,
-					Background = BG,
-					Button = Color3.fromHex("#1C2646"),
-					Icon = MUTED,
-					Toggle = ACCENT,
-					Slider = ACCENT,
-					Checkbox = ACCENT,
-					PanelBackground = Color3.fromHex("#FFFFFF"),
-					PanelBackgroundTransparency = 0.95,
-					SliderIcon = MUTED,
-					Primary = ACCENT,
-					LabelBackground = Color3.fromHex("#05070F"),
-					LabelBackgroundTransparency = 0.83,
-					ElementBackground = PANEL,
-					ElementBackgroundTransparency = 0,
+					Paper = BG,
+					Card = PANEL,
+					Ink = TEXT,
+					Soft = MUTED,
+					Rule = LINE,
+					Good = Color3.fromHex("#1F8A4C"),
+					Bad = ORANGE,
 				})
 			end)
 		end
 		addWraithTheme()
 		pcall(function()
-			if WindUI.Window then
-				WindUI.Window:Destroy()
+			if WraithUI.Window then
+				WraithUI.Window:Destroy()
 			end
 		end)
-		local Window = WindUI:CreateWindow({
+		local Window = WraithUI:CreateWindow({
 			Title = "Sidestrike Wraith",
 			Icon = "trophy",
 			Author = "v" .. VERSION .. "  free  no key",
@@ -8581,7 +8627,7 @@ local function makeUI()
 			return
 		end
 		pcall(function()
-			WindUI:SetTheme("Wraith")
+			WraithUI:SetTheme("Wraith")
 		end)
 		pcall(function()
 			Window:Tag({
@@ -8622,33 +8668,29 @@ local function makeUI()
 			ClipsDescendants = true,
 			Visible = false,
 		})
-		mk("UICorner", miniHud, { CornerRadius = UDim.new(0, 9) })
-		mk("UIStroke", miniHud, { Color = LINE, Transparency = 0, Thickness = 1 })
+		mk("UICorner", miniHud, { CornerRadius = UDim.new(0, 0) })
+		mk("UIStroke", miniHud, { Color = TEXT, Transparency = 0.25, Thickness = 1 })
 		local miniBar = mk("Frame", miniHud, {
 			Name = "AccentBar",
-			Position = UDim2.new(0, 2, 0, 2),
-			Size = UDim2.new(0, 3, 1, -4),
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(0, 4, 1, 0),
 			BackgroundColor3 = ACCENT,
 			BorderSizePixel = 0,
 		})
-		mk("UICorner", miniBar, { CornerRadius = UDim.new(1, 0) })
-		local miniBarGrad = mk("UIGradient", miniBar, { Rotation = 90, Color = ACCENTS.seq(ACCENT) })
 		local miniLogo = mk("Frame", miniHud, {
 			Name = "BrandTile",
-			Position = UDim2.new(0, 8, 0, 4),
+			Position = UDim2.new(0, 9, 0, 4),
 			Size = UDim2.new(0, 20, 0, 20),
-			BackgroundColor3 = ACCENT,
+			BackgroundColor3 = TEXT,
 			BorderSizePixel = 0,
 		})
-		mk("UICorner", miniLogo, { CornerRadius = UDim.new(0, 6) })
-		local miniLogoGrad = mk("UIGradient", miniLogo, { Color = ACCENTS.seq(ACCENT) })
 		mk("TextLabel", miniLogo, {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 			Text = "W",
-			Font = Enum.Font.GothamBold,
-			TextSize = 12,
-			TextColor3 = TEXT,
+			Font = Enum.Font.SpecialElite,
+			TextSize = 13,
+			TextColor3 = BG,
 		})
 		for _, sx in ipairs({ 79, 125 }) do
 			mk("Frame", miniHud, {
@@ -8664,7 +8706,7 @@ local function makeUI()
 				Size = UDim2.new(0, w, 0, 18),
 				BackgroundTransparency = 1,
 				Text = text,
-				Font = Enum.Font.Code,
+				Font = Enum.Font.RobotoMono,
 				TextSize = 11,
 				TextColor3 = col,
 				TextXAlignment = align or Enum.TextXAlignment.Left,
@@ -8683,8 +8725,8 @@ local function makeUI()
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Text = "×",
-			Font = Enum.Font.GothamBold,
-			TextSize = 12,
+			Font = Enum.Font.Oswald,
+			TextSize = 15,
 			TextColor3 = MUTED,
 			AutoButtonColor = false,
 		})
@@ -8756,7 +8798,7 @@ local function makeUI()
 				if not silent then
 					playNotif(good and true or false)
 				end
-				WindUI:Notify({
+				WraithUI:Notify({
 					Title = isAgent and "Sidestrike Wraith  ·  Agent" or "Sidestrike Wraith",
 					Content = t,
 					Icon = isAgent and "bot" or (good and "check" or "circle-alert"),
@@ -9308,13 +9350,10 @@ local function makeUI()
 			ACCENT = Color3.fromHex(accentColor(v))
 			addWraithTheme()
 			pcall(function()
-				WindUI:SetTheme("Wraith")
+				WraithUI:SetTheme("Wraith")
 			end)
 			pcall(function()
 				miniBar.BackgroundColor3 = ACCENT
-				miniBarGrad.Color = ACCENTS.seq(ACCENT)
-				miniLogo.BackgroundColor3 = ACCENT
-				miniLogoGrad.Color = ACCENTS.seq(ACCENT)
 				miniStreak.TextColor3 = ACCENT
 			end)
 			notify("ACCENT  " .. string.upper(tostring(v)), true)
@@ -9868,7 +9907,8 @@ local function makeUI()
 			progBar:Set(xpProgress(p.xp, p.xpThis, p.xpNext))
 			homeProfile:SetDesc(profileStatsText(p))
 			earnPara:SetDesc(earningsText(rewards, lastReward))
-			milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(p))
+			local recap = Stats.seasonRecapLine(Stats.data.lastSeason)
+			milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(p) .. (recap ~= "" and ("\nLAST SEASON  " .. recap) or ""))
 			rankedPara:SetDesc(rankedRanksText(ClientState.profile and ClientState.profile.ranked))
 		end
 

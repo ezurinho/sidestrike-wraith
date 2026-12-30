@@ -1,5 +1,24 @@
 # Changelog
 
+## 5.7.0
+- Panel: **Wraith UI**, the hand-made match sheet library in `wraith-ui.luau`
+  (cream paper, ink rules, Oswald + Roboto Mono + Special Elite, sharp
+  corners, flat accent block, no glass and no gradients). The script fetches
+  it from the release tag, with a jsDelivr mirror; WindUI is gone. Tabs run
+  across the top, the top bar drags the window, dialogs and toasts share the
+  paper look. The mini HUD and the fallback notice use the same palette.
+  New `tools/ui_lib_test.py` mounts the library in a mock sandbox (40
+  checks); `tools/ui_mount.py` checks the new colors; `docs/ui.md` is
+  rewritten.
+- Season rollover recap: `Stats.seasonRoll(profile)` watches
+  `profile.season.id` and `season.endsAt`. When the season changes, the one
+  that just ended is saved (`Stats.data.lastSeason` plus the last 5 in
+  `Stats.data.seasons`) and `Stats.seasonRecapLine` prints it
+  (`level 14  ·  pass tier 20  ·  premium pass`). The STATS progress card
+  adds a LAST SEASON line and the panel toasts `SEASON RECAP ...` once.
+  Tests: 10 season checks (1751 total).
+- Loader pinned to v5.7.0.
+
 ## 5.6.0
 - Top ball speed (Atlas proposal 1): `Stats.ballTopText(hits, topBall)`
   appends `  |  ball top N m/s` to the COACH hits line when the match top

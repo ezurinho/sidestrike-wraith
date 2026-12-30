@@ -2203,6 +2203,25 @@ state.agentCtx = "ping"
 Stats.agentTick(3002, 0.9)
 ok(state.agentHoldUntil == 0 and state.agentCtx == nil, "agent off clears state")
 
+-- season rollover recap
+Stats.data.seasonNow = nil
+Stats.data.lastSeason = nil
+Stats.data.seasons = nil
+ok(Stats.seasonRoll({ passId = "s7", passTier = 8, level = 12, seasonEndsAt = 1000 }) == nil, "season roll first snapshot")
+ok(Stats.seasonRoll({ passId = "s7", passTier = 20, level = 14, seasonEndsAt = 1000 }) == nil, "season roll same id")
+local rec = Stats.seasonRoll({ passId = "s8", passTier = 1, level = 14, seasonEndsAt = 2000 })
+ok(type(rec) == "table" and rec.id == "s7" and rec.tier == 20 and rec.level == 14, "season roll recap values")
+ok(Stats.data.lastSeason == rec, "season roll lastSeason")
+ok(type(Stats.data.seasons) == "table" and #Stats.data.seasons == 1, "season roll list")
+ok(Stats.seasonRecapLine(rec) == "level 14  ·  pass tier 20", "season recap line")
+ok(Stats.seasonRecapLine({ level = 0, tier = 0, premium = true }) == "pass tier 0  ·  premium pass", "season recap premium")
+ok(Stats.seasonRecapLine(nil) == "", "season recap nil")
+ok(Stats.seasonRoll(nil) == nil, "season roll nil profile")
+for i = 1, 6 do
+	Stats.seasonRoll({ passId = "x" .. i, passTier = i, level = 1, seasonEndsAt = 3000 + i })
+end
+ok(#Stats.data.seasons == 5, "season roll keeps last 5")
+
 -- loader SHA-256: vectors and the real script
 ok(sha256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256 empty")
 ok(sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "sha256 abc")

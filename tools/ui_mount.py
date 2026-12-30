@@ -818,28 +818,43 @@ if not hud then
 	print("FAIL: mini HUD not found")
 	error("FAIL", 0)
 end
-if not isCol(hud.BackgroundColor3, "#0A0E1A") then
-	print("FAIL: mini HUD background is not midnight indigo")
+if not isCol(hud.BackgroundColor3, "#F3EEE3") then
+	print("FAIL: mini HUD background is not paper")
 	error("FAIL", 0)
 end
 local hudCorner = firstKid(hud, function(k) return k.ClassName == "UICorner" end)
-if not (hudCorner and type(hudCorner.CornerRadius) == "table" and hudCorner.CornerRadius[2] == 9) then
+if not (hudCorner and type(hudCorner.CornerRadius) == "table" and hudCorner.CornerRadius[2] == 0) then
 	print("FAIL: mini HUD corner radius")
 	error("FAIL", 0)
 end
 local hudStroke = firstKid(hud, function(k) return k.ClassName == "UIStroke" end)
-if not (hudStroke and isCol(hudStroke.Color, "#283456")) then
-	print("FAIL: mini HUD outline is not #283456")
+if not (hudStroke and isCol(hudStroke.Color, "#191712")) then
+	print("FAIL: mini HUD outline is not ink")
 	error("FAIL", 0)
 end
-local barGrad, barHolder = findGrad(hud, "AccentBar")
-if not (barGrad and barGrad.Rotation == 90 and gradEnds(barGrad, "#4D9FFF", "#8B6CFF")) then
-	print("FAIL: mini HUD accent bar gradient")
+local barHolder, logoHolder
+for _, k in ipairs(rawget(hud, "_children") or {}) do
+	if k.Name == "AccentBar" then barHolder = k end
+	if k.Name == "BrandTile" then logoHolder = k end
+end
+if not (barHolder and isCol(barHolder.BackgroundColor3, "#4D9FFF")) then
+	print("FAIL: mini HUD accent block")
 	error("FAIL", 0)
 end
-local logoGrad, logoHolder = findGrad(hud, "BrandTile")
-if not (logoGrad and gradEnds(logoGrad, "#4D9FFF", "#8B6CFF")) then
-	print("FAIL: mini HUD brand tile gradient")
+if not (logoHolder and isCol(logoHolder.BackgroundColor3, "#191712")) then
+	print("FAIL: mini HUD brand tile is not ink")
+	error("FAIL", 0)
+end
+local hudGrad = 0
+for _, k in ipairs(rawget(hud, "_children") or {}) do
+	for _, c in ipairs(rawget(k, "_children") or {}) do
+		if c.ClassName == "UIGradient" then
+			hudGrad = hudGrad + 1
+		end
+	end
+end
+if hudGrad ~= 0 then
+	print("FAIL: mini HUD still has gradients: " .. tostring(hudGrad))
 	error("FAIL", 0)
 end
 local hudSep = 0
@@ -945,7 +960,7 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not resetParts or not isAgentPurple(resetParts.Title.TextColor3) then
 		error("Reset Agent title lost agent purple")
 	end
-	if not resetParts.Desc.TextColor3 or not (math.abs(resetParts.Desc.TextColor3.R - (156 / 255)) < 0.02 and math.abs(resetParts.Desc.TextColor3.G - (168 / 255)) < 0.02 and math.abs(resetParts.Desc.TextColor3.B - (200 / 255)) < 0.02) then
+	if not resetParts.Desc.TextColor3 or not (math.abs(resetParts.Desc.TextColor3.R - (108 / 255)) < 0.02 and math.abs(resetParts.Desc.TextColor3.G - (101 / 255)) < 0.02 and math.abs(resetParts.Desc.TextColor3.B - (87 / 255)) < 0.02) then
 		error("Reset Agent OFF desc must use muted state color")
 	end
 	local lastResetToast
@@ -1375,7 +1390,7 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not homeParts or not isAgentPurple(homeParts.Title.TextColor3) then
 		error("Home Agent title must use agent purple")
 	end
-	if not homeParts.Desc.TextColor3 or not (math.abs(homeParts.Desc.TextColor3.R - (156 / 255)) < 0.02 and math.abs(homeParts.Desc.TextColor3.G - (168 / 255)) < 0.02 and math.abs(homeParts.Desc.TextColor3.B - (200 / 255)) < 0.02) then
+	if not homeParts.Desc.TextColor3 or not (math.abs(homeParts.Desc.TextColor3.R - (108 / 255)) < 0.02 and math.abs(homeParts.Desc.TextColor3.G - (101 / 255)) < 0.02 and math.abs(homeParts.Desc.TextColor3.B - (87 / 255)) < 0.02) then
 		error("Home Agent OFF desc must use muted state color")
 	end
 	env.UI.setAgent("Agent: ON  ·  last: profile Safe  ·  why: all normal  ·  decisions 2  ·  wins 2 (100%)")
@@ -1451,10 +1466,10 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not queueParts then
 		error("Queue status paragraph has no frame parts")
 	end
-	if isAgentPurple(queueParts.Title.TextColor3) or not (queueParts.Title.TextColor3 and math.abs(queueParts.Title.TextColor3.R - (244 / 255)) < 0.02 and math.abs(queueParts.Title.TextColor3.G - (247 / 255)) < 0.02 and math.abs(queueParts.Title.TextColor3.B - 1) < 0.02) then
+	if isAgentPurple(queueParts.Title.TextColor3) or not (queueParts.Title.TextColor3 and math.abs(queueParts.Title.TextColor3.R - (25 / 255)) < 0.02 and math.abs(queueParts.Title.TextColor3.G - (23 / 255)) < 0.02 and math.abs(queueParts.Title.TextColor3.B - (18 / 255)) < 0.02) then
 		error("Queue status normal title must use text color")
 	end
-	if not queueParts.Desc.TextColor3 or not (math.abs(queueParts.Desc.TextColor3.R - (156 / 255)) < 0.02 and math.abs(queueParts.Desc.TextColor3.G - (168 / 255)) < 0.02 and math.abs(queueParts.Desc.TextColor3.B - (200 / 255)) < 0.02) then
+	if not queueParts.Desc.TextColor3 or not (math.abs(queueParts.Desc.TextColor3.R - (108 / 255)) < 0.02 and math.abs(queueParts.Desc.TextColor3.G - (101 / 255)) < 0.02 and math.abs(queueParts.Desc.TextColor3.B - (87 / 255)) < 0.02) then
 		error("Queue status normal desc must use muted state color")
 	end
 	env.UI.setQueueStatus("SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s\n12 playing  ·  AGENT HOLD 1:30")
@@ -1623,10 +1638,20 @@ if pbCount ~= 5 then
 	print("FAIL: progress bars: " .. tostring(pbCount))
 	error("FAIL", 0)
 end
-local barGrad2 = findGrad(hud, "AccentBar")
-local logoGrad2 = findGrad(hud, "BrandTile")
-if not (gradEnds(barGrad2, "#FF7A3D", "#8B6CFF") and gradEnds(logoGrad2, "#FF7A3D", "#8B6CFF")) then
-	print("FAIL: mini HUD gradients did not follow the accent change")
+local barHolder2
+for _, k in ipairs(rawget(hud, "_children") or {}) do
+	if k.Name == "AccentBar" then barHolder2 = k end
+end
+if not (barHolder2 and isCol(barHolder2.BackgroundColor3, "#FF7A3D")) then
+	print("FAIL: mini HUD accent block did not follow the accent change")
+	error("FAIL", 0)
+end
+local streakLbl
+for _, k in ipairs(rawget(hud, "_children") or {}) do
+	if k.ClassName == "TextLabel" and isCol(k.TextColor3, "#FF7A3D") then streakLbl = k end
+end
+if not streakLbl then
+	print("FAIL: mini HUD streak did not follow the accent change")
 	error("FAIL", 0)
 end
 local shortDur, longDur, capDur
@@ -1658,37 +1683,48 @@ if not card then
 	print("FAIL: fallback card missing")
 	error("FAIL", 0)
 end
-if not isCol(card.BackgroundColor3, "#0A0E1A") then
-	print("FAIL: fallback card is not midnight indigo")
+if not isCol(card.BackgroundColor3, "#F3EEE3") then
+	print("FAIL: fallback card is not paper")
 	error("FAIL", 0)
 end
 local cardCorner = firstKid(card, function(k) return k.ClassName == "UICorner" end)
-if not (cardCorner and type(cardCorner.CornerRadius) == "table" and cardCorner.CornerRadius[2] == 12) then
+if not (cardCorner and type(cardCorner.CornerRadius) == "table" and cardCorner.CornerRadius[2] == 0) then
 	print("FAIL: fallback card corner radius")
 	error("FAIL", 0)
 end
 local cardStroke = firstKid(card, function(k) return k.ClassName == "UIStroke" end)
-if not (cardStroke and isCol(cardStroke.Color, "#283456")) then
-	print("FAIL: fallback card outline is not #283456")
+if not (cardStroke and isCol(cardStroke.Color, "#191712")) then
+	print("FAIL: fallback card outline is not ink")
+	error("FAIL", 0)
+end
+local cardBar
+for _, k in ipairs(rawget(card, "_children") or {}) do
+	if k.Name == "AccentBar" then cardBar = k end
+end
+if not (cardBar and isCol(cardBar.BackgroundColor3, "#4D9FFF")) then
+	print("FAIL: fallback accent block")
 	error("FAIL", 0)
 end
 local cardGrad = findGrad(card, "AccentBar")
-if not (cardGrad and cardGrad.Rotation == 90 and gradEnds(cardGrad, "#4D9FFF", "#8B6CFF")) then
-	print("FAIL: fallback accent bar gradient")
+if cardGrad then
+	print("FAIL: fallback accent bar still has a gradient")
 	error("FAIL", 0)
 end
-local tileGrad = findGrad(card, "BrandTile")
-if not gradEnds(tileGrad, "#4D9FFF", "#8B6CFF") then
-	print("FAIL: fallback brand tile gradient")
+local cardTile
+for _, k in ipairs(rawget(card, "_children") or {}) do
+	if k.Name == "BrandTile" then cardTile = k end
+end
+if not (cardTile and isCol(cardTile.BackgroundColor3, "#191712")) then
+	print("FAIL: fallback brand tile is not ink")
 	error("FAIL", 0)
 end
 local unloadBtn = firstKid(card, function(k) return k.ClassName == "TextButton" end)
-if not (unloadBtn and unloadBtn.Text == "UNLOAD" and isCol(unloadBtn.BackgroundColor3, "#FF7A3D")) then
+if not (unloadBtn and unloadBtn.Text == "UNLOAD" and isCol(unloadBtn.BackgroundColor3, "#C63A1F")) then
 	print("FAIL: fallback UNLOAD button")
 	error("FAIL", 0)
 end
 local noteLbl = firstKid(card, function(k) return k.ClassName == "TextLabel" and tostring(k.Text):find("UI library failed to load", 1, true) ~= nil end)
-if not (noteLbl and isCol(noteLbl.TextColor3, "#9CA8C8")) then
+if not (noteLbl and isCol(noteLbl.TextColor3, "#6C6557")) then
 	print("FAIL: fallback note label")
 	error("FAIL", 0)
 end
@@ -1703,12 +1739,12 @@ if tostring(noteLbl.Text):find("UI library failed to load", 1, true) == nil then
 	print("FAIL: fallback note was overwritten by a toast")
 	error("FAIL", 0)
 end
-if toastLbl.Text ~= "TEST" or not isCol(toastLbl.TextColor3, "#2BD576") then
+if toastLbl.Text ~= "TEST" or not isCol(toastLbl.TextColor3, "#1F8A4C") then
 	print("FAIL: fallback toast good: " .. tostring(toastLbl.Text))
 	error("FAIL", 0)
 end
 env.UI.notify("bad  thing\nsecond line", false)
-if toastLbl.Text ~= "bad thing second line" or not isCol(toastLbl.TextColor3, "#FF7A3D") then
+if toastLbl.Text ~= "bad thing second line" or not isCol(toastLbl.TextColor3, "#C63A1F") then
 	print("FAIL: fallback toast bad: " .. tostring(toastLbl.Text))
 	error("FAIL", 0)
 end

@@ -1,4 +1,4 @@
-# Sidestrike Wraith v5.6.0
+# Sidestrike Wraith v5.7.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v5.6.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v5.7.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -184,21 +184,20 @@ The loader always downloads the newest version, so you paste it only once.
 
 ## Panel
 
-![Home page](docs/renders/ui-v4-home.png)
+![Home page](docs/renders/ui-v5-home.png)
 
-![TRAIN page](docs/renders/ui-v4-train.png)
+![STATS page](docs/renders/ui-v5-stats.png)
 
-![STATS page](docs/renders/ui-v4-stats.png)
+![Mini HUD](docs/renders/ui-v5-mini.png)
 
-![Mini HUD](docs/renders/ui-v4-mini.png)
-
-WindUI panel (see [docs/ui.md](docs/ui.md)): built on **WindUI**
-(Footagesus, MIT). Sidebar tabs with Lucide icons, rounded cards, midnight
-indigo glass theme (5.0.0) with blue-violet accents (home blue `#4D9FFF`,
-away orange `#FF7A3D`), toggles, sliders, dropdowns, keybinds, paragraphs
-with buttons and notifications. WindUI is loaded with `pcall` from GitHub,
-with a jsDelivr mirror. If both fail, a small notice frame appears and the
-bot keeps running without a panel.
+Wraith UI panel (see [docs/ui.md](docs/ui.md)): the hand-made match sheet
+library in this repo (`wraith-ui.luau`), fetched from the release tag with
+a jsDelivr mirror. Cream paper, ink rules and one accent block, sharp
+corners, no glass and no gradients. Oswald headings, Roboto Mono data and a
+Special Elite W. Tabs run across the top (Home, Toggles, Queue, Tune,
+Train, Stats, About); the top bar drags the window. If the library cannot
+be downloaded, a small paper notice appears and the bot keeps running
+without a panel.
 
 - **Home**: Live card (status with match tag PRIVATE / TOURNAMENT /
   PRACTICE, action, clock when the title has none, score with OT in
@@ -263,6 +262,20 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 5.7.0:
+
+- **Wraith UI panel**: the WindUI dependency is gone. The panel is the
+  hand-made match sheet library in `wraith-ui.luau`: paper, ink, one accent
+  block, Oswald and Roboto Mono, flat toggles, sliders, dropdowns, keybinds,
+  progress bars, dialogs and toasts. The mini HUD and the fallback notice
+  match. See `docs/ui.md`.
+- **Season rollover recap**: when the season id or end time changes, the
+  season that just ended is saved (`Stats.data.lastSeason`, last 5 in
+  `Stats.data.seasons`). STATS adds `LAST SEASON  level 14  ·  pass tier 20`
+  and the panel toasts `SEASON RECAP ...` once.
+- Tests: `tools/ui_lib_test.py` (40 checks) + func_test 1751 checks. Loader
+  pinned to v5.7.0.
 
 New in 5.6.0:
 - **Top ball speed**: COACH appends `| ball top N m/s` through the new

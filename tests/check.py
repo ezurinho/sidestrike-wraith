@@ -62,7 +62,7 @@ def main():
         print("FAIL: luaparser is required (pip install luaparser)")
         return 1
 
-    for name in ("loader.luau", "sidestrike.luau"):
+    for name in ("loader.luau", "sidestrike.luau", "wraith-ui.luau"):
         src = open(os.path.join(ROOT, name), encoding="utf-8").read()
         try:
             ast.parse(src)
@@ -74,7 +74,7 @@ def main():
     if not compiler:
         fail("FAIL: luau-compile.exe not found (set LUAU_BIN or install the Luau CLI)")
     else:
-        for name in ("loader.luau", "sidestrike.luau"):
+        for name in ("loader.luau", "sidestrike.luau", "wraith-ui.luau"):
             code, out = run([compiler, "--null", os.path.join(ROOT, name)])
             if code != 0:
                 fail("compile fail: %s\n%s" % (name, out))
@@ -275,17 +275,17 @@ def main():
         "Stats.exportText",
         "Stats.importText",
         "setMode",
-        "WindUI",
-        "WINDUI_URLS",
-        "Footagesus/WindUI",
-        "cdn.jsdelivr.net/gh/Footagesus/WindUI",
+        "WraithUI",
+        "WRAITH_UI_URLS",
+        "wraith-ui.luau",
+        "cdn.jsdelivr.net/gh/ezurinho/sidestrike-wraith",
         "CreateWindow",
         "AddTheme",
         "SetTheme",
         'Name = "Wraith"',
         "fallbackUI",
         "UI library failed to load",
-        "WindUI:Notify",
+        "WraithUI:Notify",
         "TabHome",
         "TabToggles",
         "TabQueue",
@@ -1260,12 +1260,12 @@ def main():
         "#FF7A3D",
         "#2BD576",
         "#B06CFF",
-        "#0A0E1A",
-        "#131A2E",
-        "#283456",
-        "#F4F7FF",
-        "#9CA8C8",
-        "#1C2646",
+        "#F3EEE3",
+        "#FBF8F0",
+        "#CFC5B0",
+        "#191712",
+        "#6C6557",
+        "#C63A1F",
         "#16203A",
         'Title = "Win rate"',
         'Title = "Hit rate"',
@@ -1412,6 +1412,11 @@ def main():
         fail("ui_mount failed:\n" + out)
     else:
         print("ui_mount ok")
+    code, out = run([sys.executable, os.path.join(ROOT, "tools", "ui_lib_test.py")])
+    if code != 0 or "UI LIB OK" not in out:
+        fail("ui_lib_test failed:" + chr(10) + out)
+    else:
+        print("ui_lib_test ok:", out.splitlines()[-1])
     code, out = run(
         [sys.executable, os.path.join(ROOT, "tools", "match_sim.py"), "--smoke"]
     )
