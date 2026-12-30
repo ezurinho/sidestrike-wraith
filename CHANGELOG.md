@@ -1,5 +1,30 @@
 # Changelog
 
+## 5.6.0
+- Top ball speed (Atlas proposal 1): `Stats.ballTopText(hits, topBall)`
+  appends `  |  ball top N m/s` to the COACH hits line when the match top
+  ball speed is at least 8 m/s (rounded with `math.floor(v + 0.5)`).
+  `Stats.matchExtra` passes `tb` from `state.match.topBall`; `Stats.record`
+  stores `tb` (default 0 for old saves); `Stats.matchLine` appends ` TB%d`
+  at 8+ and `Stats.lastMatchText` adds `  TB %d m/s` after the assists token.
+- Agent surfaces glass pass: `paintAgent` paints the Home Agent card title
+  and desc (`#B06CFF` when ON, muted when OFF) on mount, toggle, Reset Agent
+  and `UI.setAgent`; the Agent toggle gets an `AGENT` purple tag; Reset Agent
+  uses purple; AGENT toasts get the `bot` icon, `Sidestrike Wraith  ·  Agent`
+  title and at least 3.2 s duration (plain toasts keep `ACCENTS.toastDuration`);
+  the queue status card turns purple while `AGENT HOLD ` is present.
+  Renders regenerated; `docs/ui.md` updated; `tools/ui_mount.py` covers it.
+- Research round 2 (`docs/research.md`): 33-badge table confirmed across
+  trackers, NEW SEASON window Sat Jan 2 2027 19:00-20:00 UTC, three proposals
+  (rank badge tracker, season rollover recap, starter badge checklist).
+- CI: workflow template moved to `docs/ci-workflow.yml` with `docs/ci.md`; it
+  runs `tests/check.py`, `tools/run_harness.py` and `tests/test_match_sim.py`
+  on windows-latest with Luau 0.751 and CRLF-normalized checkout. The
+  `.github/workflows/ci.yml` install needs a token with GitHub `workflow`
+  scope (current OAuth app is refused on push).
+- Tests: func_test 1741 checks (ball top speed cases merged alongside flip
+  reset, empty-tank and speed tests). Loader pinned to v5.6.0.
+
 ## 5.5.0
 - Flip reset counter: the fx handler counts each `flipreset` event for our
   slot once in `state.match.flipResets` and `state.session.flipResets`.

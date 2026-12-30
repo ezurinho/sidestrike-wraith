@@ -27,6 +27,9 @@ DIM = (120, 132, 170)
 BLUE = (77, 159, 255)
 BLUE_DIM = (30, 62, 124)
 VIOLET = (139, 108, 255)
+PURPLE = (176, 108, 255)
+PURPLE_DIM = (38, 27, 68)
+PURPLE_EDGE = (104, 68, 184)
 ORANGE = (255, 122, 61)
 GREEN = (43, 213, 118)
 ONHERO = (8, 14, 28)
@@ -312,18 +315,25 @@ def card(d, x, y, w, h, fill=CARD):
     return y + h
 
 
-def toggle_card(d, x, y, w, title, desc, ic, on):
+def toggle_card(d, x, y, w, title, desc, ic, on, accent=None, tag=None):
     h = 34
-    card(d, x, y, w, h)
-    rrect(d, x + 9, y + 7, 20, 20, 7, fill=BLUE_DIM if on else CARD2, outline=BLUE if on else None)
-    icon(d, ic, x + 19, y + 17, 11, BLUE if on else MUTED)
-    txt(d, x + 36, y + 4, title, "semi", 11.5, TEXT)
+    purple = accent == PURPLE
+    card(d, x, y, w, h, fill=(23, 21, 48) if purple else CARD)
+    acc = accent or BLUE
+    rrect(d, x + 9, y + 7, 20, 20, 7, fill=(PURPLE_DIM if on else (28, 23, 54)) if purple else (BLUE_DIM if on else CARD2), outline=acc if (on or purple) else None)
+    icon(d, ic, x + 19, y + 17, 11, acc if on else (PURPLE if purple else MUTED))
+    txt(d, x + 36, y + 4, title, "semi", 11.5, PURPLE if purple else TEXT)
+    if tag:
+        twd = tw(d, tag, "bold", 7.5) + 12
+        tx = x + 36 + tw(d, title, "semi", 11.5) + 7
+        rrect(d, tx, y + 4, twd, 12, 6, fill=PURPLE_DIM, outline=PURPLE)
+        txt(d, tx + twd / 2, y + 10, tag, "bold", 7.5, (222, 204, 255), anchor="mm")
     txt(d, x + 36, y + 17, desc, "body", 8.8, MUTED)
     px = x + w - 44
     if on:
-        paste_grad(px, y + 9, 32, 16, BLUE, VIOLET, 8)
+        paste_grad(px, y + 9, 32, 16, acc, VIOLET, 8)
     else:
-        rrect(d, px, y + 9, 32, 16, 8, fill=CARD2, outline=LINE)
+        rrect(d, px, y + 9, 32, 16, 8, fill=CARD2, outline=acc if purple else LINE)
     kx = px + (32 - 14 if on else 2)
     d.ellipse([(kx) * S, (y + 11) * S, (kx + 13) * S, (y + 24) * S], fill=TEXT if on else MUTED)
     return y + h + 3
@@ -398,7 +408,7 @@ def paragraph_card(d, x, y, w, title, desc, lines=2, buttons=None, mono=False, h
 
 def button_card(d, x, y, w, title, desc, ic, col=None, h=30):
     if col:
-        paste_grad(x, y, w, h, col, VIOLET if col == BLUE else (255, 170, 80), 11)
+        paste_grad(x, y, w, h, col, VIOLET if col in (BLUE, PURPLE) else (255, 170, 80), 11)
     else:
         rrect(d, x, y, w, h, 11, fill=CARD, outline=LINE)
         rect(d, x + 14, y + 1, w - 28, 1, LINE2)
@@ -507,11 +517,16 @@ def page_home(d, x, y, w):
     txt(d, x + 12, y + 28, "stalls 4  ·  best chain x2  ·  landings 4/5  ·  tilts 1  ·  12 min", "body", 8.8, MUTED)
     y += 46
     y = section(d, x, y, w, "Agent")
-    card(d, x, y, w, 44)
-    txt(d, x + 12, y + 3, "Agent", "semi", 11.5, TEXT)
-    txt(d, x + 12, y + 16, "Agent: ON  ·  last: profile Defense  ·  why: form 1W 3L  ·  W", "body", 8.8, MUTED)
-    txt(d, x + 12, y + 28, "decisions 12  ·  wins 8 (67%)  ·  learns from results", "body", 8.8, MUTED)
-    y += 46
+    rrect(d, x, y, w, 46, 12, fill=(23, 21, 48), outline=PURPLE_EDGE)
+    rect(d, x + 14, y + 1, w - 28, 1, (56, 42, 104))
+    txt(d, x + 12, y + 3, "Agent", "semi", 11.5, PURPLE)
+    ptw = tw(d, "AGENT", "bold", 7.5) + 14
+    px0 = x + w - 12 - ptw
+    rrect(d, px0, y + 5, ptw, 13, 6.5, fill=PURPLE_DIM, outline=PURPLE)
+    txt(d, px0 + ptw / 2, y + 11.5, "AGENT", "bold", 7.5, (222, 204, 255), anchor="mm")
+    txt(d, x + 12, y + 17, "Agent: ON  ·  last: profile Defense  ·  why: form 1W 3L  ·  W", "body", 8.8, PURPLE)
+    txt(d, x + 12, y + 30, "decisions 12  ·  wins 8 (67%)  ·  learns from results", "body", 8.8, PURPLE)
+    y += 48
     y = section(d, x, y, w, "Quick Actions")
     bw = (w - 8) // 2
     grid_button(d, x, y, bw, "Copy Loader", "copy")
@@ -585,7 +600,10 @@ def page_toggles(d, x, y, w):
         ("Shot Auto Next", "Moves to the next shot after 3 hits in a row.", "skip", False),
     ]
     for title, desc, ic, on in defs:
-        y = toggle_card(d, x, y, w, title, desc, ic, on)
+        if title == "Agent":
+            y = toggle_card(d, x, y, w, title, desc, ic, on, accent=PURPLE, tag="AGENT")
+        else:
+            y = toggle_card(d, x, y, w, title, desc, ic, on)
     y += 2
     y = paragraph_card(d, x, y, w, "Safe defaults", ["Only Auto Play and Auto Keeper are on. Turn on what you want; your choices are saved to disk.", "Shot Auto Next moves to the next shot after 3 hits in a row."], 2)
     y = section(d, x, y, w, "Current Setup")
@@ -610,7 +628,14 @@ def page_queue(d, x, y, w):
     y = dropdown_card(d, x, y, w, "Rank Preset", "Sets reaction, precision, aggro and stick in one click.", "Safe")
     y = dropdown_card(d, x, y, w, "Profile", "One click play style.", "Safe")
     y = dropdown_card(d, x, y, w, "Rank Goal", "Tracks your climb from the rank you have now.", "None")
-    y = paragraph_card(d, x, y, w, "Queue status", ["SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s  ·  Avg wait 0:45 (3)", "12 playing  ·  AUTO QUEUE 3/5  ·  TILT PAUSE 9:30"], 2, h=42)
+    rrect(d, x, y, w, 44, 12, fill=(23, 21, 48), outline=PURPLE_EDGE)
+    rect(d, x + 14, y + 1, w - 28, 1, (56, 42, 104))
+    txt(d, x + 12, y + 5, "Queue status", "semi", 11.5, PURPLE)
+    txt(d, x + 12, y + 18, "SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s  ·  Avg wait 0:45 (3)", "body", 9, MUTED)
+    q1 = "12 playing  ·  AUTO QUEUE 3/5  ·  "
+    txt(d, x + 12, y + 30, q1, "body", 9, MUTED)
+    txt(d, x + 12 + tw(d, q1, "body", 9), y + 30, "AGENT HOLD 1:30", "semi", 9, PURPLE)
+    y += 46
     y = slider_card(d, x, y, w, "Daily Goal", "Wins per day goal. 0 = off.", 0.0, "0")
     y = section(d, x, y, w, "Ladder")
     card(d, x, y, w, 34)
@@ -751,6 +776,10 @@ def page_stats(d, x, y, w):
     y += 46
     y = section(d, x, y, w, "Milestones")
     y = paragraph_card(d, x, y, w, "Milestones", ["10 Wins 32/100  ·  100 Wins 32/100  ·  Regular 48/100  ·  Veteran 48/100", "100 Goals 48/100  ·  Goal Machine 48/250  ·  Playmaker 12/50  ·  The Wall 50/50 done", "Win Streak 7/10  ·  Hoops Win done  ·  Heatseeker Win 0/1  ·  Volleyball Win 0/1  ·  Hat Trick done", "Level 10 done  ·  Level 25 12/25  ·  Level 50 12/50  ·  Pass Tier 20 8/20  ·  Pass Tier 40 8/40"], 4, h=73)
+    y += 4
+    y = section(d, x, y, w, "Actions")
+    y = button_card(d, x, y, w, "Reset Stats", "Clear this player's stats. Click twice.", "trash", ORANGE)
+    y = button_card(d, x, y, w, "Reset Agent", "Clear the agent memory and decisions.", "trash", PURPLE)
 
 
 def page_about(d, x, y, w):
@@ -789,7 +818,6 @@ def page_about(d, x, y, w):
     y = button_card(d, x, y, w, "Export All", "Copy settings and stats as text.", "download")
     y = button_card(d, x, y, w, "Import All", "Load settings and stats from the clipboard.", "upload")
     y = button_card(d, x, y, w, "Reset Player", "Clear this player's file. Asks first.", "trash", ORANGE)
-    y = button_card(d, x, y, w, "Reset Agent", "Clear the agent memory and decisions.", "trash", ORANGE)
     y = button_card(d, x, y, w, "Copy Diag", "Copy the diagnostic text for bug reports.", "clipboard")
 
 
@@ -834,7 +862,7 @@ def fallback_card(d, x0, y0):
     txt(d, x0 + 12, y0 + 86, "ACCENT  BLUE", "semi", 10, GREEN, anchor="lm")
 
 
-PAGE_H = { "home": 924, "toggles": 742, "queue": 620, "tune": 778, "train": 593, "stats": 920, "about": 769 }
+PAGE_H = { "home": 924, "toggles": 742, "queue": 620, "tune": 778, "train": 593, "stats": 1010, "about": 736 }
 
 
 def main():

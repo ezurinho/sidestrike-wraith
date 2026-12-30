@@ -8,6 +8,7 @@ No game needed.
 
 Run: python tools/func_test.py
 """
+
 import hashlib
 import os
 import shutil
@@ -19,8 +20,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def find_luau():
-    cands = [os.environ.get("LUAU_BIN"), os.path.join(ROOT, "tools", "luau.exe"),
-             os.path.expanduser("~/.capy/work/luau_cli/luau.exe")]
+    cands = [
+        os.environ.get("LUAU_BIN"),
+        os.path.join(ROOT, "tools", "luau.exe"),
+        os.path.expanduser("~/.capy/work/luau_cli/luau.exe"),
+    ]
     for c in cands:
         if c and os.path.isfile(c):
             return c
@@ -33,7 +37,7 @@ def cut(src, start, end):
     return src[i:j]
 
 
-TESTS = r'''
+TESTS = r"""
 local checks = 0
 local function ok(cond, msg)
 	if not cond then
@@ -601,6 +605,7 @@ ok(lastM.w == 0 and lastM.d == 0, "match history loss flag")
 ok(lastM.my == 3 and lastM.op == 1, "match history score")
 ok(lastM.g == 2 and lastM.s == 1, "match history goals saves")
 ok(lastM.st == 25 and lastM.bc == 2, "match history stalls")
+ok(lastM.tb == 0, "match history default ball top")
 ok(lastM.mmr0 == 1225 and lastM.mmr1 == nil, "match history mmr before")
 ok(Stats.data.matches[1].st == 6, "match history trims oldest")
 ok(type(lastM.t) == "number", "match history time")
@@ -625,6 +630,13 @@ Stats.record(fakeRes(2, 1, 1, 2, 0, 0), { mode = "soccar", teamSize = 2 })
 local eFR0 = Stats.data.matches[2]
 ok(eFR0.fr == 0 and eFR0.ce == 0, "match history defaults flip resets and empty concessions")
 Stats.reset()
+-- match extra stores ball top (tb)
+Stats.data = { total = { m = 0, w = 0, l = 0, d = 0, g = 0, s = 0, a = 0, p = 0, streak = 0, best = 0 }, modes = {} }
+Stats.lastResult = nil
+Stats.matchExtra = { st = 1, bc = 0, tb = 27, mmr0 = 1200 }
+Stats.record(fakeRes(1, 1, 3, 1, 1, 0), { mode = "soccar", teamSize = 2 })
+ok(Stats.data.matches[1].tb == 27, "match history stores ball top")
+ok(Stats.matchLine(Stats.data.matches[1]) == "W 3-1  G1 S0 ST1 TB27", "match line ball top from record")
 
 -- daily goal progress
 local dp, dd = dailyGoalProgress(0, 0)
@@ -880,6 +892,14 @@ Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, a = 1, fr =
 ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  A1  FR 2  +18 MMR  soccar", "last match flip resets")
 Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, fr = 0, m = "soccar" } }
 ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  soccar", "last match zero flip resets")
+Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, tb = 27, m = "soccar" } }
+ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  TB 27 m/s  soccar", "last match ball top")
+Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, a = 1, st = 3, tb = 27, mmr0 = 1200, mmr1 = 1218, mvp = 1, m = "soccar" } }
+ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  A1  TB 27 m/s  +18 MMR  MVP  soccar", "last match ball top with assists mmr mvp")
+Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, tb = 8, m = "soccar" } }
+ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  TB 8 m/s  soccar", "last match ball top at 8")
+Stats.data.matches = { { w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, tb = 7, m = "soccar" } }
+ok(Stats.lastMatchText() == "W 3-1  G2 S1 ST3  soccar", "last match no ball top under 8")
 local rm = Stats.recentMatches({ "a", "b", "c", "d", "e", "f", "g", "h" }, 6)
 ok(#rm == 6 and rm[1] == "h" and rm[6] == "c", "recent matches newest first")
 ok(#Stats.recentMatches(nil, 6) == 0 and #Stats.recentMatches({}, 6) == 0, "recent matches empty")
@@ -888,6 +908,11 @@ ok(Stats.matchLine(nil) == "", "match line nil")
 ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, m = "soccar" }) == "W 3-1  G2 S1 ST3", "match line plain")
 ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, a = 1, st = 3, ot = 1, dur = 272, mvp = 1, mmr0 = 1200, mmr1 = 1218, m = "soccar" }) == "W 3-2  OT  ·  4:32  G2 S1 ST3 A1 +18 MVP", "match line full")
 ok(Stats.matchLine({ w = 0, d = 1, my = 2, op = 2, g = 1, s = 0, st = 1, mmr0 = 1300, mmr1 = 1295, m = "soccar" }) == "D 2-2  G1 S0 ST1 -5", "match line draw")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, tb = 27, m = "soccar" }) == "W 3-1  G2 S1 ST3 TB27", "match line ball top")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, tb = 8, m = "soccar" }) == "W 3-1  G2 S1 ST3 TB8", "match line ball top at 8")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, tb = 7, m = "soccar" }) == "W 3-1  G2 S1 ST3", "match line no ball top under 8")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 1, g = 2, s = 1, st = 3, tb = 0, m = "soccar" }) == "W 3-1  G2 S1 ST3", "match line zero ball top")
+ok(Stats.matchLine({ w = 1, d = 0, my = 3, op = 2, g = 2, s = 1, a = 1, st = 3, ot = 1, dur = 272, mvp = 1, tb = 27, mmr0 = 1200, mmr1 = 1218, m = "soccar" }) == "W 3-2  OT  ·  4:32  G2 S1 ST3 A1 +18 MVP TB27", "match line full with ball top")
 -- best win: highest goal margin in the saved match list, then higher score
 ok(Stats.bestWin(nil) == nil and Stats.bestWin({}) == nil, "best win empty")
 ok(Stats.bestWin({ { w = 0, my = 3, op = 0 }, { d = 1, my = 2, op = 2 }, "bad" }) == nil, "best win no wins")
@@ -1762,6 +1787,13 @@ ok(hitText(nil, nil) == "" and hitText(0, 0) == "", "hit text empty")
 ok(hitText(5, 37.6) == "  |  hits 5  top 38 m/s", "hit text rounds")
 ok(hitText(1, 8.2) == "  |  hits 1  top 8 m/s", "hit text low")
 ok(hitText(3, nil) == "  |  hits 3  top 0 m/s", "hit text no top")
+ok(Stats.ballTopText(3, 27.4) == "  |  ball top 27 m/s", "ball top text")
+ok(Stats.ballTopText(1, 8.4) == "  |  ball top 8 m/s", "ball top text at 8")
+ok(Stats.ballTopText(2, 7.6) == "", "ball top text under 8")
+ok(Stats.ballTopText(0, 27) == "", "ball top text no hits")
+ok(Stats.ballTopText(nil, 27) == "" and Stats.ballTopText(1, nil) == "", "ball top text nil input")
+ok(hitText(5, 37.6) .. Stats.ballTopText(5, 27.4) == "  |  hits 5  top 38 m/s  |  ball top 27 m/s", "coach hits with ball top")
+ok(hitText(0, 12) .. Stats.ballTopText(0, 27) == "", "coach hits with ball top no hits")
 -- stall reset from counters or the game flip reset event, counted once
 local sr1, sf1 = stallReset(true, nil, nil, nil, 10)
 ok(sr1 == true and sf1 == 0, "stall reset counter")
@@ -2178,10 +2210,10 @@ local payload = [====[
 __PAYLOAD__]====]
 ok(sha256(payload) == "__EXPECTED__", "sha256 script matches loader pin")
 print("FUNC OK " .. checks .. " checks")
-'''
+"""
 
 
-LOADER_TEST = r'''local realPrint = print
+LOADER_TEST = r"""local realPrint = print
 local BODY = [====[
 __PAYLOAD__]====]
 local warnings, prints = {}, {}
@@ -2199,7 +2231,7 @@ if "__MODE__" == "good" then
 else
 	realPrint("LOADER " .. tostring(loaded == nil and not ran and #warnings == 1 and #prints == 0 and warnings[1]:find("hash check failed", 1, true) ~= nil))
 end
-'''
+"""
 
 
 def run_luau(luau, body):
@@ -2230,31 +2262,58 @@ def main():
         print("FAIL: payload contains the long string delimiter")
         return 1
     parts = [
-        "local state = {}\nlocal Stats = { data = {}, dirty = false, save = function() end }\nlocal MODES = { \"soccar\", \"hoops\", \"heatseeker\", \"volleyball\", \"mutators\" }\n",
+        'local state = {}\nlocal Stats = { data = {}, dirty = false, save = function() end }\nlocal MODES = { "soccar", "hoops", "heatseeker", "volleyball", "mutators" }\n',
         cut(script, "local CONFIG = {", "local MODES ="),
         cut(script, "local LADDER = {", "local WARMUP_T = {"),
         cut(script, "local RANK_PRESETS = {", "-- One click profiles"),
         cut(script, "local PROFILES = {", "local function applyRankPreset"),
         cut(script, "local function applyRankPreset", "local genv = "),
-        cut(script, "local function len(x, y)", "-- ======================= online learning"),
+        cut(
+            script,
+            "local function len(x, y)",
+            "-- ======================= online learning",
+        ),
         cut(script, "local Learn = {}", "local function featureKey"),
         cut(script, "local function featureKey", "-- ======================= stats"),
         cut(script, "local Human = {", "-- ======================= state"),
-        cut(script, "local function jumpTimeForHeight", "-- Aerial Lab: aerial hit rate"),
+        cut(
+            script, "local function jumpTimeForHeight", "-- Aerial Lab: aerial hit rate"
+        ),
         cut(script, "local function searchPlan", "local function threatTime"),
-        cut(script, "local function stallFeedback(dt, offCenter, falling)", "-- returns sx, sy, jp, jh, boost, roll, rroll, action"),
+        cut(
+            script,
+            "local function stallFeedback(dt, offCenter, falling)",
+            "-- returns sx, sy, jp, jh, boost, roll, rroll, action",
+        ),
         cut(script, "local USER_ID = tostring(", "function Stats.init()"),
-        cut(script, "-- Aerial Lab: aerial hit rate", "-- ======================= game state reading"),
-        cut(script, "function Stats.init()", "-- ======================= humanizer ======================="),
+        cut(
+            script,
+            "-- Aerial Lab: aerial hit rate",
+            "-- ======================= game state reading",
+        ),
+        cut(
+            script,
+            "function Stats.init()",
+            "-- ======================= humanizer =======================",
+        ),
         cut(loader, "local function sha256(msg)", "local src, got"),
     ]
-    body = "\n".join(parts) + "\nlocal function runTests()\n" + TESTS.replace("__PAYLOAD__", payload).replace("__EXPECTED__", expected) + "\nend\nrunTests()\n"
+    body = (
+        "\n".join(parts)
+        + "\nlocal function runTests()\n"
+        + TESTS.replace("__PAYLOAD__", payload).replace("__EXPECTED__", expected)
+        + "\nend\nrunTests()\n"
+    )
     code, out = run_luau(luau, body)
     print(out)
     if code != 0 or "FUNC OK" not in out:
         return 1
     for mode, text in (("good", payload), ("bad", payload + " ")):
-        tpl = LOADER_TEST.replace("__PAYLOAD__", text).replace("__LOADER__", loader).replace("__MODE__", mode)
+        tpl = (
+            LOADER_TEST.replace("__PAYLOAD__", text)
+            .replace("__LOADER__", loader)
+            .replace("__MODE__", mode)
+        )
         code, out = run_luau(luau, tpl)
         print("loader %s: %s" % (mode, out))
         if code != 0 or out != "LOADER true":

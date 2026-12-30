@@ -2008,3 +2008,313 @@ Suggested CHANGELOG bullets (for the round that ships the above):
   Coach tip after two.
 - Research note: fresh web pass 2026-12-29; Dec 29 version, NEW SEASON
   event scheduled, wiki guide bodies not readable (nav only).
+
+## Round 5.3.0 research pass (badges confirmed, NEW SEASON set; web, 2026-12-29)
+
+What was read (all headless; no browser):
+
+- Full badge table fetched from https://bloxnew.com/sideswipe-soccer/badges/
+  (33 rows; parsed from the page HTML, not a search snippet). Names and
+  "How to get it" text below are copied from that table.
+- Second badge list (top 12 with counts) from
+  https://newtoplay.com/games/sideswipe-soccer; all 12 names and
+  descriptions match bloxnew. Counts do not match between trackers
+  (bloxnew: Level 50 5,786 players; newtoplay: 1,642), so counts and
+  percentages are tracker snapshots only.
+- Update log https://bloxdex.gg/games/sidestrike-soccer/updates (Dec 26
+  version, title changes "[🥳]" after "[⌛]", event "NEW SEASON"
+  announced Dec 26; Nov 21 "3 new badges: Rocket Shot, Thunderbolt,
+  Sound Barrier"; Dec 22 "NEW YEARS UPDATE" announced for Dec 26 19:00
+  UTC).
+- Event page https://bloxdex.gg/events/4954434839834133113-new-season
+  (official Roblox event listing "New Season", scheduled Sat Jan 2,
+  7:00 PM - 8:00 PM UTC; "Starts in 3d 22h" at fetch; schedule history
+  has no changes; 2,582 interested "as of 1 day ago"; rewards and
+  instructions "will be added by the community once contributions
+  open"). The bloxdex game page was serving a cached "Starts in 4d 17h".
+- Update timestamps https://bloxstatus.com/games/sideswipe-soccer/updates:
+  42 updates since Nov 9, 2026; latest Dec 29, 2026 12:08 UTC, previous
+  Dec 29 03:16 UTC; Dec 27 14:01 and 01:37 UTC; Dec 26 21:16 and 13:37
+  UTC; average gap 1.2 days, median 17 hours. The site only records
+  publish times, not notes.
+- https://www.sidestrikesoccer.wiki/ (hub read), /badges returned 404,
+  /updates/Sidestrike-Soccer-patch-notes is a generic tracker page dated
+  2026-11-23 with no badge thresholds or mechanic numbers.
+- https://newgame.co.jp/metaverse/roblox/72198716631731/sidestrike-soccer/news
+  mirrors the official Roblox group announcement dated 2026/12/27 04:21
+  JST titled "NEW YEARS UPDATE 🥳 SIDESTRIKE SOCCER" linking
+  roblox.com/communities/405870620 announcements
+  eed168e9-7b53-4c9f-8d91-339c097095fa. The Roblox announcement and event
+  URLs returned 404 or shell HTML through webfetch, so the announcement
+  body was not read.
+- https://sideswipesoccer.wiki/guides snippet still lists the Season Pass
+  guide ("Tier 20 / 40 track, Bolts vs XP") and a "Speed Goals in Casual
+  before chasing Sound Barrier in Ranked" note. Guide pages fetched in
+  round 1 were navigation only.
+
+Confidence:
+
+- High on badge names and requirements: 33 rows, and every badge checked
+  against a second tracker agrees. Three speed badges were added Nov 21
+  per the bloxdex log.
+- High on "no named mechanics change": both Dec 29 publishes and both
+  Dec 27 publishes have no public notes; the update logs only record
+  timestamps. There is no patch-note evidence for any movement, boost or
+  mode change since the Dec 26 New Year update.
+- Medium on NEW SEASON timing: the date comes from the official Roblox
+  event listing reproduced by bloxdex, not from the game page or group
+  post body. Rewards, tier reset rules and any new modes are not
+  published yet.
+- Changed from earlier notes: round 1 quoted "about 38% of players" for
+  First Flip Reset from a bloxnew guide snippet. The bloxnew badge table
+  now shows 3,112,351 players / 14.0% (Uncommon), so 38% is not used;
+  the badge is an early/common one either way. Bloxnew's "Rarest First"
+  ordering also does not follow its own counts (Exclusive Pick shows
+  67,394 players above Level 50 at 5,786), so rarity labels are ignored.
+
+Full 33 badge list (bloxnew wording; bot status as of main 5.2.0 + merged
+5.3.0 branches):
+
+| Badge | How to get it | Bot status |
+|---|---|---|
+| Welcome | Join Sideswipe Soccer for the first time. | gap -> Proposal 3 |
+| Tutorial Graduate | Finish the tutorial. | gap -> Proposal 3 |
+| First Goal | Score your first goal in a match. | gap -> Proposal 3 |
+| First Win | Win your first match. | gap -> Proposal 3 |
+| First Save | Make your first save in a match. | gap -> Proposal 3 |
+| Toolbox Opener | Open your first toolbox. | gap -> Proposal 3 |
+| First Flip Reset | Get a flip reset in a match. | in flight (round 1 Proposal 2) |
+| Rocket Shot | Score a goal at 60 km/h or faster. | in flight (round 1 Proposal 3) |
+| Thunderbolt | Score a goal at 80 km/h or faster. | in flight (round 1 Proposal 3) |
+| Sound Barrier | Score a goal at 95 km/h or faster. | in flight (round 1 Proposal 3) |
+| Hat Trick | Score 3 goals in one match. | tracked (badgeText) |
+| Hoops Win | Win a Hoops match. | tracked (MODE_BADGES) |
+| Heatseeker Win | Win a Heatseeker match. | tracked (MODE_BADGES) |
+| Volleyball Win | Win a Volleyball match. | tracked (MODE_BADGES) |
+| 10 Wins | Win 10 matches. | tracked (MILESTONES) |
+| 100 Wins | Win 100 matches. | tracked (MILESTONES) |
+| Regular | Play 25 matches. | tracked (MILESTONES) |
+| Veteran | Play 100 matches. | tracked (MILESTONES) |
+| 100 Goals | Score 100 goals. | tracked (MILESTONES) |
+| Goal Machine | Score 250 goals. | tracked (MILESTONES) |
+| Playmaker | Get 50 assists. | tracked (MILESTONES) |
+| The Wall | Make 50 saves. | tracked (MILESTONES) |
+| Level 10 | Reach level 10. | tracked (PROGRESS_MILESTONES) |
+| Level 25 | Reach level 25. | tracked (PROGRESS_MILESTONES) |
+| Level 50 | Reach level 50. | tracked (PROGRESS_MILESTONES) |
+| Season Pass Tier 20 | Reach tier 20 of a Season Pass. | tracked (PROGRESS_MILESTONES) |
+| Season Pass Tier 40 | Reach tier 40 of a Season Pass. | tracked (PROGRESS_MILESTONES) |
+| Nitro Rank | Reach Nitro in any ranked playlist. | gap -> Proposal 1 |
+| Velocity Rank | Reach Velocity in any ranked playlist. | gap -> Proposal 1 |
+| Overdrive Rank | Reach Overdrive in any ranked playlist. | gap -> Proposal 1 |
+| Hyperdrive Rank | Reach Hyperdrive in any ranked playlist. | gap -> Proposal 1 |
+| Exclusive Pick | Open an Exclusive Toolbox. | not tracked (no confirmed field) |
+| Event Finisher | Finish an event reward track. | not tracked (event tier only in reward) |
+
+What is new since the 5.2.0 notes:
+
+- The full 33-name badge list is confirmed, including the exact wording
+  "Score a goal at 95 km/h or faster" for Sound Barrier (and 80 for
+  Thunderbolt, 60 for Rocket Shot) and "in any ranked playlist" for all
+  four rank badges. The three speed badges were added in the Nov 21
+  update, separate from the Dec 26 New Year update.
+- The rank ladder order is confirmed as Nitro -> Velocity -> Overdrive
+  -> Hyperdrive by the badge list and the old ranked notes. Bot already
+  knows labels above Hyperdrive (Apex I-III, Rush Legend) from real MMR
+  splits; lower-tier MMR numbers are still not published.
+- NEW SEASON is on the official event listing for Sat Jan 2, 2027
+  19:00-20:00 UTC (one-hour listing window). No rewards or rules are
+  published. The bot should expect a new pass id / tier reset and keep a
+  recap of the outgoing season.
+- Two more publishes on Dec 29 (03:16 and 12:08 UTC) with no notes. No
+  new mechanics to build for the bot brain.
+
+What matches the bot (no change needed):
+
+- The 9 MILESTONES (lines 501-511), 3 MODE_BADGES plus Hat Trick
+  (lines 553-591) and 5 PROGRESS_MILESTONES (lines 964-970) match the
+  bloxnew names and numbers exactly.
+- Profile flags tutorialDone, openedToolbox and stats wins/goals/saves
+  are already read (starterHintText at line 6940, progressFromProfile
+  lines 742-752). Welcome is implicit when a profile table exists.
+- profile.season.id is already captured as passId (line 756) and pass
+  tier as passTier (line 755); profile.ranked is read across all four
+  playlists in rankedRanksText (lines 3251-3259). Neither is saved as a
+  badge/season recap yet.
+- Pass tier toasts re-arm by themselves after a reset:
+  progressMilestoneReached (lines 997-1010) compares previous and new
+  progress, so a drop from tier 40+ to tier 1 does not fire a wrong
+  toast, and hitting 20/40 again later toasts again.
+- New Season needs no queue or timing change. If the event changes
+  anything in-game it will arrive through profile.season and rewards.
+
+### Proposal 1: rank badge tracker (Nitro / Velocity / Overdrive / Hyperdrive Rank)
+
+The four rank badges are "reach <tier> in any ranked playlist". The bot
+already sees the full label, including the split ("Hyperdrive II",
+"Overdrive I"), in profile.ranked keys "1", "2", "3", "m" through
+rankEntryLabel (lines 3231-3247). It never maps that label to the badge
+ladder.
+
+- Pure helper `rankBadgeLevel(ranked, ranks)`: scan rankEntryLabel for
+  each of the four ranked keys, and every `r` in Stats.data.ranks (rank
+  history, last 12 changes, line 7311-7327). Lowercase match the tier
+  prefix: nitro -> 1, velocity -> 2, overdrive -> 3, hyperdrive -> 4.
+  Apex or Rush Legend labels also count as 4 (they sit above Hyperdrive
+  in the ladder). Placement counters like "3/5", "-", nil and non-table
+  input return 0 / are ignored. No MMR guesses below Hyperdrive II.
+- `newRankBadges(from, to)` returns the crossed names in order:
+  "Nitro Rank", "Velocity Rank", "Overdrive Rank", "Hyperdrive Rank".
+  Example: 0 -> 2 returns Nitro Rank and Velocity Rank; 3 -> 3 returns
+  none.
+- Track `Stats.data.rankBadge` (0..4, highest ever). In the rank history
+  block (lines 7311-7327), after a rank change, compute
+  `level = rankBadgeLevel(ClientState.profile and ClientState.profile.ranked, Stats.data.ranks)`;
+  when level > (tonumber(Stats.data.rankBadge) or 0), set it, set
+  Stats.dirty = true, and fire one `UI.notify("MILESTONE  " .. name, true)`
+  per crossed name. This runs once per change, not every frame.
+- Persistence: load `dec.rankBadge` in Stats.init next to `dec.ranks`
+  (lines 2752-2754), clear `Stats.data.rankBadge = nil` in Stats.reset
+  next to line 3024. Export/import already carries Stats.data.
+- Display: `rankBadgeText(level)` returns
+  `"RANK BADGES  Nitro done  ·  Velocity done  ·  Overdrive 0/1  ·  Hyperdrive 0/1"`.
+  Add it to the Copy Stats text at line 9410 after `info.rankHist`, to
+  the Stats tab Milestones paragraph at lines 9331, 9675 and 10045 after
+  `badgeText(...)`, and to Copy Diag after the best win line (line 5430)
+  as `rank badges ...`.
+- Tests: nil/empty -> 0; "Nitro II" -> 1; {["2"] = "Velocity 3/5"} stays
+  placement; {["1"] = "Hyperdrive III"} -> 4; {["3"] = "Apex II"} -> 4;
+  ranks history r = "Overdrive I" alone -> 3; newRankBadges(0, 2) gives
+  two names; rankBadgeText(2) shows Nitro and Velocity done and the other
+  two 0/1.
+
+### Proposal 2: season rollover recap for NEW SEASON
+
+NEW SEASON is listed for Jan 2, 2027 19:00 UTC and the game already
+presents a new `profile.season.id`. The bot overwrites
+Stats.data.progress every 2 seconds (line 6900) and never keeps what the
+outgoing season reached.
+
+- Track `Stats.data.season = { id, tier, level, baseW, baseM, baseG, at }`
+  and `Stats.data.seasons = { ... }` archive (oldest first, keep last 3).
+  `baseW/baseM/baseG` are Stats.data.total.w/m/g when this season was
+  first seen, so archived season wins/matches/goals are deltas since the
+  bot saw the season start (label them "with bot" if needed; no claim of
+  full season totals).
+- Pure `seasonStep(saved, pr, total, now)` returns
+  `(season, archiveCopy, rolled)`:
+  - pr.passId == "" (legacy flat profile without season.id): return
+    saved unchanged, rolled false, nothing archived.
+  - saved nil or saved.id == pr.passId: keep id, update tier = max(old,
+    pr.passTier), level = max(old, pr.level), recompute wins/matches/goals
+    as max(0, total.<x> - base<x>), rolled false.
+  - saved.id ~= pr.passId: archiveCopy = saved (with its final deltas);
+    new season starts with id = pr.passId, base = current total w/m/g,
+    tier = pr.passTier, level = pr.level, at = now; rolled true.
+  - Never archive on repeated ticks with the same id; empty saved.id does
+    not archive.
+- Where: progress block lines 6895-6909. After `local pr = progressFromProfile(prof)`
+  (line 6898), call `Stats.seasonStep` with Stats.data.season, pr,
+  Stats.data.total, os.time(). If rolled, append archiveCopy (cap 3) to
+  Stats.data.seasons, set dirty, and notify
+  `"NEW SEASON  last: Tier N · Level M"` once. Then assign
+  Stats.data.season. The prev/current milestone compare (line 6903) stays
+  as is and handles tier 20/40 again next season.
+- Persistence: load `dec.season` and `dec.seasons` in Stats.init near
+  `dec.progress` (lines 2737-2739); clear both in Stats.reset near line
+  3014. Export/import already carries them.
+- Display: pure `Stats.lastSeasonText(list)` returns the newest archived
+  record as `"LAST SEASON  Tier 28 · Level 34  ·  12W 18M  ·  31 goals"`
+  or "" when none. Add to Copy Stats after GAME PROFILE in the text at
+  line 9410 (only when non-empty), to Copy Progress in progressReport
+  (lines 1058-1080, add an optional 5th argument or call
+  Stats.lastSeasonText(Stats.data.seasons) at line 9448), and to Copy
+  Diag after best win (line 5430).
+- Tests: first seen season sets id and base silently (rolled false);
+  same id twice never duplicates; tier 22 -> 27 keeps 27; new id archives
+  once with final tier 27 and level 30, resets tier to 1; empty id is
+  ignored; archive capped at 3; lastSeasonText(nil) is "", newest record
+  formats correctly.
+
+### Proposal 3: starter badge checklist from profile flags
+
+Six early badges are derivable from data the bot already reads:
+Welcome, Tutorial Graduate, First Goal, First Win, First Save, Toolbox
+Opener. They are not shown anywhere as a checklist.
+
+- Extend progressFromProfile (lines 723-766): default `joined = false`,
+  `tutorialDone = false`, `openedToolbox = false`; when prof is a table
+  set joined = true, tutorialDone = prof.tutorialDone == true,
+  openedToolbox = prof.openedToolbox == true. goals/wins/saves/matches
+  already come from prof.stats (lines 742-752).
+- Pure `starterBadgeList(p)` returns six `{ name, done }` rows in
+  badge order above: Welcome = joined; Tutorial Graduate = tutorialDone;
+  First Goal = goals >= 1; First Win = wins >= 1; First Save = saves >= 1;
+  Toolbox Opener = openedToolbox. `starterBadgeText(p)` returns "" when
+  not joined, else
+  `"STARTER BADGES  Welcome done  ·  Tutorial Graduate 0/1  ·  First Goal done  ·  First Win 0/1  ·  First Save done  ·  Toolbox Opener 0/1"`.
+- Display: add the line to progressReport (lines 1058-1080, before
+  "Milestones" or right after it) and to the Stats tab Milestones
+  paragraph at lines 9331, 9675 and 10045 after progressText(...), only
+  when non-empty. Copy Diag can add `starter badges ...` after best win
+  (line 5430). No new toasts: these are account-start badges and would
+  all fire at once on an old account.
+- Tests: nil progress -> ""; {joined = true} -> only Welcome done;
+  joined with tutorialDone false and openedToolbox false -> both 0/1;
+  wins 1 / goals 2 / saves 1 / both flags true -> all six done; text
+  contains exact names and "done"/"0/1" markers.
+
+What was skipped:
+
+- Gameplay / sim changes: no named patch notes on Dec 29 or Dec 27 and
+  no new mechanics claim. Existing rejected or in-flight sim ideas stay
+  untouched.
+- Lower rank MMR thresholds (Nitro, Velocity, Overdrive I-III): badge
+  list gives names only. Proposal 1 uses the displayed rank label, so
+  no guessed MMR numbers.
+- Exclusive Pick and Event Finisher: the profile drawTier flag only says
+  a draw tier exists (used by starterHintText) and reward.event carries
+  points/tier/tierUp for one match only. No confirmed field says
+  "exclusive toolbox opened" or "event track finished", so both stay
+  untracked until we see the real profile/reward shape.
+- First Flip Reset badge toast: round 1 Proposal 2 counts resets and
+  shows them in Coach/history but does not toast the badge. When that
+  task lands, a one-time "First Flip Reset" hit at the first counted
+  reset (reset count >= 1) would complete it; noted for Gear, not
+  re-proposed here.
+- NEW SEASON rewards or pass reset values: not published before Jan 2.
+  Re-check the event page after Jan 2 19:00 UTC.
+- Roblox group announcement body and wiki badge page: announcement URL
+  404 / event page shell; sidestrikesoccer.wiki /badges 404. Not needed
+  for the proposals.
+
+Suggested CHANGELOG bullets (for the round that ships the above):
+
+- Rank badge tracker: Nitro Rank, Velocity Rank, Overdrive Rank and
+  Hyperdrive Rank are derived from ranked labels and rank history; one
+  MILESTONE toast per new rank badge; `RANK BADGES` line in Copy Stats,
+  Milestones and Copy Diag.
+- Season rollover recap: the bot keeps a per-season record (id, peak
+  pass tier, peak level, wins/matches/goals since season start), archives
+  the last 3 seasons when profile.season.id changes and shows
+  `LAST SEASON` in Copy Stats/Copy Progress/Copy Diag, with a
+  `NEW SEASON  last: ...` toast on rollover.
+- Starter badges: Copy Progress, Milestones and Copy Diag show Welcome,
+  Tutorial Graduate, First Goal, First Win, First Save and Toolbox
+  Opener done/0-1 from profile flags and stats.
+- Research note: fresh web pass 2026-12-29; 33 badges confirmed (speed
+  goals 60/80/95 km/h); NEW SEASON listed Jan 2 19:00 UTC with no
+  rewards published; Dec 29 publishes have no notes.
+
+Suggested check.py needles:
+
+- `rankBadgeLevel`
+- `newRankBadges`
+- `rankBadgeText`
+- `seasonStep`
+- `lastSeasonText`
+- `starterBadgeList`
+- `starterBadgeText`
+- `RANK BADGES  `
+- `LAST SEASON  `
+- `STARTER BADGES  `

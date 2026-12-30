@@ -1200,3 +1200,25 @@ when the match was an MVP) or `No wins yet` when the list has no win.
   and the seen-flag repeat suppression, `Stats.record` badge hits and `gs`
   storage, `Stats.matchLine` `GS` at 60/59/96, `Stats.topGoalText`,
   `Stats.speedText`, and `Stats.reset` clearing `speed`.
+## Top ball speed in Coach and match history (Atlas proposal 1)
+
+- `hitText(hits, topHit)` stays the hits/approach line and
+  `Stats.ballTopText(hits, topBall)` appends `  |  ball top N m/s` once there is
+  at least one hit and `topBall` is at least 8 m/s (rounded with
+  `math.floor(v + 0.5)`). `topBall` is `state.match.topBall`, already tracked
+  from the game's `"hit"` fx event. The COACH line concatenates
+  `hitText(m.hits, m.topHit) .. Stats.ballTopText(m.hits, m.topBall)`, so
+  matches without a ball speed above 8 read exactly as before.
+- `Stats.matchExtra` passes
+  `tb = math.floor(((state.match and state.match.topBall) or 0) + 0.5)`;
+  `Stats.record` stores `tb = tonumber(extra.tb) or 0` in each match entry, so
+  old saves default to 0.
+- `Stats.matchLine` appends ` TB%d` only when `tb >= 8`, after the MVP token.
+  Copy Stats HISTORY and Copy Diag history pick it up through `matchLine`.
+- `Stats.lastMatchText` appends `  TB %d m/s` only when `tb >= 8`, after the
+  assists token and before MMR/MVP/mode, so Copy Last Match shows it.
+- Tests: `tools/func_test.py` covers `ballTopText` and the combined Coach
+  hit line (rounding, the 8 m/s floor, zero hits), `matchLine` with
+  `tb = 27/8/7/0` and full fields, `lastMatchText` placement with
+  assists/MMR/MVP and the 8 m/s floor, and `Stats.record` storing `tb` with a
+  default of 0.

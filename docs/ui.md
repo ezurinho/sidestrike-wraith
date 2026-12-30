@@ -789,3 +789,33 @@ midnight indigo glass tokens.
 - Copy Stats adds the agent line; Copy Diag adds `agent ...`.
 - Renders: Home adds the Agent card, Toggles adds the Agent toggle, About
   Backup adds Reset Agent. PAGE_H: home 924, toggles 742, about 769.
+
+## Agent surfaces glass pass (5.6.0)
+
+- Home Agent card: midnight-indigo glass card with a purple edge and an
+  `AGENT` pill in the header. The title stays purple `#B06CFF`; the desc
+  line is purple when the agent is ON and falls back to muted `#9CA8C8`
+  when OFF. `paintAgent` runs on first mount, on the Agent toggle, on
+  Reset Agent and on every `UI.setAgent(txt)` refresh. Card text is
+  unchanged.
+- Toggles Agent row: purple `AGENT` tag pill, purple icon and switch ring,
+  purple switch when ON; the ON/OFF thumb and description still read
+  clearly against the panel.
+- Stats Reset Agent button: purple `#B06CFF` (was orange), still right
+  after Reset Stats.
+- AGENT notifications: `notify` checks for an `AGENT` prefix and sends
+  `Title = "Sidestrike Wraith  ·  Agent"`, `Icon = "bot"`, `Duration = 3.2`;
+  other toasts keep the check/alert icon and 2.2 s duration. Content is
+  untouched.
+- Queue status card: when `setQueueStatus` receives text containing
+  `AGENT HOLD `, the title and desc switch to purple; the next normal
+  status restores title `#F4F7FF` and desc `#9CA8C8`.
+- Renderer: `PURPLE`, `PURPLE_DIM`, `PURPLE_EDGE` added; Home Agent card
+  gets the purple glass/pill, Toggles Agent row gets purple accent/tag,
+  Queue status shows the AGENT HOLD strip, and Reset Agent now renders
+  in Stats where the live button lives (removed from About). PAGE_H:
+  stats 1010, about 736. All page PNGs regenerated in `docs/renders`.
+- `ui_mount`: Paragraph mock now exposes `ParagraphFrame.UIElements`
+  Title/Desc; new assertions cover the Agent card pill + ON/OFF colors,
+  toggle purple tag and state painting, Reset Agent color, AGENT vs plain
+  toast styling, and queue AGENT HOLD paint/clear.

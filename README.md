@@ -1,4 +1,4 @@
-# Sidestrike Wraith v5.5.0
+# Sidestrike Wraith v5.6.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v5.5.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v5.6.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -263,6 +263,27 @@ script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
 WindUI dialog (Cancel / Reset).
+
+New in 5.6.0:
+- **Top ball speed**: COACH appends `| ball top N m/s` through the new
+  `Stats.ballTopText(hits, topBall)` when the best hit of the match sends the
+  ball at 8 m/s or more (rounded). Match history stores `tb`; `Stats.matchLine`
+  appends ` TB%d` and Copy Last Match adds `  TB N m/s` at 8+.
+- **Agent glass pass**: the Home Agent card, Agent toggle, Reset Agent button,
+  AGENT toasts and the `AGENT HOLD` queue strip use the midnight-indigo purple
+  `#B06CFF` styling. AGENT toasts use the `bot` icon, the
+  `Sidestrike Wraith  ·  Agent` title and at least 3.2 s on screen; plain
+  toasts keep the adaptive `ACCENTS.toastDuration` timing.
+- **Research round 2**: `docs/research.md` adds the confirmed 33-badge table
+  (Rocket Shot 60 / Thunderbolt 80 / Sound Barrier 95 km/h, rank and starter
+  badges), the NEW SEASON event window (Sat Jan 2 2027 19:00-20:00 UTC) and
+  three buildable proposals.
+- **GitHub Actions CI**: the workflow template at `docs/ci-workflow.yml`
+  (plus `docs/ci.md`) runs `tests/check.py`, `tools/run_harness.py` and
+  `tests/test_match_sim.py` on windows-latest after normalizing line endings;
+  Luau 0.751 is fetched by the workflow. It installs as
+  `.github/workflows/ci.yml` once the repo token has `workflow` scope.
+- Tests: func_test grows to 1741 checks. Loader pinned to v5.6.0.
 
 New in 5.5.0:
 - **Flip reset counter**: the `fx` handler counts each `flipreset` event once

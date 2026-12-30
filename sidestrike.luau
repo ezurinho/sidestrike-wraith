@@ -1,5 +1,5 @@
 --[[
-	Sidestrike Wraith v5.5.0
+	Sidestrike Wraith v5.6.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
@@ -10,7 +10,7 @@
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "5.5.0"
+local VERSION = "5.6.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -2283,6 +2283,18 @@ local function hitText(hits, topHit)
 	return string.format("  |  hits %d  top %d m/s", n, math.floor((tonumber(topHit) or 0) + 0.5))
 end
 
+-- Coach ball speed line (same "hit" fx event, ball speed in m/s). Empty under 8 or before any hit.
+function Stats.ballTopText(hits, topBall)
+	if (tonumber(hits) or 0) <= 0 then
+		return ""
+	end
+	local tb = tonumber(topBall) or 0
+	if tb < 8 then
+		return ""
+	end
+	return string.format("  |  ball top %d m/s", math.floor(tb + 0.5))
+end
+
 -- Stall reset from the car jump/dodge counters or the game's own flip reset
 -- event (CARNET_LocalPlay emits fx "flipreset" on the car ballreset event,
 -- Vehicle.applyBallReset). Both can fire on the same reset, so a 0.25 s
@@ -2682,6 +2694,10 @@ function Stats.lastMatchText()
 	if (tonumber(m.fr) or 0) > 0 then
 		txt = txt .. string.format("  FR %d", tonumber(m.fr) or 0)
 	end
+	local tb = math.floor((tonumber(m.tb) or 0) + 0.5)
+	if tb >= 8 then
+		txt = txt .. string.format("  TB %d m/s", tb)
+	end
 	if type(m.mmr0) == "number" and type(m.mmr1) == "number" then
 		local diff = math.floor((m.mmr1 - m.mmr0) + 0.5)
 		txt = txt .. string.format("  %s%d MMR", diff >= 0 and "+" or "", diff)
@@ -2973,6 +2989,7 @@ function Stats.record(res, session)
 		fr = tonumber(extra.fr) or 0,
 		ce = tonumber(extra.ce) or 0,
 		gs = tonumber(extra.gs) or 0,
+		tb = tonumber(extra.tb) or 0,
 		ot = res.overtime and 1 or nil,
 		dur = dur,
 		mvp = mvp and 1 or nil,
@@ -4512,7 +4529,9 @@ function Stats.matchLine(e)
 	local ceTxt = (tonumber(e.ce) or 0) > 0 and (" CE" .. tostring(tonumber(e.ce) or 0)) or ""
 	local gs = math.floor((tonumber(e.gs) or 0) + 0.5)
 	local gsTxt = gs >= 60 and (" GS" .. tostring(gs)) or ""
-	return string.format("%s %d-%d%s  G%d S%d ST%d%s%s%s%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, aTxt, frTxt, ceTxt, delta, (tonumber(e.mvp) == 1 and " MVP" or "")) .. gsTxt
+	local tb = math.floor((tonumber(e.tb) or 0) + 0.5)
+	local tbTxt = tb >= 8 and (" TB" .. tostring(tb)) or ""
+	return string.format("%s %d-%d%s  G%d S%d ST%d%s%s%s%s%s", tag, tonumber(e.my) or 0, tonumber(e.op) or 0, tt ~= "" and ("  " .. tt) or "", tonumber(e.g) or 0, tonumber(e.s) or 0, tonumber(e.st) or 0, aTxt, frTxt, ceTxt, delta, (tonumber(e.mvp) == 1 and " MVP" or "")) .. gsTxt .. tbTxt
 end
 -- Best win in the saved match list: highest goal margin, then the higher
 -- score. Reads at most 200 entries so a hand-edited save cannot stall.
@@ -6788,7 +6807,7 @@ local function step()
 		if session and session.phase == "results" and res then
 			local before = Stats.lastResult
 			local riNow = rankInfo()
-			Stats.matchExtra = { st = (state.match and state.match.stalls) or 0, bc = (state.match and state.match.bestChain) or 0, fr = tonumber(state.match and state.match.flipResets) or 0, ce = tonumber(state.match and state.match.concededEmpty) or 0, gs = (state.match and state.match.topGoalKmh) or 0, mmr0 = riNow and riNow.mmr or nil }
+			Stats.matchExtra = { st = (state.match and state.match.stalls) or 0, bc = (state.match and state.match.bestChain) or 0, fr = tonumber(state.match and state.match.flipResets) or 0, ce = tonumber(state.match and state.match.concededEmpty) or 0, gs = (state.match and state.match.topGoalKmh) or 0, tb = math.floor(((state.match and state.match.topBall) or 0) + 0.5), mmr0 = riNow and riNow.mmr or nil }
 			Stats.record(res, session)
 			if Stats.lastResult ~= before then
 				Stats.data.aerial = Stats.aerialTune(Stats.data.aerial)
@@ -6957,7 +6976,7 @@ local function step()
 					local asTxt = (m.assists or 0) > 0 and string.format("  assists %d", m.assists) or ""
 					local landTxt = (m.land or 0) > 0 and string.format("  |  landings %d/%d down", m.down or 0, m.land or 0) or ""
 					local topTxt = Stats.topGoalText(m.topGoalKmh)
-					local txt = string.format("COACH %s %s  goals %d  saves %d%s  |  aerials %d/%d%s%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s%s%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, asTxt, m.aerialHits or 0, m.aerials or 0, stallTxt, flipTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, landTxt, concTxt, topTxt, tip)
+					local txt = string.format("COACH %s %s  goals %d  saves %d%s  |  aerials %d/%d%s%s%s  |  shots %d  |  touches %d%s  |  out of pos %.0fs  |  boost %d%s%s%s%s%s\nTIP  %s", resTxt, sc, m.goals or 0, m.saves or 0, asTxt, m.aerialHits or 0, m.aerials or 0, stallTxt, flipTxt, actTxt, m.shots or 0, m.touches or 0, hitText(m.hits, m.topHit) .. Stats.ballTopText(m.hits, m.topBall), m.outOfPos or 0, math.floor(m.boost or 0), ptsTxt, kickTxt, landTxt, concTxt, topTxt, tip)
 					UI.setCoach(txt)
 					state.lastCoachTxt = txt
 					print("[sidestrike-wraith] " .. txt)
@@ -8732,15 +8751,31 @@ local function makeUI()
 		end
 		local function notify(text, good, silent)
 			pcall(function()
+				local t = tostring(text)
+				local isAgent = string.sub(t, 1, 5) == "AGENT"
 				if not silent then
 					playNotif(good and true or false)
 				end
 				WindUI:Notify({
-					Title = "Sidestrike Wraith",
-					Content = tostring(text),
-					Icon = good and "check" or "circle-alert",
-					Duration = ACCENTS.toastDuration(text),
+					Title = isAgent and "Sidestrike Wraith  ·  Agent" or "Sidestrike Wraith",
+					Content = t,
+					Icon = isAgent and "bot" or (good and "check" or "circle-alert"),
+					Duration = isAgent and math.max(3.2, ACCENTS.toastDuration(text)) or ACCENTS.toastDuration(text),
 				})
+			end)
+		end
+		local function paintAgent(el, on)
+			pcall(function()
+				local parts = el and el.ParagraphFrame and el.ParagraphFrame.UIElements
+				if not parts then
+					return
+				end
+				if parts.Title then
+					parts.Title.TextColor3 = Color3.fromHex("#B06CFF")
+				end
+				if parts.Desc then
+					parts.Desc.TextColor3 = on and Color3.fromHex("#B06CFF") or MUTED
+				end
 			end)
 		end
 		local function copyText(txt, okMsg)
@@ -8791,6 +8826,7 @@ local function makeUI()
 				dlg:Open()
 			end)
 		end
+		local homeRef = {}
 		local function addToggle(tab, key, title, desc, icon)
 			local el
 			el = tab:Toggle({
@@ -8798,9 +8834,13 @@ local function makeUI()
 				Desc = desc,
 				Icon = icon,
 				Type = "Toggle",
+				Tags = key == "agent" and { { Title = "AGENT", Color = Color3.fromHex("#B06CFF") } } or nil,
 				Value = CONFIG[key] == true,
 				Callback = function(on)
 					CONFIG[key] = on and true or false
+					if key == "agent" then
+						paintAgent(homeRef.el, CONFIG[key] == true)
+					end
 					if key == "autoQueue" and CONFIG.autoQueue then
 						state.sessionMatches = 0
 						state.queueLimitHit = nil
@@ -8944,7 +8984,14 @@ local function makeUI()
 		TabHome:Section({ Title = "Session" })
 		local homeSession = TabHome:Paragraph({ Title = "Session", Desc = "W 0  L 0  ·  goals 0  ·  saves 0  ·  0 min" })
 		TabHome:Section({ Title = "Agent" })
-		local homeAgent = TabHome:Paragraph({ Title = "Agent", Desc = Stats.agentLine(CONFIG.agent == true, type(Stats.data) == "table" and Stats.data.agent or nil) })
+		local homeAgent = TabHome:Paragraph({
+			Title = "Agent",
+			Desc = Stats.agentLine(CONFIG.agent == true, type(Stats.data) == "table" and Stats.data.agent or nil),
+			Color = Color3.fromHex("#B06CFF"),
+			Tags = { { Title = "AGENT", Color = Color3.fromHex("#B06CFF") } },
+		})
+		homeRef.el = homeAgent
+		paintAgent(homeAgent, CONFIG.agent == true)
 		refreshLive = function()
 			homeLive:SetTitle(curStatus)
 			local parts = {}
@@ -9610,7 +9657,7 @@ local function makeUI()
 			Title = "Reset Agent",
 			Desc = "Clear the agent memory and decisions.",
 			Icon = "trash-2",
-			Color = ORANGE,
+			Color = Color3.fromHex("#B06CFF"),
 			Callback = function()
 				pcall(function()
 					if type(Stats.data) == "table" then
@@ -9627,6 +9674,7 @@ local function makeUI()
 					local txt = Stats.agentLine(CONFIG.agent == true, type(Stats.data) == "table" and Stats.data.agent or nil)
 					state.agentTxt = txt
 					homeAgent:SetDesc(txt)
+					paintAgent(homeAgent, CONFIG.agent == true)
 					notify("AGENT RESET", true)
 				end)
 			end,
@@ -9921,7 +9969,9 @@ local function makeUI()
 			end,
 			setAgent = function(txt)
 				pcall(function()
-					homeAgent:SetDesc(tostring(txt))
+					local t = tostring(txt)
+					homeAgent:SetDesc(t)
+					paintAgent(homeAgent, string.find(t, "Agent: ON", 1, true) ~= nil)
 				end)
 			end,
 			syncConfig = function()
@@ -10151,6 +10201,16 @@ local function makeUI()
 				pcall(function()
 					local t = tostring(txt or "")
 					queueStatusPara:SetDesc(t)
+					local hold = string.find(t, "AGENT HOLD ", 1, true) ~= nil
+					local parts = queueStatusPara.ParagraphFrame and queueStatusPara.ParagraphFrame.UIElements
+					if parts then
+						if parts.Title then
+							parts.Title.TextColor3 = hold and Color3.fromHex("#B06CFF") or TEXT
+						end
+						if parts.Desc then
+							parts.Desc.TextColor3 = hold and Color3.fromHex("#B06CFF") or MUTED
+						end
+					end
 					curQueue = string.match(t, "^[^\n]+") or ""
 					refreshLive()
 				end)

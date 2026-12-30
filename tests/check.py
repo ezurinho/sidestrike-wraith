@@ -1287,6 +1287,16 @@ def main():
         "top goal %d km/h",
         " GS",
         "SPEED  ",
+        "function Stats.ballTopText(hits, topBall)",
+        "ball top %d m/s",
+        "TB %d m/s",
+        "tb = tonumber(extra.tb) or 0",
+        'local isAgent = string.sub(t, 1, 5) == "AGENT"',
+        "Sidestrike Wraith  ·  Agent",
+        'Icon = isAgent and "bot"',
+        "local function paintAgent(el, on)",
+        "paintAgent(homeAgent, CONFIG.agent == true)",
+        "math.max(3.2, ACCENTS.toastDuration(text))",
     ):
         if needle not in script:
             fail("missing feature: %s" % needle)

@@ -613,6 +613,9 @@ env.warn = function(...) print("WARN", ...) end
 -- like the real library; Slider/Keybind Set never fires it.
 local function mkEl(kind, opts)
 	local el = { __type = kind, opts = opts or {}, Value = (opts and opts.Value) or nil }
+	if kind == "Paragraph" then
+		el.ParagraphFrame = { UIElements = { Title = {}, Desc = {} } }
+	end
 	function el:Set(v, cb)
 		self.Value = v
 		if kind == "Toggle" and cb ~= false and self.opts.Callback then
@@ -632,6 +635,12 @@ local function mkEl(kind, opts)
 		self.opts.Desc = v
 	end
 	return el
+end
+local function isAgentPurple(c)
+	return type(c) == "table"
+		and math.abs((c.R or 0) - (176 / 255)) < 0.02
+		and math.abs((c.G or 0) - (108 / 255)) < 0.02
+		and math.abs((c.B or 0) - (255 / 255)) < 0.02
 end
 local function mkTab(opts)
 	local tab = { __type = "Tab", opts = opts, elements = {} }
@@ -910,6 +919,9 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not resetAgentBtn then
 		error("Reset Agent button missing")
 	end
+	if not isAgentPurple(resetAgentBtn.opts.Color) then
+		error("Reset Agent button must use agent purple")
+	end
 	env.Stats.data.agent = { n = 4, wins = 3, pol = {}, hist = {}, last = { act = "safe", ctx = "slump", why = "form 1W 3L" } }
 	env.state.agentCtx = "slump"
 	env.state.agentHoldUntil = 99
@@ -928,6 +940,35 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not agentPara2 or agentPara2.opts.Desc ~= "Agent: OFF  ·  turn on in Toggles" then
 		error("Reset Agent desc: " .. tostring(agentPara2 and agentPara2.opts.Desc))
+	end
+	local resetParts = agentPara2.ParagraphFrame and agentPara2.ParagraphFrame.UIElements
+	if not resetParts or not isAgentPurple(resetParts.Title.TextColor3) then
+		error("Reset Agent title lost agent purple")
+	end
+	if not resetParts.Desc.TextColor3 or not (math.abs(resetParts.Desc.TextColor3.R - (156 / 255)) < 0.02 and math.abs(resetParts.Desc.TextColor3.G - (168 / 255)) < 0.02 and math.abs(resetParts.Desc.TextColor3.B - (200 / 255)) < 0.02) then
+		error("Reset Agent OFF desc must use muted state color")
+	end
+	local lastResetToast
+	for _, n in ipairs(env.WINDUI_MOCK.notifies) do
+		if n.Content == "AGENT RESET" then
+			lastResetToast = n
+		end
+	end
+	if not lastResetToast then
+		error("AGENT RESET toast missing")
+	end
+	if not tostring(lastResetToast.Title):find("Agent", 1, true) or lastResetToast.Icon ~= "bot" or (tonumber(lastResetToast.Duration) or 0) < 3 then
+		error("AGENT RESET toast not styled as agent toast: " .. tostring(lastResetToast.Title) .. " / " .. tostring(lastResetToast.Icon))
+	end
+	env.UI.notify("AGENT  hold  ·  ping 240 ms", true)
+	local actToast = env.WINDUI_MOCK.notifies[#env.WINDUI_MOCK.notifies]
+	if not actToast or actToast.Content ~= "AGENT  hold  ·  ping 240 ms" or not tostring(actToast.Title):find("Agent", 1, true) or actToast.Icon ~= "bot" then
+		error("AGENT action toast not styled: " .. tostring(actToast and actToast.Content))
+	end
+	env.UI.notify("PLAIN NOTICE", true)
+	local plainToast = env.WINDUI_MOCK.notifies[#env.WINDUI_MOCK.notifies]
+	if not plainToast or plainToast.Icon ~= "check" or plainToast.Title ~= "Sidestrike Wraith" then
+		error("Plain toast styling changed")
 	end
 	local tuneTab = env.WINDUI_MOCK.window.tabs[4]
 	local accentDrop
@@ -1326,9 +1367,23 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if agentPara.opts.Desc ~= "Agent: OFF  ·  turn on in Toggles" then
 		error("Home Agent initial desc: " .. tostring(agentPara.opts.Desc))
 	end
+	local agentTag = agentPara.opts.Tags and agentPara.opts.Tags[1]
+	if not agentTag or agentTag.Title ~= "AGENT" or not isAgentPurple(agentTag.Color) then
+		error("Home Agent card missing agent purple tag")
+	end
+	local homeParts = agentPara.ParagraphFrame and agentPara.ParagraphFrame.UIElements
+	if not homeParts or not isAgentPurple(homeParts.Title.TextColor3) then
+		error("Home Agent title must use agent purple")
+	end
+	if not homeParts.Desc.TextColor3 or not (math.abs(homeParts.Desc.TextColor3.R - (156 / 255)) < 0.02 and math.abs(homeParts.Desc.TextColor3.G - (168 / 255)) < 0.02 and math.abs(homeParts.Desc.TextColor3.B - (200 / 255)) < 0.02) then
+		error("Home Agent OFF desc must use muted state color")
+	end
 	env.UI.setAgent("Agent: ON  ·  last: profile Safe  ·  why: all normal  ·  decisions 2  ·  wins 2 (100%)")
 	if agentPara.opts.Desc ~= "Agent: ON  ·  last: profile Safe  ·  why: all normal  ·  decisions 2  ·  wins 2 (100%)" then
 		error("Home Agent desc: " .. tostring(agentPara.opts.Desc))
+	end
+	if not isAgentPurple(homeParts.Desc.TextColor3) then
+		error("Home Agent ON desc must use agent purple")
 	end
 	local agentToggle
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[2].elements) do
@@ -1341,6 +1396,18 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if env.CONFIG.agent ~= false then
 		error("Agent toggle must default off")
+	end
+	local toggleTag = agentToggle.opts.Tags and agentToggle.opts.Tags[1]
+	if not toggleTag or toggleTag.Title ~= "AGENT" or not isAgentPurple(toggleTag.Color) then
+		error("Agent toggle missing agent purple tag")
+	end
+	agentToggle:Set(true)
+	if env.CONFIG.agent ~= true or not isAgentPurple(homeParts.Desc.TextColor3) then
+		error("Agent toggle ON must paint Home Agent card purple")
+	end
+	agentToggle:Set(false)
+	if env.CONFIG.agent ~= false or isAgentPurple(homeParts.Desc.TextColor3) then
+		error("Agent toggle OFF must return Home Agent desc to muted")
 	end
 	local newSessBtn
 	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[7].elements) do
@@ -1379,6 +1446,27 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	env.UI.setQueueStatus("SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s")
 	if queueStatusPara.opts.Desc ~= "SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s" then
 		error("Queue status setter failed: " .. tostring(queueStatusPara.opts.Desc))
+	end
+	local queueParts = queueStatusPara.ParagraphFrame and queueStatusPara.ParagraphFrame.UIElements
+	if not queueParts then
+		error("Queue status paragraph has no frame parts")
+	end
+	if isAgentPurple(queueParts.Title.TextColor3) or not (queueParts.Title.TextColor3 and math.abs(queueParts.Title.TextColor3.R - (244 / 255)) < 0.02 and math.abs(queueParts.Title.TextColor3.G - (247 / 255)) < 0.02 and math.abs(queueParts.Title.TextColor3.B - 1) < 0.02) then
+		error("Queue status normal title must use text color")
+	end
+	if not queueParts.Desc.TextColor3 or not (math.abs(queueParts.Desc.TextColor3.R - (156 / 255)) < 0.02 and math.abs(queueParts.Desc.TextColor3.G - (168 / 255)) < 0.02 and math.abs(queueParts.Desc.TextColor3.B - (200 / 255)) < 0.02) then
+		error("Queue status normal desc must use muted state color")
+	end
+	env.UI.setQueueStatus("SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s\n12 playing  ·  AGENT HOLD 1:30")
+	if queueStatusPara.opts.Desc ~= "SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s\n12 playing  ·  AGENT HOLD 1:30" then
+		error("Queue status HOLD desc changed: " .. tostring(queueStatusPara.opts.Desc))
+	end
+	if not isAgentPurple(queueParts.Title.TextColor3) or not isAgentPurple(queueParts.Desc.TextColor3) then
+		error("Queue AGENT HOLD strip must use agent purple")
+	end
+	env.UI.setQueueStatus("SOCCAR 2V2  ·  0:12  ·  3 waiting on this server  ·  starts in 8s")
+	if isAgentPurple(queueParts.Title.TextColor3) or isAgentPurple(queueParts.Desc.TextColor3) then
+		error("Queue status must clear agent purple after AGENT HOLD ends")
 	end
 	local homeLivePara
 	for _, e in ipairs(homeTab.elements) do
