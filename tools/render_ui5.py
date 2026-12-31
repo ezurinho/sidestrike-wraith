@@ -1,7 +1,9 @@
 """Render the Sidestrike Wraith panel (Wraith UI, match sheet) to PNG.
 
 Draws the Home page, the Stats page and the mini HUD strip with the same
-palette, type and spacing the library uses at runtime.
+palette, type and spacing the library uses at runtime (v5.8.0: crop marks,
+ledger rule, numbered tabs, ink active tab, footer sheet index, ON/OFF
+labels, ruler ticks, Badges card).
 Run: python tools/render_ui5.py <out_dir>
 """
 import os
@@ -20,6 +22,7 @@ ACCENT = (77, 159, 255)
 GOOD = (31, 138, 76)
 BAD = (198, 58, 31)
 PURPLE = (176, 108, 255)
+CROP = (134, 130, 122)
 
 FONTS = {
     "head": ["C:/Windows/Fonts/impact.ttf", "C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf"],
@@ -82,18 +85,30 @@ def sheet():
     d = ImageDraw.Draw(img)
     rect(d, 5, 5, W, H, (25, 23, 18))
     rect(d, 0, 0, W, H, PAPER, outline=(25, 23, 18), width=1)
+    # crop marks at the four corners
+    for cx, dx in ((4, 1), (W - 5, -1)):
+        for cy, dy in ((4, 1), (H - 5, -1)):
+            hx = cx if dx > 0 else cx - 7
+            vy = cy if dy > 0 else cy - 7
+            rect(d, hx, cy, 8, 1, CROP)
+            rect(d, cx, vy, 1, 8, CROP)
+    # ledger margin rule
+    rect(d, 8, 86, 1, H - 114, RULE)
     return img, d
 
 
-def topbar(d, title="SIDESTRIKE WRAITH"):
+def topbar(d, version="5.8.0"):
     rect(d, 14, 10, 26, 26, INK)
-    txt(d, 27, 23, "W", "mark", 15, PAPER, "mm")
-    txt(d, 48, 10, track(title), "head", 17, INK)
-    txt(d, 48, 29, "v5.7.0  free  no key", "data", 9, SOFT)
-    chip = " " + track("v5.7.0") + " "
-    cw = tw(d, chip, "data", 8) + 12
-    rect(d, W - 78 - cw, 15, cw, 18, INK)
-    txt(d, W - 78 - cw / 2, 24, chip, "data", 8, PAPER, "mm")
+    txt(d, 27, 22, "W", "mark", 15, PAPER, "mm")
+    rect(d, 14, 34, 26, 2, ACCENT)
+    txt(d, 48, 10, track("SIDESTRIKE WRAITH"), "head", 17, INK)
+    txt(d, 48, 29, "v" + version + "  free  no key", "data", 9, SOFT)
+    chip = " " + track("v" + version) + " "
+    cw = tw(d, chip, "data", 8) + 14
+    cx = W - 78 - cw
+    rect(d, cx, 15, cw, 18, INK)
+    rect(d, cx, 15, 2, 18, ACCENT)
+    txt(d, cx + cw / 2 + 1, 24, chip, "data", 8, PAPER, "mm")
     txt(d, W - 40, 23, "–", "head", 16, SOFT, "mm")
     txt(d, W - 16, 23, "×", "head", 17, SOFT, "mm")
     rect(d, 0, 45, W, 1, RULE)
@@ -102,34 +117,39 @@ def topbar(d, title="SIDESTRIKE WRAITH"):
 def tabs(d, names, active=0):
     x = 0
     for i, n in enumerate(names):
-        label = track(n)
-        w = 26 + len(n) * 9
-        col = INK if i == active else SOFT
-        txt(d, x + w / 2, 62, label, "head", 12, col, "mm")
-        if i == active:
-            rect(d, x + 8, 76, w - 16, 3, ACCENT)
+        w = 40 + len(n) * 9
+        on = i == active
+        if on:
+            rect(d, x, 46, w, 33, INK)
+        num_col = ACCENT if on else SOFT
+        lab_col = PAPER if on else SOFT
+        txt(d, x + 8, 62, "%02d" % (i + 1), "data", 8, num_col, "lm")
+        txt(d, x + 23, 62, track(n), "head", 12, lab_col, "lm")
+        if on:
+            rect(d, x, 76, w, 3, ACCENT)
         x += w
     rect(d, 0, 79, W, 1, RULE)
 
 
 def section(d, y, label):
-    txt(d, 14, y, track(label), "head", 10, SOFT)
-    lx = 14 + len(label) * 12 + 14
+    rect(d, 14, y + 7, 4, 4, ACCENT)
+    txt(d, 24, y, track(label), "head", 10, SOFT)
+    lx = 24 + len(label) * 12 + 10
     rect(d, lx, y + 7, W - 14 - lx, 1, RULE)
     return y + 18
 
 
-def card(d, y, title, desc, x=14, w=W - 28, accent_bar=INK, title_col=INK, right=None, h=None):
+def card(d, y, title, desc, x=14, w=W - 28, accent_bar=INK, title_col=INK, right=None, h=None, right_col=ACCENT):
     lines = 0
     if desc:
         for part in str(desc).splitlines():
-            lines += max(1, int(tw(d, part, "data", 11) // (w - 24)) + 1)
+            lines += max(1, int(tw(d, part, "data", 11) // (w - 26)) + 1)
     hh = h or (12 + 20 + (4 + lines * 15 if desc else 0) + 8)
     rect(d, x, y, w, hh, CARD, outline=RULE)
     rect(d, x, y, 3, hh, accent_bar)
     txt(d, x + 13, y + 8, title, "head", 14, title_col)
     if right:
-        txt(d, x + w - 12, y + 8 + 9, right, "data", 10, ACCENT, "rm")
+        txt(d, x + w - 12, y + 8 + 9, right, "data", 10, right_col, "rm")
     if desc:
         wrap(d, x + 13, y + 28, desc, "data", 11, SOFT, w - 26, 15)
     return y + hh + 8
@@ -149,21 +169,45 @@ def button(d, y, title, desc, x=14, w=W - 28, primary=False):
 def switch(d, x, y, on):
     rect(d, x, y, 40, 20, ACCENT if on else RULE)
     rect(d, x + (20 if on else 2), y + 2, 16, 16, PAPER if on else INK)
+    txt(d, x - 8, y + 10, "ON" if on else "OFF", "data", 8, ACCENT if on else SOFT, "rm")
 
 
-def bar(d, x, y, w, pct):
-    rect(d, x, y, w, 8, RULE)
-    rect(d, x, y, max(1, int(w * pct)), 8, ACCENT)
+def bar(d, y, title, pct, desc=None):
+    lines = 0
+    if desc:
+        for part in str(desc).splitlines():
+            lines += max(1, int(tw(d, part, "data", 11) // (W - 26)) + 1)
+    hh = 12 + 20 + (4 + lines * 15 if desc else 0) + 8 + 14
+    rect(d, 14, y, W - 28, hh, CARD, outline=RULE)
+    txt(d, 27, y + 8, title, "head", 14, INK)
+    txt(d, W - 26, y + 11, "%d%%" % int(round(pct * 100)), "data", 11, ACCENT, "ra")
+    ty = y + 30
+    if desc:
+        ty = wrap(d, 27, y + 28, desc, "data", 11, SOFT, W - 52, 15) + 4
+    rect(d, 27, ty, W - 56, 8, RULE)
+    rect(d, 27, ty, max(1, int((W - 56) * pct)), 8, ACCENT)
+    for i in range(5):
+        tx = 27 + (W - 56 - 1) * i / 4
+        rect(d, tx, ty + 12, 1, 4, RULE)
+    return y + hh + 8
 
 
-def foot(d):
+def foot(d, active, names, desc=""):
+    rect(d, 0, H - 24, W, 24, PAPER)
     txt(d, 14, H - 22, "WRAITH  ·  MATCH SHEET  ·  SIDESTRIKEWRAITH", "data", 8, SOFT)
+    page = "%02d / %02d" % (active + 1, len(names))
+    if desc:
+        page += "  ·  " + desc.upper()
+    txt(d, W - 14, H - 22, page, "data", 8, SOFT, "ra")
+
+
+TABS = ["Home", "Toggles", "Queue", "Tune", "Train", "Stats", "About"]
 
 
 def home():
     img, d = sheet()
     topbar(d)
-    tabs(d, ["Home", "Toggles", "Queue", "Tune", "Train", "Stats", "About"], 0)
+    tabs(d, TABS, 0)
     y = 90
     y = section(d, y, "Live")
     y = card(d, y, "RANKED  2 - 1  OT", "ATTACK  ·  NET POP  ·  SAFE  ·  BRAIN OFF", right="LIVE")
@@ -172,45 +216,27 @@ def home():
     y = section(d, y, "Agent")
     y = card(d, y, "Agent", "Agent: ON  ·  last: profile Defense  ·  why: form 1W 3L  ·  decisions 12  ·  wins 8 (67%)", accent_bar=PURPLE, title_col=PURPLE, right="AGENT")
     y = section(d, y, "Quick Actions")
-    y = button(d, y, "Copy Loader", "Copy the loader line to the clipboard", w=(W - 28 - 8) / 2)
-    button(d, y - 48, "GitHub", "Open the repo", x=14 + (W - 28 - 8) / 2 + 8, w=(W - 28 - 8) / 2)
-    y = button(d, y, "Mini HUD", "Small strip: FPS, ping, W-L", w=(W - 28 - 8) / 2)
-    button(d, y - 48, "Unload", "Stop the script", x=14 + (W - 28 - 8) / 2 + 8, w=(W - 28 - 8) / 2, primary=True)
-    y = section(d, y, "Server")
-    y = card(d, y, "Server", "Players 8  ·  Ping 42 ms  ·  Jitter 18 ms  ·  FPS 58  ·  Boost used 18  ·  Running 12m 04s")
-    foot(d)
+    y = button(d, y, "Copy Loader", "Copy the loader line to the clipboard")
+    y = button(d, y, "GitHub", "Copy the repo link to the clipboard")
+    y = button(d, y, "Mini HUD", "Hide the panel and show the small strip")
+    y = button(d, y, "Unload", "Stop the bot and remove the panel", primary=True)
+    foot(d, 0, TABS, "Live status")
     return img
 
 
 def stats():
     img, d = sheet()
     topbar(d)
-    tabs(d, ["Home", "Toggles", "Queue", "Tune", "Train", "Stats", "About"], 5)
+    tabs(d, TABS, 5)
     y = 90
-    y = section(d, y, "Record")
-    y = card(d, y, "12W  3L  ·  80% win rate", "goals 34  ·  saves 21  ·  avg 2.8 goals  ·  best streak 6  ·  last 8: W W L W W W D W")
-    y = section(d, y, "Bars")
-    # win rate bar card
-    rect(d, 14, y, W - 28, 54, CARD, outline=RULE)
-    txt(d, 27, y + 8, "Win rate", "head", 14, INK)
-    txt(d, W - 26, y + 11, "80%", "data", 11, ACCENT, "ra")
-    bar(d, 27, y + 32, W - 56, 0.80)
-    y += 62
-    rect(d, 14, y, W - 28, 54, CARD, outline=RULE)
-    txt(d, 27, y + 8, "Hit rate", "head", 14, INK)
-    txt(d, W - 26, y + 11, "41%", "data", 11, ACCENT, "ra")
-    bar(d, 27, y + 32, W - 56, 0.41)
-    y += 62
-    y = section(d, y, "Toggles")
-    for name, desc, on in (("Auto Play", "Plays matches by itself.", True), ("Auto Keeper", "Moves the keeper to block shots.", True), ("AI Brain", "Full plan search: aerials, stalls, pinches.", False)):
-        rect(d, 14, y, W - 28, 46, CARD, outline=RULE)
-        txt(d, 27, y + 8, name, "head", 14, INK)
-        txt(d, 27, y + 26, desc, "data", 10, SOFT)
-        switch(d, W - 14 - 12 - 40, y + 13, on)
-        y += 54
+    y = section(d, y, "This Game")
+    y = bar(d, y, "Win rate", 0.80, "W 12  ·  L 3  ·  Streak 6  ·  Best 6  ·  Goals 34  ·  Saves 21  ·  Avg 2.8  ·  OVERTIME  2W 1L  ·  3 games")
+    y = card(d, y, "Rank  APEX II", "ALL 15 games  12W 3L  34 goals  |  S 5W 2L  |  LEARNED 4/40  |  RANK GOAL APEX III 1 of 2 tiers")
     y = section(d, y, "Milestones")
     y = card(d, y, "Milestones", "100 Wins 41/100  ·  Veteran 12/100  ·  Goal Machine 34/250  ·  Win Streak 6/10\nLAST SEASON  level 14  ·  pass tier 20")
-    foot(d)
+    y = section(d, y, "Badges")
+    y = card(d, y, "Badges", "STARTER BADGES  Welcome done  ·  Tutorial Graduate done  ·  First Goal done  ·  First Win done  ·  First Save 0/1  ·  Toolbox Opener 0/1\nRANK BADGES  Nitro Rank done  ·  Velocity Rank done  ·  Overdrive Rank 0/1  ·  Hyperdrive Rank 0/1")
+    foot(d, 5, TABS, "Wins, rank and coach")
     return img
 
 

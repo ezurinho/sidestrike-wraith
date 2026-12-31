@@ -13,6 +13,13 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
+-- TweenService is optional: the mount tests run without it and fall back to
+-- setting the end state right away.
+local TweenService = nil
+pcall(function()
+	TweenService = game:GetService("TweenService")
+end)
+
 local WraithUI = {}
 
 local F_HEAD = Enum.Font.Oswald
@@ -75,6 +82,21 @@ local function paintAccent(inst, prop)
 	apply()
 	REPAINT[#REPAINT + 1] = apply
 	return inst
+end
+
+local function tween(inst, secs, props)
+	if TweenService and TweenInfo and type(TweenService.Create) == "function" then
+		local ok = pcall(function()
+			local info = TweenInfo.new(secs, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			TweenService:Create(inst, info, props):Play()
+		end)
+		if ok then
+			return
+		end
+	end
+	for k, v in pairs(props) do
+		inst[k] = v
+	end
 end
 
 local function mk(class, parent, props)
@@ -239,6 +261,45 @@ function WraithUI:CreateWindow(opts)
 	local uiScale = mk("UIScale", root, { Scale = 1 })
 	win.Scale = uiScale
 
+	-- crop marks at the four corners: small ink ticks like a printed sheet
+	local function cropMark(x, y, dirX, dirY)
+		local hbar = mk("Frame", root, {
+			Name = "Crop",
+			Position = UDim2.new(0, dirX > 0 and x or (x - 7), 0, y),
+			Size = UDim2.new(0, 8, 0, 1),
+			BackgroundColor3 = col("Ink"),
+			BackgroundTransparency = 0.5,
+			BorderSizePixel = 0,
+			ZIndex = 6,
+		})
+		paint(hbar, "BackgroundColor3", "Ink")
+		local vbar = mk("Frame", root, {
+			Name = "Crop",
+			Position = UDim2.new(0, x, 0, dirY > 0 and y or (y - 7)),
+			Size = UDim2.new(0, 1, 0, 8),
+			BackgroundColor3 = col("Ink"),
+			BackgroundTransparency = 0.5,
+			BorderSizePixel = 0,
+			ZIndex = 6,
+		})
+		paint(vbar, "BackgroundColor3", "Ink")
+	end
+	cropMark(4, 4, 1, 1)
+	cropMark(w - 5, 4, -1, 1)
+	cropMark(4, h - 5, 1, -1)
+	cropMark(w - 5, h - 5, -1, -1)
+
+	-- ledger margin: one hairline down the left side of the page
+	local ledger = mk("Frame", root, {
+		Name = "Ledger",
+		Position = UDim2.new(0, 8, 0, 86),
+		Size = UDim2.new(0, 1, 1, -114),
+		BackgroundColor3 = col("Rule"),
+		BorderSizePixel = 0,
+		ZIndex = 2,
+	})
+	paint(ledger, "BackgroundColor3", "Rule")
+
 	-- top bar: brand, title, tag, window buttons
 	local top = mk("Frame", root, {
 		Name = "Top",
@@ -257,8 +318,17 @@ function WraithUI:CreateWindow(opts)
 		ZIndex = 4,
 	})
 	paint(mark, "BackgroundColor3", "Ink")
+	local markBar = mk("Frame", mark, {
+		Name = "MarkBar",
+		Position = UDim2.new(0, 0, 1, -2),
+		Size = UDim2.new(1, 0, 0, 2),
+		BackgroundColor3 = col("Accent"),
+		BorderSizePixel = 0,
+		ZIndex = 6,
+	})
+	paint(markBar, "BackgroundColor3", "Accent")
 	local markTxt = txt(mark, {
-		Size = UDim2.fromScale(1, 1),
+		Size = UDim2.new(1, 0, 1, -2),
 		Text = "W",
 		Font = F_MARK,
 		TextSize = 17,
@@ -307,6 +377,15 @@ function WraithUI:CreateWindow(opts)
 		ZIndex = 4,
 	})
 	win.TagChip = tagChip
+	local tagBar = mk("Frame", tagChip, {
+		Name = "TagBar",
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(0, 2, 1, 0),
+		BackgroundColor3 = col("Accent"),
+		BorderSizePixel = 0,
+		ZIndex = 5,
+	})
+	paint(tagBar, "BackgroundColor3", "Accent")
 
 	local function winBtn(sym, x)
 		local b = mk("TextButton", top, {
@@ -315,6 +394,7 @@ function WraithUI:CreateWindow(opts)
 			Position = UDim2.new(1, x, 0, 11),
 			Size = UDim2.new(0, 24, 0, 24),
 			BackgroundTransparency = 1,
+			BackgroundColor3 = col("Ink"),
 			Text = sym,
 			Font = F_HEAD,
 			TextSize = 18,
@@ -323,9 +403,12 @@ function WraithUI:CreateWindow(opts)
 			ZIndex = 4,
 		})
 		b.MouseEnter:Connect(function()
-			b.TextColor3 = col("Ink")
+			b.BackgroundTransparency = 0
+			b.BackgroundColor3 = col("Ink")
+			b.TextColor3 = col("Paper")
 		end)
 		b.MouseLeave:Connect(function()
+			b.BackgroundTransparency = 1
 			b.TextColor3 = col("Soft")
 		end)
 		return b
@@ -385,12 +468,12 @@ function WraithUI:CreateWindow(opts)
 	local foot = mk("Frame", root, {
 		Name = "Foot",
 		Position = UDim2.new(0, 14, 1, -22),
-		Size = UDim2.new(0, 300, 0, 14),
+		Size = UDim2.new(1, -28, 0, 14),
 		BackgroundTransparency = 1,
 		ZIndex = 3,
 	})
 	local footTxt = txt(foot, {
-		Size = UDim2.new(1, 0, 1, 0),
+		Size = UDim2.new(0.5, 0, 1, 0),
 		Text = "WRAITH  ·  MATCH SHEET  ·  " .. string.upper(tostring(opts.Folder or "SidestrikeWraith")),
 		Font = F_DATA,
 		TextSize = 9,
@@ -399,6 +482,33 @@ function WraithUI:CreateWindow(opts)
 		ZIndex = 4,
 	})
 	paint(footTxt, "TextColor3", "Soft")
+	local footPage = txt(foot, {
+		Name = "FootPage",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.new(0.5, 0, 1, 0),
+		Text = "",
+		Font = F_DATA,
+		TextSize = 9,
+		TextColor3 = col("Soft"),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 4,
+	})
+	paint(footPage, "TextColor3", "Soft")
+	win.FootPage = footPage
+
+	local function paintTabs()
+		for n = 1, #win.Tabs do
+			local tb = win.Tabs[n]
+			local on = n == win.Selected
+			tb.Btn.BackgroundColor3 = col("Ink")
+			tb.Btn.BackgroundTransparency = on and 0 or 1
+			tb.Label.TextColor3 = on and col("Paper") or (tb.Hover and col("Ink") or col("Soft"))
+			tb.Num.TextColor3 = on and col("Accent") or (tb.Hover and col("Ink") or col("Soft"))
+		end
+	end
+	win.PaintTabs = paintTabs
+	REPAINT[#REPAINT + 1] = paintTabs
 
 	-- drag by the top bar
 	local dragStart, dragPos, dragging = nil, nil, false
@@ -491,31 +601,74 @@ function WindowMT:Tab(t)
 	tab.Index = #self.Tabs + 1
 	self.Tabs[tab.Index] = tab
 
-	local w = 26 + #string.upper(tab.Title) * 9
+	-- tabs sit side by side, each with a small sheet index number
+	local x = 0
+	for n = 1, tab.Index - 1 do
+		x = x + (self.Tabs[n].W or 0)
+	end
+	local w = 40 + #string.upper(tab.Title) * 9
+	tab.W = w
 	local btn = mk("TextButton", self.Strip, {
 		Name = "Tab" .. tab.Title,
-		Position = UDim2.new(0, 0, 0, 0),
+		Position = UDim2.new(0, x, 0, 0),
 		Size = UDim2.new(0, w, 0, 34),
 		BackgroundTransparency = 1,
+		BackgroundColor3 = col("Ink"),
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 4,
+	})
+	local num = txt(btn, {
+		Name = "Num",
+		Position = UDim2.new(0, 8, 0, 0),
+		Size = UDim2.new(0, 14, 1, 0),
+		Text = string.format("%02d", tab.Index),
+		Font = F_DATA,
+		TextSize = 8,
+		TextColor3 = col("Soft"),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 5,
+	})
+	local label = txt(btn, {
+		Name = "Label",
+		Position = UDim2.new(0, 23, 0, 0),
+		Size = UDim2.new(1, -28, 1, 0),
 		Text = track(tab.Title),
 		Font = F_HEAD,
 		TextSize = 13,
 		TextColor3 = col("Soft"),
-		AutoButtonColor = false,
-		ZIndex = 4,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 5,
 	})
 	local bar = mk("Frame", btn, {
 		Name = "Bar",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 8, 1, -1),
-		Size = UDim2.new(1, -16, 0, 3),
+		Position = UDim2.new(0, 0, 1, -1),
+		Size = UDim2.new(1, 0, 0, 3),
 		BackgroundColor3 = col("Accent"),
 		BorderSizePixel = 0,
 		Visible = false,
-		ZIndex = 5,
+		ZIndex = 6,
 	})
+	paint(bar, "BackgroundColor3", "Accent")
 	tab.Btn = btn
+	tab.Num = num
+	tab.Label = label
 	tab.Bar = bar
+	tab.Hover = false
+
+	btn.MouseEnter:Connect(function()
+		tab.Hover = true
+		if self.PaintTabs then
+			self.PaintTabs()
+		end
+	end)
+	btn.MouseLeave:Connect(function()
+		tab.Hover = false
+		if self.PaintTabs then
+			self.PaintTabs()
+		end
+	end)
 
 	local page = mk("Frame", self.Body, {
 		Name = "Page" .. tab.Title,
@@ -543,16 +696,30 @@ function WindowMT:Tab(t)
 end
 
 function WindowMT:SelectTab(i)
+	if i < 1 or i > #self.Tabs then
+		return
+	end
 	for n = 1, #self.Tabs do
 		local tab = self.Tabs[n]
 		local on = n == i
 		tab.Page.Visible = on
 		tab.Bar.Visible = on
-		tab.Btn.TextColor3 = on and col("Ink") or col("Soft")
 	end
 	self.Selected = i
+	if self.PaintTabs then
+		self.PaintTabs()
+	end
 	if self.Body then
 		self.Body.CanvasPosition = Vector2.new(0, 0)
+	end
+	if self.FootPage then
+		local tab = self.Tabs[i]
+		local pageTxt = string.format("%02d / %02d", i, #self.Tabs)
+		local desc = string.upper(tostring(tab.Desc or ""))
+		if desc ~= "" then
+			pageTxt = pageTxt .. "  ·  " .. desc
+		end
+		self.FootPage.Text = pageTxt
 	end
 end
 
@@ -581,6 +748,15 @@ function WindowMT:Dialog(o)
 	paint(card, "BackgroundColor3", "Card")
 	local cardEdge = mk("UIStroke", card, { Color = col("Ink"), Thickness = 1, Transparency = 0.2 })
 	paint(cardEdge, "Color", "Ink")
+	local topBar = mk("Frame", card, {
+		Name = "TopBar",
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(1, 0, 0, 3),
+		BackgroundColor3 = col("Accent"),
+		BorderSizePixel = 0,
+		ZIndex = 22,
+	})
+	paint(topBar, "BackgroundColor3", "Accent")
 	stack(card, 16, 8)
 
 	txt(card, {
@@ -631,9 +807,24 @@ function WindowMT:Dialog(o)
 		})
 		local st = mk("UIStroke", b, { Color = primary and col("Accent") or col("Ink"), Thickness = 1, Transparency = primary and 1 or 0.45 })
 		b.MouseEnter:Connect(function()
-			b.BackgroundTransparency = primary and 0.15 or 0.85
+			if primary then
+				b.BackgroundTransparency = 0.12
+			else
+				b.BackgroundColor3 = col("Ink")
+				b.TextColor3 = col("Paper")
+			end
 		end)
 		b.MouseLeave:Connect(function()
+			b.BackgroundTransparency = 0
+			if not primary then
+				b.BackgroundColor3 = col("Card")
+				b.TextColor3 = col("Ink")
+			end
+		end)
+		b.MouseButton1Down:Connect(function()
+			b.BackgroundTransparency = 0.25
+		end)
+		b.MouseButton1Up:Connect(function()
 			b.BackgroundTransparency = 0
 		end)
 		return b, st
@@ -657,6 +848,8 @@ function WindowMT:Dialog(o)
 		self.Opened = true
 		self.Closed = false
 		scrim.Visible = true
+		card.Position = UDim2.new(0.5, 0, 0.5, 8)
+		tween(card, 0.14, { Position = UDim2.new(0.5, 0, 0.5, 0) })
 	end
 	function dlg:Close()
 		self.Closed = true
@@ -761,7 +954,18 @@ function TabMT:Section(o)
 		ZIndex = 3,
 	})
 	local el = elBase("Section", self, o, frame)
+	local sq = mk("Frame", frame, {
+		Name = "Mark",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.new(0, 4, 0, 4),
+		BackgroundColor3 = col("Accent"),
+		BorderSizePixel = 0,
+		ZIndex = 4,
+	})
+	paint(sq, "BackgroundColor3", "Accent")
 	local lab = txt(frame, {
+		Position = UDim2.new(0, 10, 0, 0),
 		Size = UDim2.new(0, 0, 1, 0),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = track(o.Title or ""),
@@ -772,11 +976,12 @@ function TabMT:Section(o)
 		ZIndex = 4,
 	})
 	paint(lab, "TextColor3", "Soft")
+	local lx = #string.upper(tostring(o.Title or "")) * 12 + 24
 	local line = mk("Frame", frame, {
 		Name = "Line",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, #string.upper(tostring(o.Title or "")) * 12 + 16, 0.5, 0),
-		Size = UDim2.new(1, -(#string.upper(tostring(o.Title or "")) * 12 + 16), 0, 1),
+		Position = UDim2.new(0, lx, 0.5, 0),
+		Size = UDim2.new(1, -lx, 0, 1),
 		BackgroundColor3 = col("Rule"),
 		BorderSizePixel = 0,
 		ZIndex = 4,
@@ -877,9 +1082,16 @@ function TabMT:Paragraph(o)
 			paint(b, "BackgroundColor3", "Ink")
 			paint(b, "TextColor3", "Paper")
 			b.MouseEnter:Connect(function()
-				b.BackgroundTransparency = 0.2
+				b.BackgroundColor3 = col("Accent")
 			end)
 			b.MouseLeave:Connect(function()
+				b.BackgroundColor3 = col("Ink")
+				b.BackgroundTransparency = 0
+			end)
+			b.MouseButton1Down:Connect(function()
+				b.BackgroundTransparency = 0.25
+			end)
+			b.MouseButton1Up:Connect(function()
 				b.BackgroundTransparency = 0
 			end)
 			b.MouseButton1Click:Connect(function()
@@ -962,18 +1174,38 @@ function TabMT:Button(o)
 		TextColor3 = primary and col("Paper") or col("Soft"),
 		ZIndex = 5,
 	})
-	frame.MouseEnter:Connect(function()
+	local over = false
+	local function hoverOn()
+		over = true
 		if primary then
-			frame.BackgroundTransparency = 0.15
+			frame.BackgroundTransparency = 0.12
 		else
 			frame.BackgroundColor3 = col("Paper")
+			edge.Transparency = 0.25
 		end
-	end)
-	frame.MouseLeave:Connect(function()
+		tween(chev, 0.12, { Position = UDim2.new(1, -10, 0.5, 0) })
+	end
+	local function hoverOff()
+		over = false
 		if primary then
 			frame.BackgroundTransparency = 0
 		else
 			frame.BackgroundColor3 = col("Card")
+			edge.Transparency = 0.55
+		end
+		tween(chev, 0.12, { Position = UDim2.new(1, -12, 0.5, 0) })
+	end
+	frame.MouseEnter:Connect(hoverOn)
+	frame.MouseLeave:Connect(hoverOff)
+	frame.MouseButton1Down:Connect(function()
+		frame.BackgroundTransparency = 0.25
+	end)
+	frame.MouseButton1Up:Connect(function()
+		frame.BackgroundTransparency = 0
+		if over then
+			hoverOn()
+		else
+			hoverOff()
 		end
 	end)
 	frame.MouseButton1Click:Connect(function()
@@ -1023,9 +1255,21 @@ function TabMT:Toggle(o)
 	})
 	stack(inner, 10, 2)
 	local row, title = headRow(inner, o, 1)
-	title.Size = UDim2.new(1, -52, 1, 0)
+	title.Size = UDim2.new(1, -100, 1, 0)
 	local desc = descLabel(inner, o, 2)
 
+	local stateTxt = txt(row, {
+		Name = "State",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -50, 0.5, 0),
+		Size = UDim2.new(0, 36, 0, 20),
+		Text = "OFF",
+		Font = F_DATA,
+		TextSize = 9,
+		TextColor3 = col("Soft"),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 5,
+	})
 	local sw = mk("Frame", row, {
 		Name = "Switch",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -1043,24 +1287,34 @@ function TabMT:Toggle(o)
 		BorderSizePixel = 0,
 		ZIndex = 6,
 	})
-	paint(knob, "BackgroundColor3", "Ink")
 
 	local el = elBase("Toggle", self, o, frame)
 	el.Switch = sw
 	el.Knob = knob
+	el.State = stateTxt
 	local on = o.Value == true
 
-	local function paintState()
+	local function paintState(instant)
 		sw.BackgroundColor3 = on and col("Accent") or col("Rule")
-		knob.Position = on and UDim2.new(1, -18, 0, 2) or UDim2.new(0, 2, 0, 2)
+		local pos = on and UDim2.new(1, -18, 0, 2) or UDim2.new(0, 2, 0, 2)
+		if instant then
+			knob.Position = pos
+		else
+			tween(knob, 0.12, { Position = pos })
+		end
 		knob.BackgroundColor3 = on and col("Paper") or col("Ink")
+		stateTxt.Text = on and "ON" or "OFF"
+		stateTxt.TextColor3 = on and accentInk() or col("Soft")
 	end
-	paintState()
+	paintState(true)
+	REPAINT[#REPAINT + 1] = function()
+		paintState(true)
+	end
 
 	local function flip()
 		on = not on
 		el.Value = on
-		paintState()
+		paintState(false)
 		if type(o.Callback) == "function" then
 			pcall(o.Callback, on)
 		end
@@ -1136,14 +1390,14 @@ function TabMT:Slider(o)
 	local track = mk("Frame", inner, {
 		Name = "Track",
 		LayoutOrder = 3,
-		Size = UDim2.new(1, 0, 0, 18),
+		Size = UDim2.new(1, 0, 0, 24),
 		BackgroundTransparency = 1,
 		ZIndex = 4,
 	})
 	local rail = mk("Frame", track, {
 		Name = "Rail",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 0, 0.5, 0),
+		Position = UDim2.new(0, 0, 0.5, -2),
 		Size = UDim2.new(1, 0, 0, 4),
 		BackgroundColor3 = col("Rule"),
 		BorderSizePixel = 0,
@@ -1153,7 +1407,7 @@ function TabMT:Slider(o)
 	local fill = mk("Frame", track, {
 		Name = "Fill",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 0, 0.5, 0),
+		Position = UDim2.new(0, 0, 0.5, -2),
 		Size = UDim2.new(0, 0, 0, 4),
 		BackgroundColor3 = col("Accent"),
 		BorderSizePixel = 0,
@@ -1163,13 +1417,26 @@ function TabMT:Slider(o)
 	local knob = mk("Frame", track, {
 		Name = "Knob",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 0, 0.5, 0),
-		Size = UDim2.new(0, 10, 0, 18),
+		Position = UDim2.new(0, 0, 0.5, -2),
+		Size = UDim2.new(0, 10, 0, 16),
 		BackgroundColor3 = col("Ink"),
 		BorderSizePixel = 0,
 		ZIndex = 6,
 	})
 	paint(knob, "BackgroundColor3", "Ink")
+	for i = 0, 4 do
+		local a = i / 4
+		local tick = mk("Frame", track, {
+			Name = "Tick",
+			AnchorPoint = Vector2.new(a == 0 and 0 or (a == 1 and 1 or 0.5), 1),
+			Position = UDim2.new(a, 0, 1, 0),
+			Size = UDim2.new(0, 1, 0, 4),
+			BackgroundColor3 = col("Rule"),
+			BorderSizePixel = 0,
+			ZIndex = 4,
+		})
+		paint(tick, "BackgroundColor3", "Rule")
+	end
 
 	local el = elBase("Slider", self, o, frame)
 	local cur = tonumber(v.Default) or minV
@@ -1177,8 +1444,12 @@ function TabMT:Slider(o)
 	local function paintVal()
 		local a = math.clamp((cur - minV) / (maxV - minV), 0, 1)
 		fill.Size = UDim2.new(a, 0, 0, 4)
-		knob.Position = UDim2.new(a, 0, 0.5, 0)
-		readout.Text = string.format("%.2f", cur)
+		knob.Position = UDim2.new(a, 0, 0.5, -2)
+		if step >= 1 then
+			readout.Text = string.format("%d", math.floor(cur + 0.5))
+		else
+			readout.Text = string.format("%.2f", cur)
+		end
 	end
 	paintVal()
 
@@ -1212,6 +1483,7 @@ function TabMT:Slider(o)
 	track.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
+			knob.BackgroundColor3 = col("Accent")
 			commit(fromX(input.Position.X - track.AbsolutePosition.X), true)
 		end
 	end)
@@ -1223,6 +1495,7 @@ function TabMT:Slider(o)
 	UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = false
+			knob.BackgroundColor3 = col("Ink")
 		end
 	end)
 
@@ -1293,12 +1566,35 @@ function TabMT:Dropdown(o)
 	local el = elBase("Dropdown", self, o, frame)
 	local values = type(o.Values) == "table" and o.Values or {}
 	local cur = o.Value
+	local open = false
 	el.List = list
+	el.Pick = pick
 
 	local function showValue()
-		pick.Text = tostring(cur or "-") .. "  ▾"
+		pick.Text = tostring(cur or "-") .. (open and "  ▴" or "  ▾")
 	end
 	showValue()
+
+	local rows = {}
+	local hoverIdx = nil
+	local function paintRows()
+		for i = 1, #rows do
+			local r = rows[i]
+			local on = r.val == cur
+			local hov = hoverIdx == i
+			r.btn.BackgroundColor3 = col("Ink")
+			r.btn.BackgroundTransparency = hov and 0 or 1
+			r.btn.Text = (on and "▸ " or "  ") .. tostring(r.val)
+			if hov then
+				r.btn.TextColor3 = col("Paper")
+			elseif on then
+				r.btn.TextColor3 = accentInk()
+			else
+				r.btn.TextColor3 = col("Ink")
+			end
+		end
+	end
+	REPAINT[#REPAINT + 1] = paintRows
 
 	local function rebuild()
 		for _, c in ipairs(list:GetChildren()) do
@@ -1306,6 +1602,8 @@ function TabMT:Dropdown(o)
 				c:Destroy()
 			end
 		end
+		rows = {}
+		hoverIdx = nil
 		for i = 1, #values do
 			local val = values[i]
 			local b = mk("TextButton", list, {
@@ -1315,38 +1613,42 @@ function TabMT:Dropdown(o)
 				Text = tostring(val),
 				Font = F_DATA,
 				TextSize = 12,
-				TextColor3 = val == cur and accentInk() or col("Ink"),
+				TextColor3 = col("Ink"),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				AutoButtonColor = false,
 				ZIndex = 6,
 			})
+			rows[i] = { btn = b, val = val }
 			b.MouseEnter:Connect(function()
-				b.BackgroundTransparency = 0.9
-				b.BackgroundColor3 = col("Ink")
+				hoverIdx = i
+				paintRows()
 			end)
 			b.MouseLeave:Connect(function()
-				b.BackgroundTransparency = 1
+				if hoverIdx == i then
+					hoverIdx = nil
+					paintRows()
+				end
 			end)
 			b.MouseButton1Click:Connect(function()
 				cur = val
 				el.Value = val
-				showValue()
+				open = false
 				list.Visible = false
-				for _, c in ipairs(list:GetChildren()) do
-					if c:IsA("TextButton") then
-						c.TextColor3 = c.Text == tostring(val) and accentInk() or col("Ink")
-					end
-				end
+				showValue()
+				paintRows()
 				if type(o.Callback) == "function" then
 					pcall(o.Callback, val)
 				end
 			end)
 		end
+		paintRows()
 	end
 	rebuild()
 
 	pick.MouseButton1Click:Connect(function()
-		list.Visible = not list.Visible
+		open = not open
+		list.Visible = open
+		showValue()
 	end)
 
 	function el:Select(val)
@@ -1419,6 +1721,7 @@ function TabMT:Keybind(o)
 	local conn
 	local function stopListen()
 		listening = false
+		chip.BackgroundColor3 = col("Ink")
 		chip.Text = string.upper(tostring(el.Value or "-"))
 		if conn then
 			pcall(function()
@@ -1428,6 +1731,16 @@ function TabMT:Keybind(o)
 		end
 	end
 
+	chip.MouseEnter:Connect(function()
+		if not listening then
+			chip.BackgroundColor3 = accentInk()
+		end
+	end)
+	chip.MouseLeave:Connect(function()
+		if not listening then
+			chip.BackgroundColor3 = col("Ink")
+		end
+	end)
 	chip.MouseButton1Click:Connect(function()
 		if listening then
 			stopListen()
@@ -1435,6 +1748,7 @@ function TabMT:Keybind(o)
 		end
 		listening = true
 		chip.Text = "PRESS KEY"
+		chip.BackgroundColor3 = col("Accent")
 		conn = UserInputService.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode then
 				local name = tostring(input.KeyCode):gsub("Enum.KeyCode.", "")
@@ -1510,6 +1824,26 @@ function TabMT:ProgressBar(o)
 		ZIndex = 5,
 	})
 	paint(fill, "BackgroundColor3", "Accent")
+	local ruler = mk("Frame", inner, {
+		Name = "Ruler",
+		LayoutOrder = 4,
+		Size = UDim2.new(1, 0, 0, 4),
+		BackgroundTransparency = 1,
+		ZIndex = 4,
+	})
+	for i = 0, 4 do
+		local a = i / 4
+		local tick = mk("Frame", ruler, {
+			Name = "Tick",
+			AnchorPoint = Vector2.new(a == 0 and 0 or (a == 1 and 1 or 0.5), 0),
+			Position = UDim2.new(a, 0, 0, 0),
+			Size = UDim2.new(0, 1, 0, 4),
+			BackgroundColor3 = col("Rule"),
+			BorderSizePixel = 0,
+			ZIndex = 4,
+		})
+		paint(tick, "BackgroundColor3", "Rule")
+	end
 
 	local el = elBase("ProgressBar", self, o, frame)
 	el.Fill = fill
@@ -1614,8 +1948,15 @@ function WraithUI:Notify(o)
 			TextColor3 = good and col("Soft") or col("Bad"),
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
-		txt(inner, {
+		mk("Frame", inner, {
+			Name = "Rule",
 			LayoutOrder = 2,
+			Size = UDim2.new(1, 0, 0, 1),
+			BackgroundColor3 = col("Rule"),
+			BorderSizePixel = 0,
+		})
+		txt(inner, {
+			LayoutOrder = 3,
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			Text = tostring(o.Content or ""),

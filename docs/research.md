@@ -2318,3 +2318,20 @@ Suggested check.py needles:
 - `RANK BADGES  `
 - `LAST SEASON  `
 - `STARTER BADGES  `
+
+## Shipped in 5.8.0 (2026-12-30)
+
+- Proposal 1 (rank badge tracker): `Stats.rankBadgeTier`, `Stats.rankBadgeLevel`,
+  `Stats.newRankBadges`, `Stats.rankBadgeText`, `Stats.data.rankBadge` saved
+  and reset, MILESTONE toast per crossed badge, STATS Badges card, Copy
+  Stats / Copy Badges / Copy Progress / Copy Diag lines. Placement labels
+  like `3/5` and `-` count for nothing; a label that names a tier (for
+  example `Velocity 3/5`) counts for that tier.
+- Proposal 3 (starter badge checklist): `Stats.starterBadgeList`,
+  `Stats.starterBadgeText`, profile flags `joined`, `tutorialDone`,
+  `openedToolbox` in `progressFromProfile`, lines in Copy Progress, Copy
+  Stats, Copy Badges, Copy Diag and the STATS Badges card.
+- Extra: overtime record from the saved match list (`Stats.otRecord`,
+  `Stats.otText`) in the Win rate card, Copy Stats and Copy Badges.
+- Season rollover recap shipped in 5.7.0 with `Stats.seasonRoll` and
+  `Stats.seasonRecapLine` (keeps the last 5 seasons).

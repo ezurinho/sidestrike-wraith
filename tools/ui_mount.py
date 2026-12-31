@@ -26,7 +26,7 @@ local MADE = {}
 local function mkInstance(class)
 	local o = { ClassName = class, _children = {} }
 	MADE[#MADE + 1] = o
-	local events = { MouseButton1Click = true, InputBegan = true, InputChanged = true, InputEnded = true, MouseEnter = true, MouseLeave = true, Activated = true, Changed = true }
+	local events = { MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, InputBegan = true, InputChanged = true, InputEnded = true, MouseEnter = true, MouseLeave = true, Activated = true, Changed = true }
 	setmetatable(o, {
 		__index = function(self, k)
 			if events[k] then
@@ -535,6 +535,27 @@ env.Stats.tiltCopy = function(g, r, l, t, tot) local s = "TILT  guard off  loss 
 env.Stats.agentLine = function(on, a) local mem = type(a) == "table" and a or {}; local n = tonumber(mem.n) or 0; local w = tonumber(mem.wins) or 0; local sum = n > 0 and ("decisions " .. n .. "  ·  wins " .. w) or "no decisions yet"; if on ~= true then return "Agent: OFF  ·  turn on in Toggles" end; if type(mem.last) == "table" and mem.last.act then return "Agent: ON  ·  last: " .. tostring(mem.last.act) .. "  ·  why: " .. tostring(mem.last.why) .. "  ·  " .. sum end; return "Agent: ON  ·  watching  " .. sum end
 env.Stats.data.lastWarmup = { secs = 150, hits = 8, attempts = 14, goals = 2, stalls = 5, stallBest = 2 }
 env.Stats.data.tilts = 5
+env.Stats.data.progress.joined = true
+env.Stats.data.rankBadge = 2
+env._otTxt = ""
+env.Stats.starterBadgeText = function(p)
+	if type(p) ~= "table" or p.joined ~= true then return "" end
+	return "STARTER BADGES  Welcome done  ·  Tutorial Graduate 0/1  ·  First Goal 0/1  ·  First Win 0/1  ·  First Save 0/1  ·  Toolbox Opener 0/1"
+end
+env.Stats.rankBadgeText = function(level)
+	local n = tonumber(level) or 0
+	local names = { "Nitro Rank", "Velocity Rank", "Overdrive Rank", "Hyperdrive Rank" }
+	local parts = {}
+	for i = 1, 4 do parts[i] = names[i] .. (i <= n and " done" or " 0/1") end
+	return "RANK BADGES  " .. table.concat(parts, "  ·  ")
+end
+env.Stats.otText = function(list)
+	return env._otTxt or ""
+end
+env.progressReport = function(p, ch, rw, lr, rb)
+	local sb = env.Stats.starterBadgeText(p)
+	return "Level 12  ·  XP 340 / 500  ·  Bolts 1250  ·  Pass Tier 8\nChallenges: Daily 1/2\n" .. (sb ~= "" and (sb .. "\n") or "") .. env.Stats.rankBadgeText(rb)
+end
 table.insert(env.Stats.data.matches, { w = 0, d = 0, my = 1, op = 2, g = 0, s = 1, a = 1, st = 1, t = 2 })
 env.Stats.recentMatches = function(list, n)
 	local out = {}
@@ -905,6 +926,19 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	env.UI.notify(string.rep("x", 200), false)
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
 	env.UI.updateProgress({ level = 12, xp = 340, xpThis = 0, xpNext = 500, coins = 1250, passTier = 8, premium = true, crates = 3, xpBoostUntil = os.time() + 3600, winStreak = 4, lostStreak = 0, matches = 49, wins = 31, goals = 121, assists = 41, saves = 26, shots = 211 }, { daily = { list = { { done = true }, { done = false } } } }, { xp = 1240, coins = 380, passXp = 620, matches = 12, crates = 2, blueprints = 1, challenges = 4 }, { xp = 120, coins = 45, passXp = 60 }, { sessionXp = 120 })
+	-- v5.8.0: Badges paragraph (starter + rank badges) and overtime line
+	local statsT0 = env.WINDUI_MOCK.window.tabs[6]
+	local badgesPara
+	for _, e in ipairs(statsT0.elements) do
+		if e.__type == "Paragraph" and e.opts.Title == "Badges" then badgesPara = e end
+	end
+	if not badgesPara then error("Badges paragraph missing") end
+	if not tostring(badgesPara.opts.Desc):find("STARTER BADGES  Welcome done", 1, true) then
+		error("Badges starter line: " .. tostring(badgesPara.opts.Desc))
+	end
+	if not tostring(badgesPara.opts.Desc):find("RANK BADGES  Nitro Rank done  ·  Velocity Rank done  ·  Overdrive Rank 0/1  ·  Hyperdrive Rank 0/1", 1, true) then
+		error("Badges rank line: " .. tostring(badgesPara.opts.Desc))
+	end
 	env.UI.setUpdate("9.9.9")
 	local statsTab = env.WINDUI_MOCK.window.tabs[6]
 	local resetBtn
@@ -1027,6 +1061,24 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not rotToggle then
 		error("Rotate Modes toggle missing")
 	end
+	local autoPlayToggle
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[2].elements) do
+		if e.__type == "Toggle" and e.opts.Title == "Auto Play" then
+			autoPlayToggle = e
+		end
+	end
+	if not autoPlayToggle or autoPlayToggle.opts.Desc ~= "Drives to the ball and shoots. On by default." then
+		error("Auto Play desc: " .. tostring(autoPlayToggle and autoPlayToggle.opts.Desc))
+	end
+	local homeGitHub
+	for _, e in ipairs(env.WINDUI_MOCK.window.tabs[1].elements) do
+		if e.__type == "Button" and e.opts.Title == "GitHub" then
+			homeGitHub = e
+		end
+	end
+	if not homeGitHub or homeGitHub.opts.Desc ~= "Copy the repo link to the clipboard." then
+		error("Home GitHub desc: " .. tostring(homeGitHub and homeGitHub.opts.Desc))
+	end
 	local rankedPara
 	for _, e in ipairs(queueTab.elements) do
 		if e.__type == "Paragraph" and e.opts.Title == "Ranked ranks" then
@@ -1064,6 +1116,7 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 		error("Copy Stats button missing")
 	end
 	env._clip = nil
+	env._otTxt = "OVERTIME  2W 1L  ·  3 games"
 	env.state.lastCoachTxt = "COACH W 3-1  goals 2\nTIP  keep this preset"
 	copyStatsBtn.opts.Callback()
 	local clipStats = tostring(env._clip or "")
@@ -1096,6 +1149,49 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	end
 	if not clipStats:find("BEST WIN  3-1  ·  +2  ·  G2 S1", 1, true) then
 		error("Copy Stats BEST WIN line: " .. clipStats)
+	end
+	if not clipStats:find("RANK BADGES  Nitro Rank done  ·  Velocity Rank done  ·  Overdrive Rank 0/1  ·  Hyperdrive Rank 0/1", 1, true) then
+		error("Copy Stats RANK BADGES line: " .. clipStats)
+	end
+	if not clipStats:find("STARTER BADGES  Welcome done", 1, true) then
+		error("Copy Stats STARTER BADGES line: " .. clipStats)
+	end
+	if not clipStats:find("OVERTIME  2W 1L  ·  3 games", 1, true) then
+		error("Copy Stats OVERTIME line: " .. clipStats)
+	end
+	env._otTxt = ""
+	local copyBadgesBtn
+	for _, e in ipairs(statsTab.elements) do
+		if e.__type == "Button" and e.opts.Title == "Copy Badges" then copyBadgesBtn = e end
+	end
+	if not copyBadgesBtn then
+		error("Copy Badges button missing")
+	end
+	env._otTxt = "OVERTIME  2W 1L  ·  3 games"
+	env._clip = nil
+	copyBadgesBtn.opts.Callback()
+	local clipBadges = tostring(env._clip or "")
+	if not clipBadges:find("STARTER BADGES  Welcome done", 1, true) then
+		error("Copy Badges starter line: " .. clipBadges)
+	end
+	if not clipBadges:find("RANK BADGES  Nitro Rank done", 1, true) then
+		error("Copy Badges rank line: " .. clipBadges)
+	end
+	if not clipBadges:find("SPEED  best 96 km/h", 1, true) then
+		error("Copy Badges speed line: " .. clipBadges)
+	end
+	if not clipBadges:find("OVERTIME  2W 1L  ·  3 games", 1, true) then
+		error("Copy Badges overtime line: " .. clipBadges)
+	end
+	env._otTxt = ""
+	env._clip = nil
+	progBtn.opts.Callback()
+	local clipProg = tostring(env._clip or "")
+	if not clipProg:find("STARTER BADGES  Welcome done", 1, true) then
+		error("Copy Progress starter line: " .. clipProg)
+	end
+	if not clipProg:find("RANK BADGES  Nitro Rank done  ·  Velocity Rank done", 1, true) then
+		error("Copy Progress rank badges line: " .. clipProg)
 	end
 	local trainTab = env.WINDUI_MOCK.window.tabs[5]
 	local resetShotBtn
@@ -1167,6 +1263,16 @@ env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist
 	if not earnPara or not tostring(earnPara.opts.Desc):find("Drops: Toolboxes 2", 1, true) then
 		error("Earnings drops line missing")
 	end
+	env._otTxt = "OVERTIME  2W 1L  ·  3 games"
+	env.UI.updateStats({ vals = { "2", "3", "40%", "0", "5", "6", "1.2", "7" }, hist = {}, all = "ALL 2", rank = "-", matches = env.Stats.data.matches })
+	local winBarEl
+	for _, e in ipairs(statsT0.elements) do
+		if e.__type == "ProgressBar" and e.opts.Title == "Win rate" then winBarEl = e end
+	end
+	if not winBarEl or not tostring(winBarEl.opts.Desc):find("OVERTIME  2W 1L  ·  3 games", 1, true) then
+		error("Win rate bar overtime line: " .. tostring(winBarEl and winBarEl.opts.Desc))
+	end
+	env._otTxt = ""
 	local homeProfilePara
 	for _, e in ipairs(homeTab.elements) do
 		if e.__type == "Paragraph" and e.opts.Title == "Game profile" then

@@ -1233,7 +1233,7 @@ def main():
         "syncConfig = function()",
         "local homeAgent = TabHome:Paragraph",
         'Title = "Agent"',
-        "Autonomous brain: watches, decides and learns from results.",
+        "Watches, decides and learns from results.",
         'Title = "Reset Agent"',
         'notify("AGENT RESET", true)',
         "Stats.agentLine(CONFIG.agent == true",
@@ -1297,9 +1297,56 @@ def main():
         "local function paintAgent(el, on)",
         "paintAgent(homeAgent, CONFIG.agent == true)",
         "math.max(3.2, ACCENTS.toastDuration(text))",
+        "function Stats.starterBadgeList(p)",
+        "function Stats.starterBadgeText(p)",
+        "STARTER BADGES  ",
+        "joined = false, tutorialDone = false, openedToolbox = false",
+        "function Stats.rankBadgeTier(label)",
+        "function Stats.rankBadgeLevel(ranked, ranks)",
+        "function Stats.newRankBadges(from, to)",
+        "function Stats.rankBadgeText(level)",
+        "RANK BADGES  ",
+        "Stats.data.rankBadge",
+        '"MILESTONE  " .. tostring(rbName)',
+        "function Stats.otRecord(matches)",
+        "function Stats.otText(matches)",
+        "OVERTIME  ",
+        'Title = "Badges"',
+        'Title = "Copy Badges"',
+        "badgePara:SetDesc(badgesDesc(",
+        "Drives to the ball and shoots. On by default.",
+        "Copy the repo link to the clipboard.",
     ):
         if needle not in script:
             fail("missing feature: %s" % needle)
+    # Wraith UI library: hand-made match sheet polish (v5.8.0)
+    lib = open(os.path.join(ROOT, "wraith-ui.luau"), encoding="utf-8").read()
+    for needle in (
+        "local function tween(inst, secs, props)",
+        "TweenService",
+        "Name = \"Crop\"",
+        "Name = \"Ledger\"",
+        "Name = \"MarkBar\"",
+        "Name = \"FootPage\"",
+        "string.format(\"%02d\", tab.Index)",
+        "tab.W = w",
+        "Position = UDim2.new(0, x, 0, 0)",
+        "self.FootPage.Text = pageTxt",
+        "Name = \"Mark\"",
+        "Name = \"State\"",
+        "stateTxt.Text = on and \"ON\" or \"OFF\"",
+        "if step >= 1 then",
+        "Name = \"Tick\"",
+        "Name = \"Ruler\"",
+        "Name = \"TopBar\"",
+        "hoverIdx",
+        "▸ ",
+        "▴",
+        "PRESS KEY",
+        "Name = \"Rule\"",
+    ):
+        if needle not in lib:
+            fail("missing ui feature: %s" % needle)
     # safe defaults: only auto play and auto keeper are on
     cfg = re.search(r"local CONFIG = \{(.*?)\n\}", script, re.S)
     if not cfg:
@@ -1406,7 +1453,11 @@ def main():
         line = next(
             (l for l in out.splitlines() if "FUNC OK" in l), out.splitlines()[-1]
         )
-        print("func_test ok:", line)
+        fm = re.search(r"FUNC OK (\d+) checks", line)
+        if not fm or int(fm.group(1)) <= 1751:
+            fail("func_test did not grow past 1751 checks: %s" % line)
+        else:
+            print("func_test ok:", line)
     code, out = run([sys.executable, os.path.join(ROOT, "tools", "ui_mount.py")])
     if code != 0 or "UI mount OK" not in out:
         fail("ui_mount failed:\n" + out)
@@ -1416,7 +1467,11 @@ def main():
     if code != 0 or "UI LIB OK" not in out:
         fail("ui_lib_test failed:" + chr(10) + out)
     else:
-        print("ui_lib_test ok:", out.splitlines()[-1])
+        um = re.search(r"UI LIB OK (\d+) checks", out)
+        if not um or int(um.group(1)) <= 40:
+            fail("ui_lib_test did not grow past 40 checks: " + out.splitlines()[-1])
+        else:
+            print("ui_lib_test ok:", out.splitlines()[-1])
     code, out = run(
         [sys.executable, os.path.join(ROOT, "tools", "match_sim.py"), "--smoke"]
     )

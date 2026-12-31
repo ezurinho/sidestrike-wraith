@@ -1,16 +1,16 @@
 --[[
-	Sidestrike Wraith v5.6.0
+	Sidestrike Wraith v5.8.0
 	Free auto play bot for Sidestrike Soccer (Roblox).
 
 	- Safe by default: only Auto Play and Auto Keeper are on.
 	- Turn on AI Brain for the full plan search (aerials, stalls, pinches).
 	- Reads the ball path with the game's own physics to predict the bounce.
 	- Auto queue with mode, size and type (casual / ranked).
-	- In-game panel with toggles, sliders, live action and smooth tweens.
+	- Hand-made Wraith UI panel (match sheet) with toggles, sliders and live stats.
 	- Light on the CPU: throttled loop, cached calls, zero per-frame tweens.
 ]]
 
-local VERSION = "5.7.0"
+local VERSION = "5.8.0"
 
 -- Defaults are safe: basic auto play only. Every advanced feature starts off
 -- and the user turns it on by hand. Choices are saved to disk.
@@ -721,10 +721,13 @@ end
 
 -- Progress from the game profile: level, xp, bolts, season pass tier.
 local function progressFromProfile(prof)
-	local out = { level = 0, xp = 0, xpThis = 0, xpNext = 0, coins = 0, passTier = 0, passId = "", premium = false, xpBoostUntil = 0, boostUntil = 0, crates = 0, winStreak = 0, lostStreak = 0, matches = 0, wins = 0, goals = 0, assists = 0, saves = 0, shots = 0 }
+	local out = { level = 0, xp = 0, xpThis = 0, xpNext = 0, coins = 0, passTier = 0, passId = "", premium = false, xpBoostUntil = 0, boostUntil = 0, crates = 0, winStreak = 0, lostStreak = 0, matches = 0, wins = 0, goals = 0, assists = 0, saves = 0, shots = 0, joined = false, tutorialDone = false, openedToolbox = false }
 	if type(prof) ~= "table" then
 		return out
 	end
+	out.joined = true
+	out.tutorialDone = prof.tutorialDone == true
+	out.openedToolbox = prof.openedToolbox == true
 	out.level = tonumber(prof.level) or 0
 	out.xp = tonumber(prof.xp) or 0
 	out.xpThis = tonumber(prof.xpThis) or 0
@@ -1054,8 +1057,48 @@ local function premiumPassText(premium, running, tier)
 	return string.format("PREMIUM PASS  tier %d rewards waiting", math.floor(t + 0.5))
 end
 
+-- Starter badges: the six early game badges that can be read from the
+-- profile flags and the saved stats. No guessing, no new game calls.
+-- They live on Stats to keep the main chunk under the 200 local limit.
+Stats.STARTER_BADGES = {
+	{ key = "welcome", name = "Welcome" },
+	{ key = "tutorial", name = "Tutorial Graduate" },
+	{ key = "goal", name = "First Goal" },
+	{ key = "win", name = "First Win" },
+	{ key = "save", name = "First Save" },
+	{ key = "toolbox", name = "Toolbox Opener" },
+}
+function Stats.starterBadgeList(p)
+	p = type(p) == "table" and p or {}
+	local flags = {
+		welcome = p.joined == true,
+		tutorial = p.tutorialDone == true,
+		goal = (tonumber(p.goals) or 0) >= 1,
+		win = (tonumber(p.wins) or 0) >= 1,
+		save = (tonumber(p.saves) or 0) >= 1,
+		toolbox = p.openedToolbox == true,
+	}
+	local out = {}
+	for i = 1, #Stats.STARTER_BADGES do
+		local b = Stats.STARTER_BADGES[i]
+		out[i] = { name = b.name, done = flags[b.key] == true }
+	end
+	return out
+end
+function Stats.starterBadgeText(p)
+	if type(p) ~= "table" or p.joined ~= true then
+		return ""
+	end
+	local list = Stats.starterBadgeList(p)
+	local parts = {}
+	for i = 1, #list do
+		parts[i] = list[i].name .. (list[i].done and " done" or " 0/1")
+	end
+	return "STARTER BADGES  " .. table.concat(parts, "  ·  ")
+end
+
 -- One text block with progress, challenges and earnings (COPY PROGRESS).
-local function progressReport(progress, challenges, rewards, lastReward)
+local function progressReport(progress, challenges, rewards, lastReward, rankBadge)
 	local p = type(progress) == "table" and progress or {}
 	local xp = tonumber(p.xp) or 0
 	local xpThis = tonumber(p.xpThis) or 0
@@ -1076,6 +1119,13 @@ local function progressReport(progress, challenges, rewards, lastReward)
 	lines[#lines + 1] = "Challenges: " .. challengeText(challenges)
 	lines[#lines + 1] = earningsText(rewards, lastReward)
 	lines[#lines + 1] = "Milestones: " .. progressText(p)
+	local sb = Stats.starterBadgeText(p)
+	if sb ~= "" then
+		lines[#lines + 1] = sb
+	end
+	if type(rankBadge) == "number" and type(Stats.rankBadgeText) == "function" then
+		lines[#lines + 1] = Stats.rankBadgeText(rankBadge)
+	end
 	return table.concat(lines, "\n")
 end
 
@@ -2771,6 +2821,9 @@ function Stats.init()
 					if type(dec.ranks) == "table" then
 						Stats.data.ranks = dec.ranks
 					end
+					if tonumber(dec.rankBadge) then
+						Stats.data.rankBadge = tonumber(dec.rankBadge)
+					end
 					if type(dec.arenas) == "table" then
 						Stats.data.arenas = dec.arenas
 					end
@@ -3055,6 +3108,7 @@ function Stats.reset()
 	Stats.data.opp = {}
 	Stats.data.highlights = {}
 	Stats.data.ranks = {}
+	Stats.data.rankBadge = nil
 	Stats.data.arenas = {}
 	Stats.data.react = nil
 	Stats.data.stall = nil
@@ -3290,6 +3344,77 @@ local function rankedRanksText(ranked)
 		parts[#parts + 1] = keys[i][2] .. " " .. string.upper(rankEntryLabel(r[keys[i][1]]))
 	end
 	return table.concat(parts, "  ·  ")
+end
+
+-- Rank badges: reach Nitro, Velocity, Overdrive or Hyperdrive in any ranked
+-- playlist. The labels come from profile.ranked (1v1, 2v2, 3v3, mutators)
+-- and from the saved rank history. Apex and Rush Legend sit above Hyperdrive,
+-- so they count for the Hyperdrive badge too. Placement counters ("3/5")
+-- and empty labels count for nothing.
+Stats.RANK_BADGES = {
+	{ key = "nitro", name = "Nitro Rank" },
+	{ key = "velocity", name = "Velocity Rank" },
+	{ key = "overdrive", name = "Overdrive Rank" },
+	{ key = "hyperdrive", name = "Hyperdrive Rank" },
+}
+function Stats.rankBadgeTier(label)
+	local s = string.lower(tostring(label or ""))
+	if s == "" or string.match(s, "^%d+/%d+$") then
+		return 0
+	end
+	if string.find(s, "nitro", 1, true) then
+		return 1
+	end
+	if string.find(s, "velocity", 1, true) then
+		return 2
+	end
+	if string.find(s, "overdrive", 1, true) then
+		return 3
+	end
+	if string.find(s, "hyperdrive", 1, true) or string.find(s, "apex", 1, true) or string.find(s, "rush legend", 1, true) then
+		return 4
+	end
+	return 0
+end
+function Stats.rankBadgeLevel(ranked, ranks)
+	local best = 0
+	if type(ranked) == "table" then
+		for _, k in ipairs({ "1", "2", "3", "m" }) do
+			local t = Stats.rankBadgeTier(rankEntryLabel(ranked[k]))
+			if t > best then
+				best = t
+			end
+		end
+	end
+	if type(ranks) == "table" then
+		for i = 1, #ranks do
+			local r = ranks[i]
+			if type(r) == "table" then
+				local t = Stats.rankBadgeTier(r.r)
+				if t > best then
+					best = t
+				end
+			end
+		end
+	end
+	return best
+end
+function Stats.newRankBadges(from, to)
+	local a = math.clamp(math.floor(tonumber(from) or 0), 0, #Stats.RANK_BADGES)
+	local b = math.clamp(math.floor(tonumber(to) or 0), 0, #Stats.RANK_BADGES)
+	local out = {}
+	for i = a + 1, b do
+		out[#out + 1] = Stats.RANK_BADGES[i].name
+	end
+	return out
+end
+function Stats.rankBadgeText(level)
+	local n = math.clamp(math.floor(tonumber(level) or 0), 0, #Stats.RANK_BADGES)
+	local parts = {}
+	for i = 1, #Stats.RANK_BADGES do
+		parts[i] = Stats.RANK_BADGES[i].name .. (i <= n and " done" or " 0/1")
+	end
+	return "RANK BADGES  " .. table.concat(parts, "  ·  ")
 end
 
 -- Season rollover: the game profile carries season.id, season.tier,
@@ -4632,6 +4757,38 @@ function Stats.bestWinText(list)
 	return string.format("%d-%d  ·  +%d  ·  G%d S%d%s", my, op, gap, math.floor((tonumber(e.g) or 0) + 0.5), math.floor((tonumber(e.s) or 0) + 0.5), mvpTxt)
 
 end
+-- Overtime record from the saved match list (ot = 1 or true).
+function Stats.otRecord(matches)
+	local w, l, d = 0, 0, 0
+	if type(matches) ~= "table" then
+		return w, l, d
+	end
+	for i = 1, #matches do
+		local e = matches[i]
+		if type(e) == "table" and (e.ot == 1 or e.ot == true) and (e.w ~= nil or e.d ~= nil) then
+			if e.w == 1 or e.w == true then
+				w = w + 1
+			elseif e.d == 1 or e.d == true then
+				d = d + 1
+			else
+				l = l + 1
+			end
+		end
+	end
+	return w, l, d
+end
+function Stats.otText(matches)
+	local w, l, d = Stats.otRecord(matches)
+	local n = w + l + d
+	if n == 0 then
+		return ""
+	end
+	local parts = { tostring(w) .. "W", tostring(l) .. "L" }
+	if d > 0 then
+		parts[#parts + 1] = tostring(d) .. "D"
+	end
+	return "OVERTIME  " .. table.concat(parts, " ") .. "  ·  " .. tostring(n) .. (n == 1 and " game" or " games")
+end
 Stats.SPEED_BADGES = {
 	{ key = "rocket", kmh = 60, name = "Rocket Shot" },
 	{ key = "thunder", kmh = 80, name = "Thunderbolt" },
@@ -5630,6 +5787,15 @@ local function diagText()
 		add("history  " .. table.concat(hlD, "  |  "))
 	end
 	add("best win " .. Stats.bestWinText(Stats.data.matches))
+	local otDiag = Stats.otText(Stats.data.matches)
+	if otDiag ~= "" then
+		add(otDiag)
+	end
+	add(Stats.rankBadgeText(Stats.data.rankBadge))
+	local sbDiag = Stats.starterBadgeText(Stats.data.progress)
+	if sbDiag ~= "" then
+		add(sbDiag)
+	end
 	if type(state.lastCoachTxt) == "string" and state.lastCoachTxt ~= "" then
 		add("coach  " .. string.gsub(state.lastCoachTxt, "\n", "  |  "))
 	end
@@ -7534,6 +7700,20 @@ local function step()
 					end
 					state.prevRank = info.rank
 				end
+				do
+					local rbNow = Stats.rankBadgeLevel(ClientState.profile and ClientState.profile.ranked, Stats.data.ranks)
+					local rbOld = tonumber(Stats.data.rankBadge) or 0
+					if rbNow > rbOld then
+						Stats.data.rankBadge = rbNow
+						Stats.dirty = true
+						state.statsSig = nil
+						for _, rbName in ipairs(Stats.newRankBadges(rbOld, rbNow)) do
+							if UI.notify then
+								UI.notify("MILESTONE  " .. tostring(rbName), true)
+							end
+						end
+					end
+				end
 				local streak = tonumber(info.vals[4]) or 0
 				if streak >= 3 and state.lastStreakAlert ~= streak and UI.notify then
 					state.lastStreakAlert = streak
@@ -9060,7 +9240,7 @@ local function makeUI()
 		})
 		TabHome:Button({
 			Title = "GitHub",
-			Desc = "Copy the repo link.",
+			Desc = "Copy the repo link to the clipboard.",
 			Icon = "github",
 			Callback = function()
 				copyText(REPO_LINK, "LINK COPIED")
@@ -9197,10 +9377,10 @@ local function makeUI()
 		local TabToggles = Window:Tab({ Title = "Toggles", Desc = "Turn features on or off", Icon = "toggle-left" })
 		TabToggles:Section({ Title = "Features" })
 		local toggleDefs = {
-			{ "autoPlay", "Auto Play", "Plays matches by itself. Basic feature.", "play" },
+			{ "autoPlay", "Auto Play", "Drives to the ball and shoots. On by default.", "play" },
 			{ "autoKeeper", "Auto Keeper", "Moves the keeper to block shots.", "shield" },
 			{ "aiBrain", "AI Brain", "Full plan search: aerials, stalls, pinches.", "brain" },
-			{ "agent", "Agent", "Autonomous brain: watches, decides and learns from results.", "bot" },
+			{ "agent", "Agent", "Watches, decides and learns from results.", "bot" },
 			{ "aimPost", "Aim At Post", "Aims shots at the open post.", "crosshair" },
 			{ "learn", "Learning", "Learns online from every match and saves it.", "graduation-cap" },
 			{ "humanizer", "Humanizer", "Adds human-like delay, stick curve and mistakes.", "heart-pulse" },
@@ -9557,6 +9737,18 @@ local function makeUI()
 		local clipPara = TabStats:Paragraph({ Title = "Last clip", Desc = "-" })
 		TabStats:Section({ Title = "Milestones" })
 		local milestonePara = TabStats:Paragraph({ Title = "Milestones", Desc = milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) })
+		TabStats:Section({ Title = "Badges" })
+		local badgePara = TabStats:Paragraph({ Title = "Badges", Desc = "" })
+		local function badgesDesc(p, level)
+			local parts = {}
+			local sb = Stats.starterBadgeText(p)
+			if sb ~= "" then
+				parts[#parts + 1] = sb
+			end
+			parts[#parts + 1] = Stats.rankBadgeText(level)
+			return table.concat(parts, "\n")
+		end
+		badgePara:SetDesc(badgesDesc(Stats.data.progress, Stats.data.rankBadge))
 		TabStats:Section({ Title = "Actions" })
 		TabStats:Button({
 			Title = "Copy Last Clip",
@@ -9640,9 +9832,35 @@ local function makeUI()
 					for i = 1, #rlC do
 						histC[i] = Stats.matchLine(rlC[i])
 					end
+					local rbC = Stats.rankBadgeText(Stats.data.rankBadge)
+					local sbC = Stats.starterBadgeText(Stats.data.progress)
+					local otC = Stats.otText(Stats.data.matches)
 					local tailC = "\nSETUP  " .. Stats.setupLine(CONFIG) .. (wuC ~= "" and ("\nWARMUP  " .. wuC) or "") .. (coachC ~= "" and ("\nCOACH  " .. string.gsub(coachC, "\n", "  |  ")) or "") .. "\nSESSION  " .. Stats.sessionLive(ssC, minsC) .. "\nDAILY  " .. Stats.dailyText(dlOk and dlC.w or 0, dlOk and dlC.l or 0, dlOk and dlC.g or 0, dlOk and dlC.t or 0) .. (stkC > 0 and ("  ·  Streak " .. tostring(stkC) .. "d") or "") .. "\nLEARNING  " .. Learn.summary() .. "\n" .. Stats.agentLine(CONFIG.agent == true, type(Stats.data) == "table" and Stats.data.agent or nil)
-					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. flC .. spC .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. (type(rcC) == "table" and ("\nREACTION  " .. Stats.reactText(rcC.avg, rcC.last, rcC.log)) or "") .. "\nHISTORY  " .. (#histC > 0 and table.concat(histC, "  |  ") or "No matches yet") .. "\nBEST WIN  " .. Stats.bestWinText(Stats.data.matches) .. tailC
+					local txt = tostring(info.all or "") .. "\nRANK " .. tostring(info.rank or "-") .. "\n" .. tostring(info.rankHist or "") .. "\n" .. rbC .. "\nMODES  " .. tostring(info.modes or "") .. "\nACTION STATS  " .. tostring(info.acts or "") .. "\nGAME PROFILE  " .. profileStatsText(Stats.data.progress) .. (sbC ~= "" and ("\n" .. sbC) or "") .. "\nMAPS  " .. tostring(info.maps or "") .. "\nAERIALS  " .. string.gsub(Stats.aerialText(Stats.data.aerial), "\n", "  |  ") .. "\nKICKOFFS  " .. string.gsub(Stats.kickText(Stats.data.kick, CONFIG.kickoff), "\n", "  |  ") .. "\nBOOSTS  " .. string.gsub(Stats.boostText(Stats.data.boostLab), "\n", "  |  ") .. "\n" .. flC .. spC .. "\n" .. Stats.tiltCopy(CONFIG.tiltGuard, state.lossRun, (state.tiltUntil or 0) - os.clock(), state.session and state.session.tilts or 0, tonumber(Stats.data.tilts) or 0) .. (type(rcC) == "table" and ("\nREACTION  " .. Stats.reactText(rcC.avg, rcC.last, rcC.log)) or "") .. "\nHISTORY  " .. (#histC > 0 and table.concat(histC, "  |  ") or "No matches yet") .. "\nBEST WIN  " .. Stats.bestWinText(Stats.data.matches) .. (otC ~= "" and ("\n" .. otC) or "") .. tailC
 					copyText(txt, "STATS COPIED")
+				end)
+			end,
+		})
+		TabStats:Button({
+			Title = "Copy Badges",
+			Desc = "Copy the badge checklist as text.",
+			Icon = "clipboard",
+			Callback = function()
+				pcall(function()
+					local lines = {}
+					local sbB = Stats.starterBadgeText(Stats.data.progress)
+					if sbB ~= "" then
+						lines[#lines + 1] = sbB
+					end
+					lines[#lines + 1] = Stats.rankBadgeText(Stats.data.rankBadge)
+					if type(Stats.data.speed) == "table" then
+						lines[#lines + 1] = "SPEED  " .. Stats.speedText(Stats.data.speed)
+					end
+					local otB = Stats.otText(Stats.data.matches)
+					if otB ~= "" then
+						lines[#lines + 1] = otB
+					end
+					copyText(table.concat(lines, "\n"), "BADGES COPIED")
 				end)
 			end,
 		})
@@ -9679,7 +9897,7 @@ local function makeUI()
 							ch = prof.challenges
 						end
 					end)
-					copyText(progressReport(Stats.data.progress, ch, Stats.data.rewards, Stats.data.lastReward), "PROGRESS COPIED")
+					copyText(progressReport(Stats.data.progress, ch, Stats.data.rewards, Stats.data.lastReward, tonumber(Stats.data.rankBadge) or 0), "PROGRESS COPIED")
 				end)
 			end,
 		})
@@ -9909,6 +10127,7 @@ local function makeUI()
 			earnPara:SetDesc(earningsText(rewards, lastReward))
 			local recap = Stats.seasonRecapLine(Stats.data.lastSeason)
 			milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(p) .. (recap ~= "" and ("\nLAST SEASON  " .. recap) or ""))
+			badgePara:SetDesc(badgesDesc(p, Stats.data.rankBadge))
 			rankedPara:SetDesc(rankedRanksText(ClientState.profile and ClientState.profile.ranked))
 		end
 
@@ -10267,8 +10486,9 @@ local function makeUI()
 					end
 					local v = info.vals
 					local pct = tonumber(string.match(tostring(v[3] or ""), "(%d+)")) or 0
+					local otTxt = Stats.otText(Stats.data.matches)
 					winBar:SetTitle("Win rate")
-					winBar:SetDesc(string.format("W %s  ·  L %s  ·  Streak %s  ·  Best %s  ·  Goals %s  ·  Saves %s  ·  Avg %s", tostring(v[1] or "0"), tostring(v[2] or "0"), tostring(v[4] or "0"), tostring(v[8] or "0"), tostring(v[5] or "0"), tostring(v[6] or "0"), tostring(v[7] or "0")))
+					winBar:SetDesc(string.format("W %s  ·  L %s  ·  Streak %s  ·  Best %s  ·  Goals %s  ·  Saves %s  ·  Avg %s", tostring(v[1] or "0"), tostring(v[2] or "0"), tostring(v[4] or "0"), tostring(v[8] or "0"), tostring(v[5] or "0"), tostring(v[6] or "0"), tostring(v[7] or "0")) .. (otTxt ~= "" and ("  ·  " .. otTxt) or ""))
 					winBar:Set(pct)
 					local rankTxt = "Rank  " .. string.upper(tostring(info.rank or "-"))
 					local rk = Stats.data.ranks
@@ -10291,6 +10511,7 @@ local function makeUI()
 					end)
 					boostPara:SetDesc(Stats.boostText(Stats.data.boostLab))
 					milestonePara:SetDesc(milestoneText(Stats.data.total) .. "\n" .. badgeText(Stats.data.modes, Stats.data.hatTrick) .. "\n" .. progressText(Stats.data.progress))
+					badgePara:SetDesc(badgesDesc(Stats.data.progress, Stats.data.rankBadge))
 					earnPara:SetDesc(earningsText(Stats.data.rewards, Stats.data.lastReward))
 					refreshDaily()
 					local seenL, statesL = 0, 0

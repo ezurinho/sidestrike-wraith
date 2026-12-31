@@ -1,5 +1,67 @@
 # Changelog
 
+## 5.8.0
+- Wraith UI polish and a real layout fix (`wraith-ui.luau`): the tabs were
+  all created at x = 0, so every tab button sat on top of the first one and
+  only the last one could be clicked. Tabs now sit side by side, each with a
+  small mono sheet index (`01`..`07`); the active tab is an ink block with
+  paper text, an accent number and the accent bar; hover darkens idle tabs.
+  New print details: crop marks at the four corners, a ledger margin rule,
+  an accent strip on the brand mark, an accent edge on the version chip, a
+  4 px accent square on every section label, and a footer sheet index on the
+  right (`06 / 07  ·  WINS, RANK AND COACH`). States: `ON` / `OFF` label
+  next to every toggle switch with a sliding knob; sliders show whole
+  numbers when `Step` is 1 or more, have 5 ruler ticks and an accent handle
+  while dragging; dropdowns flip the arrow (`▾` / `▴`), mark the selected
+  row with `▸` and invert the hover row; keybind chips turn accent while
+  listening; progress bars get 5 ruler ticks; buttons slide their chevron
+  and dim on press; dialogs get an accent top bar and settle in on open;
+  toasts get a rule under the title. `TweenService` is used when present
+  and falls back to setting the end state in the mount tests. `docs/ui.md`
+  rewritten, `tools/render_ui5.py` and the preview PNGs redrawn.
+- UI tests: `tools/ui_lib_test.py` grows from 40 to 72 checks (tab
+  positions, index numbers, ink active tab, footer index, crop marks,
+  ledger, section square, toggle label and knob, integer slider, ruler
+  ticks, dropdown arrow and marker, keybind listening, dialog bar, toast
+  rule, theme repaint). `tools/ui_mount.py` adds Badges card, overtime line
+  and Copy Badges / Copy Stats / Copy Progress checks.
+- Rank badge tracker (research proposal 1): `Stats.rankBadgeTier(label)`
+  reads Nitro 1, Velocity 2, Overdrive 3, Hyperdrive 4 (Apex and Rush
+  Legend count as 4; placement counters like `3/5` count for nothing).
+  `Stats.rankBadgeLevel(ranked, ranks)` scans `profile.ranked` keys `1`,
+  `2`, `3`, `m` and the saved rank history. The stats block in `step()`
+  keeps the highest level in `Stats.data.rankBadge` (saved, loaded, reset
+  by `Stats.reset`) and fires one `MILESTONE  <name>` toast per new badge
+  through `Stats.newRankBadges(from, to)`. `Stats.rankBadgeText(level)`
+  shows `RANK BADGES  Nitro Rank done  ·  ...` in the new STATS Badges card,
+  Copy Stats, Copy Badges, Copy Progress and Copy Diag.
+- Starter badge checklist (research proposal 3): `progressFromProfile` now
+  keeps `joined`, `tutorialDone` and `openedToolbox`. `Stats.starterBadgeList(p)`
+  returns the six early badges (Welcome, Tutorial Graduate, First Goal,
+  First Win, First Save, Toolbox Opener) with a `done` flag;
+  `Stats.starterBadgeText(p)` formats
+  `STARTER BADGES  Welcome done  ·  Tutorial Graduate 0/1  ·  ...` or `""`.
+  Shown in Copy Progress, Copy Stats, Copy Badges, Copy Diag and the Badges
+  card. No new toasts.
+- Overtime record: `Stats.otRecord(matches)` and `Stats.otText(matches)`
+  read the saved `ot` flag (`OVERTIME  2W 1L  ·  3 games`, plus `1D` when
+  there are draws). Shown on the Win rate card, Copy Stats and Copy Badges.
+- STATS tab adds a **Badges** card and a **Copy Badges** action (starter
+  badges, rank badges, speed badges, overtime). Copy copy tweaks: Auto Play
+  desc `Drives to the ball and shoots. On by default.`, Agent desc
+  `Watches, decides and learns from results.`, Home GitHub button
+  `Copy the repo link to the clipboard.`.
+- Tests: func_test 1801 checks (50 new: starter badges, rank badge tracker,
+  overtime record, progress report lines, reset). `tools/offline_harness.lua`
+  + `tools/run_harness.py` check the rank badge and starter badge diag
+  lines while the real script runs. The harness now uses a fixed seed for
+  `math.random` and a wider ready window, so the queue hold jitter no longer
+  makes the READY check flaky (8 runs in a row gave the same result).
+  `tests/check.py` adds feature needles, library needles and checks that
+  func_test stays above 1751 and ui_lib_test above 40.
+  `docs/mechanics.md` and `docs/research.md` updated.
+- Loader pinned to v5.8.0.
+
 ## 5.7.0
 - Panel: **Wraith UI**, the hand-made match sheet library in `wraith-ui.luau`
   (cream paper, ink rules, Oswald + Roboto Mono + Special Elite, sharp

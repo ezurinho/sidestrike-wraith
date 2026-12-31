@@ -106,7 +106,26 @@ env.os = {
 	difftime = os.difftime,
 }
 env.math = setmetatable({}, { __index = math })
-env.math.random = math.random
+-- fixed seed random: the harness runs on a fake clock, so the queue hold
+-- jitter and the humanizer must be repeatable too (no flaky runs).
+local randSeed = 20261230
+env.math.random = function(a, b)
+	randSeed = (randSeed * 48271) % 2147483647
+	local u = randSeed / 2147483647
+	if a == nil then
+		return u
+	end
+	if b == nil then
+		return math.floor(u * a) + 1
+	end
+	return math.floor(u * (b - a + 1)) + a
+end
+env.math.randomseed = function(s)
+	randSeed = math.floor(tonumber(s) or 0) % 2147483647
+	if randSeed <= 0 then
+		randSeed = 1
+	end
+end
 env.math.round = math.round or function(x) return math.floor(x + 0.5) end
 env.math.clamp = math.clamp or function(x, a, b) return math.max(a, math.min(b, x)) end
 for _, n in ipairs({ "string", "table", "bit32", "utf8", "coroutine", "select", "error", "assert", "setmetatable", "getmetatable", "rawget", "rawset", "rawequal", "rawlen", "type", "pairs", "ipairs", "next", "pcall", "xpcall", "tostring", "tonumber", "unpack", "newproxy" }) do
@@ -561,7 +580,7 @@ if api and api.config then
 	ClientState.profile = keepProfile
 	ClientState.remotes = keepRemotes
 	NetBridge.client = keepClient
-	runTicks(240)
+	runTicks(420)
 	local gOk = 0
 	for _, c in ipairs(actCalls) do
 		if c.name == "playPublic" then gOk = gOk + 1 end
@@ -643,6 +662,25 @@ if api and api.config then
 	api.config.tiltGuard = false
 	api.config.autoQueue = false
 	ClientState.session = keepSession
+end
+
+-- rank badge tracker and starter badge checklist (v5.8.0)
+do
+	local keepRanked = ClientState.profile.ranked
+	ClientState.profile.ranked = { ["1"] = "Nitro II" }
+	runTicks(150)
+	local rbd = tostring(api.diag())
+	print("RANKBADGE nitro=" .. tostring(rbd:find("RANK BADGES  Nitro Rank done  ·  Velocity Rank 0/1  ·  Overdrive Rank 0/1  ·  Hyperdrive Rank 0/1", 1, true) ~= nil))
+	ClientState.profile.ranked = { ["1"] = "Nitro II", ["2"] = "Overdrive III" }
+	runTicks(150)
+	local rbd2 = tostring(api.diag())
+	print("RANKBADGE over=" .. tostring(rbd2:find("RANK BADGES  Nitro Rank done  ·  Velocity Rank done  ·  Overdrive Rank done  ·  Hyperdrive Rank 0/1", 1, true) ~= nil))
+	ClientState.profile.ranked = keepRanked
+	ClientState.profile.tutorialDone = true
+	runTicks(150)
+	local sbd = tostring(api.diag())
+	print("STARTERBADGE text=" .. tostring(sbd:find("STARTER BADGES  Welcome done  ·  Tutorial Graduate done  ·  First Goal 0/1  ·  First Win 0/1  ·  First Save 0/1  ·  Toolbox Opener 0/1", 1, true) ~= nil))
+	ClientState.profile.tutorialDone = nil
 end
 
 -- robustness: null out one game field at a time, step must not error

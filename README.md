@@ -1,4 +1,4 @@
-# Sidestrike Wraith v5.7.0
+# Sidestrike Wraith v5.8.0
 
 Free auto play script for **Sidestrike Soccer** on Roblox. No key, no ads.
 
@@ -21,7 +21,7 @@ The loader always downloads the newest version, so you paste it only once.
 ## Loader safety
 
 - The loader is small and always fetched fresh from `main`.
-- It pins the script to one fixed tag (`v5.7.0`) and checks the SHA-256 of
+- It pins the script to one fixed tag (`v5.8.0`) and checks the SHA-256 of
   the downloaded file with a pure Lua SHA-256 before `loadstring`.
 - If the hash does not match, the loader warns and runs nothing.
 - Each release updates the tag and hash in `loader.luau`.
@@ -163,6 +163,21 @@ The loader always downloads the newest version, so you paste it only once.
   games per mode, today line, last 8 results, rank and last rank change,
   rank history line (last 5 ranks), maps line (wins and losses per arena)
   and the learned cells count. **Copy Stats** copies the whole summary.
+- **Rank badge tracker**: reads the ranked labels (Nitro, Velocity, Overdrive,
+  Hyperdrive; Apex and Rush Legend count as Hyperdrive) from the profile and
+  the saved rank history. Each new badge fires one `MILESTONE  <name>` toast
+  and is saved (`Stats.data.rankBadge`). STATS shows a **Badges** card with
+  `RANK BADGES  Nitro Rank done  ·  Velocity Rank 0/1  ·  ...`; Copy Stats,
+  Copy Badges, Copy Progress and Copy Diag include it.
+- **Starter badge checklist**: Welcome, Tutorial Graduate, First Goal, First
+  Win, First Save and Toolbox Opener, read from the profile flags and stats.
+  STATS **Badges** card, Copy Progress, Copy Stats, Copy Badges and Copy Diag
+  show `STARTER BADGES  Welcome done  ·  Tutorial Graduate 0/1  ·  ...`.
+- **Overtime record**: `Stats.otRecord` / `Stats.otText` count the saved
+  overtime matches (`OVERTIME  2W 1L  ·  3 games`). It shows on the Win rate
+  card, Copy Stats and Copy Badges.
+- **Copy Badges** (STATS > Actions): copies the starter checklist, rank
+  badges, speed badges and overtime record as one short text block.
 - **Rival card**: shows the rival name and what the bot learned about them.
 - **Export / Import model**: copy the learned model to the clipboard or load
   one from the clipboard.
@@ -194,10 +209,14 @@ Wraith UI panel (see [docs/ui.md](docs/ui.md)): the hand-made match sheet
 library in this repo (`wraith-ui.luau`), fetched from the release tag with
 a jsDelivr mirror. Cream paper, ink rules and one accent block, sharp
 corners, no glass and no gradients. Oswald headings, Roboto Mono data and a
-Special Elite W. Tabs run across the top (Home, Toggles, Queue, Tune,
-Train, Stats, About); the top bar drags the window. If the library cannot
-be downloaded, a small paper notice appears and the bot keeps running
-without a panel.
+Special Elite W. Print details: crop marks at the corners, a ledger margin
+rule, numbered tabs (`01`..`07`) with an ink block on the active tab, a
+4 px accent square on every section label, ruler ticks on sliders and
+progress bars, `ON` / `OFF` labels on toggles and a footer sheet index
+(`06 / 07  ·  WINS, RANK AND COACH`). Tabs run across the top (Home,
+Toggles, Queue, Tune, Train, Stats, About); the top bar drags the window.
+If the library cannot be downloaded, a small paper notice appears and the
+bot keeps running without a panel.
 
 - **Home**: Live card (status with match tag PRIVATE / TOURNAMENT /
   PRACTICE, action, clock when the title has none, score with OT in
@@ -236,18 +255,19 @@ without a panel.
   attempts, best, streak), the Shot list card with saved hits / attempts,
   a Reset Shot Stats button and the Drill dropdown.
 - **Stats**: Win rate progress bar (W / L / streak / best / goals / saves /
-  avg), Rank card, Match history card (last 6: W/L/D, score, goals / saves /
-  stalls, overtime, duration, MMR change), Mode records card (wins and
-  losses per mode), Action stats card (shots, power shots, flip hits,
-  aerials, assists), Rank
+  avg, plus the overtime record), Rank card, Match history card (last 6:
+  W/L/D, score, goals / saves / stalls, overtime, duration, MMR change),
+  Mode records card (wins and losses per mode), Action stats card (shots,
+  power shots, flip hits, aerials, assists), Rank
   goal progress bar, Coach card, Rival card,
   Reaction time card, Learning card, Maps card, Rank history card, Stall
   Chain Trainer card, Heatmap card, Last clip card, Milestones card (10
   Wins, 100 Wins, Regular, Veteran, 100 Goals, Goal Machine, Playmaker, The
   Wall, Win Streak, plus Hoops Win, Heatseeker Win, Volleyball Win and Hat
   Trick, plus Level 10, Level 25, Level 50, Season Pass Tier 20 and Tier
-  40) and Actions (Copy Last Clip, Copy Stats, Copy Last Match, Copy Week
-  Report, Copy Progress, Reset Agent, Reset Stats).
+  40), Badges card (starter checklist and rank badges) and Actions (Copy
+  Last Clip, Copy Stats, Copy Badges, Copy Last Match, Copy Week Report,
+  Copy Progress, Reset Agent, Reset Stats).
 - **About**: version and update check, Loader card, Last session card
   (stalls, best chain, goals, saves, shots, minutes, shots used, sessions
   saved), Recent sessions card (last 5 sessions with time, W/L, minutes
@@ -261,7 +281,31 @@ Mini HUD (default `F2`), Warmup (default `F3`) and `End` to unload the
 script. Drag the top bar to move the window. The window scales on small
 screens, and the UI Scale slider in Tune changes it by hand. The top bar
 shows a small version tag. Reset Stats and Reset Player ask first in a
-WindUI dialog (Cancel / Reset).
+dialog (Cancel / Reset).
+
+New in 5.8.0:
+
+- **Wraith UI polish + tab fix**: the tab buttons used to sit on top of each
+  other at the same spot; now they line up side by side with sheet numbers.
+  Active tab is an ink block with paper text and an accent bar; new crop
+  marks, ledger rule, accent squares, footer sheet index, toggle `ON`/`OFF`
+  labels with a sliding knob, integer slider readouts, ruler ticks, dropdown
+  arrow flip and selected `▸` marker, keybind listening accent, button
+  chevron slide and press state, dialog accent bar and toast rule.
+  `tools/ui_lib_test.py` grows to 72 checks; preview PNGs redrawn.
+- **Rank badge tracker**: Nitro, Velocity, Overdrive and Hyperdrive rank
+  badges from the ranked labels and rank history; one `MILESTONE` toast per
+  new badge; saved in `Stats.data.rankBadge`; shown in the new STATS
+  **Badges** card, Copy Stats, Copy Badges, Copy Progress and Copy Diag.
+- **Starter badge checklist**: Welcome, Tutorial Graduate, First Goal, First
+  Win, First Save and Toolbox Opener from profile flags and stats; shown in
+  the Badges card, Copy Progress, Copy Stats, Copy Badges and Copy Diag.
+- **Overtime record**: `Stats.otRecord` / `Stats.otText` (`OVERTIME  2W 1L  ·  3 games`)
+  on the Win rate card, Copy Stats and Copy Badges. New **Copy Badges**
+  action in STATS.
+- Tests: func_test 1801 checks (+50), ui_lib_test 72 checks (+32),
+  ui_mount and the offline harness check the new lines; loader pinned to
+  v5.8.0.
 
 New in 5.7.0:
 
@@ -1725,7 +1769,7 @@ Or press the orange **Unload** button in Home or About, or press `End`.
 
 - One `RunService.Heartbeat` connection with a 30 Hz throttle (`STEP_EVERY`).
 - Ball prediction runs only every 8 steps (about 4 times per second).
-- No loop for the UI: WindUI handles its own animations and events.
+- No loop for the UI: Wraith UI handles its own events and tweens.
 - No instance is created inside the loop.
 - All game reads and the main step are wrapped in `pcall`.
 - If the game is not loaded (lobby, menu, no match) it sends nothing.
@@ -1747,8 +1791,9 @@ Or press the orange **Unload** button in Home or About, or press `End`.
 ```bash
 python tests/check.py   # runs all the checks below: parse, compile, version, loader hash, func_test, ui_mount, sim smoke
 python tools/func_test.py   # pure logic in luau.exe (rank presets, learning, humanizer, jump time, clip text, match history, daily goal, day streak, week report, milestones, mode badges, mode rotation, accents, progress, challenges, rewards, last match text, loader hash and good/bad body)
-python tools/ui_mount.py   # builds the panel in a mock Roblox sandbox (no game; WindUI mock with ProgressBar, Dialog, Tag, SetUIScale, accent theme change)
-python tools/run_harness.py   # real script in a mock Roblox sandbox: auto play end to end (attack, defend, off, goal, queue, re-hook, stop)
+python tools/ui_mount.py   # builds the panel in a mock Roblox sandbox (no game; Wraith UI mock with ProgressBar, Dialog, Tag, SetUIScale, accent theme change, Badges card, Copy Badges)
+python tools/ui_lib_test.py   # mounts wraith-ui.luau in a mock sandbox and fires every widget (72 checks)
+python tools/run_harness.py   # real script in a mock Roblox sandbox: auto play end to end (attack, defend, off, goal, queue, re-hook, rank badges, starter badges, stop)
 python tools/match_sim.py --smoke   # one quick 1v1 match for safe and AI Brain
 python tools/sim.py     # offline shot conversion table
 python tools/play_sim.py
@@ -1768,7 +1813,7 @@ set `LUAU_BIN`).
 - `sidestrike.luau` - the full script.
 - `version.txt` - current version, used by the update check.
 - `docs/toggles.md` - what every toggle does.
-- `docs/ui.md` - the WindUI panel design: library choice, theme, tabs, fallback.
+- `docs/ui.md` - the Wraith UI panel design: palette, type, layout, widgets, tests.
 - `docs/mechanics.md` - notes on Sideswipe / Sidestrike mechanics and sources.
 - `docs/sim-results.md` - offline shot simulator results table.
 - `docs/humanizer.md` - humanizer and rank preset values with sources.
@@ -1780,8 +1825,9 @@ set `LUAU_BIN`).
 - `tools/train_bandit.py` - offline bandit trainer.
 - `tools/selfplay.py` - quick self-play curve.
 - `tools/match_sim.py` - offline 1v1 / 2v2 / 3v3 match simulator (90 s matches, game physics).
-- `tools/render_ui4.py` - renders the WindUI panel (7 tabs + mini HUD) to PNG.
-- `tools/ui_mount.py` - builds the panel in a mock Roblox sandbox with a WindUI mock (needs luau.exe).
+- `tools/render_ui5.py` - renders the Wraith UI panel (Home, Stats, mini HUD) to PNG.
+- `tools/ui_mount.py` - builds the panel in a mock Roblox sandbox with a Wraith UI mock (needs luau.exe).
+- `tools/ui_lib_test.py` - mounts `wraith-ui.luau` in a mock sandbox and fires every widget.
 - `tools/offline_harness.lua` - mock Roblox sandbox and fake 1v1 match for the real script.
 - `tools/run_harness.py` - runs the real script in the offline harness and checks the auto play path end to end.
 - `tools/func_test.py` - functional tests of the pure logic and the loader hash check (needs luau.exe).

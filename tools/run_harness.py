@@ -87,6 +87,8 @@ def main():
     human_ok = "HUMANIZER moved=true err=true" in text
     force_ok = "KICKOFFFORCE gold=true" in text
     tilt_ok = "TILT act=none paused=true status=true sess=true" in text and "TILTRESUME act=playPublic" in text and "TILT2 act=none tilts=true" in text and "TILTEND act=playPublic unpaused=true" in text
+    rankbadge_ok = "RANKBADGE nitro=true" in text and "RANKBADGE over=true" in text
+    starterbadge_ok = "STARTERBADGE text=true" in text
     robust_lines = [l for l in text.splitlines() if l.startswith("ROBUST ")]
     robust_ok = len(robust_lines) >= 10 and all(l.endswith("err=none") for l in robust_lines)
     stop_ok = "STOP restored=true" in text
@@ -111,12 +113,15 @@ def main():
         and human_ok
         and force_ok
         and tilt_ok
+        and rankbadge_ok
+        and starterbadge_ok
         and robust_ok
         and stop_ok
     )
     summary = (
         "moved=%d attack=%d/%d defend=%d/%d action=%s off=%d on=%d goal=%d back=%d queue=%s queuebad=%s ranked=%s ready=%s guard=%s kick=%s human=%s force=%s tilt=%s robust=%d stop=%s"
         % (moved, atk_hit, atk_n, def_hit, def_n, action, off_moved, on_moved, goal_moved, back_moved, queue_ok, queue_bad_ok, ranked_ok, ready_ok, guard_ok, kick_ok, human_ok, force_ok, tilt_ok, len(robust_lines), stop_ok)
+        + " rankbadge=%s starterbadge=%s" % (rankbadge_ok, starterbadge_ok)
     )
     print(("HARNESS OK " if ok else "HARNESS FAILED ") + summary)
     return 0 if ok else 1

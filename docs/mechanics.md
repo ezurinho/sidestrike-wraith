@@ -1222,3 +1222,52 @@ when the match was an MVP) or `No wins yet` when the list has no win.
   `tb = 27/8/7/0` and full fields, `lastMatchText` placement with
   assists/MMR/MVP and the 8 m/s floor, and `Stats.record` storing `tb` with a
   default of 0.
+
+## Rank badges, starter badges and overtime record (v5.8)
+
+- Rank badge tracker: the four ranked badges are "reach Nitro / Velocity /
+  Overdrive / Hyperdrive in any ranked playlist". `Stats.rankBadgeTier(label)`
+  reads a rank label in lowercase: `nitro` 1, `velocity` 2, `overdrive` 3,
+  `hyperdrive` 4; `apex` and `rush legend` also count as 4 (they sit above
+  Hyperdrive). Placement counters (`3/5`), `-` and empty labels return 0.
+  `Stats.rankBadgeLevel(ranked, ranks)` scans `profile.ranked` keys `1`, `2`,
+  `3` and `m` through `rankEntryLabel` and every `r` in the saved rank
+  history (`Stats.data.ranks`, last 12), and returns the highest tier.
+- Tracking: the stats block in `step()` runs `Stats.rankBadgeLevel` every
+  second. When the level is higher than `Stats.data.rankBadge` (highest ever,
+  saved in the stats file and cleared by `Stats.reset`), it stores the new
+  level, marks the save dirty, and fires one `MILESTONE  <name>` toast per
+  crossed badge through `Stats.newRankBadges(from, to)` (Nitro Rank, Velocity
+  Rank, Overdrive Rank, Hyperdrive Rank). Apex and Rush Legend labels unlock
+  the Hyperdrive badge too.
+- Display: `Stats.rankBadgeText(level)` returns
+  `RANK BADGES  Nitro Rank done  ·  Velocity Rank done  ·  Overdrive Rank 0/1  ·  Hyperdrive Rank 0/1`.
+  It shows in the new STATS **Badges** card, in Copy Stats, Copy Badges,
+  Copy Progress and Copy Diag. The old STATS Milestones card keeps its own
+  list.
+- Starter badge checklist: `progressFromProfile(prof)` now also keeps
+  `joined` (true when the profile table exists), `tutorialDone` and
+  `openedToolbox` from the same profile fields the starter hint already
+  reads. `Stats.starterBadgeList(p)` returns the six early badges in order
+  (Welcome, Tutorial Graduate, First Goal, First Win, First Save, Toolbox
+  Opener) with a `done` flag: joined, tutorialDone, goals >= 1, wins >= 1,
+  saves >= 1, openedToolbox. `Stats.starterBadgeText(p)` returns
+  `STARTER BADGES  Welcome done  ·  Tutorial Graduate 0/1  ·  ...` or `""`
+  when the profile was never seen. No new toasts (old accounts would fire
+  all six at once).
+- Overtime record: `Stats.otRecord(matches)` counts the saved matches with
+  `ot == 1` (or `true`) into wins, losses and draws; entries without `w` or
+  `d` are ignored. `Stats.otText(matches)` formats
+  `OVERTIME  2W 1L  ·  3 games` (plus `1D` when there are draws; `1 game`
+  for one), or `""` when there is no overtime. It shows in the Win rate
+  card desc, Copy Stats and Copy Badges.
+- Copy Badges (STATS > Actions) copies the starter checklist, rank badges,
+  speed badges and overtime record as one short text block.
+- Tests: `tools/func_test.py` covers starter badge flags/list/text,
+  `progressReport` with the starter and rank badge lines, rank tier/level
+  parsing, `newRankBadges`, `rankBadgeText`, `Stats.reset` clearing
+  `rankBadge`, and `otRecord` / `otText`. `tools/offline_harness.lua`
+  checks the rank badge and starter badge lines in the live diag while the
+  real script runs. `tools/ui_mount.py` checks the Badges card, the
+  overtime line on the Win rate card, and the Copy Stats / Copy Progress /
+  Copy Badges output.
